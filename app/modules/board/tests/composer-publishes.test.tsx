@@ -102,7 +102,6 @@ it("the profile's stores publish nothing for an edit that changes nothing", { ti
   const publishes = await recordedOnceLoaded(stores, composer);
 
   actions.cancel();
-  actions.forgetToken();
   composer.identities.deletion.dismiss();
   composer.identities.creation.edit("");
 

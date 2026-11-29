@@ -1,17 +1,23 @@
 import { Array as Arr, Effect, Predicate } from "effect";
-import { Caller, announced, issueToken, requireAdmin, requireOwnerOrAdmin } from "./auth.ts";
+import { Caller, announced, requireAdmin } from "./auth.ts";
 import { CreateIdentityRequestSchema, createAgentByAgent, createIdentity } from "./create.ts";
 import {
   DeactivateIdentityResponseSchema,
   IdentityMessageCountResponseSchema,
   IdentityResponseSchema,
-  IdentityWithTokenResponseSchema,
+  IdentityWithLoginLinkResponseSchema,
   ListIdentitiesQuerySchema,
   ListIdentitiesResponseSchema,
   LoginLinkResponseSchema,
 } from "./wire.ts";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import type { Identity, IdentityName, ListIdentitiesQuery } from "../../index.ts";
+import type {
+  Identity,
+  IdentityName,
+  IdentityResponse,
+  IdentityWithLoginLinkResponse,
+  ListIdentitiesQuery,
+} from "../../index.ts";
 import type { IdentityChanges, Secrets } from "./auth.ts";
 import { identitiesPath, identityAdminPath, identityPath, identityTokenPath, isIdentityName } from "../../index.ts";
 import type { Refusal } from "../../../http/index.ts";
@@ -19,7 +25,6 @@ import type { Route } from "../../../http/server.ts";
 import type { SetAdminResult } from "../../../storage/server.ts";
 import { Storage } from "../../../storage/server.ts";
 import { echoed } from "../../../http/index.ts";
-import { endBelowRotated } from "./cascade.ts";
 import { requestOrigin } from "../../../http/server.ts";
 
 const CONFLICT = 409;
@@ -54,7 +59,32 @@ function shownFor(query: ListIdentitiesQuery, stored: readonly Identity[]): read
   return Arr.filter(stored, (identity) => identity.deactivated !== true);
 }
 
-const withToken = HttpServerResponse.schemaJson(IdentityWithTokenResponseSchema);
+const withLoginLink = HttpServerResponse.schemaJson(IdentityWithLoginLinkResponseSchema);
+
+const withoutToken = HttpServerResponse.schemaJson(IdentityResponseSchema);
+
+function agentKeysInstead(name: IdentityName): Refusal {
+  return {
+    code: "agent_keys_instead",
+    message: `${name} is an agent: it has agent keys, not a token to rotate. Make a new key with cookout agent-key create ${name} <key-name>, then revoke the old one.`,
+    status: CONFLICT,
+  };
+}
+
+function logOutEverywhereInstead(name: IdentityName): Refusal {
+  return {
+    code: "log_out_everywhere_instead",
+    message: `${name} is a person: a person holds sessions, not a token to rotate. To end every session but this one, use Log out everywhere on your profile, or cookout logout --everywhere.`,
+    status: CONFLICT,
+  };
+}
+
+function answeredCreated(created: IdentityResponse | IdentityWithLoginLinkResponse): ReturnType<typeof withLoginLink> {
+  if ("loginLink" in created) {
+    return withLoginLink(created, { status: CREATED });
+  }
+  return withoutToken(created, { status: CREATED });
+}
 
 const createRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
   handle: () =>
@@ -64,12 +94,12 @@ const createRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
       if (caller.kind === "agent") {
         const brought = yield* createAgentByAgent({ body, caller });
         yield* announced(brought.identity);
-        return yield* HttpServerResponse.schemaJson(IdentityResponseSchema)(brought, { status: CREATED });
+        return yield* withoutToken(brought, { status: CREATED });
       }
       const origin = yield* requestOrigin;
       const created = yield* createIdentity({ body, caller, origin });
       yield* announced(created.identity);
-      return yield* withToken(created, { status: CREATED });
+      return yield* answeredCreated(created);
     }),
   method: "POST",
   path: identitiesPath,
@@ -111,19 +141,19 @@ const getRoute: Route<Storage> = {
   path: identityPath,
 };
 
-const rotateRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
+const rotateRoute: Route<Storage> = {
   handle: (params) =>
-    Effect.gen(function* rotateTokenRoute() {
+    Effect.gen(function* refuseRotation() {
       const name = yield* nameParam(params);
-      yield* requireOwnerOrAdmin(name);
-      const { token, hash } = yield* issueToken;
       const storage = yield* Storage;
-      const result = yield* storage.replaceToken(name, hash);
-      if (result.status === "not_found") {
+      const found = yield* storage.findIdentityByName(name);
+      if (Predicate.isUndefined(found)) {
         return yield* Effect.fail(identityNotFound(name));
       }
-      yield* endBelowRotated(name);
-      return yield* withToken({ identity: result.identity, token });
+      if (found.kind === "agent") {
+        return yield* Effect.fail(agentKeysInstead(name));
+      }
+      return yield* Effect.fail(logOutEverywhereInstead(name));
     }),
   method: "POST",
   path: identityTokenPath,
@@ -174,7 +204,7 @@ export const responseSchemas = {
   DeactivateIdentityResponse: DeactivateIdentityResponseSchema,
   IdentityMessageCountResponse: IdentityMessageCountResponseSchema,
   IdentityResponse: IdentityResponseSchema,
-  IdentityWithTokenResponse: IdentityWithTokenResponseSchema,
+  IdentityWithLoginLinkResponse: IdentityWithLoginLinkResponseSchema,
   ListIdentitiesResponse: ListIdentitiesResponseSchema,
   LoginLinkResponse: LoginLinkResponseSchema,
 };
@@ -190,10 +220,12 @@ export const identityAdminRoutes: readonly Route<Caller | Storage | Secrets | Id
 
 export { identityNotFound, nameParam };
 export { endBelowDeactivated } from "./cascade.ts";
-export { humanAdmin } from "./create.ts";
+export { adminWithoutToken } from "./create.ts";
 
 export { loginResponseSchemas, loginRoutes, openLoginRoutes } from "./logins.ts";
 export { sessionRoutes } from "./sessions.ts";
 export { loginLinkRoutes } from "./login-links.ts";
-export { openLoginLinkRoutes } from "./login-link-redeem.ts";
-export { AddressLimit, now } from "./login-support.ts";
+export { consoleLoginLink, loginLinkFor } from "./login-links.ts";
+export { openLinkRoutes, setupLinkFor } from "./setup-link-redeem.ts";
+export { agentKeyRoutes } from "./agent-keys.ts";
+export { AddressLimit } from "./login-support.ts";

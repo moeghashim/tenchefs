@@ -43,9 +43,10 @@
  * in `deletedSchedules` (from every event heard, shown or not) so its posts' markers say so (#391);
  * `calls.createScheduledMessage`, `calls.editScheduledMessage` and `calls.changeScheduledMessage` (pause, resume,
  * remove) apply each answer as that event, and a refusal rejects the promise and changes nothing. All four are read
- * again on a link back while shown. `createScheduleList` holds which channel's schedules the list shows, which one is
- * selected, the delete being confirmed and each change asked (one at a time, keeping a refusal on its schedule), and
- * `cronWords(cron)` writes a cron expression in words, such as `Weekdays at 09:00`, or `null` when it has none.
+ * again on a link back while shown. `createScheduleList` holds, for the Scheduled messages page, the delete being
+ * confirmed, each change asked (one at a time, keeping a refusal on its schedule) and the control focus goes back to,
+ * until `leave` forgets them as the page goes, and
+ * `cronWords(cron)` writes a cron expression as a short heading, such as `Weekdays · 09:00` or `Mon and Thu · 09:00`, or `null` when it has none.
  *
  * Messages are one table by ID. `channelPages.subscribeShowing(name)` shows a channel's page (`channelPage(name)`):
  * its first reader reads the newest page and acks its newest message, so viewing a channel counts as reading it; while
@@ -67,6 +68,8 @@
  * `calls.setTitle(id, title)` sets, changes or (with an empty title) clears the Thread title of the thread holding the
  * message, applying the answer as a `thread` event, and answers `null`, or the server's refusal (an `invalid_request`'s
  * first schema problem as its message, such as "Use at most 100 characters."), changing nothing;
+ * `calls.askTitle(id)` asks for the title form of the thread whose top-level message is `id` (a message's Add title or
+ * Edit title in a channel, #979), held as `titleAsked` until that thread's heading takes it with `calls.takeTitle`;
  * `calls.askDelete(message)` asks to delete one of the logged-in human's messages, held as `messageDeleting`'s `asked`
  * for the confirmation to show until `calls.cancelDelete` or the delete; `calls.deleteMessage` deletes it through the SDK
  * (for a top-level message, its whole thread), one delete at a time, applying the answer as a `message-deleted` event,
@@ -96,7 +99,7 @@
  * deleted message's items and Earlier rows, and for a top-level message its whole thread's and its Nudges. On a link back the slice reads
  * again and merges: an item the server shows unread comes back, one it no longer shows moves to Earlier. Each selector
  * returns the same object until what it reads changes. `inboxCalls` makes the Inbox's changes on the server (mark all,
- * mark a channel, mark unread, keep an offer, read a notice, close a nudged thread, hold or release a quiet agent,
+ * mark a channel, mark unread, keep an offer, read a notice, close a nudged thread,
  * approve a join), one at a time in the order asked, applying each answer to the slice or keeping the refusal.
  * The Inbox's levels are selectors too, each the same object until the items it reads change: `inboxRows` groups the
  * unread items into rows (`rowsOf`: one per thread, its replies, or per channel,
@@ -115,15 +118,21 @@
  * which a browser answers with the session cookie); no cookie is simply logged out. Its identity is the identities
  * slice's identity of that name once the slice holds one, so an `identity` event for it (a display name or admin flag
  * changed in another tab) changes it at once; until then, the server's answer. On a link back it asks again, keeping
- * whoever is logged in if the server can't be reached. `logIn` swaps a human identity's token for the session cookie
- * (`POST /v1/session`) through a client with that token for the cookout at `url`; a refused login (an agent's token, a bad token)
- * keeps the server's error code to show. `logOut` ends the session on the server (`DELETE /v1/session`, which revokes the
+ * whoever is logged in if the server can't be reached, and a refused check (an ended login) keeps the server's error
+ * code to show. No token is pasted to log in (#917): a person logs in by `webLogin` or a login link. `logOut` ends the session on the server (`DELETE /v1/session`, which revokes the
  * session cookie's credential) and is then logged out; if the server doesn't answer, it asks who is logged in again.
  * `session.webLogin` logs in by approval from another device: `start` starts a web Login request (`startWebLogin`) and
  * shows its code, where to type it (`approvalUrl`) and when it expires, then collects it every 2 s, the CLI's interval
  * (`collectWebLogin`), passing over a rate limit or an unreachable server. An approved collect has set the session
  * cookie, so the session is logged in as the approver at once, without a reload; a request the server no longer has
  * has expired. The request ID lives only in memory: `back`, or the last reader leaving, drops it.
+ * `session.loginLink` logs in by a one-time login link (#969): `redeem(secret)` redeems it once (`redeemLoginLink`,
+ * which sets the session cookie), so the session is logged in as its person at once; a link the server doesn't have
+ * (used, expired or never made) is `gone`, and any other refusal is kept to show. Asking again for the same secret
+ * does nothing. `session.setupLink` makes the first admin from the setup link `cookout serve` prints (#913): it holds
+ * the name and optional display name typed, and `redeem(secret)` sends them (`redeemSetupLink`, which sets the session
+ * cookie), so the session is logged in as the new admin; a link the server doesn't have is `gone`, and any other
+ * refusal, such as a taken name, is kept to show beside the form.
  *
  * `createApprovalCode` makes the approval page's code field store: the code a person types (trimmed, upper-cased, its
  * dash put back), or that what they typed isn't a code; it starts empty and empties again when the page closes, so no
@@ -191,7 +200,7 @@ export {
   reactionRefusal,
   reactionsOf,
 } from "./lib/part-selectors.ts";
-export type { BoardState, SessionState, WebLoginState } from "./lib/board-store.ts";
+export type { BoardState, LoginLinkState, SessionState, SetupLinkState, WebLoginState } from "./lib/board-store.ts";
 export type { MarkAllState, MarkChannelRefusal } from "./lib/inbox-calls.ts";
 export {
   type AlertsShown,
@@ -239,6 +248,7 @@ export {
   scheduleListOf,
   subscribedChannels,
   threadOf,
+  titleAsked,
 } from "./lib/board-selectors.ts";
 export { searchResultsOf } from "./lib/search-selectors.ts";
 export { type ApprovalCode, createApprovalCode } from "./lib/approval-code.ts";

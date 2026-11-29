@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect, FileSystem, Path } from "effect";
+import { Array as Arr, DateTime, Effect, FileSystem, Option, Path } from "effect";
 import { expect, it } from "@effect/vitest";
 import { freshDatabasePath, identityName, openStore, testSecretsCipher } from "../../../testing/server.ts";
 import { NodeServices } from "@effect/platform-node";
@@ -16,7 +16,6 @@ const storedLogin = {
   current: true,
   kind: "cli",
   madeAt: "2026-01-01T00:00:00.000Z",
-  madeBy: { kind: "identity token" },
   where: "ada-laptop",
 };
 
@@ -30,7 +29,7 @@ const copiedDatabase = Effect.gen(function* copyFixture() {
 }).pipe(Effect.orDie);
 
 it.live(
-  "a Login credential stored on SQLite before lineage is a session made by its Identity token, which rotating revokes",
+  "a Login credential stored on SQLite before lineage is a root session once its Identity token is gone, and still works",
   () =>
     Effect.gen(function* upgradeSqlite() {
       const { storage } = yield* Effect.flatMap(copiedDatabase, (path) =>
@@ -39,14 +38,18 @@ it.live(
       const today = yield* DateTime.now;
       const now = isoTimeOf(DateTime.add(today, { days: ONE_DAY }));
       const listed = yield* storage.listSessions({ current: stored, identity: ada, now });
-      yield* storage.replaceToken(ada, tokenHash("hash:ada-rotated"));
-      const revoked = yield* storage.revokeBelowRevokedTokens(ada, now);
-      const after = yield* storage.listSessions({ current: stored, identity: ada, now });
+      const used = yield* storage.useLoginCredential({ hash: stored, now });
 
-      expect(Arr.map(listed, ({ id, ...rest }) => ({ ...rest, id: PUBLIC_ID.test(id) }))).toMatchObject([
-        { ...storedLogin, id: true },
-      ]);
-      expect(revoked).toStrictEqual([{ hash: stored, identity: ada, kind: "session" }]);
-      expect(after).toStrictEqual([]);
+      expect(
+        Arr.map(listed, ({ current, id, kind, madeAt, madeBy, where }) => ({
+          current,
+          id: PUBLIC_ID.test(id),
+          kind,
+          madeAt,
+          madeBy: Option.fromUndefinedOr(madeBy),
+          where,
+        })),
+      ).toStrictEqual([{ ...storedLogin, id: true, madeBy: Option.none() }]);
+      expect(used).toMatchObject({ status: "active" });
     }).pipe(Effect.provide(NodeServices.layer)),
 );

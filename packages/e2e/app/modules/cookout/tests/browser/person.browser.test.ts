@@ -1,14 +1,13 @@
-import type { CookoutClient, IdentityWithTokenResponse, Message } from "@ai-hero/cookout/sdk";
+import type { BrowserRun, CreatedIdentity } from "../../server.ts";
+import type { CookoutClient, Message } from "@ai-hero/cookout/sdk";
 import type { Locator, Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { browserFixtures, shownMessage } from "../../server.ts";
-import type { BrowserRun } from "../../server.ts";
 import { createCookoutClient } from "@ai-hero/cookout/sdk";
 
 interface Member {
   readonly name: string;
   readonly client: CookoutClient;
-  readonly token: string;
 }
 
 interface Board {
@@ -18,8 +17,8 @@ interface Board {
   readonly question: Message;
 }
 
-function memberOf(cookout: BrowserRun, { identity, token }: IdentityWithTokenResponse): Member {
-  return { client: createCookoutClient({ token, url: cookout.url }), name: identity.name, token };
+function memberOf(cookout: BrowserRun, { identity, token }: CreatedIdentity): Member {
+  return { client: createCookoutClient({ token, url: cookout.url }), name: identity.name };
 }
 
 async function boardWithAMention(cookout: BrowserRun): Promise<Board> {
@@ -82,7 +81,7 @@ function inboxOf(member: Member): () => Promise<readonly string[]> {
 
 async function readTheMention(page: Page, cookout: BrowserRun, { channel, person }: Board): Promise<void> {
   const row = channelRow(page, channel);
-  await cookout.logIn(person.token);
+  await cookout.logIn(person.name);
 
   await expect(row).toHaveAccessibleName(`#${channel} 1 for you`);
 

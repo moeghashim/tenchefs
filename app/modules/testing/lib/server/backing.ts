@@ -17,9 +17,8 @@ import {
   unusableStorage,
 } from "./storage.ts";
 import type { AgedLogins } from "./aged-logins.ts";
-import { Secrets } from "../../../secrets/server.ts";
+import type { Secrets } from "../../../secrets/server.ts";
 import type { Storage } from "../../../storage/server.ts";
-import type { Token } from "../../../identities/index.ts";
 import type { TriggerCaller } from "../../../triggers/server.ts";
 import type { WebhookFake } from "../../../webhook-fake/server.ts";
 import { agedLoginsOn } from "./aged-logins.ts";
@@ -126,12 +125,8 @@ function backingServices(options: BackingOptions): Layer.Layer<Backing> {
   return Layer.mergeAll(secretsOf(options.secrets ?? "test"), webhookFake, triggersOf(options.triggers));
 }
 
-function newToken(store: Context.Context<Secrets>): Effect.Effect<Token> {
-  return Context.get(store, Secrets).newToken;
-}
-
 function scriptedTriggersIn(store: Context.Context<ScriptedTriggers>): ScriptedTriggers["Service"] {
   return Context.get(store, ScriptedTriggers);
 }
 
-export { type StorageKind, agedStorageFor, backingServices, newToken, scriptedTriggersIn, storageFor };
+export { type StorageKind, agedStorageFor, backingServices, scriptedTriggersIn, storageFor };

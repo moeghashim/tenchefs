@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, String as Str } from "effect";
 import { expect, it } from "@effect/vitest";
 import {
   identityFixture as identity,
@@ -9,7 +9,6 @@ import {
 import { tokenHash } from "../../../identities/index.ts";
 
 const HASH_LENGTH = 64;
-const AT_ONCE = 10;
 const hashA = tokenHash(Str.repeat(HASH_LENGTH)("a"));
 const hashB = tokenHash(Str.repeat(HASH_LENGTH)("b"));
 const hashC = tokenHash(Str.repeat(HASH_LENGTH)("c"));
@@ -62,23 +61,21 @@ it.effect.each(storageLayers)("storage contract ($adapter): the admin flag is ke
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): an identity's kind is kept when it is listed, found by token and rotated",
+  "storage contract ($adapter): an identity's kind is kept when it is listed and found by token",
   ({ layer }) =>
     Effect.gen(function* kindKept() {
       const { storage } = yield* openStore(layer);
       yield* storage.createIdentity(identity("ada", { kind: "human" }), hashA);
       yield* storage.createIdentity(identity("bot", { kind: "agent", owner: "ada" }), hashB);
       const identities = yield* storage.listIdentities();
-      const found = yield* storage.findIdentityByTokenHash(hashA);
-      const rotated = yield* storage.replaceToken(nameOf("bot"), hashC);
+      const found = yield* storage.findIdentityByTokenHash(hashB);
 
       expect(Arr.map(identities, ({ kind, name }) => [name, kind])).toStrictEqual([
         ["ada", "human"],
         ["bot", "agent"],
         ["matt", "human"],
       ]);
-      expect(found).toStrictEqual({ identity: identity("ada", { kind: "human" }), status: "active" });
-      expect(rotated).toStrictEqual({ identity: identity("bot", { owner: "ada" }), status: "replaced" });
+      expect(found).toStrictEqual({ identity: identity("bot", { owner: "ada" }), status: "active" });
     }),
 );
 
@@ -122,159 +119,17 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): replacing a token revokes the old hash at once",
+  "storage contract ($adapter): no person's Identity token is kept, whether the person is created or reactivated with one",
   ({ layer }) =>
-    Effect.gen(function* replaceToken() {
+    Effect.gen(function* noPersonToken() {
       const { storage } = yield* openStore(layer);
-      yield* storage.createIdentity(identity("one"), hashA);
-      const replaced = yield* storage.replaceToken(nameOf("one"), hashB);
-      const oldHash = yield* storage.findIdentityByTokenHash(hashA);
-      const newHash = yield* storage.findIdentityByTokenHash(hashB);
-
-      expect(replaced).toStrictEqual({ identity: identity("one"), status: "replaced" });
-      expect(oldHash).toStrictEqual({ status: "revoked" });
-      expect(newHash).toStrictEqual({ identity: identity("one"), status: "active" });
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): replacing the token of a missing identity changes nothing",
-  ({ layer }) =>
-    Effect.gen(function* replaceMissing() {
-      const { storage } = yield* openStore(layer);
-      const replaced = yield* storage.replaceToken(nameOf("nobody"), hashA);
-      const found = yield* storage.findIdentityByTokenHash(hashA);
-
-      expect(replaced).toStrictEqual({ status: "not_found" });
-      expect(found).toStrictEqual({ status: "unknown" });
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): setting the only token of a missing identity creates it with that token",
-  ({ layer }) =>
-    Effect.gen(function* setOnlyTokenCreates() {
-      const { storage } = yield* openStore(layer);
-      yield* storage.createIdentity(identity("other"), hashB);
-      yield* storage.setOnlyToken(identity("admin", { admin: true }), hashA);
-      const identities = yield* storage.listIdentities();
-      const found = yield* storage.findIdentityByTokenHash(hashA);
-
-      expect(identities).toStrictEqual([identity("admin", { admin: true }), matt, identity("other")]);
-      expect(found).toStrictEqual({ identity: identity("admin", { admin: true }), status: "active" });
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): setting a different only token revokes every other token of the identity",
-  ({ layer }) =>
-    Effect.gen(function* setOnlyTokenReplaces() {
-      const { storage } = yield* openStore(layer);
-      yield* storage.setOnlyToken(identity("admin", { admin: true }), hashA);
-      yield* storage.replaceToken(nameOf("admin"), hashB);
-      yield* storage.setOnlyToken(identity("admin", { admin: true }), hashA);
-      yield* storage.setOnlyToken(identity("admin", { admin: true }), hashC);
-      const lookups = yield* Effect.forEach([hashA, hashB, hashC], storage.findIdentityByTokenHash, { concurrency: 1 });
-
-      expect(lookups).toStrictEqual([
-        { status: "revoked" },
-        { status: "revoked" },
-        { identity: identity("admin", { admin: true }), status: "active" },
-      ]);
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): setting the only token an identity already holds changes nothing",
-  ({ layer }) =>
-    Effect.gen(function* setOnlyTokenUnchanged() {
-      const { storage } = yield* openStore(layer);
-      yield* storage.setOnlyToken(identity("admin", { admin: true }), hashA);
-      yield* storage.setOnlyToken(identity("admin", { admin: true }), hashA);
-      const identities = yield* storage.listIdentities();
-      const found = yield* storage.findIdentityByTokenHash(hashA);
-
-      expect(identities).toStrictEqual([identity("admin", { admin: true }), matt]);
-      expect(found).toStrictEqual({ identity: identity("admin", { admin: true }), status: "active" });
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): only one identity is created when its only token is set many times at once",
-  ({ layer }) =>
-    Effect.gen(function* setOnlyTokenAtOnce() {
-      const { storage } = yield* openStore(layer);
-      yield* pipe(
-        Arr.makeBy(AT_ONCE, String),
-        Effect.forEach(
-          (index) =>
-            storage.setOnlyToken(identity("admin", { admin: true }), tokenHash(Str.repeat(HASH_LENGTH)(index))),
-          { concurrency: "unbounded", discard: true },
-        ),
-      );
-      const identities = yield* storage.listIdentities();
-
-      expect(identities).toStrictEqual([identity("admin", { admin: true }), matt]);
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): the admin setting is applied once, and a token rotated since is kept until it changes",
-  ({ layer }) =>
-    Effect.gen(function* adminSettingAppliedOnce() {
-      const { storage } = yield* openStore(layer);
-      const admin = identity("admin", { admin: true });
-      const first = yield* storage.applyAdminSetting(admin, hashA);
-      yield* storage.replaceToken(nameOf("admin"), hashB);
-      const again = yield* storage.applyAdminSetting(admin, hashA);
-      const kept = yield* storage.findIdentityByTokenHash(hashB);
-      const changed = yield* storage.applyAdminSetting(admin, hashC);
-      const lookups = yield* Effect.forEach([hashA, hashB, hashC], storage.findIdentityByTokenHash, { concurrency: 1 });
-
-      expect([first, again, kept, changed]).toStrictEqual([
-        "applied",
-        "unchanged",
-        { identity: admin, status: "active" },
-        "applied",
-      ]);
-      expect(lookups).toStrictEqual([
-        { status: "revoked" },
-        { status: "revoked" },
-        { identity: admin, status: "active" },
-      ]);
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): an admin setting changed back to an earlier one is applied again",
-  ({ layer }) =>
-    Effect.gen(function* adminSettingChangedBack() {
-      const { storage } = yield* openStore(layer);
-      const admin = identity("admin", { admin: true });
-      yield* storage.applyAdminSetting(admin, hashA);
-      yield* storage.applyAdminSetting(admin, hashB);
-      const back = yield* storage.applyAdminSetting(admin, hashA);
+      const ada = identity("ada", { kind: "human" });
+      yield* storage.createIdentity(ada, hashA);
+      yield* storage.deactivateIdentity(ada.name);
+      yield* storage.reactivateIdentity(ada.name, hashB);
       const lookups = yield* Effect.forEach([hashA, hashB], storage.findIdentityByTokenHash, { concurrency: 1 });
 
-      expect(back).toBe("applied");
-      expect(lookups).toStrictEqual([{ identity: admin, status: "active" }, { status: "revoked" }]);
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): with no admin setting recorded, a setting whose token the identity held counts as applied",
-  ({ layer }) =>
-    Effect.gen(function* adminSettingBeforeRecord() {
-      const { storage } = yield* openStore(layer);
-      const admin = identity("admin", { admin: true });
-      yield* storage.setOnlyToken(admin, hashA);
-      yield* storage.replaceToken(nameOf("admin"), hashB);
-      const unrecorded = yield* storage.applyAdminSetting(admin, hashA);
-      const kept = yield* storage.findIdentityByTokenHash(hashB);
-      const renamed = yield* storage.applyAdminSetting(identity("boss", { admin: true }), hashA);
-
-      expect([unrecorded, renamed]).toStrictEqual(["unchanged", "applied"]);
-      expect(kept).toStrictEqual({ identity: admin, status: "active" });
+      expect(lookups).toStrictEqual([{ status: "unknown" }, { status: "unknown" }]);
     }),
 );
 

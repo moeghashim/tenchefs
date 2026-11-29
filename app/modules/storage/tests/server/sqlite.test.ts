@@ -51,12 +51,13 @@ function openAndClose(path: string): OnDisk<void> {
   });
 }
 
-function createThenRotate(path: string): OnDisk<void> {
+function createThenReissue(path: string): OnDisk<void> {
   return Effect.gen(function* seedAndClose() {
     const { close, storage } = yield* openStore(sqliteStorage({ cipher: testSecretsCipher, path }));
     yield* storage.createIdentity(matt, hashC);
     yield* storage.createIdentity(griller, hashA);
-    yield* storage.replaceToken(identityName("auth-griller"), hashB);
+    yield* storage.deactivateIdentity(identityName("auth-griller"));
+    yield* storage.reactivateIdentity(identityName("auth-griller"), hashB);
     yield* close;
   });
 }
@@ -198,7 +199,7 @@ it.effect("a damaged channel row fails with StorageUnavailable when it is read",
 it.effect("a damaged identity row fails with StorageUnavailable when it is read", () =>
   Effect.gen(function* damagedIdentity() {
     const path = yield* freshDatabasePath;
-    yield* createThenRotate(path);
+    yield* createThenReissue(path);
     yield* damage(path, upperCased("auth-griller"));
     const { storage } = yield* openStore(sqliteStorage({ cipher: testSecretsCipher, path }));
     const error = yield* Effect.flip(storage.listIdentities());
@@ -263,7 +264,7 @@ it.effect("an existing database opens again without losing its data", () =>
 it.effect("identities and token hashes are kept after the database is reopened", () =>
   Effect.gen(function* keptAfterReopen() {
     const path = yield* freshDatabasePath;
-    yield* createThenRotate(path);
+    yield* createThenReissue(path);
     const { storage } = yield* openStore(sqliteStorage({ cipher: testSecretsCipher, path }));
     const identities = yield* storage.listIdentities();
     const oldHash = yield* storage.findIdentityByTokenHash(hashA);

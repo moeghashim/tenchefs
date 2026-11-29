@@ -15,11 +15,11 @@ interface Branch {
 const ROOT = process.cwd();
 const BROWSER_TESTS = "app/modules/routes/tests/browser";
 const LOGIN_TEST = `${BROWSER_TESTS}/login.browser.test.ts`;
-const VIEW = "app/modules/views/lib/login-form.tsx";
-const LOGIN_FORM_START = 13;
-const LOGIN_FORM_END = 38;
-const IN_LOGIN_FORM = 20;
-const LOGIN_FORM: Span = [LOGIN_FORM_START, LOGIN_FORM_END];
+const VIEW = "app/modules/views/lib/login-cards.tsx";
+const LOGIN_CARDS_START = 32;
+const LOGIN_CARDS_END = 52;
+const IN_LOGIN_CARDS = 40;
+const LOGIN_CARDS: Span = [LOGIN_CARDS_START, LOGIN_CARDS_END];
 const NO_MAP: Outcome<CoverageMap> = { ok: false, reason: "no map in this test" };
 
 function browserTests(): readonly string[] {
@@ -31,9 +31,9 @@ function browserTests(): readonly string[] {
 
 function mapCalling(calling: readonly string[]): CoverageMap {
   const tests = browserTests().map(
-    (test) => [test, { [VIEW]: [LOGIN_FORM].filter(() => calling.includes(test)) }] as const,
+    (test) => [test, { [VIEW]: [LOGIN_CARDS].filter(() => calling.includes(test)) }] as const,
   );
-  return { commit: "abc123", files: { [VIEW]: [LOGIN_FORM] }, tests: Object.fromEntries(tests) };
+  return { commit: "abc123", files: { [VIEW]: [LOGIN_CARDS] }, tests: Object.fromEntries(tests) };
 }
 
 function onBranch({ coverage = NO_MAP, files, unchanged = true }: Branch): Selecting {
@@ -42,7 +42,7 @@ function onBranch({ coverage = NO_MAP, files, unchanged = true }: Branch): Selec
     coverage: () => coverage,
     cwd: ROOT,
     history: {
-      changedLines: () => ({ ok: true, value: [[IN_LOGIN_FORM, IN_LOGIN_FORM]] }),
+      changedLines: () => ({ ok: true, value: [[IN_LOGIN_CARDS, IN_LOGIN_CARDS]] }),
       unchangedSince: () => unchanged,
     },
   };

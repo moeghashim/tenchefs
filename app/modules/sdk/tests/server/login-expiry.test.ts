@@ -14,7 +14,6 @@ const OK = 200;
 const EXPIRED = '"code":"login_expired"';
 const DAYS_UNUSED = 90;
 const NEARLY = 89;
-const PAST = 91;
 const PAST_A_CHECK = 31;
 const loginExpired = {
   code: "login_expired",
@@ -94,20 +93,6 @@ it.effect("a web session made with POST /v1/session ends with login_expired afte
 
     expect([used.status, ended.status]).toStrictEqual([OK, UNAUTHORIZED]);
     expect(ended.json).toMatchObject({ error: { code: "login_expired" } });
-  }).pipe(Effect.provide(testCookout())),
-);
-
-it.effect("an Identity token still works after 91 days unused", () =>
-  Effect.gen(function* identityTokenLasts() {
-    const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
-    yield* after(PAST);
-    const me = yield* answer(() => ada.client.whoami());
-    const cookie = yield* sessionCookie(cookout.url, ada.token);
-    const session = yield* whoamiWithCookie(cookout.url, cookie);
-
-    expect(me).toMatchObject({ identity: { name: "ada" } });
-    expect(session.status).toBe(OK);
   }).pipe(Effect.provide(testCookout())),
 );
 

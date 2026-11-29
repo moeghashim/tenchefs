@@ -1,9 +1,11 @@
 import { alertRaised, inboxCounts, inboxOfOwnerWithWatchingAgent } from "./owned-agent.ts";
 import { anonymousClient, newIdentity } from "./identities.ts";
 import { expect, it } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { APPROVE } from "./approved-login.ts";
+import { inPane } from "./regions.ts";
 import { openAt } from "./render.tsx";
 import { subscribedReader } from "./inbox-reader.ts";
+import { waitFor } from "@testing-library/react";
 
 async function titleAt(hash: string): Promise<string> {
   globalThis.location.hash = hash;
@@ -26,7 +28,7 @@ async function titlesAt(hashes: readonly string[]): Promise<readonly string[]> {
 
 async function loggedOutTitle(): Promise<string> {
   const close = openAt({ client: anonymousClient(), hash: "#/channels/general" });
-  await screen.findByRole("form", { name: "Log in" });
+  await inPane().findByRole("button", { name: APPROVE });
   const { title } = globalThis.document;
   close();
   return title;

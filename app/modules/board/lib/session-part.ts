@@ -1,11 +1,10 @@
 import type { CookoutClient, Identity, Refusal } from "../../sdk/index.ts";
-import { createCookoutClient, refusalOf } from "../../sdk/index.ts";
 import type { Identities } from "./identities-slice.ts";
+import { refusalOf } from "../../sdk/index.ts";
 
 type SessionState =
   | { readonly status: "checking" }
   | { readonly status: "logged-out"; readonly refusal: Refusal | null }
-  | { readonly status: "logging-in" }
   | { readonly status: "logged-in"; readonly identity: Identity };
 
 type SessionClient = Pick<CookoutClient, "whoami" | "logout">;
@@ -14,7 +13,6 @@ interface SessionPart {
   readonly show: () => void;
   readonly hide: () => void;
   readonly back: () => void;
-  readonly logIn: (token: string) => void;
   readonly loggedIn: (identity: Identity) => void;
   readonly logOut: () => void;
   readonly shown: (identities: Identities) => SessionState;
@@ -22,13 +20,11 @@ interface SessionPart {
 
 interface SessionPartOptions {
   readonly client: SessionClient;
-  readonly url: string;
   readonly changed: () => void;
 }
 
 interface Answers {
   readonly check: () => Promise<void>;
-  readonly logIn: (token: string) => Promise<void>;
   readonly logOut: () => Promise<void>;
 }
 
@@ -76,19 +72,10 @@ function checkOf(held: Held, client: SessionClient): () => Promise<void> {
   };
 }
 
-function answersOf(held: Held, { client, url }: Omit<SessionPartOptions, "changed">): Answers {
+function answersOf(held: Held, client: SessionClient): Answers {
   const check = checkOf(held, client);
   return {
     check,
-    logIn: async (token) => {
-      held.put({ status: "logging-in" });
-      try {
-        const { identity } = await createCookoutClient({ env: {}, token, url }).login();
-        held.put({ identity, status: "logged-in" });
-      } catch (error: unknown) {
-        held.put({ refusal: refusalOf(error), status: "logged-out" });
-      }
-    },
     logOut: async () => {
       try {
         await client.logout();
@@ -137,7 +124,7 @@ function createSessionPart(options: SessionPartOptions): SessionPart {
     },
     state: () => current,
   };
-  const { check, logIn, logOut } = answersOf(held, options);
+  const { check, logOut } = answersOf(held, options.client);
   return {
     back: () => {
       if (readers > NONE) {
@@ -146,11 +133,6 @@ function createSessionPart(options: SessionPartOptions): SessionPart {
     },
     hide: () => {
       readers -= ONE;
-    },
-    logIn: (token) => {
-      queue = after(queue ?? check(), async () => {
-        await logIn(token);
-      });
     },
     logOut: () => {
       queue = after(queue, logOut);

@@ -1,5 +1,5 @@
 /**
- * Identities on the backend: bearer auth, issuing tokens, the admin identity's token from the setting, `GET /v1/whoami`
+ * Identities on the backend: bearer auth, issuing tokens, `GET /v1/whoami`
  * and the web UI's session cookie. A token is never stored: only its hash, made by `Secrets`, goes into `Storage`.
  */
 import {
@@ -15,17 +15,15 @@ import {
   issueToken,
   requireWebhookCommandRoute,
 } from "./lib/server/auth.ts";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type { Credentials, IdentityChanges, IssuedToken, Principal } from "./lib/server/auth.ts";
 import type { Gate, Route } from "../http/server.ts";
-import type { IdentityName, Token } from "./index.ts";
 import {
-  humanAdmin,
+  agentKeyRoutes,
   identityAdminRoutes,
   loginLinkRoutes,
   loginRoutes,
-  now,
-  openLoginLinkRoutes,
+  openLinkRoutes,
   openLoginRoutes,
   responseSchemas,
   sessionRoutes,
@@ -127,59 +125,9 @@ export const requireToken: Gate<
     );
   });
 
-/** `COOKOUT_ADMIN_NAME` names an agent, and only a human can be an admin, so the server does not start. */
-export class AdminNameIsAgent extends Schema.TaggedError<AdminNameIsAgent, { readonly brand: unique symbol }>()(
-  "AdminNameIsAgent",
-  { adminName: Schema.String },
-) {}
-
-/** The admin token and the identity it belongs to, from `COOKOUT_ADMIN_TOKEN` and `COOKOUT_ADMIN_NAME`. */
-export interface AdminSettings {
-  readonly adminToken: Token;
-  readonly adminName: IdentityName;
-}
-
 /**
- * Makes `adminToken` the only token of the identity named `adminName` when the setting differs from the one boot last
- * applied, and makes it an admin: it creates a human admin on a store without one, and gives it back its admin flag
- * if another admin removed it. `cookout serve` runs it at every boot with `COOKOUT_ADMIN_TOKEN` and
- * `COOKOUT_ADMIN_NAME` (Matt, 2026-11-23, mattpocock/cookout#85 and #107), so a token lost or leaked stops working,
- * with every session below it (ADR 0153), once the setting changes and the server restarts. With the setting unchanged, a
- * token rotated since and its web sessions survive any number of restarts (ADR 0130). A new name leaves the identity
- * the token belonged to in place, still an admin, with no working token.
- *
- * @param settings The token from `COOKOUT_ADMIN_TOKEN` and the name from `COOKOUT_ADMIN_NAME`.
- * @returns A Layer that sets the token when it is built, and fails with `AdminNameIsAgent` if the name is an agent's.
- */
-export function adminTokenSet(
-  settings: AdminSettings,
-): Layer.Layer<never, StorageUnavailable | AdminNameIsAgent, Storage | Secrets> {
-  const { adminName, adminToken } = settings;
-  return Layer.effectDiscard(
-    Effect.gen(function* setAdminToken() {
-      const secrets = yield* Secrets;
-      const storage = yield* Storage;
-      const existing = yield* storage.findIdentityByName(adminName);
-      if (Option.exists(Option.fromNullishOr(existing), ({ kind }) => kind === "agent")) {
-        return yield* AdminNameIsAgent.make({ adminName });
-      }
-      const hash = yield* secrets.hashToken(adminToken);
-      const admin = yield* humanAdmin(adminName);
-      const applied = yield* storage.applyAdminSetting(admin, hash);
-      yield* Effect.when(
-        Effect.flatMap(now, (at) => storage.revokeBelowRevokedTokens(admin.name, at)),
-        Effect.succeed(applied === "applied"),
-      );
-      return yield* storage.setAdmin(admin.name, true);
-    }),
-  );
-}
-
-/**
- * The identity routes, for the server's route list: whoami, logging the web
- * UI in and out, create, list and rotate, making and removing admins, and listing and revoking a person's sessions
- * (ADR 0153). They need `Caller`, which
- * `requireToken` provides.
+ * The identity routes: whoami, web login and logout, create, list, the refused token rotation, admins, a person's sessions (ADR 0153)
+ * and an agent's keys (ADR 0157). They need `Caller`, which `requireToken` provides.
  */
 export const identityRoutes: readonly Route<Caller | Storage | Secrets | IdentityChanges>[] = [
   ...callerRoutes,
@@ -187,19 +135,22 @@ export const identityRoutes: readonly Route<Caller | Storage | Secrets | Identit
   ...loginRoutes,
   ...loginLinkRoutes,
   ...sessionRoutes,
+  ...agentKeyRoutes,
 ];
 
 /**
  * The routes that need no token: starting a login request and collecting it (ADR 0047), and redeeming a login link
- * (#912). The server puts its per-address request limit in front of them.
+ * (#912) or the setup link (#913). The server puts its per-address request limit in front of them.
  */
-export const openIdentityRoutes: typeof openLoginRoutes = [...openLoginRoutes, ...openLoginLinkRoutes];
+export const openIdentityRoutes: typeof openLoginRoutes = [...openLoginRoutes, ...openLinkRoutes];
 
 /**
  * The request limit of the client address a request to one of the no-token routes comes from (`Limits` provides it),
- * and the step that takes one request from it.
+ * and the step that takes one request from it; a fresh setup link while the store has no admin, and a login link made
+ * from the server console (#913, ADR 0162); and a login link made with no admin act to alert on, for `pnpm dev` to print
+ * for its admin (#995), who `adminWithoutToken(name)` makes with no Identity token (#999).
  */
-export { AddressLimit } from "./lib/server/routes.ts";
+export { AddressLimit, adminWithoutToken, consoleLoginLink, loginLinkFor, setupLinkFor } from "./lib/server/routes.ts";
 
 /**
  * The client IP and User-Agent (its first 500 characters) a Login or agent join request starts from, to store with
@@ -210,6 +161,8 @@ export { requestOriginOf } from "./lib/server/login-support.ts";
 /** The wire fields of what a person sees about a Login or agent join request before Approve (#905). */
 export { approvalRequestDetailsFields } from "./lib/server/login-wire.ts";
 
+/** Feeder routes (owner or admin), the check for a Feeder, and its refusal when it would watch, read or join (ADR 0160). */
+export { feederRefused, feederRoutes, isFeeder, refuseFeeder } from "./lib/server/feeders.ts";
 /** `PUT /v1/identities/:name/owner`, an admin transferring an agent to another human. It needs `Caller`. */
 export { transferRoutes } from "./lib/server/transfer.ts";
 
@@ -276,18 +229,15 @@ export { avatarRoutes } from "./lib/server/avatars.ts";
  * `identity` event. Deleting an identity publishes it on its own hub, which the live stream sends on as an
  * `identity-deleted` event.
  */
-export {
-  IdentityChanges,
-  THE_COOKOUT,
-  endingsOf,
-  identityChangesLayer,
-} from "./lib/server/changes.ts";
+export { IdentityChanges, THE_COOKOUT, adminActedOn, endingsOf, identityChangesLayer } from "./lib/server/changes.ts";
 
 /**
  * Tokens a request just ended (`leave`, a revoke, a rotation, a deactivation), told through `IdentityChanges` so the
- * presence registry ends the live connections sent with them at once (ADR "how a live connection ends").
+ * presence registry ends the live connections sent with them at once (ADR "how a live connection ends"); and a new
+ * session of a person's, told when a Login request is collected, a token is pasted on the web or a login link is
+ * redeemed, for a Login alert.
  */
-export type { EndedTokens, TokensEnded } from "./lib/server/changes.ts";
+export type { AdminActed, EndedTokens, SessionMade, TokensEnded } from "./lib/server/changes.ts";
 
 /**
  * The Schemas of the identity as the server shows it and of its name, for the live stream's `identity`,

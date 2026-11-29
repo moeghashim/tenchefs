@@ -5,7 +5,7 @@ import type { IsoTime } from "../../../time/index.ts";
 import type { PublicId } from "../../../logins/index.ts";
 import { isPublicId } from "../../../logins/index.ts";
 
-type LineageKind = "web" | "cli" | "agent session" | "join code" | "login link";
+type LineageKind = "web" | "cli" | "agent session" | "join code" | "login link" | "agent key";
 
 type SessionKind = "web" | "cli";
 
@@ -14,7 +14,7 @@ type EndedWhy = "revoked" | "logged out" | "expired" | "redeemed";
 interface EndedCredential {
   readonly hash: TokenHash;
   readonly identity: IdentityName;
-  readonly kind: "session" | "agent session" | "join code" | "login link";
+  readonly kind: "session" | "agent session" | "join code" | "login link" | "agent key";
 }
 
 interface NewLineage {
@@ -28,7 +28,7 @@ interface NewLineage {
 }
 
 interface SessionMadeBy {
-  readonly kind: SessionKind | "identity token";
+  readonly kind: SessionKind;
   readonly where?: string;
 }
 
@@ -68,7 +68,6 @@ type RevokeSessionResult =
 interface LineageSection {
   readonly listSessions: (list: ListSessions) => Fails<readonly ListedSession[]>;
   readonly revokeSession: (revoke: RevokeSession) => Fails<RevokeSessionResult>;
-  readonly revokeBelowRevokedTokens: (identity: IdentityName, now: IsoTime) => Fails<readonly EndedCredential[]>;
   readonly endCredentialsOf: (identity: IdentityName, now: IsoTime) => Fails<readonly EndedCredential[]>;
   readonly previewLogOutEverywhere: (request: LogOutEverywhere) => Fails<readonly EndedCredential[]>;
   readonly logOutEverywhere: (request: LogOutEverywhere) => Fails<readonly EndedCredential[]>;
@@ -110,21 +109,17 @@ interface MadeByRow {
   readonly parentKind: string | undefined;
   readonly parentWhere: string;
   readonly parentIdentity: IdentityName | undefined;
-  readonly tokenHolder: IdentityName | undefined;
 }
 
 function isSessionKind(kind: string | undefined): kind is SessionKind {
   return kind === "web" || kind === "cli";
 }
 
-function madeByOf({ identity, parentIdentity, parentKind, parentWhere, tokenHolder }: MadeByRow): {
+function madeByOf({ identity, parentIdentity, parentKind, parentWhere }: MadeByRow): {
   readonly madeBy?: SessionMadeBy;
 } {
   if (parentIdentity === identity && isSessionKind(parentKind)) {
     return { madeBy: { kind: parentKind, where: parentWhere } };
-  }
-  if (tokenHolder === identity) {
-    return { madeBy: { kind: "identity token" } };
   }
   return {};
 }

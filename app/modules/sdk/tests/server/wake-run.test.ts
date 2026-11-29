@@ -2,6 +2,7 @@ import { Array as Arr, Effect, Option } from "effect";
 import type { Presence, WakeRunFailure } from "../../../presence/index.ts";
 import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
+import { isOfflineAlert } from "../../../inbox/index.ts";
 
 const NOT_FOUND = { code: "not_found", status: 404 } as const;
 
@@ -51,7 +52,10 @@ const runnerOfAda = Effect.gen(function* brigidHeldByRunner() {
   const alerts = Effect.map(
     answer(() => ada.client.inbox()),
     (inbox) =>
-      Arr.map(inbox.alerts, ({ backOnlineAt, offlineReason }) => ({ back: typeof backOnlineAt, offlineReason })),
+      Arr.map(Arr.filter(inbox.alerts, isOfflineAlert), ({ backOnlineAt, offlineReason }) => ({
+        back: typeof backOnlineAt,
+        offlineReason,
+      })),
   );
   function failing(failure: WakeRunFailure): Effect.Effect<Option.Option<Presence>> {
     return Effect.andThen(
@@ -99,13 +103,11 @@ it.effect("an agent stays Unreachable through a retry until a wake run ends 0", 
       answer(() => runner.agent.client.startWakeRun()),
       runner.brigidNow,
     );
-    const timedOut = yield* runner.failing({ timedOutAfterMinutes: 10 });
+    const again = yield* runner.failing({ exitCode: 1 });
     const back = yield* runner.ending;
 
     expect(retrying).toMatchObject(Option.some({ online: false, unreachable: { error: "wake run exited 3" } }));
-    expect(timedOut).toMatchObject(
-      Option.some({ online: false, unreachable: { error: "wake run timed out after 10 min" } }),
-    );
+    expect(again).toMatchObject(Option.some({ online: false, unreachable: { error: "wake run exited 1" } }));
     expect(back).toMatchObject(Option.some({ online: true, wakesOnMention: true }));
     expect(Option.getOrThrow(back)).not.toHaveProperty("unreachable");
   }).pipe(Effect.provide(testCookout())),

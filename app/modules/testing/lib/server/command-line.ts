@@ -13,14 +13,15 @@ import {
 } from "effect";
 import { exitCodeAfterFailure, runCookout as runCommandLine } from "../../../cli/server.ts";
 import { memoryStorage, storageLayer } from "../../../storage/server.ts";
+import { parseLine, setupLinkSession, signallingConsole, textOf, watched } from "./console-lines.ts";
 import type { NodeServices } from "@effect/platform-node/NodeServices";
 import type { Scope } from "effect";
 import type { Secrets } from "../../../secrets/server.ts";
 import type { ServeLayers } from "../../../cli/server.ts";
 import { TestConsole } from "effect/testing";
+import type { Watched } from "./console-lines.ts";
 import { devCommandLine } from "../../../dev/server.ts";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { parseLine } from "./cli.ts";
 import { secretsTest } from "./secrets.ts";
 import { testSecretsKey } from "./secrets-key.ts";
 
@@ -33,20 +34,24 @@ interface CliResult {
 }
 
 interface ServeProcess {
-  readonly adminToken: string;
+  readonly adminSession: string;
   readonly lines: readonly unknown[];
   readonly stdout: string;
+  readonly stderr: string;
   readonly stop: Effect.Effect<void>;
   readonly url: string;
 }
 
 interface ServeOptions {
-  readonly adminToken?: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly database?: string;
   readonly port?: number;
   readonly storage?: ServeLayers["storage"];
   readonly webFolder?: string;
+}
+
+interface StartOptions extends ServeOptions {
+  readonly redeemSetupLink?: false;
 }
 
 interface Invocation {
@@ -61,13 +66,6 @@ interface WatchRun<During, WatchNeeds> extends Invocation {
   readonly whileWatching: Effect.Effect<During, never, WatchNeeds>;
 }
 
-interface Watched<During> {
-  readonly during: During;
-  readonly stderrLines: readonly string[];
-  readonly stdoutJson: readonly unknown[];
-  readonly stdoutLines: readonly string[];
-}
-
 interface CommandLine {
   readonly console: Console.Console;
   readonly env: Readonly<Record<string, string>>;
@@ -78,10 +76,10 @@ interface Started<Line> {
   readonly line: Line;
   readonly lines: readonly unknown[];
   readonly stdout: string;
+  readonly stderr: string;
   readonly stop: Effect.Effect<void>;
 }
 
-const serveAdminToken = "test-admin-token-0123456789abcdef0123456789";
 const EXIT_SUCCESS = 0;
 const NO_ARGS: readonly string[] = [];
 const ANY_FREE_PORT = 0;
@@ -89,10 +87,6 @@ const verbLayers: ServeLayers = { storage: Function.constant(memoryStorage) };
 const isListening = Schema.is(Schema.Struct({ listening: Schema.String }));
 
 const commandLineServices: Layer.Layer<Needs> = Layer.merge(nodeServices, secretsTest);
-
-function textOf(lines: readonly unknown[]): string {
-  return Arr.join(Arr.map(lines, String), "\n");
-}
 
 function cliResult({ exitCode, stderr, stdout }: Pick<CliResult, "exitCode" | "stderr" | "stdout">): CliResult {
   return { exitCode, stderr, stderrJson: parseLine(stderr), stdout, stdoutJson: parseLine(stdout) };
@@ -163,83 +157,58 @@ function startUntil<Line>(
     );
     const line = yield* Effect.raceFirst(Deferred.await(ready), stopped);
     const lines = yield* output.logLines;
+    const errors = yield* output.errorLines;
     return {
       line,
       lines: Arr.map(lines, parseLine),
+      stderr: textOf(errors),
       stdout: textOf(lines),
       stop: Fiber.interrupt(server),
     } satisfies Started<Line>;
   });
 }
 
-function serveCommandLine(options: ServeOptions): Omit<CommandLine, "console"> & Pick<ServeProcess, "adminToken"> {
-  const { adminToken = serveAdminToken, database, env = {}, port = ANY_FREE_PORT, ...web } = options;
+function serveCommandLine(options: ServeOptions): Omit<CommandLine, "console"> {
+  const { database, env = {}, port = ANY_FREE_PORT, ...web } = options;
   const listen = ["serve", "--port", String(port), "--host", "127.0.0.1"];
   const db = Option.match(Option.fromNullishOr(database), { onNone: () => [], onSome: (path) => ["--db", path] });
   const args = [...listen, ...db];
   const program = exitCodeAfter(runCommandLine(args, { storage: storageLayer, ...web }));
-  return { adminToken, env: { COOKOUT_ADMIN_TOKEN: adminToken, COOKOUT_SECRETS_KEY: testSecretsKey, ...env }, program };
+  return { env: { COOKOUT_SECRETS_KEY: testSecretsKey, ...env }, program };
+}
+
+function runAdmin({
+  args,
+  database,
+  env = {},
+}: Pick<ServeOptions, "database" | "env"> & Pick<Invocation, "args">): Effect.Effect<CliResult, never, Needs> {
+  const db = Option.match(Option.fromNullishOr(database), { onNone: () => [], onSome: (path) => ["--db", path] });
+  const program = exitCodeAfter(runCommandLine(["admin", ...args, ...db], { storage: storageLayer }));
+  return captured({ env: { COOKOUT_SECRETS_KEY: testSecretsKey, ...env }, program });
 }
 
 function runServe(options: ServeOptions): Effect.Effect<CliResult, never, Needs> {
   return captured(serveCommandLine(options));
 }
 
-function startServe(options: ServeOptions): Effect.Effect<ServeProcess, never, Needs | Scope.Scope> {
-  const { adminToken, env, program } = serveCommandLine(options);
-  const started = startUntil(program, isListening, env);
-  return Effect.map(started, ({ line, ...output }) => ({ ...output, adminToken, url: line.listening }));
+function adminSessionOf(
+  noSetupLink: boolean,
+  printed: { readonly lines: readonly unknown[]; readonly url: string },
+): Effect.Effect<string> {
+  if (noSetupLink) {
+    return Effect.succeed("");
+  }
+  return setupLinkSession(printed);
 }
 
-interface SignallingConsole {
-  readonly console: Console.Console;
-  readonly errors: Effect.Effect<readonly string[]>;
-  readonly printed: Effect.Effect<readonly unknown[]>;
-  readonly watching: Effect.Effect<string>;
-}
-
-function watched<During>({
-  during,
-  errors,
-  lines,
-}: {
-  readonly during: During;
-  readonly errors: readonly unknown[];
-  readonly lines: readonly unknown[];
-}): Watched<During> {
-  const stdoutLines = Arr.map(lines, String);
-  const stderrLines = Arr.map(errors, String);
-  return { during, stderrLines, stdoutJson: Arr.map(stdoutLines, (line) => parseLine(line)), stdoutLines };
-}
-
-function signallingConsole(lines: number): Effect.Effect<SignallingConsole> {
-  return Effect.gen(function* makeSignallingConsole() {
-    const output = yield* TestConsole.make;
-    const watching = yield* Deferred.make<string>();
-    const printed = yield* Deferred.make<readonly unknown[]>();
-    const logged: unknown[] = [];
-    const errored: string[] = [];
-    const console: Console.Console = {
-      ...output,
-      error: (...line: readonly unknown[]): void => {
-        output.error(...line);
-        errored.push(textOf(line));
-        Deferred.doneUnsafe(watching, Effect.succeed(textOf(line)));
-      },
-      log: (...line: readonly unknown[]): void => {
-        output.log(...line);
-        logged.push(textOf(line));
-        if (logged.length >= lines) {
-          Deferred.doneUnsafe(printed, Effect.succeed(logged));
-        }
-      },
-    };
-    return {
-      console,
-      errors: Effect.sync(() => [...errored]),
-      printed: Deferred.await(printed),
-      watching: Deferred.await(watching),
-    };
+function startServe(options: StartOptions): Effect.Effect<ServeProcess, never, Needs | Scope.Scope> {
+  const { redeemSetupLink, ...serving } = options;
+  const { env, program } = serveCommandLine(serving);
+  return Effect.gen(function* startServing() {
+    const { line, ...output } = yield* startUntil(program, isListening, env);
+    const url = line.listening;
+    const adminSession = yield* adminSessionOf(redeemSetupLink === false, { lines: output.lines, url });
+    return { ...output, adminSession, url };
   });
 }
 
@@ -279,17 +248,16 @@ export {
   type ServeProcess,
   type ServeOptions,
   type WatchRun,
-  type Watched,
   cliResult,
   commandLineServices,
   exitCodeAfter,
   exitCodeOf,
   verbLayers,
   runCookout,
+  runAdmin,
   runDev,
   startDevCommand,
   runServe,
   startServe,
   watchCookout,
-  watched,
 };

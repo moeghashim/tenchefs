@@ -41,17 +41,17 @@
  * `avatar(name)` is an avatar picked and not saved yet (#560): `choose` refuses a file over 2 MB or, after `options.crop`, not an image, else keeps the 256 px PNG with a `data:` URL to preview;
  * `save` sends it and saves as `description` does, and `cancel` forgets it. `canvasAvatarCrop` is the page's crop.
  * `identities.actions(name)` is what an agent's owner or an admin does to
- * that identity: rotate its token, list and revoke its agent session (the board store's agent sessions for it, shown while `subscribeToSessions` has a reader),
+ * that identity: list and revoke its agent session (the board store's agent sessions for it, shown while `subscribeToSessions` has a reader),
  * deactivate it, reactivate it, delete it and transfer it. Each is asked
- * first (`ask.rotate()` and so on puts it in `confirming`), runs on `confirm`
+ * first (`ask.deactivate()` and so on puts it in `confirming`), runs on `confirm`
  * and stays `confirming` while it runs and if the server refuses it, so the
  * question stays open with the refusal kept as `action`; it closes once the
  * action succeeds, or on `cancel`, which does nothing while it runs and keeps a refusal as `action` until the next ask,
  * so a row can still show it (#278).
- * Each answer goes in the identity list at once, and a fresh token is in its
- * snapshot until `forgetToken` (`copyToken` puts it on the clipboard).
- * `identities.creation` creates an agent the caller owns, whose token then
- * shows in that agent's `actions`.
+ * Each answer goes in the identity list at once; a reactivation answers no token (#917).
+ * `sendLoginLink` makes a person's one-time login link (#969): the snapshot's `loginLink`, with its expiry, or the
+ * refusal, until `forgetLoginLink` (`copyLoginLink` puts it on the clipboard).
+ * `identities.creation` creates an agent the caller owns, with no secret (`created` names it); `identities.keys(name)` lists its keys while read (#911): `make` shows a secret in `made` until `forget` or no reader is left, and `askRevoke` then `confirm` revoke one.
  * `channelDraft(channel)`, a channel's box, also suggests, when the whole text is `/` and a prefix, the Commands with names starting with it (only `/schedule`), then the registered Webhook commands that do (from the board store's list, read once the identities load), less any named like a Command.
  * Choosing a Command completes the box to `/name `, and so does choosing an inline Webhook command, one whose form `inlineField` reads as exactly one text field (#872); `commandRun(text)` says when sending `/name`, or `/name ` and a text, runs a Command, calls an inline Webhook command with that text, or opens a Webhook command's form, instead of posting.
  * Choosing any other Webhook command, or `openWebhookCommand`, makes it the draft's `webhookCommand`, whose data the box prompts
@@ -66,7 +66,7 @@
  * one over 10 MB and stopping at the 11th with the server's own refusal wording, `remove` takes one out, and `clear`
  * on the draft empties them with its text. An image among them has an object URL for its thumbnail until it leaves.
  */
-import type { AgentCreation, IdentityActions } from "./lib/owner-powers.ts";
+import type { AgentCreation, AgentKeys, IdentityActions } from "./lib/owner-powers.ts";
 import type { AvatarChoice, AvatarCrop, DisplayNameDraft, TriggerSettings } from "./lib/profile-stores.ts";
 import type { BrowserStorage, CommandRun, DraftSnapshot, KeptText, Sources, WebhookCommand } from "./lib/snapshot.ts";
 import {
@@ -85,6 +85,7 @@ import { storeIn, withAttachments } from "./lib/draft.ts";
 import type { AdminChanges } from "./lib/admin-change.ts";
 import type { IdentityDeletion } from "./lib/identity-deletion.ts";
 import type { PendingAttachments } from "./lib/draft.ts";
+import type { SessionList } from "../board/index.ts";
 import { createAdminChanges } from "./lib/admin-change.ts";
 import { createIdentityDeletion } from "./lib/identity-deletion.ts";
 import { createIdentityList } from "./lib/identity-list.ts";
@@ -219,10 +220,10 @@ export interface Identities extends AdminChanges {
   readonly actions: (name: IdentityName) => IdentityActions;
   /** Creating an agent the caller owns. */
   readonly creation: AgentCreation;
-  /**
-   * The identity just deleted elsewhere whose open profile closed, for a notice, until `dismiss`: `null` if none.
-   * With `live`, an identity deleted elsewhere leaves the list at once, and a profile open on it closes.
-   */
+  readonly keys: (name: IdentityName) => AgentKeys;
+  /** A person's live sessions, as their profile shows an admin, each with Revoke (ADR 0161): the same store each time for one name. */
+  readonly sessionList: (name: IdentityName) => SessionList;
+  /** The identity just deleted elsewhere whose open profile closed, for a notice, until `dismiss` (`null` if none); with `live`, it leaves the list at once and the profile closes. */
   readonly deletion: Pick<IdentityDeletion, "dismiss" | "snapshot" | "subscribe">;
 }
 
@@ -293,6 +294,6 @@ export type { Command, CommandRun } from "./lib/snapshot.ts";
 export { type Prompt, type PromptField, fieldsOf, promptOf } from "./lib/schema-fields.ts";
 export { canvasAvatarCrop } from "./lib/canvas-crop.ts";
 export { type TriggerSettings, type TriggerSnapshot, savedUrl } from "./lib/trigger-settings.ts";
-export type { AgentCreation } from "./lib/agent-creation.ts";
+export type { AgentCreation, AgentKeys, AgentKeysSnapshot } from "./lib/owner-powers.ts";
 export type { PendingAttachment, PendingAttachments } from "./lib/pending-attachments.ts";
 export type { IdentityAction, IdentityActions, MessageCount } from "./lib/identity-actions.ts";

@@ -1,11 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { adminClient, newIdentity } from "./people.ts";
 import { test as base, expect } from "@playwright/test";
-import { copiesRecorded, tokenCopied, walk } from "./walk.ts";
 import { inDialog, inProfile } from "./regions.ts";
 import { logIn } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
+import { walk } from "./walk.ts";
 
 const test = base.extend(probeFixtures);
 
@@ -32,18 +32,19 @@ async function personProfileOpen(page: Page): Promise<string> {
   return ada;
 }
 
-test("a person's profile by keyboard alone: the admin toggle, Deactivate, Reactivate and its token", async ({
+test("a person's profile by keyboard alone: their login link's session, the admin toggle, Send a login link, Deactivate and Reactivate", async ({
   page,
 }) => {
-  await copiesRecorded(page);
   const ada = await personProfileOpen(page);
   await inProfile(page).getByRole("link", { exact: true, name: "Close profile" }).focus();
   await walk({
     page,
     steps: [
+      { focused: button(page, "Revoke"), keys: "Tab" },
       { focused: button(page, "Make admin"), keys: "Tab" },
       { focused: button(page, "Remove admin"), keys: "Enter" },
       { focused: button(page, "Make admin"), keys: "Enter" },
+      { focused: button(page, "Send a login link"), keys: "Tab" },
       { focused: button(page, "Deactivate"), keys: "Tab" },
       { focused: inConfirm(page, "Cancel"), keys: "Enter" },
       { focused: button(page, "Deactivate"), gone: [inDialog(page)], keys: "Escape" },
@@ -52,8 +53,7 @@ test("a person's profile by keyboard alone: the admin toggle, Deactivate, Reacti
       { focused: button(page, "Reactivate"), gone: [inDialog(page)], keys: "Enter" },
       { focused: inConfirm(page, "Cancel"), keys: "Enter" },
       { focused: inConfirm(page, `Reactivate @${ada}`), keys: "Tab" },
-      { focused: button(page, "Copy token"), keys: "Enter" },
-      { focused: button(page, "Copy token"), keys: "Enter", shows: [tokenCopied(page)] },
+      { focused: button(page, "Deactivate"), gone: [inDialog(page)], keys: "Enter" },
     ],
   });
 });

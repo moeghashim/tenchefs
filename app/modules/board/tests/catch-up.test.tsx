@@ -10,6 +10,7 @@ import { createCookoutClient } from "../../sdk/index.ts";
 import { createLive } from "../../live/index.ts";
 import { createTestAgent } from "../../testing/index.ts";
 import { handLive } from "../../testing/web.ts";
+import { sessionFromLoginLink } from "../../../../scripts/lib/login-link-session.ts";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
 interface Watching {
@@ -37,7 +38,8 @@ function clientOf(token: string): CookoutClient {
 
 async function boardFor(name: string): Promise<Board> {
   const parent = await postedIn(name);
-  const { identity, token } = await adminClient().createIdentity({ kind: "human", name: `${name}-bob` });
+  const { identity, loginLink } = await adminClient().createIdentity({ kind: "human", name: `${name}-bob` });
+  const token = await sessionFromLoginLink({ link: loginLink.link, url: webTestCookout().url });
   const reader = clientOf(token);
   await reader.subscribe(name);
   const { message } = await reader.createMessage({ channel: name, replyTo: parent.id, text: "Mine." });

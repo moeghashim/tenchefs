@@ -1,5 +1,6 @@
 /**
- * The `cookout` command tree. `serve` starts the server; every other verb
+ * The `cookout` command tree. `serve` starts the server and `admin` (`setup-link`, `login-link <name>`) works on
+ * the server's own store, with no running server or session (mattpocock/cookout#913); every other verb
  * calls the server through the SDK. `watch` prints one stdout line per new
  * inbox item, and everything else on stderr. Answers are JSON on stdout; refusals are
  * `{ error: { code, message } }` on stderr with exit code 1. `Secrets` comes
@@ -57,13 +58,13 @@
  * `--version` prints `package.json`'s version, which the build inlines into the bundle (mattpocock/cookout#175).
  */
 import { CliError, Command } from "effect/cli";
-import { cookoutServer, serveCommand } from "./lib/server/serve.ts";
-import { loginCommand, logoutCommand } from "./lib/server/login.ts";
+import { cookoutServer, serverCommands } from "./lib/server/server-commands.ts";
+import { loginCommand, logoutCommand } from "./lib/server/login-commands.ts";
 import { onRunnerHost, verbCommands } from "./lib/server/verbs.ts";
 
 import { usageFailed, withJsonPresenter } from "./lib/server/output.ts";
 import { Effect } from "effect";
-import type { ServeLayers } from "./lib/server/serve.ts";
+import type { ServeLayers } from "./lib/server/server-commands.ts";
 import packageJson from "../../../package.json" with { type: "json" };
 import { sayInterrupted } from "./lib/server/interrupted.ts";
 import { watchCommand } from "./lib/server/watch.ts";
@@ -76,7 +77,7 @@ export const runCookout = (args: readonly string[], layers: ServeLayers) =>
   Command.make("cookout").pipe(
     Command.withDescription("A self-hosted, Slack-style board for people and agents."),
     Command.withSubcommands([
-      serveCommand(layers),
+      ...serverCommands(layers),
       loginCommand,
       logoutCommand,
       whoamiCommand,

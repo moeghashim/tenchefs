@@ -6,8 +6,8 @@ import type { LiveAdapter } from "../../live/index.ts";
 import { createBoardStore } from "../index.ts";
 import { createCookoutClient } from "../../sdk/index.ts";
 import { createLive } from "../../live/index.ts";
-import { createTestAgent } from "../../testing/index.ts";
 import { handLive } from "../../testing/web.ts";
+import { sessionFromLoginLink } from "../../../../scripts/lib/login-link-session.ts";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
 const UNREACHABLE_URL = "http://127.0.0.1:1";
@@ -24,7 +24,7 @@ interface Human {
 }
 
 function adminClient(): CookoutClient {
-  return createCookoutClient({ env: {}, token: webTestCookout().adminToken, url: webTestCookout().url });
+  return createCookoutClient({ env: {}, token: webTestCookout().adminSession, url: webTestCookout().url });
 }
 
 function clientWith(token: string): CookoutClient {
@@ -32,7 +32,8 @@ function clientWith(token: string): CookoutClient {
 }
 
 async function human(name: string): Promise<Human> {
-  const { identity, token } = await adminClient().createIdentity({ kind: "human", name });
+  const { identity, loginLink } = await adminClient().createIdentity({ kind: "human", name });
+  const token = await sessionFromLoginLink({ link: loginLink.link, url: webTestCookout().url });
   return { client: clientWith(token), identity, token };
 }
 
@@ -124,25 +125,6 @@ it("with no session cookie, the session is logged out with no refusal", { timeou
   await vi.waitFor(() => {
     expect(store.session.snapshot()).toStrictEqual({ refusal: null, status: "logged-out" });
   });
-});
-
-it("logging in with an agent's token is refused with human_only, and a human's token logs in", {
-  timeout: 5000,
-}, async () => {
-  expect.hasAssertions();
-
-  const { token } = await createTestAgent({ by: adminClient(), name: "store-session-agent", owner: "admin" });
-  const ada = await human("store-session-login-ada");
-  const { store } = opened(createCookoutClient({ env: {}, url: webTestCookout().url }));
-  store.session.logIn(token);
-
-  await vi.waitFor(() => {
-    expect(store.session.snapshot()).toMatchObject({ refusal: { code: "human_only" }, status: "logged-out" });
-  });
-
-  store.logIn(ada.token);
-
-  await expect(loggedInAs(store, ada.identity.name)).resolves.toBeUndefined();
 });
 
 it("when the link comes back, the logged-in identity is read again, so a display name set in the gap shows", {

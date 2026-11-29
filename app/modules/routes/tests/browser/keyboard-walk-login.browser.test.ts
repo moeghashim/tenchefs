@@ -9,23 +9,26 @@ import { walk } from "./walk.ts";
 
 const test = base.extend(probeFixtures);
 
+const APPROVE = "💻 Approve from another device";
 const LOGIN_APPROVED = "Approved. Your terminal finishes logging in now; you can close this page.";
 const JOIN_APPROVED = "Approved, with an idle expiry of 7d. The box finishes joining now; you can close this page.";
 
-test("logging in by keyboard alone: the Token field has focus, and Enter logs in and lands on the page's heading", async ({
+test("logging in by keyboard alone: Approve from another device has focus, Enter shows the code, and approving it lands on the page's heading", async ({
   page,
 }) => {
-  const { token } = await newIdentity({ kind: "human", name: unique("browser-walk-login") });
+  const { client } = await newIdentity({ kind: "human", name: unique("browser-walk-login") });
   await page.goto("/");
-  const field = page.getByLabel("Token", { exact: true });
-  await field.focus();
+  const code = inPane(page).getByLabel("Code", { exact: true });
+
+  await expect(inPane(page).getByRole("button", { exact: true, name: APPROVE })).toBeFocused();
+
   await walk({
     page,
-    steps: [
-      { focused: field, keys: token, typed: true },
-      { focused: inPane(page).getByRole("heading", { level: 1 }), keys: "Enter" },
-    ],
+    steps: [{ focused: inPane(page).getByRole("button", { exact: true, name: "Back" }), keys: "Enter", shows: [code] }],
   });
+  await client.approveLogin((await code.textContent()) ?? "");
+
+  await expect(inPane(page).getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 test("approving a Login request by keyboard alone: type the code in the focused Code field, Enter, Tab to Approve, Enter", async ({

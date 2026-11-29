@@ -84,8 +84,8 @@ function stayOnline(who: TestIdentity): Effect.Effect<EventStream, never, Scope.
 
 const adminsAndBob = Effect.gen(function* openBoard() {
   const cookout = yield* TestCookout;
-  const ada = yield* cookout.createIdentity("ada", ADMIN);
-  const bob = yield* cookout.createIdentity("bob", HUMAN);
+  const ada = yield* cookout.createIdentity("ada", { ...ADMIN });
+  const bob = yield* cookout.createIdentity("bob", { ...HUMAN });
   yield* answer(() => ada.client.createChannel({ name: "grill" }));
   return { ada, bob, cookout };
 });
@@ -150,7 +150,7 @@ it.effect(
 
 it.effect("the offer about a quiet person comes again every 30 days, and they are never deactivated", () =>
   Effect.gen(function* everyThirtyDays() {
-    const { ada, bob } = yield* adminsAndBob;
+    const { ada, cookout } = yield* adminsAndBob;
     function cycle(quietDays: number): Effect.Effect<readonly Summary[]> {
       const raised = Effect.repeat(Effect.map(personOffers(ada.client), offersOnBob), {
         until: (offers) => Arr.some(offers, (offer) => offer.quietDays === quietDays),
@@ -158,10 +158,8 @@ it.effect("the offer about a quiet person comes again every 30 days, and they ar
       return Effect.andThen(quietFor("30 days"), raised);
     }
     const cycles = yield* Effect.forEach([THIRTY, SIXTY, NINETY], cycle, { concurrency: 1 });
-    const afterNinety = yield* Effect.andThen(
-      quietFor("30 days"),
-      answer(() => bob.client.whoami()),
-    );
+    const bob = yield* Effect.andThen(quietFor("30 days"), cookout.logsIn("bob"));
+    const afterNinety = yield* answer(() => bob.whoami());
 
     expect(cycles).toStrictEqual([
       [{ cleared: false, person: "bob", quietDays: 30 }],
@@ -189,7 +187,7 @@ it.effect("one admin's Keep clears the offer about a person for every admin", ()
 it.effect("no offer is raised about the last active admin; once a second admin exists, one is", () =>
   Effect.gen(function* lastAdmin() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", HUMAN);
+    const ada = yield* cookout.createIdentity("ada", { ...HUMAN });
     const alone = yield* Effect.andThen(quietFor("40 days"), offersOnceThere(cookout.client, ONE));
     yield* answer(() => cookout.client.makeAdmin("ada"));
     const adas = yield* Effect.andThen(settled, offersOnceThere(ada.client, ONE));

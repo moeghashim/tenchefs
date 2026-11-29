@@ -4,7 +4,6 @@ import type { Identity } from "../../sdk/index.ts";
 import { IdentityConfirm } from "./identity-confirm.tsx";
 import type { ReactNode } from "react";
 import { SessionLine } from "./session-line.tsx";
-import { TokenShown } from "./token-shown.tsx";
 import { TransferForm } from "./transfer-form.tsx";
 
 interface IdentityActionsProps {
@@ -23,7 +22,6 @@ export function IdentityActionsView(props: IdentityActionsProps): ReactNode {
       {agent && <SessionLine actions={actions} />}
       <ActionButtons actions={actions} deletable={props.deletable} identity={identity} />
       <IdentityConfirm actions={actions} identity={identity} />
-      <TokenShown actions={actions} />
       {agent && props.transfer && <TransferForm actions={actions} name={identity.name} />}
     </>
   );

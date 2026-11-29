@@ -6,6 +6,7 @@ import type { HandLive } from "../../testing/web.ts";
 import { createCookoutClient } from "../../sdk/index.ts";
 import { createLive } from "../../live/index.ts";
 import { handLive } from "../../testing/web.ts";
+import { sessionFromLoginLink } from "../../../../scripts/lib/login-link-session.ts";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
 interface Opened {
@@ -14,7 +15,7 @@ interface Opened {
 }
 
 function adminClient(): CookoutClient {
-  return createCookoutClient({ env: {}, token: webTestCookout().adminToken, url: webTestCookout().url });
+  return createCookoutClient({ env: {}, token: webTestCookout().adminSession, url: webTestCookout().url });
 }
 
 function refusedClient(): CookoutClient {
@@ -68,7 +69,8 @@ async function created(name: string): Promise<Channel> {
 }
 
 async function createdByBob(name: string): Promise<Channel> {
-  const { token } = await adminClient().createIdentity({ kind: "human", name: `${name}-bob` });
+  const { loginLink } = await adminClient().createIdentity({ kind: "human", name: `${name}-bob` });
+  const token = await sessionFromLoginLink({ link: loginLink.link, url: webTestCookout().url });
   const bob = createCookoutClient({ env: {}, token, url: webTestCookout().url });
   const { channel } = await bob.createChannel({ name: `${name}-bobs` });
   return channel;

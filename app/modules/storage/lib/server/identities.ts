@@ -7,14 +7,7 @@ import type {
   IdentityDeletesSection,
 } from "./identity-owners.ts";
 import { Effect, Option, Predicate, Schema } from "effect";
-import {
-  IDENTITY_COLUMNS,
-  IdentityRow,
-  insertIdentity,
-  revokeTokensOfName,
-  setOnlyTokenOf,
-  toIdentity,
-} from "./identity-row.ts";
+import { IDENTITY_COLUMNS, IdentityRow, insertIdentity, toIdentity, tokensKeptFor } from "./identity-row.ts";
 import {
   memoryAvatarRemovals,
   memoryCreateRefusal,
@@ -40,21 +33,15 @@ export type TokenLookup =
   | { readonly status: "revoked" }
   | { readonly status: "unknown" };
 
-type ReplaceTokenResult =
-  | { readonly status: "replaced"; readonly identity: Identity }
-  | { readonly status: "not_found" };
-
 export type IdentitiesSection = DisplayNamesSection &
   IdentityDeletesSection &
   AvatarRemovalsSection &
   ReturnType<typeof sqlTransfers> &
   ReturnType<typeof sqlDeactivations> & {
-    readonly createIdentity: (identity: Identity, hash: TokenHash) => Fails<"created" | CreateRefusal>;
-    readonly setOnlyToken: (identity: Identity, hash: TokenHash) => Fails<void>;
+    readonly createIdentity: (identity: Identity, hash?: TokenHash) => Fails<"created" | CreateRefusal>;
     readonly listIdentities: () => Fails<readonly Identity[]>;
     readonly findIdentityByTokenHash: (hash: TokenHash) => Fails<TokenLookup>;
     readonly findIdentityByName: (name: IdentityName) => Fails<Identity | undefined>;
-    readonly replaceToken: (name: IdentityName, hash: TokenHash) => Fails<ReplaceTokenResult>;
     readonly setAdmin: ReturnType<typeof sqlSetAdmin>;
   };
 
@@ -76,23 +63,16 @@ const revokeTokensOf = (data: MemoryIdentities, name: IdentityName) => {
   }
 };
 
-function createIn(data: MemoryIdentities, identity: Identity, hash: TokenHash): "created" | CreateRefusal {
+function createIn(data: MemoryIdentities, identity: Identity, hash: TokenHash | undefined): "created" | CreateRefusal {
   const refusal = memoryCreateRefusal(data.identities)(identity);
   if (Option.isSome(refusal)) {
     return refusal.value;
   }
   data.identities.set(identity.name, { ...identity });
-  data.activeTokens.set(hash, identity.name);
-  return "created";
-}
-
-function setOnlyTokenIn(data: MemoryIdentities, identity: Identity, hash: TokenHash): void {
-  if (!data.identities.has(identity.name)) {
-    data.identities.set(identity.name, { ...identity });
+  for (const kept of tokensKeptFor({ hash, identity })) {
+    data.activeTokens.set(kept, identity.name);
   }
-  revokeTokensOf(data, identity.name);
-  data.revokedTokens.delete(hash);
-  data.activeTokens.set(hash, identity.name);
+  return "created";
 }
 
 const lookUp = (data: MemoryIdentities, hash: TokenHash): TokenLookup => {
@@ -118,10 +98,22 @@ function placeHandlerIn(data: MemoryIdentities): PlaceHandler {
   };
 }
 
+function deactivationsOf(data: MemoryIdentities): ReturnType<typeof memoryDeactivations> {
+  return memoryDeactivations({
+    holdToken: (name, hash) => {
+      data.activeTokens.set(hash, name);
+    },
+    identities: data.identities,
+    revokeTokensOf: (name) => {
+      revokeTokensOf(data, name);
+    },
+  });
+}
+
 interface MemoryIdentitiesSection extends Omit<IdentitiesSection, keyof IdentityDeletesSection> {
   readonly placeHandler: PlaceHandler;
   readonly findIdentity: FindIdentity;
-  readonly tokenRevoked: (hash: TokenHash) => boolean;
+  readonly tokens: Pick<MemoryIdentities, "activeTokens" | "revokedTokens">;
   readonly removeIdentity: (name: IdentityName, messages: number) => Fails<DeleteIdentityResult>;
 }
 
@@ -134,15 +126,7 @@ export const memoryIdentities = (state: MemoryState): MemoryIdentitiesSection =>
   };
   state.lineage.useTokens(data);
   const open = <A>(work: () => A): Fails<A> => Effect.andThen(state.ensureOpen, Effect.sync(work));
-  const deactivations = memoryDeactivations({
-    holdToken: (name, hash) => {
-      data.activeTokens.set(hash, name);
-    },
-    identities: data.identities,
-    revokeTokensOf: (name) => {
-      revokeTokensOf(data, name);
-    },
-  });
+  const deactivations = deactivationsOf(data);
   const remove = memoryRemoveIdentity(data);
   return {
     ...memoryAvatarRemovals({ avatarsToRemove: data.avatarsToRemove, open }),
@@ -157,22 +141,8 @@ export const memoryIdentities = (state: MemoryState): MemoryIdentitiesSection =>
     placeHandler: placeHandlerIn(data),
     reactivateIdentity: (name, hash) => open(() => deactivations.reactivate(name, hash)),
     removeIdentity: (name, messages) => open(() => remove(name, messages)),
-    replaceToken: (name, hash) =>
-      open((): ReplaceTokenResult => {
-        const identity = data.identities.get(name);
-        if (identity === undefined) {
-          return { status: "not_found" };
-        }
-        revokeTokensOf(data, name);
-        data.activeTokens.set(hash, name);
-        return { identity: { ...identity }, status: "replaced" };
-      }),
     setAdmin: (name, admin) => open(() => memorySetAdmin(data.identities)(name, admin)),
-    setOnlyToken: (identity, hash) =>
-      open(() => {
-        setOnlyTokenIn(data, identity, hash);
-      }),
-    tokenRevoked: (hash) => data.revokedTokens.has(hash),
+    tokens: data,
   };
 };
 
@@ -202,7 +172,6 @@ export const sqlIdentities = (db: SqlDatabase): IdentitiesSection => {
     db
       .get(`SELECT ${IDENTITY_COLUMNS} FROM identities WHERE name = ?`, name)
       .pipe(Effect.flatMap((row) => (row === undefined ? Effect.succeed(undefined) : decode(IdentityRow)(row))));
-  const revokeTokensOfIdentity = revokeTokensOfName(db);
   return {
     createIdentity: (identity, hash) =>
       db.transaction(
@@ -233,21 +202,9 @@ export const sqlIdentities = (db: SqlDatabase): IdentitiesSection => {
       db
         .all(`SELECT ${IDENTITY_COLUMNS} FROM identities ORDER BY name`)
         .pipe(Effect.flatMap(Effect.forEach((row) => Effect.map(decode(IdentityRow)(row), toIdentity)))),
-    replaceToken: (name, hash) =>
-      db.transaction(
-        Effect.gen(function* () {
-          const row = yield* find(name);
-          if (row === undefined) {
-            return { status: "not_found" } as const;
-          }
-          yield* revokeTokensOfIdentity(name);
-          yield* db.run("INSERT INTO tokens (token_hash, identity_name, revoked) VALUES (?, ?, FALSE)", hash, name);
-          return { identity: toIdentity(row), status: "replaced" } as const;
-        }),
-      ),
     setAdmin: sqlSetAdmin(db),
-    setOnlyToken: (identity, hash) => db.transaction(setOnlyTokenOf(db)(identity, hash)),
     ...sqlDisplayNames(db),
     ...sqlTransfers(db),
   };
 };
+export { isFeeder } from "../../../identities/feeders.ts";

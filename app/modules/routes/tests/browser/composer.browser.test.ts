@@ -1,8 +1,8 @@
+import { adminClient, credentialOf } from "./people.ts";
 import { test as base, expect } from "@playwright/test";
 import { createTestAgent, testAgentDisplayName } from "../../../testing/index.ts";
 import { inPane, sidebarLink } from "./regions.ts";
 import type { Page } from "@playwright/test";
-import { adminClient } from "./people.ts";
 import { logIn } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
@@ -33,7 +33,7 @@ async function openThread(page: Page, token: string, channel: string): Promise<v
 async function mentionerAndReviewers(): Promise<Mentioning> {
   const admin = adminClient();
   const reviewers = unique("browser-reviewer");
-  const { token } = await admin.createIdentity({ kind: "human", name: unique("browser-mentioner") });
+  const token = await credentialOf({ by: admin, request: { kind: "human", name: unique("browser-mentioner") } });
   await createTestAgent({ by: admin, name: `${reviewers}-bot` });
   await admin.createIdentity({ kind: "human", name: `${reviewers}-ada` });
   const author = await threadIn(unique("browser-composer"));

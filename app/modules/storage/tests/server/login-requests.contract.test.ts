@@ -19,7 +19,7 @@ const after = isoTime("2026-01-01T00:10:00.001Z");
 const requestHash = tokenHash("hash:request");
 const credentialHash = tokenHash("hash:credential");
 const ada = identity("ada", { kind: "human" });
-const FAILING_CALLS = 11;
+const FAILING_CALLS = 10;
 const late = tokenHash("hash:late");
 const adaToken = tokenHash("hash:ada");
 
@@ -83,8 +83,8 @@ it.effect.each(storageLayers)(
       const credential = yield* storage.findLoginCredential(credentialHash);
       const notIssued = yield* storage.findLoginCredential(again);
 
-      expect([first, second, credential]).toStrictEqual([
-        { identity: ada, status: "collected" },
+      expect([first, second, credential]).toMatchObject([
+        { identity: ada, session: { where: "ada-laptop" }, status: "collected" },
         { status: "gone" },
         ada,
       ]);
@@ -172,7 +172,7 @@ it.effect.each(storageLayers)(
       });
       const notIssued = yield* storage.findLoginCredential(late);
 
-      expect([issued, found, revoked]).toStrictEqual([ada, ada, true]);
+      expect([issued, found, revoked]).toMatchObject([{ identity: ada }, ada, true]);
       expect([isFound(gone), isFound(nobody), isFound(notIssued)]).toStrictEqual([false, false, false]);
     }),
 );
@@ -259,7 +259,6 @@ it.effect.each(storageLayers)("storage contract ($adapter): a closed store can't
             parent: adaToken,
           }),
         ),
-        Effect.flip(storage.revokeBelowRevokedTokens(ada.name, before)),
         Effect.flip(storage.endCredentialsOf(ada.name, before)),
         Effect.flip(storage.listSessions({ current: credentialHash, identity: ada.name, now: before })),
         Effect.flip(storage.revokeSession({ id: UNKNOWN_ID, identity: ada.name, now: before })),

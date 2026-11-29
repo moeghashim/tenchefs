@@ -35,6 +35,7 @@ export type { S3Bucket } from "./lib/server/asset-store-s3.ts";
 export type { QueryPlan } from "./lib/server/query-plans-sqlite.ts";
 export type { TokenLookup } from "./lib/server/identities.ts";
 export type { SetAdminResult } from "./lib/server/identity-admins.ts";
+export type { SetFeederResult } from "./lib/server/feeders.ts";
 export type { DeactivateIdentityResult, ReactivateIdentityResult } from "./lib/server/identity-deactivations.ts";
 export type { DeleteIdentityResult } from "./lib/server/identity-deletes.ts";
 export type { StoredWebhookCommand } from "./lib/server/commands.ts";
@@ -55,6 +56,7 @@ export type { OfferChanges, StoredDeactivationOffer } from "./lib/server/deactiv
 export type { StoredDeactivatedQuietAgent } from "./lib/server/deactivated-quiet-agents.ts";
 export type { StoredPresence } from "./lib/server/presence.ts";
 export type { StoredTrigger } from "./lib/server/triggers.ts";
+export type { StoredInboxAlert, StoredLoginAlert } from "./lib/server/inbox-alerts.ts";
 export type { NewWebhookCommandCall } from "./lib/server/command-calls.ts";
 export type { JoinCodeRedemption } from "./lib/server/join-codes.ts";
 export type { AgentAt, StoredAgentSession, UseAgentSessionResult } from "./lib/server/agent-sessions.ts";
@@ -65,6 +67,7 @@ export type { TransferAgentResult } from "./lib/server/identity-admins.ts";
  */
 export type { RequestOrigin } from "./lib/server/request-origins.ts";
 export type {
+  IssuedLoginCredential,
   LoginCollection,
   LoginCredentialLookup,
   LoginRequest,
@@ -72,6 +75,9 @@ export type {
   NewLoginRequest,
 } from "./lib/server/login-requests.ts";
 export type { EndedCredential } from "./lib/server/credential-lineage.ts";
+/** A new random 16-hex-digit public ID, for a credential the lineage lists (ADR 0153). */
+export { newPublicId } from "./lib/server/credential-lineage.ts";
+export type { NewAgentKey } from "./lib/server/agent-keys.ts";
 export type {
   AgentJoinApproval,
   AgentJoinCollection,

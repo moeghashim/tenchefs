@@ -1,5 +1,17 @@
+import type {
+  CreateAgentKeyResponse,
+  ListAgentKeysResponse,
+  PublicId,
+  RevokeAgentKeyResponse,
+  LoginCalls as SessionLoginCalls,
+} from "../../logins/index.ts";
+import type { RedeemSetupLinkRequest, SetupLinkCalls } from "../../logins/setup-links.ts";
 import {
+  agentKeyPath,
+  agentKeysPath,
   collectLoginRequestPath,
+  identitySessionPath,
+  identitySessionsPath,
   logOutEverywherePath,
   loginLinkPath,
   loginPath,
@@ -11,7 +23,9 @@ import {
   sessionsPath,
 } from "../../logins/index.ts";
 import {
+  isCreateAgentKeyResponse,
   isIdentityResponse,
+  isListAgentKeysResponse,
   isListSessionsResponse,
   isLogOutEverywherePreview,
   isLogOutEverywhereResponse,
@@ -20,14 +34,58 @@ import {
   isLoginRequestResponse,
   isLoginRequestStartedResponse,
   isLogoutResponse,
+  isRevokeAgentKeyResponse,
   isRevokeSessionResponse,
   isWebLoginCollectedResponse,
 } from "./generated/validators.js";
 import type { ClientConnection } from "./request.ts";
-import type { LoginCalls } from "../../logins/index.ts";
+import type { AgentKeyCalls as KeyCalls } from "../../identities/client.ts";
+import { redeemSetupLinkPath } from "../../logins/setup-links.ts";
 import { send } from "./request.ts";
 
-type SessionCalls = Pick<LoginCalls, "listSessions" | "revokeSession" | "previewLogOutEverywhere" | "logOutEverywhere">;
+type AgentKeyCalls = KeyCalls<CreateAgentKeyResponse, ListAgentKeysResponse, RevokeAgentKeyResponse, PublicId>;
+
+type LoginCalls = SessionLoginCalls & AgentKeyCalls & SetupLinkCalls;
+
+function agentKeyCalls(server: ClientConnection): AgentKeyCalls {
+  return {
+    createAgentKey: async (name, body) => {
+      const made = await send(server, {
+        body,
+        isExpected: isCreateAgentKeyResponse,
+        method: "POST",
+        params: { name },
+        path: agentKeysPath,
+      });
+      return made;
+    },
+    listAgentKeys: async (name) => {
+      const params = { name };
+      const listed = await send(server, {
+        isExpected: isListAgentKeysResponse,
+        method: "GET",
+        params,
+        path: agentKeysPath,
+      });
+      return listed;
+    },
+    revokeAgentKey: async (name, id) => {
+      const params = { id, name };
+      const revoked = await send(server, {
+        isExpected: isRevokeAgentKeyResponse,
+        method: "DELETE",
+        params,
+        path: agentKeyPath,
+      });
+      return revoked;
+    },
+  };
+}
+
+type SessionCalls = Pick<
+  SessionLoginCalls,
+  "listSessions" | "revokeSession" | "previewLogOutEverywhere" | "logOutEverywhere"
+>;
 
 function sessionCalls(server: ClientConnection): SessionCalls {
   return {
@@ -64,6 +122,33 @@ function sessionCalls(server: ClientConnection): SessionCalls {
   };
 }
 
+type PersonSessionCalls = Pick<SessionLoginCalls, "listIdentitySessions" | "revokeIdentitySession">;
+
+function personSessionCalls(server: ClientConnection): PersonSessionCalls {
+  return {
+    listIdentitySessions: async (name) => {
+      const params = { name };
+      const listed = await send(server, {
+        isExpected: isListSessionsResponse,
+        method: "GET",
+        params,
+        path: identitySessionsPath,
+      });
+      return listed;
+    },
+    revokeIdentitySession: async (name, id) => {
+      const params = { id, name };
+      const revoked = await send(server, {
+        isExpected: isRevokeSessionResponse,
+        method: "DELETE",
+        params,
+        path: identitySessionPath,
+      });
+      return revoked;
+    },
+  };
+}
+
 function loginLinkCalls(server: ClientConnection): Pick<LoginCalls, "createLoginLink" | "redeemLoginLink"> {
   return {
     createLoginLink: async (name) => {
@@ -78,6 +163,20 @@ function loginLinkCalls(server: ClientConnection): Pick<LoginCalls, "createLogin
         isExpected: isIdentityResponse,
         method: "POST",
         path: redeemLoginLinkPath,
+      });
+      return redeemed;
+    },
+  };
+}
+
+function setupLinkCalls(server: ClientConnection): SetupLinkCalls {
+  return {
+    redeemSetupLink: async (request: RedeemSetupLinkRequest) => {
+      const redeemed = await send(server, {
+        body: request,
+        isExpected: isIdentityResponse,
+        method: "POST",
+        path: redeemSetupLinkPath,
       });
       return redeemed;
     },
@@ -109,7 +208,7 @@ function webLoginCalls(server: ClientConnection): Pick<LoginCalls, "startWebLogi
   };
 }
 
-function loginCalls(server: ClientConnection): LoginCalls {
+function sessionLoginCalls(server: ClientConnection): Omit<SessionLoginCalls, keyof PersonSessionCalls> {
   return {
     ...sessionCalls(server),
     ...loginLinkCalls(server),
@@ -160,5 +259,14 @@ function loginCalls(server: ClientConnection): LoginCalls {
   };
 }
 
+function loginCalls(server: ClientConnection): LoginCalls {
+  return {
+    ...sessionLoginCalls(server),
+    ...personSessionCalls(server),
+    ...agentKeyCalls(server),
+    ...setupLinkCalls(server),
+  };
+}
+
 export { loginCalls };
-export type { LoginCalls } from "../../logins/index.ts";
+export type { LoginCalls };

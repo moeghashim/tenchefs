@@ -25,6 +25,10 @@ export function descriptionEditableBy(viewing: Viewing): boolean {
   return viewing.identity.kind === "agent" && (ownsAgent(viewing) || isAdmin(viewing));
 }
 
+export function keysMadeBy(seen: Seen): boolean {
+  return ownsAgent(seen);
+}
+
 export function triggerEditableBy(seen: Seen): boolean {
   return ownsAgent(seen);
 }
@@ -35,6 +39,14 @@ export function actionableBy(viewing: Viewing): boolean {
 
 export function adminChangeableBy(viewing: Viewing): boolean {
   return isAdmin(viewing) && viewing.identity.kind === "human";
+}
+
+export function manageShownTo(viewing: Viewing): boolean {
+  return actionableBy(viewing) || adminChangeableBy(viewing);
+}
+
+export function sessionsOverseenBy(viewing: Viewing): boolean {
+  return actionableBy(viewing) && adminChangeableBy(viewing) && viewing.identity.deactivated !== true;
 }
 
 export function deletableBy(viewing: Viewing): boolean {

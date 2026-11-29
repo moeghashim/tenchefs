@@ -1,4 +1,6 @@
 import type {
+  CreateAgentKeyResponse,
+  ListAgentKeysResponse,
   ListSessionsResponse,
   LogOutEverywherePreview,
   LogOutEverywhereResponse,
@@ -6,6 +8,7 @@ import type {
   LoginRequestResponse,
   LoginRequestStartedResponse,
   LogoutResponse,
+  RevokeAgentKeyResponse,
   RevokeSessionResponse,
   WebLoginCollectedResponse,
 } from "../../../logins/index.ts";
@@ -13,8 +16,11 @@ import { hostMaximumLength, isPublicId, userCodePattern } from "../../../logins/
 import { IdentitySchema } from "./wire.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import { Schema } from "effect";
+import { idleExpiryPattern } from "../../../agent-sessions/index.ts";
 import { isToken } from "../../index.ts";
 import { matchesWire } from "../../../http/index.ts";
+
+const agentKeyNamePattern = /^[a-z0-9][a-z0-9._-]{0,39}$/u;
 
 const MINIMUM_HOST = 1;
 
@@ -91,7 +97,7 @@ const SessionKindSchema = Schema.Literals(["web", "cli"]);
 const PublicIdSchema = Schema.String.pipe(Schema.refine(isPublicId, { identifier: "PublicId" }));
 
 const MadeBySchema = Schema.Struct({
-  kind: Schema.Literals(["web", "cli", "identity token"]),
+  kind: SessionKindSchema,
   where: Schema.optionalKey(Schema.String),
 });
 
@@ -126,8 +132,45 @@ const LogOutEverywhereResponseSchema = matchesWire<LogOutEverywhereResponse>()(
 
 const RevokeSessionResponseSchema = matchesWire<RevokeSessionResponse>()(Schema.Struct({ ended: Schema.Int }));
 
+const CreateAgentKeyRequestSchema = Schema.Struct({
+  expiresIn: Schema.optionalKey(Schema.String),
+  name: Schema.String,
+});
+
+const AgentKeyViewSchema = Schema.Struct({
+  expiresAt: Schema.optionalKey(IsoTimeSchema),
+  id: PublicIdSchema,
+  lastUsedAt: Schema.optionalKey(IsoTimeSchema),
+  madeAt: IsoTimeSchema,
+  name: Schema.String,
+});
+
+const CreateAgentKeyResponseSchema = matchesWire<CreateAgentKeyResponse>()(
+  Schema.Struct({ agentKey: AgentKeyViewSchema, token: TokenSchema }),
+);
+
+const ListAgentKeysResponseSchema = matchesWire<ListAgentKeysResponse>()(
+  Schema.Struct({ agentKeys: Schema.Array(AgentKeyViewSchema) }),
+);
+
+const RevokeAgentKeyResponseSchema = matchesWire<RevokeAgentKeyResponse>()(Schema.Struct({ ended: Schema.Int }));
+
+function isAgentKeyName(name: string): boolean {
+  return agentKeyNamePattern.test(name);
+}
+
+function isExpiresIn(expiresIn: string): boolean {
+  return idleExpiryPattern.test(expiresIn);
+}
+
 export {
   approvalRequestDetailsFields,
+  CreateAgentKeyRequestSchema,
+  CreateAgentKeyResponseSchema,
+  isAgentKeyName,
+  isExpiresIn,
+  ListAgentKeysResponseSchema,
+  RevokeAgentKeyResponseSchema,
   CollectLoginRequestSchema,
   ListSessionsResponseSchema,
   LogOutEverywherePreviewSchema,

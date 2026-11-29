@@ -23,20 +23,19 @@ function sidewaysScroll(page: Page): () => Promise<number> {
 
 test("the login cards, the waiting view and Back are reachable by keyboard alone", async ({ page }) => {
   await page.goto("/");
-  const field = page.getByLabel("Token", { exact: true });
+  const approve = inPane(page).getByRole("button", { exact: true, name: APPROVE });
 
-  await expect(field).toBeFocused();
+  await expect(approve).toBeFocused();
 
   await walk({
     page,
     steps: [
-      { focused: inPane(page).getByRole("button", { exact: true, name: APPROVE }), keys: "Shift+Tab" },
       {
         focused: inPane(page).getByRole("button", { exact: true, name: "Back" }),
         keys: "Enter",
         shows: [inPane(page).getByLabel("Code", { exact: true })],
       },
-      { focused: field, keys: "Enter", shows: [inPane(page).getByRole("button", { exact: true, name: APPROVE })] },
+      { focused: approve, keys: "Enter", shows: [approve] },
     ],
   });
 });
@@ -47,7 +46,9 @@ test("on a narrow screen the cards and the waiting view fit, with no sideways sc
   const approve = inPane(page).getByRole("button", { exact: true, name: APPROVE });
 
   await expect(approve).toBeInViewport();
-  await expect(page.getByLabel("Token", { exact: true })).toBeInViewport();
+  await expect(
+    inPane(page).getByText("Got a login link from an admin? Just open it.", { exact: true }),
+  ).toBeInViewport();
   await expect.poll(sidewaysScroll(page)).toBe(NO_OVERFLOW);
 
   await approve.click();

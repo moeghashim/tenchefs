@@ -249,13 +249,13 @@ it("a refused older page says so and keeps the messages shown", { timeout: 5000 
     pageSize: ONE_A_PAGE,
   });
   await shownMessages();
-  await reader.rotateToken();
+  await reader.revokeCredential();
 
   fireEvent.click(inPane().getByRole("button", { name: "Load older messages" }));
   const alert = await alertSaying("Couldn't load older messages");
 
   expect([alert.textContent, await shownMessages()]).toStrictEqual([
-    expect.stringMatching(/^Couldn't load older messages \(token_revoked\)/u),
+    expect.stringMatching(/^Couldn't load older messages \(token_unknown\)/u),
     ["adminB"],
   ]);
 

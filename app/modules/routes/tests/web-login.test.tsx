@@ -1,3 +1,4 @@
+import { APPROVE, POLLED, approvedFromAnotherDevice } from "./approved-login.ts";
 import { adminClient, anonymousClient, newIdentity, sessionOf } from "./identities.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -6,9 +7,7 @@ import type { CookoutClient } from "../../sdk/index.ts";
 import { CookoutError } from "../../sdk/index.ts";
 import { openAt } from "./render.tsx";
 
-const APPROVE = "💻 Approve from another device";
 const USER_CODE = /[A-Z0-9]{4}-[A-Z0-9]{4}/u;
-const POLLED = { timeout: 5000 };
 
 function chooseApprove(): void {
   fireEvent.click(inPane().getByRole("button", { name: APPROVE }));
@@ -99,23 +98,18 @@ async function backToCards(): Promise<HTMLElement> {
   return inPane().getByText(/^Got a login link/u);
 }
 
-function logInWith(token: string): void {
-  fireEvent.change(screen.getByLabelText("Token"), { target: { value: token } });
-  fireEvent.click(inPane().getByRole("button", { name: "Log in" }));
-}
-
-it("going back from the waiting view returns to the cards, and the token card still logs in", {
+it("going back from the waiting view returns to the cards, and Approve from another device still logs in", {
   timeout: 8000,
 }, async () => {
   expect.hasAssertions();
 
-  const { close, human } = await openBesideHuman("web-login-token-card");
+  const { close, human } = await openBesideHuman("web-login-back");
   const { textContent: line } = await backToCards();
-  logInWith(human.token);
-  const href = await channelLinkShown("web-login-token-card");
+  await approvedFromAnotherDevice(human.client);
+  const href = await channelLinkShown("web-login-back");
 
   expect(line).toBe("Got a login link from an admin? Just open it.");
-  expect(href).toBe("#/channels/web-login-token-card");
+  expect(href).toBe("#/channels/web-login-back");
 
   close();
 });

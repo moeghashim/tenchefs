@@ -154,6 +154,8 @@ function approvedWorker(cookout: TestCookoutService, chief: Client): Effect.Effe
   });
 }
 
+const WEB_BROWSER = { kind: "web", where: "web browser" } as const;
+
 const byWhere = Order.mapInput(Order.String, ({ where }: { readonly where: string }) => where);
 
 it.effect("a person lists their live sessions, with where each is, what made it and which one is current", () =>
@@ -165,10 +167,16 @@ it.effect("a person lists their live sessions, with where each is, what made it 
     const { sessions } = yield* answer(() => cookout.clientFor(laptop).listSessions());
 
     expect(
-      Arr.map(Arr.sort(sessions, byWhere), ({ current, kind, madeBy, where }) => ({ current, kind, madeBy, where })),
+      Arr.map(Arr.sort(sessions, byWhere), ({ current, kind, madeBy, where }) => ({
+        current,
+        kind,
+        madeBy: Option.fromUndefinedOr(madeBy),
+        where,
+      })),
     ).toStrictEqual([
-      { current: false, kind: "web", madeBy: { kind: "identity token" }, where: "Firefox on macOS" },
-      { current: true, kind: "cli", madeBy: { kind: "identity token" }, where: "ada-laptop" },
+      { current: false, kind: "web", madeBy: Option.some(WEB_BROWSER), where: "Firefox on macOS" },
+      { current: true, kind: "cli", madeBy: Option.some(WEB_BROWSER), where: "ada-laptop" },
+      { current: false, kind: "web", madeBy: Option.none(), where: "web browser" },
     ]);
   }).pipe(Effect.provide(testCookout())),
 );
@@ -188,6 +196,7 @@ it.effect("a web session's where is its browser and OS from the User-Agent, else
       "Edge on Windows",
       "Opera on Linux",
       "Safari on iOS",
+      "web browser",
       "web browser",
     ]);
   }).pipe(Effect.provide(testCookout())),
@@ -214,8 +223,11 @@ it.effect("revoking a session ends the sessions below it, whose next request is 
       statuses,
     }).toStrictEqual({
       answered: { ended: 2 },
-      ended: [[refusalEvent, true]],
-      left: [],
+      ended: [
+        ["offline-alert", false],
+        [refusalEvent, true],
+      ],
+      left: [expect.objectContaining({ current: true, where: "web browser" })],
       statuses: [UNAUTHORIZED, UNAUTHORIZED],
     });
   }).pipe(Effect.scoped, Effect.provide(testCookout())),

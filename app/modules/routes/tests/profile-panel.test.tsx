@@ -12,17 +12,17 @@ const ONE = 1;
 
 interface Crew {
   readonly human: CookoutClient;
-  readonly bot: CookoutClient;
+  readonly aide: CookoutClient;
   readonly stranger: CookoutClient;
 }
 
 async function crewOf(prefix: string): Promise<Crew> {
   const human = await newIdentity({ kind: "human", name: `${prefix}-human` });
-  const bot = await newIdentity({ kind: "agent", name: `${prefix}-bot`, owner: `${prefix}-human` });
+  const aide = await newIdentity({ kind: "agent", name: `${prefix}-bot`, owner: `${prefix}-human` });
   const stranger = await newIdentity({ kind: "human", name: `${prefix}-stranger` });
   await adminClient().createChannel({ name: prefix });
-  await bot.client.createMessage({ channel: prefix, text: "Deployed" });
-  return { bot: bot.client, human: human.client, stranger: stranger.client };
+  await aide.client.createMessage({ channel: prefix, text: "Deployed" });
+  return { aide: aide.client, human: human.client, stranger: stranger.client };
 }
 
 async function clickAuthor(name: string): Promise<void> {
@@ -116,7 +116,7 @@ it("an owner renames their agent in the panel and the new name shows on its mess
     expect(within(messages).getByRole("article").textContent).toMatch(/Release Bot@web-panel-rename-bot/u);
   });
 
-  expect(inProfile().getByRole("button", { name: "Rotate token" })).toBeDefined();
+  expect(inProfile().getByRole("button", { name: "Make key" })).toBeDefined();
 
   close();
   await events.close();

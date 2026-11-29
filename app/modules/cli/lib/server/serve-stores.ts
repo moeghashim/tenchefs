@@ -118,14 +118,13 @@ function servedStorage(path: string): Effect.Effect<ServedStorage, Config.Config
 
 const invalidSecretsKey = { code: "secrets_key_invalid", message: secretsKeyRule };
 
+function refusedBadKey(): Effect.Effect<never, CommandFailed> {
+  return refused(invalidSecretsKey);
+}
+
 const secretsCipherOrRefuse: Effect.Effect<SecretsCipher, CommandFailed> = Effect.flatMap(secretsKey, (key) =>
   Effect.fromOption(secretsCipher(key)),
-).pipe(
-  Effect.catchTags({
-    ConfigError: () => refused(invalidSecretsKey),
-    NoSuchElementError: () => refused(invalidSecretsKey),
-  }),
-);
+).pipe(Effect.catchTags({ ConfigError: refusedBadKey, NoSuchElementError: refusedBadKey }));
 
 const mismatchedKey = {
   code: "secrets_key_mismatch",

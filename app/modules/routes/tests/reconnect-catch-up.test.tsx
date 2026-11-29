@@ -190,10 +190,10 @@ it("an open channel and thread that can no longer be read once the live link is 
   });
   await within(await screen.findByRole("complementary", { name: "Thread" })).findByText("Deploy at noon?");
 
-  await whileDown(report, reader.rotateToken);
+  await whileDown(report, reader.revokeCredential);
   await Promise.all([
-    alertSaying("Couldn't mark the channel read (token_revoked)"),
-    alertSaying("Couldn't mark the thread read (token_revoked)"),
+    alertSaying("Couldn't mark the channel read (token_unknown)"),
+    alertSaying("Couldn't mark the thread read (token_unknown)"),
   ]);
 
   await expect(messagesIn("Messages")).resolves.toStrictEqual(["adminDeploy at noon?"]);

@@ -15,6 +15,7 @@ import {
   descriptionRoutes,
   displayNameRoutes,
   displayNamesLayer,
+  feederRoutes,
   identitiesLayer,
   identityChangesLayer,
   identityRoutes,
@@ -70,6 +71,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...descriptionRoutes,
   ...avatarRoutes,
   ...transferRoutes,
+  ...feederRoutes,
   ...deactivationRoutes,
   ...deletionRoutes,
   ...channelRoutes,
@@ -102,14 +104,13 @@ export const domainLayers = Layer.mergeAll(
   presenceLayer,
   scheduledMessagesLayer,
 ).pipe(
-  Layer.provideMerge(Layer.mergeAll(messagesLayer, agentSessionsLayer, deactivationOffersLayer)),
+  Layer.provideMerge(Layer.mergeAll(messagesLayer, agentSessionsLayer, deactivationOffersLayer, offlineAlertsLayer)),
   Layer.provideMerge(
     Layer.mergeAll(
       identityChangesLayer,
       webhookCommandChangesLayer,
       readReceiptsLayer,
       reactionsLayer,
-      offlineAlertsLayer,
       triggerChangesLayer,
     ),
   ),

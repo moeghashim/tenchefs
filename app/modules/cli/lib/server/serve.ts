@@ -7,26 +7,14 @@ import {
   Layer,
   Option,
   Predicate,
-  Redacted,
   Schema,
   String as Str,
 } from "effect";
 import { BoardUrl, boardUrlLayer, domainLayers, openRoutes, routes, triggerCallerLive } from "./route-list.ts";
 import { Command, Flag } from "effect/cli";
-import { CommandFailed, printLine, refused } from "./output.ts";
-import type { IdentityName, Token } from "../../../identities/index.ts";
 import type { ServeLayers, ServedStorage } from "./serve-stores.ts";
-import {
-  adminName,
-  adminNameRule,
-  adminToken,
-  adminTokenRule,
-  behindFly,
-  databasePath,
-  host,
-  port,
-  publicUrl,
-} from "../../../config/server.ts";
+import { announced, retiredAdminSettingWarned, storageUnavailable } from "./serve-boot.ts";
+import { behindFly, databasePath, host, port, publicUrl, retiredAdminSetting } from "../../../config/server.ts";
 import {
   chosenAssetStore,
   otherSecretsKey,
@@ -34,12 +22,9 @@ import {
   secretsSealed,
   servedStorage,
 } from "./serve-stores.ts";
-import { firstAdminName, token } from "../../../identities/index.ts";
 import { httpServer, serverUrl } from "../../../http/server.ts";
-
-import type { AdminNameIsAgent } from "../../../identities/server.ts";
+import { CommandFailed } from "./output.ts";
 import type { Serving } from "../../../http/server.ts";
-import { adminTokenSet } from "../../../identities/server.ts";
 import { requireTokenWithinLimit } from "./gate.ts";
 
 export type { ServeLayers } from "./serve-stores.ts";
@@ -52,16 +37,11 @@ const boardUrlServed = Layer.effectDiscard(
   }),
 );
 
-export const cookoutServer = ({
-  adminName: name = firstAdminName,
-  adminToken: admin,
-  ...serving
-}: Serving & { readonly adminToken: Token; readonly adminName?: IdentityName }) =>
+export const cookoutServer = (serving: Serving) =>
   Layer.provideMerge(
     boardUrlServed,
     httpServer(serving, { gated: routes, open: openRoutes }, requireTokenWithinLimit),
   ).pipe(
-    Layer.provideMerge(adminTokenSet({ adminName: name, adminToken: admin })),
     Layer.provideMerge(domainLayers),
     Layer.provideMerge(boardUrlLayer(serving.publicUrl ?? "")),
     Layer.provideMerge(secretsSealed),
@@ -72,36 +52,6 @@ function webFolderOf({ webFolder }: ServeLayers): Pick<Serving, "webFolder"> {
     onNone: () => ({}),
     onSome: (folder) => ({ webFolder: folder }),
   });
-}
-
-const invalidAdminToken = { code: "admin_token_invalid", message: adminTokenRule };
-
-const adminTokenOrRefuse = Effect.gen(function* readAdminToken() {
-  const value = yield* adminToken;
-  return token(Redacted.value(value));
-}).pipe(Effect.catchTag("ConfigError", () => refused(invalidAdminToken)));
-
-const invalidAdminName = { code: "admin_name_invalid", message: adminNameRule };
-
-const adminNameOrRefuse = adminName.pipe(Effect.catchTag("ConfigError", () => refused(invalidAdminName)));
-
-function adminNameIsAgent({
-  adminName: name,
-}: Pick<AdminNameIsAgent, "adminName">): Effect.Effect<never, CommandFailed> {
-  const agentName = {
-    code: "admin_name_agent",
-    message: `COOKOUT_ADMIN_NAME is ${name}, an agent on this board, and only a human can be an admin. Choose another name.`,
-  };
-  return refused(agentName);
-}
-
-function storageUnavailable(
-  redact: (text: string) => string,
-): (failure: { readonly message: string }) => Effect.Effect<never, CommandFailed> {
-  return ({ message }) => {
-    const unavailable = { code: "storage_unavailable", message: redact(message) };
-    return refused(unavailable);
-  };
 }
 
 const isCommandFailed = Schema.is(CommandFailed);
@@ -167,28 +117,23 @@ const startOn = Effect.fnUntraced(function* startOnStorage(
   listen: Omit<Serving, "webFolder">,
   { path, served }: { readonly path: string; readonly served: ServedStorage },
 ) {
-  const admin = yield* adminTokenOrRefuse;
   const cipher = yield* secretsCipherOrRefuse;
-  const name = yield* adminNameOrRefuse;
+  yield* Effect.flatMap(Effect.orDie(retiredAdminSetting), retiredAdminSettingWarned);
   const onFly = yield* behindFly;
   const assets = yield* chosenAssetStore(path);
   const stores = Layer.merge(layers.storage({ cipher, setting: served.setting }), assets);
   const server = cookoutServer({
     ...listen,
     ...webFolderOf(layers),
-    adminName: name,
-    adminToken: admin,
     behindFly: onFly,
   });
-  const services = yield* Layer.build(Layer.provide(server, stores).pipe(Layer.provide(triggerCallerLive))).pipe(
+  const services = yield* Layer.build(Layer.provideMerge(server, stores).pipe(Layer.provide(triggerCallerLive))).pipe(
     Effect.catchTags({
-      AdminNameIsAgent: adminNameIsAgent,
       SecretsKeyMismatch: () => otherSecretsKey,
       StorageUnavailable: storageUnavailable(served.redact),
     }),
   );
-  const url = yield* serverUrl.pipe(Effect.provideContext(services));
-  yield* printLine({ database: served.database, listening: url });
+  yield* Effect.provideContext(announced({ publicUrl: listen.publicUrl, served }), services);
 });
 
 const runServer = (layers: ServeLayers, listen: Omit<Serving, "webFolder">, path: string) =>

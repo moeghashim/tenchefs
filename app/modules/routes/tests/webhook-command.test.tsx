@@ -213,13 +213,13 @@ it("a refused call says so and keeps the channel shown", { timeout: 5000 }, asyn
     viewer: "web-command-viewer",
   });
   const close = await openChannel({ channel: "web-command-refused", client: caller.client });
-  await caller.rotateToken();
+  await caller.revokeCredential();
 
   await callWith({ field: "branch", value: "main", webhookCommand: "web-call-refused" });
   const alert = await alertSaying("Couldn't call");
 
   expect([alert.textContent, screen.queryByRole("list", { name: "Schema errors" })]).toStrictEqual([
-    expect.stringMatching(/^Couldn't call \/web-call-refused \(token_revoked\)/u),
+    expect.stringMatching(/^Couldn't call \/web-call-refused \(token_unknown\)/u),
     null,
   ]);
 

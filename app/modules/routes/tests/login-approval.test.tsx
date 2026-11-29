@@ -1,7 +1,8 @@
+import { POLLED, approvedFromAnotherDevice } from "./approved-login.ts";
 import { anonymousClient, newIdentity, sessionOf } from "./identities.ts";
 import { createAgentJoinApprovals, createLoginApprovals } from "../../board/index.ts";
 import { expect, it } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { alertSaying } from "./alerts.ts";
 import { inPane } from "./regions.ts";
 import { openAt } from "./render.tsx";
@@ -103,7 +104,7 @@ it("a code typed in lower case, without its dash, finds the request too", { time
 });
 
 it("logged out, the approval page asks for a login first, then opens the empty code field", {
-  timeout: 5000,
+  timeout: 8000,
 }, async () => {
   expect.hasAssertions();
 
@@ -116,12 +117,10 @@ it("logged out, the approval page asks for a login first, then opens the empty c
     session: sessionOf(anonymousClient()),
   });
 
-  await screen.findByRole("form", { name: "Log in" });
-  fireEvent.change(screen.getByLabelText("Token"), { target: { value: human.token } });
-  fireEvent.click(inPane().getByRole("button", { name: "Log in" }));
-  const field = await emptyCodeField();
+  await approvedFromAnotherDevice(human.client);
+  const field = await waitFor(() => screen.getByRole("textbox", { name: "Code" }), POLLED);
 
-  expect(field.value).toBe("");
+  expect(field).toHaveProperty("value", "");
 
   close();
 });

@@ -1,7 +1,6 @@
-import { Array as Arr, Effect, FileSystem, Path, Stdio, Stream } from "effect";
+import { Array as Arr, Effect, FileSystem, Path } from "effect";
 import type {
   BoardAgent,
-  CliResult,
   CommandLineNeeds,
   CookoutRunLine,
   FakeWakeSettings,
@@ -11,6 +10,7 @@ import type {
 import {
   answer,
   boardAgent,
+  cliLogIn,
   commandLineServices,
   cookoutRunsIn,
   joinWaking,
@@ -23,8 +23,6 @@ import {
 import { expect, it } from "@effect/vitest";
 import type { Scope } from "effect";
 
-type Env = Readonly<Record<string, string>>;
-
 interface WokenWithLogin {
   readonly cormac: BoardAgent;
   readonly identities: readonly string[];
@@ -33,7 +31,6 @@ interface WokenWithLogin {
 
 const ONE_RUN = 1;
 const EXIT_FAILURE = 1;
-const encoder = new TextEncoder();
 const JOIN_CORMAC = { args: ["join", "--as", "cormac", "--force"], env: { CLAUDE_CODE_SESSION_ID: "another-session" } };
 const CREATE_DORA = {
   args: ["identity", "create", "dora", "--kind", "agent", "--display-name", "Dora"],
@@ -43,11 +40,6 @@ const POST = { args: ["message", "post", "grill", "still brigid"], env: {} };
 const REFUSED = { exitCode: EXIT_FAILURE, stderr: { error: { code: "wake_run_no_login" } } };
 
 type Runs = NonNullable<FakeWakeSettings["runs"]>;
-
-function logIn(env: Env, token: string): Effect.Effect<CliResult, never, CommandLineNeeds> {
-  const stdin = Stdio.layerTest({ stdin: Stream.make(encoder.encode(`${token}\n`)) });
-  return runCookout({ args: ["login", "--token"], env }).pipe(Effect.provide(stdin));
-}
 
 type Needs = CommandLineNeeds | TestCookout | Scope.Scope;
 
@@ -61,7 +53,7 @@ const boardWithAdasLogin: Effect.Effect<LoggedInBoard, never, Needs> = Effect.ge
   const fs = yield* FileSystem.FileSystem;
   const on = yield* wakeBoard;
   const home = yield* Effect.orDie(fs.makeTempDirectoryScoped({ prefix: "cookout-home-" }));
-  yield* logIn({ COOKOUT_URL: on.url, HOME: home }, on.ada.token);
+  yield* cliLogIn({ approver: on.ada, env: { COOKOUT_URL: on.url, HOME: home } });
   const cormac = yield* boardAgent({ board: on, name: "cormac" });
   yield* runCookout({ args: ["join", "--as", "cormac"], env: cormac.env });
   return { cormac, home, on };

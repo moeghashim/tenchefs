@@ -7,6 +7,7 @@ import type {
   MessageId,
   NudgeId,
   OfflineAlertId,
+  PublicId,
   Refusal,
 } from "../../sdk/index.ts";
 import { oldestOf, queryOf } from "./inbox-read.ts";
@@ -36,6 +37,7 @@ type InboxCallsClient = InboxClient &
     | "markNudgeRead"
     | "markOfflineAlertRead"
     | "markUnread"
+    | "revokeSession"
   >;
 
 interface Calling {
@@ -52,11 +54,10 @@ interface NoticeCalls {
   readonly closeNudged: (thread: MessageId) => void;
   readonly keep: (id: DeactivationOfferId) => void;
   readonly markQuietAgentRead: (id: DeactivatedQuietAgentId) => void;
+  readonly revokeLoginSession: (session: PublicId) => void;
 }
 
 interface JoinCalls {
-  readonly hold: (id: DeactivatedQuietAgentId) => void;
-  readonly release: (id: DeactivatedQuietAgentId) => void;
   readonly approve: (userCode: string) => void;
   readonly replace: (userCode: string) => void;
   readonly dismiss: (userCode: string) => void;
@@ -120,6 +121,11 @@ function noticeCalls(calling: Calling): NoticeCalls {
         apply({ deactivatedQuietAgent, type: "deactivated-quiet-agent" });
       });
     },
+    revokeLoginSession: (session) => {
+      after(async () => {
+        await client.revokeSession(session);
+      });
+    },
   };
 }
 
@@ -177,12 +183,6 @@ function joinCalls({ apply, client }: Calling): JoinCalls {
       answering(userCode, async () => {
         await client.denyAgentJoin(userCode);
       });
-    },
-    hold: (id) => {
-      apply({ held: true, id, type: "quiet-agent-held" });
-    },
-    release: (id) => {
-      apply({ held: false, id, type: "quiet-agent-held" });
     },
     replace: (userCode) => {
       answering(userCode, async () => {

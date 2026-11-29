@@ -3,7 +3,7 @@
  * `TokenHash` brands, the two identity kinds and their constructors, the identity as the server shows it (its avatar
  * too), the routes, and the error codes bearer auth, the admin check and identity creation answer with.
  */
-import type { Described } from "./client.ts";
+import type { Described, Fed } from "./client.ts";
 import type { IsoTime } from "../time/index.ts";
 import type { WithAvatar } from "../avatars/index.ts";
 import { avatarErrorCodes } from "../avatars/index.ts";
@@ -76,7 +76,7 @@ export function isOwner(value: string): value is Owner {
   return plainNamePattern.test(value);
 }
 
-/** Marks a string as a token. Only `secrets` issues one, or `COOKOUT_ADMIN_TOKEN` sets the admin's; only bearer auth reads one from a request. */
+/** Marks a string as a token. Only `secrets` issues one; only bearer auth reads one from a request. */
 export function token(value: string): Token {
   return as(value);
 }
@@ -86,7 +86,7 @@ export function tokenHash(value: string): TokenHash {
   return as(value);
 }
 
-/** The name of the admin identity, whose token comes from `COOKOUT_ADMIN_TOKEN` whenever that setting changes. */
+/** The name of the admin that `cookout dev` and the tests make. */
 export const firstAdminName: IdentityName = as("admin");
 
 /** The two kinds of identity. Every identity is exactly one of them. */
@@ -105,7 +105,7 @@ export type HumanIdentity = IdentityFields & {
 };
 
 /** A program on the board. It always has an owner: the human who created it, or the one an admin named. */
-export type AgentIdentity = Described<IdentityFields> & {
+export type AgentIdentity = Fed<Described<IdentityFields>> & {
   readonly kind: "agent";
   readonly owner: Owner;
   /** The agent whose approval of a join created this agent (#370); never changed. Absent when a person approved. */
@@ -138,12 +138,10 @@ export type IdentityResponse = {
   readonly identity: Identity;
 };
 
-/** The answer to creating an identity and rotating its token. The token is shown this once only. */
-export type IdentityWithTokenResponse = {
+/** The answer to creating a person: no token (#917), and a one-time login link for them, shown this once (#912). */
+export type IdentityWithLoginLinkResponse = {
   readonly identity: Identity;
-  readonly token: Token;
-  /** On creating a person only: a one-time login link for them, shown this once (#912). */
-  readonly loginLink?: LoginLinkResponse;
+  readonly loginLink: LoginLinkResponse;
 };
 
 /** A one-time login link, shown once: it logs its person in once, until `expiresAt`, 15 minutes after it was made. */
@@ -206,16 +204,17 @@ export const identitiesPath = "/v1/identities";
 export const identityDeactivatePath = "/v1/identities/:name/deactivate";
 
 /**
- * `POST /v1/identities/:name/reactivate`: undoes deactivating, answering `IdentityWithTokenResponse` with a fresh
- * token; the old tokens stay dead. An admin may reactivate anyone, and a human their own agents (403 `admin_only` or
+ * `POST /v1/identities/:name/reactivate`: undoes deactivating, answering `IdentityResponse` with no token: a person logs
+ * in again with a login link or Approve from another device, and an agent's owner makes it an agent key. The old
+ * tokens stay dead. An admin may reactivate anyone, and a human their own agents (403 `admin_only` or
  * `not_owner` otherwise). An identity that isn't Deactivated is 409 `not_deactivated`. An agent whose owner is
  * Deactivated can be reactivated.
  */
 export const identityReactivatePath = "/v1/identities/:name/reactivate";
 
 /**
- * `POST /v1/identities/:name/token` (the agent's owner, or an admin): issues a new token, and the old one stops
- * working at once. Anyone else is refused with 403 `not_owner`.
+ * `POST /v1/identities/:name/token`: always refused, since no one holds an Identity token to rotate (#917). A person is
+ * 409 `log_out_everywhere_instead`, an agent 409 `agent_keys_instead`, and a missing name 404 `identity_not_found`.
  */
 export const identityTokenPath = "/v1/identities/:name/token";
 
@@ -234,8 +233,7 @@ export const identityOwnerPath = "/v1/identities/:name/owner";
 
 /**
  * `PUT /v1/identities/:name/display-name`: sets or clears an identity's display name, answering `IdentityResponse`.
- * The identity itself, the human who owns it (an agent whose owner is that human's name) or an admin may; anyone else
- * is refused with 403 `not_owner`.
+ * The identity itself, the human who owns it or an admin may; anyone else is refused with 403 `not_owner`.
  */
 export const identityDisplayNamePath = "/v1/identities/:name/display-name";
 
@@ -297,4 +295,5 @@ export const identityErrorCodes = [
   ...avatarErrorCodes,
   "login_request_not_found",
   "login_link_not_found",
+  "setup_link_not_found",
 ] as const;

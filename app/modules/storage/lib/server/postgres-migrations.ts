@@ -1,9 +1,14 @@
 import {
   POSTGRES_ADMIN_SETTING_MIGRATION,
+  POSTGRES_AGENT_KEYS_MIGRATION,
+  POSTGRES_AGENT_SUBSCRIPTIONS_MIGRATION,
   POSTGRES_ATTACHMENTS_MIGRATION,
   POSTGRES_ATTACHMENT_SIZES_MIGRATION,
   POSTGRES_CALL_TIMES_MIGRATION,
   POSTGRES_CREDENTIAL_LINEAGE_MIGRATION,
+  POSTGRES_LOGIN_ALERTS_MIGRATION,
+  POSTGRES_LOGIN_ALERT_AGENT_MIGRATION,
+  POSTGRES_LOGIN_ALERT_VIA_MIGRATION,
   POSTGRES_LOGIN_EXPIRY_MIGRATION,
   POSTGRES_LOGIN_LINKS_MIGRATION,
   POSTGRES_LOGIN_REQUEST_KINDS_MIGRATION,
@@ -14,11 +19,9 @@ import {
   POSTGRES_TRIGGER_HEADERS_MIGRATION,
   POSTGRES_TRIGGER_SKIPPED_MIGRATION,
 } from "./feature-migrations.ts";
-import type { Effect } from "effect";
+import { POSTGRES_MOVING_OVER_MIGRATION } from "./moving-over.ts";
 import { POSTGRES_SCHEDULED_MESSAGES_MIGRATION } from "./scheduled-messages-sqlite.ts";
-import type { PostgresDatabase } from "./adapters/postgres.ts";
-import type { StorageUnavailable } from "./errors.ts";
-import { migrateInOrder } from "./postgres-schema-version.ts";
+import { POSTGRES_SETUP_LINKS_MIGRATION } from "./setup-links.ts";
 
 const postgresMigrations: readonly (readonly string[])[] = [
   [
@@ -279,10 +282,14 @@ const postgresMigrations: readonly (readonly string[])[] = [
   POSTGRES_CREDENTIAL_LINEAGE_MIGRATION,
   POSTGRES_LOGIN_REQUEST_KINDS_MIGRATION,
   POSTGRES_LOGIN_LINKS_MIGRATION,
+  POSTGRES_LOGIN_ALERTS_MIGRATION,
+  POSTGRES_AGENT_SUBSCRIPTIONS_MIGRATION,
+  POSTGRES_LOGIN_ALERT_VIA_MIGRATION,
+  POSTGRES_AGENT_KEYS_MIGRATION,
+  ["ALTER TABLE identities ADD COLUMN feeder boolean NOT NULL DEFAULT FALSE"],
+  POSTGRES_LOGIN_ALERT_AGENT_MIGRATION,
+  POSTGRES_SETUP_LINKS_MIGRATION,
+  POSTGRES_MOVING_OVER_MIGRATION,
 ];
 
-function migratePostgres(db: PostgresDatabase): Effect.Effect<void, StorageUnavailable> {
-  return migrateInOrder({ db, migrations: postgresMigrations });
-}
-
-export { migratePostgres };
+export { postgresMigrations };

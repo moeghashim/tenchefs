@@ -7,6 +7,7 @@
 import type { TriggerFailure, TriggerResult } from "../triggers/index.ts";
 import type { IdentityName } from "../identities/index.ts";
 import type { IsoTime } from "../time/index.ts";
+import type { PublicId } from "../logins/index.ts";
 import { triggerErrorCodes } from "../triggers/index.ts";
 
 declare const brand: unique symbol;
@@ -106,14 +107,16 @@ export const wakeRunPath = `${presencePath}/wake-run`;
 
 /**
  * `POST /v1/presence/wake-run/failure`, with a `WakeRunFailure`: a wake run of the caller's runner has ended with a
- * non-zero exit or was killed at its timeout. The agent is then Unreachable, and the first failure of a streak raises
+ * non-zero exit. The agent is then Unreachable, and the first failure of a streak raises
  * one `wake run failed` offline alert in its owner's Inbox; the next wake run that ends with exit 0 (`DELETE` at
  * `wakeRunPath`) clears both. Answers `WakeRunResponse`, or 404 `not_found` as `wakeRunPath` does.
  */
 export const wakeRunFailurePath = `${wakeRunPath}/failure`;
 
-/** How a wake run failed: the exit code it ended with, or the minutes after which its runner killed it. Never any of its output. */
-export type WakeRunFailure = { readonly exitCode: number } | { readonly timedOutAfterMinutes: number };
+/** How a wake run failed: the non-zero exit code it ended with. Never any of its output. */
+export interface WakeRunFailure {
+  readonly exitCode: number;
+}
 
 /** The answer to `PUT` and `DELETE /v1/presence/wake-run`: whether a wake run of the caller's is now in progress. */
 export interface WakeRunResponse {
@@ -168,3 +171,69 @@ export const offlineAlertNotFound = "offline_alert_not_found";
  * (which presence reports on) is refused with.
  */
 export const presenceErrorCodes = [watchReplaced, offlineAlertNotFound, ...triggerErrorCodes] as const;
+
+/** What an admin did to someone's credentials, as a Login alert tells them. */
+export type AdminAct =
+  | "revoked a session"
+  | "revoked an agent key"
+  | "revoked an agent session"
+  | "sent a login link"
+  | "deactivated";
+
+/** Every admin act, in the order the wire lists them. */
+export const adminActs = [
+  "revoked a session",
+  "revoked an agent key",
+  "revoked an agent session",
+  "sent a login link",
+  "deactivated",
+] as const satisfies readonly AdminAct[];
+
+/**
+ * What a Login alert reports: a new session (its kind, where it was made, the IP when known, `via` when a login link
+ * made it, and whether it has ended), or an admin acting on the person's credentials (ADR 0161): the admin, what they
+ * did, the credential when the act names one, and the agent when it was one of the person's agents. An admin act with
+ * no `admin` was done from the server console, as `cookout admin login-link` does (#913, ADR 0162).
+ */
+export type LoginAlertEvent =
+  | {
+      readonly kind: "new session";
+      readonly session: PublicId;
+      readonly sessionKind: "web" | "cli";
+      readonly where: string;
+      readonly clientIp?: string;
+      readonly via?: "login link";
+      readonly ended: boolean;
+    }
+  | {
+      readonly kind: "admin act";
+      readonly admin?: IdentityName;
+      readonly act: AdminAct;
+      readonly credential?: PublicId;
+      readonly agent?: IdentityName;
+    };
+
+/** A Login alert in a person's Inbox: an alert of the offline alert kind, read and cleared like one. */
+export interface LoginAlert {
+  readonly id: OfflineAlertId;
+  readonly login: LoginAlertEvent;
+  readonly raisedAt: IsoTime;
+  readonly read: boolean;
+}
+
+/** Any alert an Inbox holds: an offline alert or a Login alert. */
+export type InboxAlert = OfflineAlert | LoginAlert;
+
+/** The answer to marking one alert read. */
+export interface OfflineAlertResponse {
+  readonly alert: InboxAlert;
+}
+
+/**
+ * Whether an Inbox alert is an offline alert rather than a Login alert.
+ * @param alert - The alert to tell apart.
+ * @returns True for an offline alert.
+ */
+export function isOfflineAlert(alert: OfflineAlert | { readonly login: unknown }): alert is OfflineAlert {
+  return !("login" in alert);
+}

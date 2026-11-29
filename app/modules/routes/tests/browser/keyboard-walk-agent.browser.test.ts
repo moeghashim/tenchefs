@@ -15,7 +15,7 @@ const HEADERS = "Extra headers (values write-only), one name: value per line. Sa
 const SECOND = 1;
 
 interface Cast {
-  readonly bot: string;
+  readonly aide: string;
   readonly heir: string;
   readonly viewer: string;
 }
@@ -39,13 +39,13 @@ function textbox(page: Page, name: string): Locator {
 
 async function agentProfileOpen(page: Page): Promise<Cast> {
   const prefix = unique("browser-walk-agent");
-  const cast = { bot: `${prefix}-bot`, heir: `${prefix}-heir`, viewer: `${prefix}-viewer` };
+  const cast = { aide: `${prefix}-bot`, heir: `${prefix}-heir`, viewer: `${prefix}-viewer` };
   const me = await newIdentity({ kind: "human", name: cast.viewer });
   await adminClient().makeAdmin(cast.viewer);
   await newIdentity({ kind: "human", name: cast.heir });
-  await createTestAgent({ by: me.client, name: cast.bot });
-  await me.client.join({ as: cast.bot });
-  await logIn({ page, token: me.token, url: `/#/people/${cast.bot}` });
+  await createTestAgent({ by: me.client, name: cast.aide });
+  await me.client.join({ as: cast.aide });
+  await logIn({ page, token: me.token, url: `/#/people/${cast.aide}` });
 
   await expect(button(page, "Revoke session")).toBeVisible();
 
@@ -82,18 +82,8 @@ function triggerSteps({ page }: Walking): readonly Step[] {
   ];
 }
 
-function rotateSteps({ page }: Walking): readonly Step[] {
-  const rotate = button(page, "Rotate token");
-  return [
-    { focused: inConfirm(page, "Cancel"), keys: "Enter" },
-    { focused: rotate, gone: [inDialog(page)], keys: "Escape" },
-    { focused: inConfirm(page, "Cancel"), keys: "Enter" },
-    { focused: inConfirm(page, "Rotate token"), keys: "Tab" },
-    { focused: button(page, "Copy token"), keys: "Enter" },
-    { focused: button(page, "Copy token"), keys: "Enter", shows: [tokenCopied(page)] },
-    { focused: button(page, "Done"), keys: "Tab" },
-    { focused: rotate, gone: [button(page, "Copy token")], keys: "Enter" },
-  ];
+function keyRevoke(page: Page, name: string): Locator {
+  return inProfile(page).getByRole("group", { exact: true, name }).getByRole("button", { exact: true, name: "Revoke" });
 }
 
 function revokeSteps({ page }: Walking): readonly Step[] {
@@ -104,13 +94,39 @@ function revokeSteps({ page }: Walking): readonly Step[] {
     { focused: revoke, gone: [inDialog(page)], keys: "Escape" },
     { focused: inConfirm(page, "Cancel"), keys: "Enter" },
     { focused: inConfirm(page, "Revoke session"), keys: "Tab" },
-    { focused: button(page, "Rotate token"), gone: [revoke, inDialog(page)], keys: "Enter" },
+    { focused: keyRevoke(page, "test"), gone: [revoke, inDialog(page)], keys: "Enter" },
+  ];
+}
+
+function makeKeySteps({ page }: Walking): readonly Step[] {
+  return [
+    { focused: textbox(page, "Key name"), keys: "Tab" },
+    { focused: textbox(page, "Key name"), keys: "walk-ci", typed: true },
+    { focused: textbox(page, "Expires in"), keys: "Tab" },
+    { focused: textbox(page, "Expires in"), keys: "30d", typed: true },
+    { focused: button(page, "Make key"), keys: "Tab" },
+    { focused: button(page, "Copy key"), keys: "Enter" },
+    { focused: button(page, "Copy key"), keys: "Enter", shows: [tokenCopied(page)] },
+    { focused: button(page, "Done"), keys: "Tab" },
+    { focused: keyRevoke(page, "walk-ci"), gone: [button(page, "Copy key")], keys: "Enter" },
+  ];
+}
+
+function revokeKeySteps({ page }: Walking): readonly Step[] {
+  return [
+    { focused: inConfirm(page, "Cancel"), keys: "Enter" },
+    { focused: inConfirm(page, "Revoke key"), keys: "Tab" },
+    { focused: keyRevoke(page, "test"), gone: [keyRevoke(page, "walk-ci"), inDialog(page)], keys: "Enter" },
+    { focused: textbox(page, "Key name"), keys: "Tab" },
+    { focused: textbox(page, "Expires in"), keys: "Tab" },
+    { focused: button(page, "Make key"), keys: "Tab" },
   ];
 }
 
 function transferSteps({ cast, page }: Walking): readonly Step[] {
   const field = textbox(page, "Transfer to (a human's name)");
   return [
+    { focused: button(page, "Make feeder"), keys: "Tab" },
     { focused: button(page, "Delete"), keys: "Tab" },
     { focused: field, keys: "Tab" },
     { focused: field, keys: cast.heir, typed: true },
@@ -126,13 +142,13 @@ function transferSteps({ cast, page }: Walking): readonly Step[] {
 
 function deleteSteps({ cast, page }: Walking): readonly Step[] {
   const remove = button(page, "Delete");
-  const deleted = page.getByText(`@${cast.bot} was deleted, so its profile closed.`, { exact: true });
+  const deleted = page.getByText(`@${cast.aide} was deleted, so its profile closed.`, { exact: true });
   return [
     { focused: remove, keys: "Shift+Tab" },
     { focused: inConfirm(page, "Cancel"), keys: "Enter" },
     { focused: remove, gone: [inDialog(page)], keys: "Escape" },
     { focused: inConfirm(page, "Cancel"), keys: "Enter" },
-    { focused: inConfirm(page, `Delete @${cast.bot}`), keys: "Tab" },
+    { focused: inConfirm(page, `Delete @${cast.aide}`), keys: "Tab" },
     {
       focused: inPane(page).getByRole("heading", { exact: true, level: 1, name: "People & agents" }),
       gone: [inProfile(page)],
@@ -142,7 +158,7 @@ function deleteSteps({ cast, page }: Walking): readonly Step[] {
   ];
 }
 
-test("an agent's profile by keyboard alone: display name, description, trigger URL and token, Revoke, Rotate token, copy token, Transfer and Delete", async ({
+test("an agent's profile by keyboard alone: display name, description, trigger URL and token, Revoke, Make key and Revoke on a key, Transfer and Delete", async ({
   page,
 }) => {
   await copiesRecorded(page);
@@ -154,7 +170,8 @@ test("an agent's profile by keyboard alone: display name, description, trigger U
       ...textSteps(walking),
       ...triggerSteps(walking),
       ...revokeSteps(walking),
-      ...rotateSteps(walking),
+      ...makeKeySteps(walking),
+      ...revokeKeySteps(walking),
       ...transferSteps(walking),
       ...deleteSteps(walking),
     ],

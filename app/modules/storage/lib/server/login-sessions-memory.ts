@@ -31,8 +31,7 @@ function isLiveFor(credential: HeldCredential, { identity, now }: LiveAt): boole
 }
 
 function madeByFor(lineage: MemoryLineage, row: LineageRow, identity: IdentityName): ReturnType<typeof madeByOf> {
-  const parentHash = Option.fromUndefinedOr(row.parent);
-  const parent = Option.flatMap(parentHash, lineage.rowOf);
+  const parent = Option.flatMap(Option.fromUndefinedOr(row.parent), lineage.rowOf);
   return madeByOf({
     identity,
     parentIdentity: Option.getOrUndefined(Option.map(parent, (found) => found.identity)),
@@ -41,7 +40,6 @@ function madeByFor(lineage: MemoryLineage, row: LineageRow, identity: IdentityNa
       Option.flatMapNullishOr(parent, (found) => found.where),
       unnamedWhere,
     ),
-    tokenHolder: Option.getOrUndefined(Option.flatMap(parentHash, lineage.tokenHolderOf)),
   });
 }
 

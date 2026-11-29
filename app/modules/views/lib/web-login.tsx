@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 
 interface WebLoginProps {
   readonly session: Session;
-  readonly state: Extract<SessionState, { readonly status: "logged-out" | "logging-in" }>;
+  readonly state: Extract<SessionState, { readonly status: "logged-out" }>;
 }
 
 export function WebLoginView(props: WebLoginProps): ReactNode {

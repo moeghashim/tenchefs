@@ -22,7 +22,6 @@ import type { Fails } from "./errors.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
-import { TRUE } from "./adapters/sql-database.ts";
 import { isPublicId } from "../../../logins/index.ts";
 import { loginCredentialExpiry } from "./login-requests.ts";
 import { madeByOf } from "./credential-lineage.ts";
@@ -63,19 +62,16 @@ const SessionRow = Schema.Struct({
   parent_kind: Schema.NullOr(Schema.String),
   parent_where: Schema.String,
   public_id: Schema.String.pipe(Schema.refine(isPublicId)),
-  token_holder: Schema.NullOr(NameColumn),
   where_from: Schema.String,
 });
 
 type SessionRowType = typeof SessionRow.Type;
 
 const LIST_SESSIONS = `SELECT l.public_id, l.kind, COALESCE(l.where_from, 'web browser') AS where_from, l.made_at, c.last_used_at, c.hash,
-    p.kind AS parent_kind, COALESCE(p.where_from, 'web browser') AS parent_where, p.identity_name AS parent_identity,
-    t.identity_name AS token_holder
+    p.kind AS parent_kind, COALESCE(p.where_from, 'web browser') AS parent_where, p.identity_name AS parent_identity
   FROM login_credentials AS c
   JOIN credential_lineage AS l ON l.hash = c.hash
   LEFT JOIN credential_lineage AS p ON p.hash = l.parent_hash
-  LEFT JOIN tokens AS t ON t.token_hash = l.parent_hash
   WHERE c.identity_name = ? AND c.expires_at > ?
   ORDER BY l.made_at, l.public_id`;
 
@@ -90,7 +86,6 @@ function listedOf(identity: IdentityName, current: TokenHash | undefined) {
       parentIdentity: optional(row.parent_identity),
       parentKind: optional(row.parent_kind),
       parentWhere: row.parent_where,
-      tokenHolder: optional(row.token_holder),
     });
     return {
       current: row.hash === current,
@@ -135,12 +130,6 @@ function revokeSessionIn(db: SqlDatabase): LineageSection["revokeSession"] {
         return { ended, status: "revoked" } as const;
       }),
     );
-}
-
-function belowRevokedTokensIn(db: SqlDatabase): LineageSection["revokeBelowRevokedTokens"] {
-  const roots = `SELECT token_hash AS hash FROM tokens WHERE identity_name = ? AND revoked = ${TRUE[db.dialect]}`;
-  return (identity, now) =>
-    db.transaction(Effect.flatMap(hashesIn(db, roots, identity), (hashes) => endEach({ db, hashes, now })));
 }
 
 const PERSON_ROOTS = `SELECT token_hash AS hash FROM tokens WHERE identity_name = ?
@@ -190,7 +179,6 @@ function sqlLineage(db: SqlDatabase): LineageSection {
     listSessions: listIn(db),
     logOutEverywhere: logOutEverywhereIn(db),
     previewLogOutEverywhere: previewIn(db),
-    revokeBelowRevokedTokens: belowRevokedTokensIn(db),
     revokeSession: revokeSessionIn(db),
   };
 }

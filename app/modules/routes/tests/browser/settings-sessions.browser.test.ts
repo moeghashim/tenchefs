@@ -79,7 +79,7 @@ async function loggedOutEverywhereByKeys(page: Page): Promise<void> {
   await page.keyboard.press("Enter");
 
   await expect(
-    inDialog(page).getByText("1 session will end. This browser stays logged in.", { exact: true }),
+    inDialog(page).getByText("2 sessions will end. This browser stays logged in.", { exact: true }),
   ).toBeVisible();
 
   await page.keyboard.press("Tab");

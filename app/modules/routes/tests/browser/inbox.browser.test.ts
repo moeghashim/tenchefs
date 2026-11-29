@@ -49,6 +49,8 @@ async function postFrom(poster: Person, channel: string, build: number): Promise
   return last;
 }
 
+const READ_ROWS = [/^New login: /u, /Build 51 passed$/u, /^New login from a login link: /u];
+
 async function logInHavingRead(page: Page, channel: string): Promise<void> {
   const { poster, reader } = await subscribedPerson(channel);
   await reader.client.ack(await postFrom(poster, channel, ONE));
@@ -120,13 +122,13 @@ test("acking in one tab moves the item from Activity to Earlier in another", asy
 test("Show earlier reads the next page of what was read into the rows shown, and the end says so", async ({ page }) => {
   await logInHavingRead(page, unique("browser-inbox-more"));
 
-  await expect(rows(page, "Earlier")).toHaveText([/Build 51 passed$/u]);
+  await expect(rows(page, "Earlier")).toHaveText(READ_ROWS);
   await expect(page.getByText("That's everything.", { exact: true })).toBeHidden();
 
   await inPane(page).getByRole("button", { exact: true, name: "Show earlier" }).click();
 
   await expect(page.getByText("That's everything.", { exact: true })).toBeVisible();
-  await expect(rows(page, "Earlier")).toHaveText([/Build 51 passed$/u]);
+  await expect(rows(page, "Earlier")).toHaveText(READ_ROWS);
   await expect(inPane(page).getByRole("button", { exact: true, name: "Show earlier" })).toBeHidden();
 });
 

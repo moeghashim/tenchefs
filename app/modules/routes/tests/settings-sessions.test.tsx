@@ -1,7 +1,8 @@
 import { anonymousClient, clientWith, newIdentity } from "./identities.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { inDialog, inSettings } from "./regions.ts";
+import { inDialog, inPane, inSettings } from "./regions.ts";
+import { APPROVE } from "./approved-login.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
 import { openAt } from "./render.tsx";
 import { refusalOf } from "../../sdk/index.ts";
@@ -132,7 +133,7 @@ it("log out everywhere says what will end, and after confirming only this browse
     await refusalWith(browser),
     groupsNamed("web-sessions-everywhere-"),
   ]).toStrictEqual([
-    "2 sessions and 1 agent session will end. This browser stays logged in.",
+    "3 sessions and 1 agent session will end. This browser stays logged in.",
     "token_unknown",
     "token_unknown",
     "agent_session_revoked",
@@ -150,9 +151,9 @@ it("revoke on this browser logs it out", { timeout: 5000 }, async () => {
   const close = await openSessions(browser);
   const own = await sessionCard("web-sessions-own-browser");
   fireEvent.click(within(own).getByRole("button", { name: "Revoke" }));
-  const form = await screen.findByRole("form", { name: "Log in" });
+  const approve = await inPane().findByRole("button", { name: APPROVE });
 
-  expect(form.getAttribute("aria-label")).toBe("Log in");
+  expect(approve.textContent).toBe(APPROVE);
 
   close();
 });

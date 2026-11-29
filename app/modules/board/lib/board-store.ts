@@ -4,7 +4,9 @@ import type {
   IdentityCalls,
   IdentityParts,
   IdentityPartsClient,
+  LoginLink,
   SessionState,
+  SetupLink,
   WebLogin,
 } from "./identity-parts.ts";
 import type { CalledPart, CalledTriggers } from "./triggers-slice.ts";
@@ -57,16 +59,16 @@ interface BoardStore extends OwnShowing, Linked {
   readonly subscribeShowingSessions: (agent: IdentityName) => Subscribe;
   readonly identityCalls: IdentityCalls;
   readonly inboxCalls: InboxCalls;
-  readonly logIn: (token: string) => void;
   readonly session: Session;
 }
 
 interface Session {
   readonly subscribe: Subscribe;
   readonly snapshot: () => SessionState;
-  readonly logIn: (token: string) => void;
   readonly logOut: () => void;
   readonly webLogin: WebLogin;
+  readonly loginLink: LoginLink;
+  readonly setupLink: SetupLink;
 }
 
 type BoardStoreClient = OwnClient &
@@ -192,10 +194,15 @@ function followOf(parts: Parts, live: FollowedLive): () => void {
   });
 }
 
-type SessionCalls = Pick<Session, "logIn" | "logOut" | "webLogin">;
+type SessionCalls = Pick<Session, "logOut" | "loginLink" | "setupLink" | "webLogin">;
 
-function sessionCalls({ session: { logIn, logOut }, webLogin }: Pick<Parts, "session" | "webLogin">): SessionCalls {
-  return { logIn, logOut, webLogin };
+function sessionCalls(parts: Pick<Parts, "loginLink" | "session" | "setupLink" | "webLogin">): SessionCalls {
+  return {
+    logOut: parts.session.logOut,
+    loginLink: parts.loginLink,
+    setupLink: parts.setupLink,
+    webLogin: parts.webLogin,
+  };
 }
 
 function createBoardStore(options: BoardStoreOptions): BoardStore {
@@ -236,7 +243,6 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
     ...linkedTo(options.live),
     identityCalls,
     inboxCalls: parts.inboxCalls,
-    logIn: session.logIn,
     session: { ...sessionCalls(parts), snapshot: () => snapshotOf().session, subscribe: subscribers.session },
     snapshot: snapshotOf,
     subscribe,
@@ -248,5 +254,5 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
 
 export type { IdentityCalls } from "./identity-parts.ts";
 export { type BoardState, type BoardStore, type Session, createBoardStore };
-export type { SessionState, WebLoginState } from "./identity-parts.ts";
+export type { LoginLinkState, SessionState, SetupLinkState, WebLoginState } from "./identity-parts.ts";
 export type { Presences } from "./presence-slice.ts";

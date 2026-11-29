@@ -3,8 +3,6 @@
  * variable here has a line in `.env.example` and a line in the README's Settings section (`pnpm hygiene` checks both).
  */
 import { Array as Arr, Config, Record as Rec, Redacted, Schema, String as Str } from "effect";
-import { firstAdminName, isIdentityName } from "../identities/index.ts";
-import type { IdentityName } from "../identities/index.ts";
 import { harnessVariables } from "./index.ts";
 import { idleExpiryPattern } from "../agent-sessions/index.ts";
 
@@ -14,7 +12,6 @@ const SHORTEST_WEBHOOK_RETRY_DELAY_SECONDS = 0;
 const DEFAULT_WEBHOOK_RETRY_DELAY_SECONDS = 10;
 const SMALLEST_WEBHOOK_RETRY_FACTOR = 1;
 const DEFAULT_WEBHOOK_RETRY_FACTOR = 2.3;
-const SHORTEST_ADMIN_TOKEN = 32;
 const DEFAULT_PRESENCE_GRACE_SECONDS = 60;
 const SHORTEST_PRESENCE_GRACE_SECONDS = 0;
 
@@ -41,17 +38,6 @@ function publicUrlOf({ app, render, url }: Readonly<{ app: string; render: strin
   }
   return render;
 }
-
-const adminTokenRule = `COOKOUT_ADMIN_TOKEN must be set to a token of at least ${String(SHORTEST_ADMIN_TOKEN)} characters, such as one made by \`openssl rand -hex 32\`. It becomes the admin identity's token.`;
-
-const isStrongEnoughToken = Schema.makeFilter(
-  (adminToken: string) => adminToken.length >= SHORTEST_ADMIN_TOKEN || adminTokenRule,
-);
-
-const adminNameRule =
-  "COOKOUT_ADMIN_NAME must be an identity name: 1 to 64 lowercase letters, digits or `-`, such as `matt`. It names the identity the admin token belongs to.";
-
-const AdminNameSchema = Schema.String.pipe(Schema.refine(isIdentityName));
 
 function proxyVariable(name: string): Config.Config<string> {
   return Config.String(Str.toLowerCase(name)).pipe(
@@ -85,13 +71,13 @@ export const publicUrl = Config.all({
 export const behindFly = flyAppName.pipe(Config.map(Str.isNonEmpty));
 
 /**
- * `COOKOUT_ADMIN_TOKEN`: the token of the `admin` identity, required by `cookout serve`. Every boot makes it the
- * admin's only token (Matt, 2026-11-23, mattpocock/cookout#85). Unset, empty or shorter than 32 characters, serve
- * refuses to start, and the message never shows the value.
+ * Whether `COOKOUT_ADMIN_TOKEN` or `COOKOUT_ADMIN_NAME` is still set, non-empty. Neither is read any more (#917): an
+ * admin logs in with a login link, so boot only warns, in one line, and starts.
  */
-export const adminToken = Config.schema(Schema.String.check(isStrongEnoughToken), "COOKOUT_ADMIN_TOKEN").pipe(
-  Config.map((value) => Redacted.make(value)),
-);
+export const retiredAdminSetting: Config.Config<boolean> = Config.all([
+  Config.String("COOKOUT_ADMIN_TOKEN").pipe(Config.withDefault("")),
+  Config.String("COOKOUT_ADMIN_NAME").pipe(Config.withDefault("")),
+]).pipe(Config.map(Arr.some(Str.isNonEmpty)));
 
 /**
  * `COOKOUT_SECRETS_KEY`: the key, 32 bytes as hex or base64, that trigger tokens, trigger header values and Webhook
@@ -100,14 +86,6 @@ export const adminToken = Config.schema(Schema.String.check(isStrongEnoughToken)
  * rule says why and how to make one.
  */
 export { secretsKey, secretsKeyRule } from "./lib/server/secrets-key.ts";
-
-/**
- * `COOKOUT_ADMIN_NAME`: the name of the identity `COOKOUT_ADMIN_TOKEN` belongs to, `admin` unless set (Matt,
- * 2026-11-23, mattpocock/cookout#107, ADR 0039). Empty counts as unset. Not an identity name, serve refuses to start.
- */
-export const adminName: Config.Config<IdentityName> = Config.schema(AdminNameSchema, "COOKOUT_ADMIN_NAME").pipe(
-  Config.withDefault(firstAdminName),
-);
 
 /** `DATABASE_URL`: the Postgres database `cookout serve` uses over `COOKOUT_DB` (#330); empty is unset. Never shown. */
 export const databaseUrl = Config.schema(Schema.Redacted(Schema.String.check(isDatabaseUrl)), "DATABASE_URL").pipe(
@@ -290,6 +268,3 @@ export const proxyEnvironment = Config.all({
 export const harnessEnvironment: Config.Config<Readonly<Record<string, string>>> = Config.all(
   Rec.fromEntries(Arr.map(harnessVariables, (name) => [name, Config.String(name).pipe(Config.withDefault(""))])),
 );
-
-/** Why `cookout serve` refused `COOKOUT_ADMIN_TOKEN` or `COOKOUT_ADMIN_NAME`, and how to set it, never the value. */
-export { adminNameRule, adminTokenRule };

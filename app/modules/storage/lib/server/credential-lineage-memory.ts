@@ -35,9 +35,7 @@ interface MemoryLineage {
   readonly useTokens: (tokens: MemoryTokens) => void;
   readonly rowOf: (hash: TokenHash) => Option.Option<LineageRow>;
   readonly rows: () => readonly LineageRow[];
-  readonly tokenHolderOf: (hash: TokenHash) => Option.Option<IdentityName>;
   readonly revokeTree: (hash: TokenHash, now: IsoTime) => readonly EndedCredential[];
-  readonly revokeBelowRevokedTokens: (name: IdentityName, now: IsoTime) => readonly EndedCredential[];
   readonly endCredentialsOf: (name: IdentityName, now: IsoTime) => readonly EndedCredential[];
   readonly previewLogOutEverywhere: (request: LogOutEverywhere) => readonly EndedCredential[];
   readonly logOutEverywhere: (request: LogOutEverywhere) => readonly EndedCredential[];
@@ -79,12 +77,6 @@ function heldBy(
 
 function tokensOf({ activeTokens, revokedTokens }: MemoryTokens, name: IdentityName): readonly HeldToken[] {
   return [...heldBy(activeTokens, name, false), ...heldBy(revokedTokens, name, true)];
-}
-
-function holderOf({ activeTokens, revokedTokens }: MemoryTokens, hash: TokenHash): Option.Option<IdentityName> {
-  return Option.orElse(Option.fromUndefinedOr(activeTokens.get(hash)), () =>
-    Option.fromUndefinedOr(revokedTokens.get(hash)),
-  );
 }
 
 function markEndedIn(rows: Rows): (ending: Ending) => void {
@@ -166,18 +158,9 @@ function newMemoryLineage(): MemoryLineage {
     record: (row) => {
       rows.set(row.hash, { ...row, ended: Option.none() });
     },
-    revokeBelowRevokedTokens: (name, now) => {
-      const held = tokensOf(current(), name);
-      const revoked = Arr.map(
-        Arr.filter(held, (token) => token.revoked),
-        ({ hash }) => hash,
-      );
-      return endEach(treeOf(rows, revoked), now);
-    },
     revokeTree: (hash, now) => endEach(treeOf(rows, [hash]), now),
     rowOf: (hash) => Option.fromUndefinedOr(rows.get(hash)),
     rows: () => [...rows.values()],
-    tokenHolderOf: (hash) => holderOf(current(), hash),
     useTokens: (next) => {
       tokens.current = next;
     },

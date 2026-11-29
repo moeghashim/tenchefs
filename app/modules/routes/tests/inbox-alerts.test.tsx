@@ -5,6 +5,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { CookoutClient } from "../../sdk/index.ts";
 import type { OwnedAgent } from "./owned-agent.ts";
 import { inPane } from "./regions.ts";
+import { listedRows } from "./inbox-reader.ts";
 
 const ONE_ROW = 1;
 const TWO_ROWS = 2;
@@ -37,7 +38,7 @@ async function alertRead(open: OwnedAgent): Promise<void> {
 
 function earlierShown(): readonly string[] {
   const shown: string[] = [];
-  for (const item of within(screen.getByRole("list", { name: "Earlier" })).getAllByRole("listitem")) {
+  for (const item of listedRows("Earlier")) {
     const [said = ""] = /went offline|web-alert-order-(?:older|newer)/u.exec(item.textContent) ?? [];
     shown.push(said);
   }
