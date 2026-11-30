@@ -1,5 +1,5 @@
 import type { AgentSessionStateFailure, AgentSessionStateFile, AgentSessionStateNeeds } from "./agent-session-state.ts";
-import { Array as Arr, Effect, Function, Option, Path, Predicate, Schema, String as Str } from "effect";
+import { Array as Arr, Effect, FileSystem, Function, Option, Path, Predicate, Schema, String as Str } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import type { HarnessSession, HarnessSessionId } from "../../../config/index.ts";
 import { identityNamePattern, isIdentityName } from "../../../identities/index.ts";
@@ -151,13 +151,27 @@ function latestRegistration({ file, registration }: RegisteredSession): Effect.E
   return Effect.map(read, Option.getOrElse(Function.constant(registration)));
 }
 
+interface RegistrationsFound {
+  readonly registered: readonly RegisteredSession[];
+  readonly unreadable: readonly string[];
+}
+
+function stillThere(file: string): Effect.Effect<boolean, never, FileSystem.FileSystem> {
+  return Effect.flatMap(FileSystem.FileSystem, (fs) => Effect.orElseSucceed(fs.exists(file), Function.constFalse));
+}
+
+const registrationsFound: Effect.Effect<RegistrationsFound, AgentSessionStateFailure, AgentSessionStateNeeds> =
+  Effect.gen(function* findRegistrations() {
+    const [found, unreadable] = yield* filesBeside({ schema: RegistrationSchema, suffix: REGISTRATION_SUFFIX });
+    const left = yield* Effect.filter(unreadable, stillThere, { concurrency: 1 });
+    return { registered: Arr.map(found, ({ file, value }) => ({ file, registration: value })), unreadable: left };
+  });
+
 const registeredSessions: Effect.Effect<
   readonly RegisteredSession[],
   AgentSessionStateFailure,
   AgentSessionStateNeeds
-> = Effect.map(filesBeside({ schema: RegistrationSchema, suffix: REGISTRATION_SUFFIX }), (found) =>
-  Arr.map(found, ({ file, value }) => ({ file, registration: value })),
-);
+> = Effect.map(registrationsFound, ({ registered }) => registered);
 
 function unregister(
   agent: string,
@@ -184,6 +198,7 @@ export {
   register,
   registerHere,
   registeredSessions,
+  registrationsFound,
   unregister,
   wakeOf,
 };

@@ -115,6 +115,22 @@ jobs:
           cache-name: e2e-docker
       - uses: ./.github/actions/install-chromium
       - run: pnpm e2e:docker
+      # A failed test leaves its error-context.md (the error and the page's ARIA snapshot) and its screenshot in
+      # packages/e2e/test-results. Kept 14 days by job and attempt; a passing run uploads nothing. Files holding a
+      # credential go first (docs/verification.md, "Read a failed e2e run's test results", #1026).
+      - name: Remove credentials from the e2e test results
+        id: secrets
+        if: failure() || cancelled()
+        run: node scripts/test-results-secrets.ts packages/e2e/test-results
+      - name: Upload the e2e test results
+        if: (failure() || cancelled()) && steps.secrets.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results-e2e-docker-attempt-${{ github.run_attempt }}
+          path: packages/e2e/test-results
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload the per-file test timings
         if: always()
         uses: actions/upload-artifact@v4

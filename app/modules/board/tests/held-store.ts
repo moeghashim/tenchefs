@@ -101,7 +101,7 @@ interface ThreadShowing {
 async function threadShown({ parent, store }: ThreadShowing): Promise<() => ThreadLoaded> {
   const place = { channel: parent.channel, id: parent.id };
   const select = threadOf(place);
-  shown(store.threads.subscribeShowing(place, true)(vi.fn<() => void>()));
+  shown(store.threads.subscribeShowing(place)(vi.fn<() => void>()));
   function read(): ThreadLoaded {
     const state = select(store.snapshot());
     if (state.status !== "loaded") {
@@ -166,7 +166,6 @@ export {
   adminClient,
   bothShown,
   bounce,
-  type ChannelLoaded,
   channelShown,
   countingReads,
   humanIn,
@@ -176,5 +175,4 @@ export {
   postedIn,
   repliedTo,
   shown,
-  type ThreadLoaded,
 };

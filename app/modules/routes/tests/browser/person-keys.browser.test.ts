@@ -218,7 +218,7 @@ test("→ in the kind filter chooses Humans", async ({ page }) => {
 
 test("→ in the theme choice chooses Light", async ({ page }) => {
   const reader = await newIdentity({ kind: "human", name: unique("browser-person-keys-themes") });
-  await logIn({ page, token: reader.token, url: "/#/settings/theme" });
+  await logIn({ page, token: reader.token, url: "/#/settings/appearance" });
   const themes = page.getByRole("radiogroup", { exact: true, name: "Theme" });
   await themes.getByRole("radio", { exact: true, name: "System" }).focus();
   await page.keyboard.press("ArrowRight");

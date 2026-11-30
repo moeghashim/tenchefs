@@ -2,7 +2,7 @@ import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts
 import type { During, Spawner, WakeQueue } from "./wake-queue.ts";
 import { Effect, Function, Option } from "effect";
 import { REGISTRATION_SUFFIX, latestRegistration, opened } from "./registrations.ts";
-import { dropRegistration, forgetRunnerState, keeperOf } from "./runner-state.ts";
+import { dropRegistration, forgetRunnerState, keeperOf, stoppedWaking } from "./runner-state.ts";
 import type { Keeper } from "./runner-state.ts";
 import type { RegisteredSession } from "./registrations.ts";
 import type { RunPlace } from "./wake-run.ts";
@@ -96,6 +96,8 @@ function onStop({ connected, place, registered }: Listening) {
       yield* forgetRunnerState(registered.file);
       const dropped = yield* dropIfEnded(registered, failure);
       const error = { code: failure.code, message: failure.message };
+      const kept = Effect.orElseSucceed(registered.file.beside(REGISTRATION_SUFFIX).exists, Function.constFalse);
+      yield* Effect.when(stoppedWaking(error)(registered.file), kept);
       yield* place.log.record(registered.registration.agent, { dropped, error, type: "refusal" });
       yield* printErrorLine({ agent: registered.registration.agent, dropped, error });
       yield* connected;

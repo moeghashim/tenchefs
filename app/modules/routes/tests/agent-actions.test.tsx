@@ -1,9 +1,9 @@
 import { adminClient, clientWith, newIdentity } from "./identities.ts";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { inDialog, inSettings, inSidebar } from "./regions.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
 import { alertSaying } from "./alerts.ts";
+import { inDialog } from "./regions.ts";
 import { openAt } from "./render.tsx";
 import { refusalOf } from "../../sdk/index.ts";
 
@@ -18,17 +18,19 @@ async function crewOf(prefix: string): Promise<Crew> {
   return { aide: aide.client, human: human.client };
 }
 
-async function openSettings(client: CookoutClient): Promise<() => void> {
+async function openPeople(client: CookoutClient): Promise<() => void> {
   const close = openAt({ client, hash: "#/people" });
   await screen.findByRole("list", { name: "Identities" });
-  fireEvent.click(await inSidebar().findByRole("link", { name: "Settings" }));
-  await inSettings().findByRole("heading", { level: 2, name: "My agents" });
   return close;
 }
 
 async function agentCard(name: string): Promise<HTMLElement> {
-  const card = await screen.findByRole("group", { name: `@${name}` });
-  return card;
+  if (globalThis.location.hash !== `#/people/${name}`) {
+    globalThis.location.hash = `#/people/${name}`;
+  }
+  const panel = await screen.findByRole("complementary", { name: "Profile" });
+  await within(panel).findByRole("heading", { level: 3, name: new RegExp(`@${name}`, "u") });
+  return panel;
 }
 
 async function press(name: string, button: string): Promise<void> {
@@ -83,12 +85,12 @@ async function transferTo(name: string, owner: string): Promise<void> {
   await confirmWith(`Transfer to @${owner}`);
 }
 
-it("settings lists your agents with their live session, and Revoke ends it", { timeout: 5000 }, async () => {
+it("an agent's profile shows its live session to its owner, and Revoke ends it", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { aide, human } = await crewOf("web-mine-session");
   const session = await joinedSession(aide, "web-mine-session-bot");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   const card = await agentCard("web-mine-session-bot");
   const { textContent: before } = await within(card).findByText(/^Joined from laptop/u);
   await pressAndAnswer("web-mine-session-bot", "Revoke session", "Revoke session");
@@ -102,17 +104,13 @@ it("settings lists your agents with their live session, and Revoke ends it", { t
   close();
 });
 
-it("an agent's card and profile offer no Rotate token", { timeout: 5000 }, async () => {
+it("an agent's profile offers its owner no Rotate token", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { human } = await crewOf("web-mine-norotate");
-  const close = await openSettings(human);
-  const onCard = await rotateOn("web-mine-norotate-bot");
-  cleanup();
-  const panel = await profileAs(human, "web-mine-norotate-bot");
-  await within(panel).findByRole("button", { name: "Make key" });
+  const close = await openPeople(human);
 
-  expect([onCard, within(panel).queryAllByRole("button", { name: "Rotate token" })]).toStrictEqual([null, []]);
+  await expect(rotateOn("web-mine-norotate-bot")).resolves.toBeNull();
 
   close();
 });
@@ -121,7 +119,7 @@ it("deactivate asks first, naming the agent, then marks it deactivated", { timeo
   expect.hasAssertions();
 
   const { aide, human } = await crewOf("web-mine-off");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   const card = await agentCard("web-mine-off-bot");
   await press("web-mine-off-bot", "Deactivate");
   const refusalBefore = await refusalWith(aide);
@@ -170,14 +168,14 @@ it("on a profile, the owner gets the agent's actions without Transfer, and other
   });
 });
 
-it("an agent reactivated from its card shows no token: its owner makes it an agent key", {
+it("an agent reactivated from its profile shows no token: its owner makes it an agent key", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
   const { human } = await crewOf("web-mine-back");
   await human.deactivateIdentity("web-mine-back-bot");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   await pressAndAnswer("web-mine-back-bot", "Reactivate", "Reactivate @web-mine-back-bot");
   const card = await agentCard("web-mine-back-bot");
   await within(card).findByRole("button", { name: "Deactivate" });
@@ -192,7 +190,7 @@ it("a session not yet used shows when it joined, and Cancel keeps the agent acti
 
   const { aide, human } = await crewOf("web-mine-cancel");
   await aide.join({ as: "web-mine-cancel-bot" });
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   const card = await agentCard("web-mine-cancel-bot");
   const { textContent: line } = await within(card).findByText(/^Joined/u);
   await pressAndAnswer("web-mine-cancel-bot", "Deactivate", "Cancel");
@@ -218,7 +216,7 @@ it("a session list the server refuses shows no session and no Revoke", { timeout
       throw new Error("offline");
     },
   };
-  const close = await openSettings(refusing);
+  const close = await openPeople(refusing);
   const card = await agentCard("web-mine-unlisted-bot");
   await within(card).findByRole("button", { name: "Deactivate" });
 

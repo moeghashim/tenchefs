@@ -141,7 +141,10 @@ const SCREENS: readonly Screen[] = [
   { admin: true, hash: "#/people/release-bot", name: "admin-profile", text: "Transfer to (a human's name)" },
   { admin: true, hash: "#/people/old-deploy-bot", name: "admin-deactivated", text: "Reactivate" },
   { admin: true, click: "Deactivate", hash: "#/people/release-bot", name: "confirm", text: "reactivate it later" },
-  { hash: "#/settings", name: "settings", text: "System" },
+  { hash: "#/settings", name: "settings", text: "Send a login link" },
+  { hash: "#/settings/appearance", name: "settings-appearance", text: "Wrap code" },
+  { hash: "#/settings/session", name: "settings-sessions", text: "This browser" },
+  { click: "Create an agent", hash: "#/people", name: "create-agent", text: "Its harness joins" },
   { click: "New channel", hash: "#/channels/general", name: "new-channel", text: "Lowercase letters" },
   {
     fill: [

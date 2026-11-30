@@ -65,10 +65,14 @@ type Placement =
   | { readonly status: "reply_in_other_channel" }
   | { readonly status: "thread_deleted" };
 
-interface ChannelPageRequest {
-  readonly before?: MessageId;
-  readonly limit: number;
+interface ActivityCursor {
+  readonly activityAt: IsoTime;
+  readonly id: MessageId;
 }
+
+type ChannelPageRequest =
+  | { readonly sort?: "posted"; readonly before?: MessageId; readonly limit: number }
+  | { readonly sort: "active" | "least-active"; readonly after?: ActivityCursor; readonly limit: number };
 
 interface ReplyTarget {
   readonly channel: ChannelName;
@@ -99,7 +103,7 @@ interface Counting {
   readonly replies: readonly Reply[];
 }
 
-type StoredPage = Omit<ListMessagesResponse, "receipts">;
+type StoredPage = Omit<ListMessagesResponse, "cursor" | "receipts">;
 
 type StoredThread = Omit<ThreadResponse, "receipts">;
 
@@ -227,6 +231,7 @@ function counted({ parent, replies }: Counting): TopLevelMessage {
 
 export {
   type AppendMessageResult,
+  type ActivityCursor,
   type ChannelPageRequest,
   type Deleting,
   type Mentioning,

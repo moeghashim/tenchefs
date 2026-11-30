@@ -1,8 +1,9 @@
 import type { Identity, IdentityName } from "../../sdk/index.ts";
-import { deletableBy, transferableBy } from "./profile-rights.ts";
+import { deletableBy, ownLoginLinkBy, transferableBy } from "./profile-rights.ts";
 import { AdminToggle } from "./admin-toggle.tsx";
 import type { Identities } from "../../composer/index.ts";
 import { ManageActions } from "./manage-actions.tsx";
+import { OwnLoginLink } from "./own-login-link.tsx";
 import { ProfileSection } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
@@ -31,6 +32,7 @@ export function ProfileManage(props: ProfileManageProps): ReactNode {
           transfer={transferableBy(viewing)}
         />
       )}
+      {ownLoginLinkBy(viewing) && <OwnLoginLink actions={identities.actions(identity.name)} name={identity.name} />}
     </ProfileSection>
   );
 }

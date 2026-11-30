@@ -38,11 +38,15 @@ export function actionableBy(viewing: Viewing): boolean {
 }
 
 export function adminChangeableBy(viewing: Viewing): boolean {
-  return isAdmin(viewing) && viewing.identity.kind === "human";
+  return viewing.identity.name !== viewing.me && isAdmin(viewing) && viewing.identity.kind === "human";
+}
+
+export function ownLoginLinkBy({ identity, me }: Seen): boolean {
+  return identity.name === me && identity.kind === "human" && identity.deactivated !== true;
 }
 
 export function manageShownTo(viewing: Viewing): boolean {
-  return actionableBy(viewing) || adminChangeableBy(viewing);
+  return actionableBy(viewing) || adminChangeableBy(viewing) || ownLoginLinkBy(viewing);
 }
 
 export function sessionsOverseenBy(viewing: Viewing): boolean {

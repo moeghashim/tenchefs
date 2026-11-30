@@ -95,6 +95,8 @@ function toolbarSteps(walking: Walking): readonly Step[] {
     { focused: kind(walking, "All 3"), keys: "Tab" },
     { focused: kind(walking, "Humans 2"), gone: [shown.aide], keys: "ArrowRight" },
     { focused: kind(walking, "Agents 1"), gone: [shown.ada, shown.viewer], keys: "ArrowRight" },
+    { focused: kind(walking, "Mine 1"), gone: [shown.ada, shown.viewer], keys: "ArrowRight", shows: [shown.aide] },
+    { focused: kind(walking, "Agents 1"), keys: "ArrowLeft" },
     { focused: kind(walking, "Humans 2"), keys: "ArrowLeft" },
     { focused: kind(walking, "All 3"), keys: "ArrowLeft", shows: [shown.aide] },
     { focused: deactivatedChip(walking, false), keys: "Tab" },
@@ -134,7 +136,7 @@ function profileSteps(walking: Walking): readonly Step[] {
   ];
 }
 
-test("People by keyboard alone: the filter field, the kind filter, Show deactivated, and every row and person action", async ({
+test("People by keyboard alone: the filter field, the kind filter with Mine, Show deactivated, and every row and person action", async ({
   page,
 }) => {
   await copiesRecorded(page);

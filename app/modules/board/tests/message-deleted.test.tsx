@@ -136,7 +136,7 @@ async function deletedThenLeft({ gone, parent }: Leaving): Promise<Left> {
   const { hand, store } = opened({ client });
   const place = { channel: parent.channel, id: parent.id };
   const leavePage = store.channelPages.subscribeShowing(parent.channel)(vi.fn<() => void>());
-  const leaveThread = store.threads.subscribeShowing(place, true)(vi.fn<() => void>());
+  const leaveThread = store.threads.subscribeShowing(place)(vi.fn<() => void>());
   await loaded({ place, store });
   await sentDeleted({ gone, hand });
   leavePage();
@@ -152,7 +152,7 @@ it("opening a channel page or thread again drops the deleted message's slot", { 
   const reply = await repliedTo({ parent });
   const { place, reads, store } = await deletedThenLeft({ gone: [reply, other], parent });
   shown(store.channelPages.subscribeShowing(parent.channel)(vi.fn<() => void>()));
-  shown(store.threads.subscribeShowing(place, true)(vi.fn<() => void>()));
+  shown(store.threads.subscribeShowing(place)(vi.fn<() => void>()));
   const now = {
     page: deletedIn(channelPage(parent.channel)(store.snapshot())),
     thread: deletedIn(threadOf(place)(store.snapshot())),
@@ -193,7 +193,7 @@ it("a deleted message reaching a channel page and thread that failed to load lea
   const { hand, store } = opened({ client: failingReads() });
   const place = { channel: parent.channel, id: parent.id };
   shown(store.channelPages.subscribeShowing(parent.channel)(vi.fn<() => void>()));
-  shown(store.threads.subscribeShowing(place, true)(vi.fn<() => void>()));
+  shown(store.threads.subscribeShowing(place)(vi.fn<() => void>()));
   await vi.waitFor(() => {
     expect([
       channelPage(parent.channel)(store.snapshot()).status,
@@ -212,7 +212,7 @@ it("opening a thread again after its top-level message was deleted reads it afre
   const parent = await postedIn("web-deleted-parent-reopened");
   await repliedTo({ parent });
   const { place, store } = await deletedThenLeft({ gone: [parent], parent });
-  shown(store.threads.subscribeShowing(place, true)(vi.fn<() => void>()));
+  shown(store.threads.subscribeShowing(place)(vi.fn<() => void>()));
 
   expect(threadOf(place)(store.snapshot()).status).toBe("loading");
 });

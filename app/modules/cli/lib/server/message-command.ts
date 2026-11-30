@@ -1,13 +1,14 @@
 import { Argument, Command, Flag } from "effect/cli";
-import type { ListMessagesQuery, MessageId } from "../../../messages/index.ts";
+import type { ListMessagesQuery, PostMessageRequest, ThreadSort } from "../../../messages/client.ts";
 import { Option, Schema } from "effect";
 import { answer, answered, refused } from "./output.ts";
 import { attachFlag, postAttaching } from "./attachments.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CommandFailed } from "./output.ts";
 import type { Effect } from "effect";
-import type { PostMessageRequest } from "../../../messages/client.ts";
+import type { MessageId } from "../../../messages/index.ts";
 import { isMessageId } from "../../../messages/index.ts";
+import { threadSorts } from "../../../messages/client.ts";
 
 interface PostFlags {
   readonly attach: readonly string[];
@@ -153,11 +154,39 @@ const beforeFlag = Flag.Int("before").pipe(
 const limitFlag = Flag.Int("limit").pipe(Flag.optional, Flag.withDescription("1-200 messages. Default 50."));
 const messageIdArgument = Argument.Int("message-id").pipe(Argument.filterMap(messageIdOf, notAMessageId));
 
+const sortFlag = Flag.Literals("sort", threadSorts).pipe(
+  Flag.optional,
+  Flag.withDescription(
+    "posted (the default), active (newest activity first) or least-active (oldest activity first). A thread's " +
+      "activity is its newest reply, or when it was posted. Keep it for each page.",
+  ),
+);
+const cursorFlag = Flag.String("cursor").pipe(
+  Flag.optional,
+  Flag.withDescription("Go on from the previous page: its cursor, with the same --sort."),
+);
+
+interface SortedListFlags extends ListFlags {
+  readonly cursor: Option.Option<string>;
+  readonly sort: Option.Option<ThreadSort>;
+}
+
+function listQuery(flags: SortedListFlags): ListMessagesQuery {
+  const withCursor = Option.match(flags.cursor, { onNone: () => NOTHING, onSome: (value) => ({ cursor: value }) });
+  const withSort = Option.match(flags.sort, { onNone: () => NOTHING, onSome: (value) => ({ sort: value }) });
+  return { ...pageQuery(flags), ...withCursor, ...withSort };
+}
+
 const messageListCommand = Command.make(
   "list",
-  { before: beforeFlag, channel: channelArgument, limit: limitFlag },
-  (flags) => answer((client) => client.listMessages(flags.channel, pageQuery(flags))),
-).pipe(Command.withDescription("List a channel's top-level messages, oldest first: the newest page, or --before."));
+  { before: beforeFlag, channel: channelArgument, cursor: cursorFlag, limit: limitFlag, sort: sortFlag },
+  (flags) => answer((client) => client.listMessages(flags.channel, listQuery(flags))),
+).pipe(
+  Command.withDescription(
+    "List a channel's top-level messages, the sort's first thread last (posted: oldest first): the first page, " +
+      "then --cursor, or --before.",
+  ),
+);
 
 const messageDeleteCommand = Command.make("delete", { id: messageIdArgument }, ({ id }) =>
   answer((client) => client.deleteMessage(id)),

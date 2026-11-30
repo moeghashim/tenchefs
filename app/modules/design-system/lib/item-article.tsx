@@ -41,6 +41,7 @@ export function ItemArticle(parts: ItemArticleParts): ReactNode {
           actionHref={message.actionHref}
           actionLabel={message.actionLabel}
           agent={message.agent}
+          closed={message.closed}
           displayName={message.displayName}
           grouped={message.grouped}
           choices={choices}

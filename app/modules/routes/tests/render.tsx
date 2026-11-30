@@ -1,5 +1,6 @@
 import type { AgentJoinApprovals, LoginApprovals, Session } from "../../board/index.ts";
 import type { BoardStore, BoardStoreClient, ComposerOptions, Live, Reading, Unread } from "./defaults.ts";
+import type { DisplayToggles, Layout } from "../../layout/index.ts";
 import { adminClient, anonymousClient } from "./identities.ts";
 import {
   boardStoreFor,
@@ -12,13 +13,12 @@ import {
 } from "./defaults.ts";
 import { cleanup, render } from "@testing-library/react";
 import { createAgentJoinApprovals, createLoginApprovals } from "../../board/index.ts";
+import { createDisplayToggles, createLayout } from "../../layout/index.ts";
 import { onTestFinished, vi } from "vitest";
 import type { Composer } from "../../composer/index.ts";
 import { CookoutApp } from "../index.tsx";
 import type { CookoutClient } from "../../sdk/index.ts";
-import type { Layout } from "../../layout/index.ts";
 import type { Search } from "../../search/web.ts";
-import { createLayout } from "../../layout/index.ts";
 import { createSearch } from "../../search/web.ts";
 
 type AppClient = BoardStoreClient &
@@ -147,6 +147,10 @@ function searchFor(boardStore: BoardStore, { searchLimit }: Pick<Opening, "searc
   });
 }
 
+function browserDisplayToggles(): DisplayToggles {
+  return createDisplayToggles({ root: globalThis.document.documentElement, storage: globalThis.localStorage });
+}
+
 export function browserLayout(): Layout {
   return createLayout({ root: globalThis.document.documentElement, storage: globalThis.localStorage });
 }
@@ -168,6 +172,7 @@ export function openBoard(opening: BoardOpening): () => void {
       agentJoinApprovals={agentJoinApprovals}
       boardStore={boardStore}
       composer={composer}
+      displayToggles={browserDisplayToggles()}
       keymap={createKeymap({ platform: globalThis.navigator.platform })}
       layout={layout}
       loginApprovals={loginApprovals}

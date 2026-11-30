@@ -61,6 +61,7 @@ export function RoutePanes(props: RoutePanesProps): ReactNode {
         keymap={stores.keymap}
         layout={stores.layout}
         me={props.me}
+        reading={stores.reading}
         route={route}
         scheduling={stores.scheduling}
         unread={stores.unread}

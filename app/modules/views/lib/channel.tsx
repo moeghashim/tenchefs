@@ -4,11 +4,11 @@ import { Pane, PaneHeader } from "../../design-system/layout.tsx";
 import { useBoardStore, useChannelPage, useChannels, useSubscriptions } from "./use-board.ts";
 import { ChannelFeed } from "./channel-feed.tsx";
 import type { ChannelFeedProps } from "./channel-feed.tsx";
+import { ChannelHeaderControls } from "./channel-header-controls.tsx";
 import type { Composer } from "../../composer/index.ts";
 import { MessageFooter } from "./message-footer.tsx";
 import { NotBuiltView } from "./not-built.tsx";
 import { SubscriptionRefusal } from "./subscription-refusal.tsx";
-import { SubscriptionToggle } from "./subscription-toggle.tsx";
 import { useSyncExternalStore } from "react";
 
 const TEXT = { missing: "No channel has this name.", nothing: "Nothing here" } as const;
@@ -24,6 +24,7 @@ interface ChannelProps {
   };
   readonly me: string;
   readonly open: MessageId | null;
+  readonly reading: ChannelFeedProps["reading"];
   readonly unread: ChannelFeedProps["unread"];
 }
 
@@ -54,7 +55,7 @@ export function ChannelView(props: ChannelProps): ReactNode {
   return (
     <Pane onFiles={handleFiles}>
       <PaneHeader description={description} title={`#${props.channel}`}>
-        {subscribed.status === "loaded" && <SubscriptionToggle channel={props.channel} state={subscribed} />}
+        <ChannelHeaderControls channel={props.channel} page={state} subscribed={subscribed} />
       </PaneHeader>
       <SubscriptionRefusal channel={props.channel} state={subscribed} />
       <ChannelFeed
@@ -65,6 +66,7 @@ export function ChannelView(props: ChannelProps): ReactNode {
         open={props.open}
         state={state}
         readPosition={readPosition}
+        reading={props.reading}
         unread={props.unread}
       />
       <MessageFooter

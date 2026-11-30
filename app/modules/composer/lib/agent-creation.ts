@@ -10,27 +10,35 @@ type CreateState =
   | (Refusal & { readonly status: "failed" });
 
 interface AgentCreationSnapshot {
+  readonly open: boolean;
   readonly text: string;
   readonly displayName: string;
   readonly create: CreateState;
-  readonly created: IdentityName | null;
 }
 
 interface AgentCreation {
   readonly subscribe: (listener: () => void) => () => void;
   readonly snapshot: () => AgentCreationSnapshot;
+  readonly open: () => void;
+  readonly close: () => void;
   readonly edit: (text: string) => void;
   readonly editDisplayName: (displayName: string) => void;
-  readonly create: () => void;
+  readonly create: (created: (name: IdentityName) => void) => void;
 }
 
 interface AgentCreationOptions {
   readonly list: IdentityList;
 }
 
+interface Sending {
+  readonly previous: Promise<void>;
+  readonly asked: AgentCreationSnapshot;
+  readonly created: (name: IdentityName) => void;
+}
+
 function createAgentCreation(options: AgentCreationOptions): AgentCreation {
   const listeners = listenersOf(options.list.show);
-  const empty: AgentCreationSnapshot = { create: { status: "idle" }, created: null, displayName: "", text: "" };
+  const empty: AgentCreationSnapshot = { create: { status: "idle" }, displayName: "", open: false, text: "" };
   let current = empty;
   let queue = Promise.resolve();
 
@@ -42,29 +50,36 @@ function createAgentCreation(options: AgentCreationOptions): AgentCreation {
     listeners.notify();
   }
 
-  async function sendAfter(previous: Promise<void>, asked: AgentCreationSnapshot): Promise<void> {
-    await previous;
-    const { displayName, text } = asked;
+  async function sendAfter(sending: Sending): Promise<void> {
+    await sending.previous;
+    const { displayName, text } = sending.asked;
     try {
       const agent = { displayName: displayName.trim(), name: text.trim() };
-      const created = await options.list.calls.createAgent(agent);
-      publish({ ...empty, created });
+      const name = await options.list.calls.createAgent(agent);
+      publish(empty);
+      sending.created(name);
     } catch (error: unknown) {
-      publish({ create: { ...refusalOf(error), status: "failed" }, created: null, displayName, text });
+      publish({ ...sending.asked, create: { ...refusalOf(error), status: "failed" } });
     }
   }
 
   return {
-    create: () => {
+    close: () => {
+      publish(empty);
+    },
+    create: (created) => {
       const asked = current;
       publish({ ...asked, create: { status: "creating" } });
-      queue = sendAfter(queue, asked);
+      queue = sendAfter({ asked, created, previous: queue });
     },
     edit: (text) => {
       publish({ ...current, text });
     },
     editDisplayName: (displayName) => {
       publish({ ...current, displayName });
+    },
+    open: () => {
+      publish({ ...current, open: true });
     },
     snapshot: () => current,
     subscribe: listeners.add,

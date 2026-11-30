@@ -88,7 +88,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-results-${{ matrix.shard }}
+          name: browser-test-results-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: |
             test-results-first-run/
             test-results/

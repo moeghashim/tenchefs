@@ -19,6 +19,7 @@ export function DraftText(props: DraftTextProps): ReactNode {
   const handleFiles = draft.attachments.attach;
   const written = useSyncExternalStore(draft.subscribe, draft.snapshot);
   const shown = useSuggestions({
+    channels: written.channels,
     commands: written.commands,
     draft,
     suggestions: written.suggestions,

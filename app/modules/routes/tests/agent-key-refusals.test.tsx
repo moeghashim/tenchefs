@@ -1,7 +1,7 @@
 import { adminClient, newIdentity } from "./identities.ts";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { inDialog, inSettings, inSidebar } from "./regions.ts";
+import { inDialog, inSidebar } from "./regions.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
 import { openAt } from "./render.tsx";
 
@@ -16,17 +16,19 @@ async function crewOf(prefix: string): Promise<Crew> {
   return { agent: `${prefix}-bot`, human: human.client };
 }
 
-async function openSettings(client: CookoutClient): Promise<() => void> {
+async function openPeople(client: CookoutClient): Promise<() => void> {
   const close = openAt({ client, hash: "#/people" });
   await screen.findByRole("list", { name: "Identities" });
-  fireEvent.click(await inSidebar().findByRole("link", { name: "Settings" }));
-  await inSettings().findByRole("heading", { level: 2, name: "My agents" });
   return close;
 }
 
 async function keysOf(agent: string): Promise<HTMLElement> {
-  const card = await screen.findByRole("group", { name: `@${agent}` });
-  const keys = await within(card).findByRole("region", { name: "Keys" });
+  if (globalThis.location.hash !== `#/people/${agent}`) {
+    globalThis.location.hash = `#/people/${agent}`;
+  }
+  const panel = await screen.findByRole("complementary", { name: "Profile" });
+  await within(panel).findByRole("heading", { level: 3, name: new RegExp(`@${agent}`, "u") });
+  const keys = await within(panel).findByRole("region", { name: "Keys" });
   return keys;
 }
 
@@ -45,14 +47,14 @@ async function askForKey({ agent, expiresIn, name }: Asked): Promise<void> {
 
 async function detailOf(agent: string, name: string): Promise<string> {
   const row = await within(await keysOf(agent)).findByRole("group", { name });
-  return within(row).getByText(/^made /u).textContent;
+  return within(row).getByText(/ · made /u).textContent;
 }
 
 it("a key made with no expiry never expires, and an expiry the board refuses says why", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { agent, human } = await crewOf("web-keys-expiry");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   await askForKey({ agent, expiresIn: "", name: "forever" });
   const detail = await detailOf(agent, "forever");
   await askForKey({ agent, expiresIn: "soon", name: "later" });
@@ -82,7 +84,7 @@ it("copy key puts the new key's secret on the clipboard", { timeout: 5000 }, asy
 
   const writeText = stubClipboard();
   const { agent, human } = await crewOf("web-keys-copy");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   await askForKey({ agent, expiresIn: "1d", name: "copied" });
   const secret = await within(await keysOf(agent)).findByLabelText("New agent key");
   fireEvent.click(within(await keysOf(agent)).getByRole("button", { name: "Copy key" }));
@@ -122,7 +124,7 @@ it("cancel on a key's Revoke keeps it, and a key revoked elsewhere first says wh
 
   const { agent, human } = await crewOf("web-keys-gone");
   const { agentKey } = await human.createAgentKey(agent, { name: "gone" });
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   const kept = await cancelled(agent, "gone");
   await human.revokeAgentKey(agent, agentKey.id);
 
@@ -149,7 +151,7 @@ it("pressing Revoke key twice revokes the key once and closes the dialog", { tim
 
   const { agent, human } = await crewOf("web-keys-twice");
   await human.createAgentKey(agent, { name: "twice" });
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   await revokedTwice(agent);
 
   expect(within(await keysOf(agent)).queryByRole("alert")).toBeNull();
@@ -157,21 +159,22 @@ it("pressing Revoke key twice revokes the key once and closes the dialog", { tim
   close();
 });
 
-async function settingsAgain(): Promise<void> {
+async function peopleAgain(): Promise<void> {
   fireEvent.click(await inSidebar().findByRole("link", { name: "People & agents" }));
-  await screen.findByRole("list", { name: "Identities" });
-  fireEvent.click(await inSidebar().findByRole("link", { name: "Settings" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("complementary", { name: "Profile" })).toBeNull();
+  });
 }
 
-it("a card whose agent was given away meanwhile says it couldn't list the keys", { timeout: 5000 }, async () => {
+it("a profile whose agent was given away meanwhile says it couldn't list the keys", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { agent, human } = await crewOf("web-keys-given");
   await newIdentity({ kind: "human", name: "web-keys-given-heir" });
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   await keysOf(agent);
   await adminClient().transferAgent(agent, "web-keys-given-heir");
-  await settingsAgain();
+  await peopleAgain();
   const refusal = await within(await keysOf(agent)).findByRole("alert");
 
   expect(refusal.textContent).toMatch(/^Couldn't list the keys \(.+\): .+/u);

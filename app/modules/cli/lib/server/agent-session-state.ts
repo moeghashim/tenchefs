@@ -230,28 +230,29 @@ interface Listing<Value> {
 }
 
 function readBeside<Value>({ decode, location, suffix }: Listing<Value>) {
-  return (name: string): Effect.Effect<FileBeside<Value>, AgentSessionStateFailure> => {
+  return (name: string): Effect.Effect<FileBeside<Value>, string> => {
     const beside = `${location.folder}/${name}`;
     const file = fileAt({ ...location, file: `${withoutSuffix(beside, suffix)}${STATE_SUFFIX}` });
     return Effect.mapBoth(Effect.flatMap(location.fs.readFileString(beside), decode), {
-      onFailure: () => damaged(beside),
+      onFailure: () => beside,
       onSuccess: (value) => ({ file, value }),
     });
   };
 }
 
-function listBeside<Value>(
-  listing: Listing<Value>,
-): Effect.Effect<readonly FileBeside<Value>[], AgentSessionStateFailure> {
+type FilesFound<Value> = readonly [found: readonly FileBeside<Value>[], unreadable: readonly string[]];
+
+const NOTHING_FOUND: FilesFound<never> = [[], []];
+
+function listBeside<Value>(listing: Listing<Value>): Effect.Effect<FilesFound<Value>, AgentSessionStateFailure> {
   const { location, suffix } = listing;
   return Effect.gen(function* listFilesBeside() {
-    const exists = yield* checkFolders(location);
-    if (!exists) {
-      return [];
+    if (!(yield* checkFolders(location))) {
+      return NOTHING_FOUND;
     }
     const names = yield* Effect.mapError(location.fs.readDirectory(location.folder), failure);
     const named = Arr.sort(Arr.filter(names, Str.endsWith(suffix)), Order.String);
-    return yield* Effect.forEach(named, readBeside(listing), { concurrency: 1 });
+    return yield* Effect.partition(named, readBeside(listing), { concurrency: 1 });
   });
 }
 
@@ -261,13 +262,13 @@ function filesBeside<Value>({
 }: {
   readonly schema: Schema.ConstraintCodec<Value, unknown>;
   readonly suffix: string;
-}): Effect.Effect<readonly FileBeside<Value>[], AgentSessionStateFailure, Needs> {
+}): Effect.Effect<FilesFound<Value>, AgentSessionStateFailure, Needs> {
   return Effect.gen(function* findFilesBeside() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const found = yield* stateFolder(path);
     if (Option.isNone(found)) {
-      return [];
+      return NOTHING_FOUND;
     }
     const location = { base: found.value, file: "", folder: path.join(found.value, AGENT_SESSIONS), fs };
     return yield* listBeside({ decode: Schema.decodeEffect(Schema.fromJsonString(schema)), location, suffix });

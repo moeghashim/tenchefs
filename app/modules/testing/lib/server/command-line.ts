@@ -5,10 +5,12 @@ import {
   Deferred,
   Effect,
   Fiber,
+  FileSystem,
   Function,
   Layer,
   Option,
   Schema,
+  Stream,
   pipe,
 } from "effect";
 import { exitCodeAfterFailure, runCookout as runCommandLine } from "../../../cli/server.ts";
@@ -87,6 +89,13 @@ const verbLayers: ServeLayers = { storage: Function.constant(memoryStorage) };
 const isListening = Schema.is(Schema.Struct({ listening: Schema.String }));
 
 const commandLineServices: Layer.Layer<Needs> = Layer.merge(nodeServices, secretsTest);
+
+const watchesNothing: Layer.Layer<FileSystem.FileSystem> = Layer.effect(
+  FileSystem.FileSystem,
+  Effect.map(FileSystem.FileSystem, (fs) => ({ ...fs, watch: () => Stream.never })),
+).pipe(Layer.provide(nodeServices));
+
+const missedWatchServices: Layer.Layer<Needs> = Layer.merge(commandLineServices, watchesNothing);
 
 function cliResult({ exitCode, stderr, stdout }: Pick<CliResult, "exitCode" | "stderr" | "stdout">): CliResult {
   return { exitCode, stderr, stderrJson: parseLine(stderr), stdout, stdoutJson: parseLine(stdout) };
@@ -250,6 +259,7 @@ export {
   type WatchRun,
   cliResult,
   commandLineServices,
+  missedWatchServices,
   exitCodeAfter,
   exitCodeOf,
   verbLayers,

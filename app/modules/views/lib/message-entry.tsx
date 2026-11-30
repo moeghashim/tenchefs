@@ -64,6 +64,7 @@ function MessageEntryView(props: MessageEntryProps): ReactNode {
       actionHref={href}
       actionLabel={REPLY}
       agent={agent}
+      closed={props.closed}
       displayName={displayName}
       day={props.row.day}
       grouped={props.row.grouped}
@@ -83,7 +84,6 @@ function MessageEntryView(props: MessageEntryProps): ReactNode {
       unreadLine={props.row.unreadLine}
     >
       <MessageEntryBody
-        closed={props.closed}
         href={href}
         me={props.me}
         message={message}

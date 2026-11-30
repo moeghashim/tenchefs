@@ -20,7 +20,7 @@ export function PaneHeader(parts: PaneHeaderParts): ReactNode {
       {parts.description !== null && parts.description !== "" && (
         <p className="min-w-0 grow basis-0 truncate border-l pl-3 text-xs text-muted-foreground">{parts.description}</p>
       )}
-      <div className="ml-auto shrink-0">{parts.children}</div>
+      <div className="ml-auto flex shrink-0 items-center gap-2">{parts.children}</div>
     </header>
   );
 }

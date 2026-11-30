@@ -1,5 +1,5 @@
 import { Array as Arr, Deferred, Effect, FileSystem, Function, Path, Ref, Stream } from "effect";
-import { REGISTRATION_SUFFIX, registeredSessions } from "./registrations.ts";
+import { REGISTRATION_SUFFIX, registrationsFound } from "./registrations.ts";
 import type { RegisteredSession, Registration } from "./registrations.ts";
 import { AGENT_SESSIONS } from "./state-folder.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
@@ -7,6 +7,7 @@ import type { Listening } from "./runner-agent.ts";
 import type { RunPlace } from "./wake-run.ts";
 import type { Scope } from "effect";
 import type { Spawner } from "./wake-queue.ts";
+import type { UnreadableReport } from "./runner-unreadable.ts";
 import { folderChanges } from "./file-beside.ts";
 import { printErrorLine } from "./output.ts";
 import { wakeAgent } from "./runner-agent.ts";
@@ -20,12 +21,19 @@ interface Held {
 
 type HeldByKey = ReadonlyMap<string, Held>;
 
+interface Waking {
+  readonly place: RunPlace;
+  readonly registered: Arr.NonEmptyReadonlyArray<RegisteredSession>;
+  readonly skipped: UnreadableReport;
+}
+
 interface Holding {
   readonly allEnded: Effect.Effect<boolean>;
   readonly ended: (registered: RegisteredSession, stillRegistered: boolean) => Effect.Effect<void>;
   readonly held: Effect.Effect<HeldByKey>;
   readonly hold: (registration: Registration) => Effect.Effect<void>;
   readonly place: RunPlace;
+  readonly skipped: UnreadableReport;
 }
 
 function keyOf({ harness, sessionId, url }: Registration): string {
@@ -44,7 +52,7 @@ function noneLive(holding: HeldByKey): boolean {
   return !Arr.some([...holding.values()], ({ live }) => live);
 }
 
-function holdingOf(place: RunPlace): Effect.Effect<Holding> {
+function holdingOf({ place, skipped }: Omit<Waking, "registered">): Effect.Effect<Holding> {
   return Effect.gen(function* keepHolding() {
     const allEnded = yield* Deferred.make<boolean>();
     const held = yield* Ref.make<HeldByKey>(new Map());
@@ -62,6 +70,7 @@ function holdingOf(place: RunPlace): Effect.Effect<Holding> {
         return Ref.update(held, withHeld(keyOf(registration), live));
       },
       place,
+      skipped,
     };
   });
 }
@@ -111,11 +120,12 @@ function wakeNew(holding: Holding) {
 
 function pickUpNew(holding: Holding): Effect.Effect<void, never, Needs> {
   return Effect.gen(function* startNewRegistrations() {
-    const registered = yield* Effect.orElseSucceed(registeredSessions, Arr.empty);
+    const { registered, unreadable } = yield* registrationsFound;
+    yield* holding.skipped.report(unreadable);
     const held = yield* holding.held;
     const fresh = Arr.filter(registered, isNew(held));
     yield* Effect.forEach(fresh, wakeNew(holding), { concurrency: 1, discard: true });
-  });
+  }).pipe(Effect.ignore);
 }
 
 function watchRegistrations(holding: Holding): Effect.Effect<void, never, Needs> {
@@ -127,14 +137,9 @@ function watchRegistrations(holding: Holding): Effect.Effect<void, never, Needs>
   });
 }
 
-interface Waking {
-  readonly place: RunPlace;
-  readonly registered: Arr.NonEmptyReadonlyArray<RegisteredSession>;
-}
-
-function listenAll({ place, registered }: Waking): Effect.Effect<void, never, Needs> {
+function listenAll({ place, registered, skipped }: Waking): Effect.Effect<void, never, Needs> {
   return Effect.gen(function* listenToEveryAgent() {
-    const holding = yield* holdingOf(place);
+    const holding = yield* holdingOf({ place, skipped });
     const openings = yield* Effect.forEach(registered, startWaking(holding), { concurrency: 1 });
     yield* Effect.forEach(openings, ({ open }) => open, { concurrency: "unbounded", discard: true });
     yield* printErrorLine({ waking: Arr.map(registered, ({ registration }) => registration.agent) });

@@ -11,10 +11,21 @@ const TEXT = { copy: "Copy link", done: "Done", label: "Login link" } as const;
 interface LoginLinkShownProps {
   readonly actions: IdentityActions;
   readonly name: IdentityName;
+  readonly own?: boolean;
 }
 
-function warningOf(name: IdentityName, expiresAt: string): string {
-  return `It logs @${name} in once and expires in 15 minutes, at ${timeOf(expiresAt).full}. Copy it now: it isn't shown again.`;
+interface Warned {
+  readonly expiresAt: string;
+  readonly name: IdentityName;
+  readonly own: boolean;
+}
+
+function warningOf({ expiresAt, name, own }: Warned): string {
+  const at = timeOf(expiresAt).full;
+  if (own) {
+    return `It logs you in once and expires in 15 minutes, at ${at}. Whoever opens it first is signed in as you, so don't post it on the board. Copy it now: it isn't shown again.`;
+  }
+  return `It logs @${name} in once and expires in 15 minutes, at ${at}. Copy it now: it isn't shown again.`;
 }
 
 export function LoginLinkShown(props: LoginLinkShownProps): ReactNode {
@@ -31,7 +42,7 @@ export function LoginLinkShown(props: LoginLinkShownProps): ReactNode {
   return (
     <>
       <TokenText label={TEXT.label} token={loginLink.link} />
-      <Muted>{warningOf(props.name, loginLink.expiresAt)}</Muted>
+      <Muted>{warningOf({ expiresAt: loginLink.expiresAt, name: props.name, own: props.own ?? false })}</Muted>
       <ButtonRow>
         <Button focused onClick={handleCopy}>
           {TEXT.copy}

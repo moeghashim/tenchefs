@@ -15,7 +15,6 @@
  */
 import {
   DeletedMessageResponseSchema,
-  ListMessagesQuerySchema,
   ListMessagesResponseSchema,
   MessageResponseSchema,
   ReactionsResponseSchema,
@@ -24,7 +23,7 @@ import {
   TopLevelMessageResponseSchema,
 } from "./lib/server/wire.ts";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import { channelMessagesPath, closedPath, messagePath, reactionPath, threadPath, titlePath } from "./index.ts";
+import { closedPath, messagePath, reactionPath, threadPath, titlePath } from "./index.ts";
 import { listingResponseSchemas, listingRoutes } from "./lib/server/listings.ts";
 import { Caller } from "../identities/server.ts";
 import { Effect } from "effect";
@@ -35,7 +34,6 @@ import { postRoutes } from "./lib/server/routes.ts";
 import { threadIdOf } from "./lib/server/refusals.ts";
 
 const ALL_ERRORS = { errors: "all" } as const;
-const PATH_BASE = "http://cookout.invalid";
 const DIGITS = /^\d+$/u;
 
 const threadRoute: Route<Messages> = {
@@ -68,22 +66,6 @@ function reactionRoute(method: "PUT" | "DELETE", change: ReactionChange): Route<
     segments: { id: (segment) => DIGITS.test(segment) },
   };
 }
-
-const pageRoute: Route<Messages> = {
-  handle: (params) =>
-    Effect.gen(function* channelPageRoute() {
-      const request = yield* HttpServerRequest.HttpServerRequest;
-      const search = HttpServerRequest.searchParamsFromURL(new URL(request.url, PATH_BASE));
-      const query = yield* HttpServerRequest.schemaSearchParams(ListMessagesQuerySchema, ALL_ERRORS).pipe(
-        Effect.provideService(HttpServerRequest.ParsedSearchParams, search),
-      );
-      const messages = yield* Messages;
-      const page = yield* messages.page(String(params["name"]), query);
-      return yield* HttpServerResponse.schemaJson(ListMessagesResponseSchema)(page);
-    }),
-  method: "GET",
-  path: channelMessagesPath,
-};
 
 const closeRoute: Route<Caller | Messages> = {
   handle: (params) =>
@@ -170,7 +152,6 @@ export { ListMessagesQuerySchema as PageQuerySchema } from "./lib/server/wire.ts
 export const messageRoutes: readonly Route<ListingNeeds>[] = [
   ...postRoutes,
   threadRoute,
-  pageRoute,
   reactionRoute("PUT", (messages) => messages.react),
   reactionRoute("DELETE", (messages) => messages.unreact),
   closeRoute,

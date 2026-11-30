@@ -75,6 +75,7 @@
     "local/no-pick-intersections": "error",
     "local/sort-imports": "error",
     "web-rules/page-title-owner": "error",
+    "web-rules/page-focus-owner": "error",
     "web-rules/keymap-owner": "error",
     "export-rules/no-internal-tag": "error",
     "sort-imports": "off",
@@ -549,6 +550,12 @@
       "files": ["app/modules/keymap/**"],
       "rules": {
         "web-rules/keymap-owner": "off"
+      }
+    },
+    {
+      "files": ["app/modules/page-focus/**"],
+      "rules": {
+        "web-rules/page-focus-owner": "off"
       }
     },
     {

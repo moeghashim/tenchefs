@@ -7,6 +7,7 @@ import { createBoardStore } from "../index.ts";
 import { createCookoutClient } from "../../sdk/index.ts";
 import { createLive } from "../../live/index.ts";
 import { handLive } from "../../testing/web.ts";
+import { loginLinkWebPath } from "../../logins/index.ts";
 import { sessionFromLoginLink } from "../../../../scripts/lib/login-link-session.ts";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
@@ -227,4 +228,58 @@ it("a log out the server can't answer checks again, keeping whoever is still log
   store.session.logOut();
 
   await expect(loggedInAs(store, ada.identity.name)).resolves.toBeUndefined();
+});
+
+interface HeldWhoami {
+  readonly client: CookoutClient;
+  readonly asked: Promise<null>;
+  readonly answered: () => Promise<null>;
+}
+
+function whoamiHeldBack(client: CookoutClient): HeldWhoami {
+  const held = Promise.withResolvers<null>();
+  const asked = Promise.withResolvers<null>();
+  const answered = Promise.withResolvers<null>();
+  async function whoami(): ReturnType<CookoutClient["whoami"]> {
+    asked.resolve(null);
+    await held.promise;
+    try {
+      return await client.whoami();
+    } finally {
+      globalThis.queueMicrotask(() => {
+        answered.resolve(null);
+      });
+    }
+  }
+  return {
+    answered: async () => {
+      held.resolve(null);
+      const done = await answered.promise;
+      return done;
+    },
+    asked: asked.promise,
+    client: { ...client, whoami },
+  };
+}
+
+async function secretFor(name: IdentityName): Promise<string> {
+  const { link } = await adminClient().createLoginLink(name);
+  const [, secret = ""] = link.split(loginLinkWebPath);
+  return secret;
+}
+
+it("a login link redeemed while the first session check is out stays logged in when that check's refusal arrives", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const ada = await human("store-session-late-check-ada");
+  const held = whoamiHeldBack(createCookoutClient({ env: {}, url: webTestCookout().url }));
+  const { store } = opened(held.client);
+  await held.asked;
+  store.session.loginLink.redeem(await secretFor(ada.identity.name));
+  await loggedInAs(store, ada.identity.name);
+  await held.answered();
+
+  expect(store.session.snapshot()).toMatchObject({ identity: { name: ada.identity.name }, status: "logged-in" });
 });

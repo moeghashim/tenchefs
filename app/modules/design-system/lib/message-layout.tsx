@@ -4,13 +4,15 @@ import { MessageHeader } from "./message-header.tsx";
 import type { MessageLayoutParts } from "./message-parts.ts";
 import { MessageTime } from "./message-time.tsx";
 import type { ReactNode } from "react";
+import { fadedWhen } from "./faded.ts";
 
 export function MessageLayout(parts: MessageLayoutParts): ReactNode {
   const { time } = parts;
   const handleAction = parts.onAction;
+  const faded = fadedWhen(parts.closed);
   return (
     <>
-      <div className="flex w-9 shrink-0 justify-center">
+      <div className={`flex w-9 shrink-0 justify-center ${faded}`}>
         {parts.grouped && (
           <MessageTime full={time.full} hidden iso={time.iso} receipt={time.receipt} shown={time.short} />
         )}
@@ -20,6 +22,7 @@ export function MessageLayout(parts: MessageLayoutParts): ReactNode {
         {!parts.grouped && (
           <MessageHeader
             agent={parts.agent}
+            closed={parts.closed}
             displayName={parts.displayName}
             name={parts.name}
             nameHref={parts.nameHref}
@@ -27,7 +30,7 @@ export function MessageLayout(parts: MessageLayoutParts): ReactNode {
             time={time}
           />
         )}
-        {parts.children}
+        <div className="flex min-w-0 flex-col gap-1">{parts.children}</div>
       </div>
       <HoverButtons
         actionHref={parts.actionHref}

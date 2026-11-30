@@ -24,10 +24,14 @@ type LastError = typeof LastErrorSchema.Type;
 const RunnerStateSchema = Schema.Struct({
   error: Schema.optionalKey(LastErrorSchema),
   pid: Schema.Int,
-  state: Schema.Literals(["connected", "connecting", "retrying", "running"]),
+  state: Schema.Literals(["connected", "connecting", "not-connected", "retrying", "running"]),
 });
 
 type RunnerState = typeof RunnerStateSchema.Type;
+
+interface LiveRunnerState extends Omit<RunnerState, "pid" | "state"> {
+  readonly state: LiveState;
+}
 
 interface KnownState {
   readonly error?: LastError;
@@ -79,10 +83,10 @@ interface Keeper {
 function keeperOf(file: AgentSessionStateFile): Effect.Effect<Keeper> {
   return Effect.gen(function* keepRunnerState() {
     const current = yield* Ref.make<LiveState>("connecting");
-    function kept(state: Omit<RunnerState, "pid">): Effect.Effect<void> {
+    function kept(state: LiveRunnerState): Effect.Effect<void> {
       return Effect.andThen(Ref.set(current, state.state), Effect.ignore(writeRunnerState(file, state)));
     }
-    function unlessRunning(state: Omit<RunnerState, "pid">): Effect.Effect<void> {
+    function unlessRunning(state: LiveRunnerState): Effect.Effect<void> {
       return Effect.flatMap(Ref.get(current), (now) =>
         Effect.asVoid(Effect.when(kept(state), Effect.succeed(now !== "running"))),
       );
@@ -93,6 +97,10 @@ function keeperOf(file: AgentSessionStateFile): Effect.Effect<Keeper> {
       set: (state) => kept({ state }),
     };
   });
+}
+
+function stoppedWaking({ code, message }: LastError): (file: AgentSessionStateFile) => Effect.Effect<void> {
+  return (file) => Effect.ignore(writeRunnerState(file, { error: { code, message }, state: "not-connected" }));
 }
 
 function forgetRunnerState(file: AgentSessionStateFile): Effect.Effect<void> {
@@ -165,7 +173,7 @@ function withRunnerRunning(registrations: readonly RegistrationStatus[]): readon
     if (isHeld(status)) {
       return status;
     }
-    return { ...status, state: "not-connected" as const };
+    return { ...status, state: "connecting" as const };
   });
 }
 
@@ -178,7 +186,7 @@ const runnerStatus: Effect.Effect<RunnerStatus, AgentSessionStateFailure, AgentS
     const runs = lastRuns(events);
     const statuses = yield* Effect.forEach(registered, statusOf(runs), { concurrency: 1 });
     const registrations = withRunnerRunning(statuses);
-    const dropped = yield* filesBeside({ schema: DroppedSchema, suffix: DROPPED_SUFFIX });
+    const [dropped] = yield* filesBeside({ schema: DroppedSchema, suffix: DROPPED_SUFFIX });
     return {
       dropped: Arr.sort(
         Arr.map(dropped, ({ value }) => value),
@@ -192,7 +200,7 @@ const runnerStatus: Effect.Effect<RunnerStatus, AgentSessionStateFailure, AgentS
 const stateText: Readonly<Record<State, string>> = {
   connected: "connected",
   connecting: "connecting",
-  "not-connected": "not connected: the running runner holds no connection for it yet; cookout runner logs says why",
+  "not-connected": "not connected: the running runner stopped waking it",
   "not-running": "not running: no runner is running",
   retrying: "retrying",
   running: "running a wake run",
@@ -254,4 +262,4 @@ function statusLines({ dropped, registrations }: RunnerStatus): readonly string[
   return lines;
 }
 
-export { type Keeper, keeperOf, dropRegistration, forgetRunnerState, runnerStatus, statusLines };
+export { type Keeper, keeperOf, dropRegistration, forgetRunnerState, runnerStatus, statusLines, stoppedWaking };

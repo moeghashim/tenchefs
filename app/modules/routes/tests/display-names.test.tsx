@@ -26,7 +26,7 @@ async function openSettings(client: CookoutClient): Promise<() => void> {
   const close = openAt({ client, hash: "#/people" });
   await screen.findByRole("list", { name: "Identities" });
   fireEvent.click(await inSidebar().findByRole("link", { name: "Settings" }));
-  await inSettings().findByRole("heading", { level: 2, name: "My agents" });
+  await inSettings().findByRole("heading", { level: 2, name: "Account" });
   return close;
 }
 
@@ -101,32 +101,24 @@ async function typeMention(client: CookoutClient, prefix: string): Promise<Typed
   return { box, close };
 }
 
-it("settings saves your own display name and your agents', and shows them at once", { timeout: 5000 }, async () => {
+it("settings saves your own display name and shows it at once, with no form for your agents' names", {
+  timeout: 5000,
+}, async () => {
   expect.hasAssertions();
 
   const { human } = await crewOf("web-names-save");
   const close = await openSettings(human);
   await saveIn("Your display name", "  Ada Lovelace ");
-  await saveIn("Display name of @web-names-save-bot", "Release Bot");
   const forms = formNames();
+  await inSidebar().findByRole("link", { name: /Ada Lovelace/u });
   await openPeople();
-  await waitFor(() => {
-    expect(rowOf("web-names-save-bot")).toBe(
-      "Release Bot@web-names-save-botagentAgent · owned by web-names-save-human",
-    );
-  });
 
   expect([
     forms,
     rowOf("web-names-save-human"),
     inSidebar().getByRole("link", { name: /Ada Lovelace/u }).textContent,
   ]).toStrictEqual([
-    [
-      "Your display name",
-      "Display name of @web-names-save-bot",
-      "Make a key for @web-names-save-bot",
-      "Create an agent",
-    ],
+    ["Your display name"],
     "Ada Lovelace@web-names-save-human(you)Human",
     "Ada Lovelace@web-names-save-human",
   ]);

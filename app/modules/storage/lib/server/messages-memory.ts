@@ -1,13 +1,11 @@
 import type {
   AppendMessageResult,
-  ChannelPageRequest,
   Deleting,
   Mentioning,
   MessagesSection,
   NewMessage,
   Placement,
   ReplyTarget,
-  StoredPage,
   StoredThread,
 } from "./messages.ts";
 import { Array as Arr, Effect, Option, Predicate, Ref, pipe } from "effect";
@@ -25,7 +23,7 @@ import {
   threadIdOf,
   withKnownMentions,
 } from "./messages.ts";
-import { current, findMessage, memoryThreads, repliesTo, threadChangedBy } from "./threads-memory.ts";
+import { channelPageIn, current, findMessage, memoryThreads, repliesTo, threadChangedBy } from "./threads-memory.ts";
 import type { IdentitiesSection } from "./identities.ts";
 import type { MemoryInbox } from "./inbox-memory-state.ts";
 import type { MemoryInboxSection } from "./inbox-memory.ts";
@@ -134,17 +132,6 @@ function threadIn(messages: readonly Message[], id: MessageId): StoredThread | u
     })),
     Option.getOrUndefined,
   );
-}
-
-function pageIn(messages: readonly Message[], channel: ChannelName, page: ChannelPageRequest): StoredPage {
-  const { before = Number.MAX_SAFE_INTEGER, limit } = page;
-  const older = Arr.filter(
-    messages,
-    (message): message is TopLevelMessage =>
-      message.kind === "top-level" && message.channel === channel && message.id < before,
-  );
-  const shown = Arr.takeRight(older, limit);
-  return { hasMore: older.length > shown.length, messages: Arr.map(shown, (parent) => current({ messages, parent })) };
 }
 
 interface MemoryDeleting {
@@ -288,7 +275,7 @@ function memoryMessages({ channels, identities, state }: MemoryMessagesOptions):
     listChannelMessages: (channel, page) =>
       Effect.flatMap(channelExists(channel), (exists) => {
         if (exists) {
-          return read((messages) => pageIn(messages, channel, page));
+          return read((messages) => channelPageIn({ channel, messages, page }));
         }
         return Effect.undefined;
       }),

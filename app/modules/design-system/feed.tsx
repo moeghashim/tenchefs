@@ -13,7 +13,6 @@
  * - `MoreButton` is a quiet full-width row under a list that loads more of it, with a spinner while `loading`.
  */
 export {
-  FeedRowClosed,
   ScheduledMark,
   MoreButton,
   Feed,

@@ -156,6 +156,7 @@ test("Escape cancels a prompt form, from its field or its buttons", async ({ pag
 test("Escape closes the profile panel and focus goes to the person that opened it", async ({ page }) => {
   const { friend } = await threadOpened(page, unique("browser-escape-profile"));
   await page.goto("/#/people");
+  await inPane(page).getByRole("textbox", { exact: true, name: "Filter by name" }).fill(friend);
   const row = page
     .getByRole("list", { exact: true, name: "Identities" })
     .getByRole("link", { exact: true, name: `${friend}, Offline` });

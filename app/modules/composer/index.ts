@@ -14,7 +14,10 @@
  * most recent poster first), then the rest by name; a channel's box puts its `channelPosters` first (#666), a replier
  * other than a thread's latest counting as posting just after the thread's starter, as the page has no time for them. `choose` swaps that `@` and prefix for the whole
  * mention and a space (or puts it at the caret if no mention is being typed),
- * and puts the caret after it; `clear` empties the box. While there are
+ * and puts the caret after it; `clear` empties the box. In the same way, when the caret sits just after a `#` at the
+ * start of the text or after whitespace and the start of a channel name, the suggestions are the channels of the viewer's own
+ * channel list whose names start with it, its subscribed channels first, then the rest by name (#1016); `chooseChannel`
+ * swaps that `#` and prefix for `#name `. While there are
  * suggestions, one is `highlighted` (the first, after each edit): `highlight`
  * moves it down or up, wrapping round, and `chooseHighlighted` chooses it.
  * When the identities or Webhook commands change, the suggestions are read again, but the highlighted
@@ -51,7 +54,7 @@
  * Each answer goes in the identity list at once; a reactivation answers no token (#917).
  * `sendLoginLink` makes a person's one-time login link (#969): the snapshot's `loginLink`, with its expiry, or the
  * refusal, until `forgetLoginLink` (`copyLoginLink` puts it on the clipboard).
- * `identities.creation` creates an agent the caller owns, with no secret (`created` names it); `identities.keys(name)` lists its keys while read (#911): `make` shows a secret in `made` until `forget` or no reader is left, and `askRevoke` then `confirm` revoke one.
+ * `identities.creation` is the Create an agent dialog's form: `open` and `close` show and hide it, and `create(created)` creates an agent the caller owns, with no secret, closes it and hands the new name to `created`; `identities.keys(name)` lists its keys while read (#911): `make` shows a secret in `made` until `forget` or no reader is left, and `askRevoke` then `confirm` revoke one.
  * `channelDraft(channel)`, a channel's box, also suggests, when the whole text is `/` and a prefix, the Commands with names starting with it (only `/schedule`), then the registered Webhook commands that do (from the board store's list, read once the identities load), less any named like a Command.
  * Choosing a Command completes the box to `/name `, and so does choosing an inline Webhook command, one whose form `inlineField` reads as exactly one text field (#872); `commandRun(text)` says when sending `/name`, or `/name ` and a text, runs a Command, calls an inline Webhook command with that text, or opens a Webhook command's form, instead of posting.
  * Choosing any other Webhook command, or `openWebhookCommand`, makes it the draft's `webhookCommand`, whose data the box prompts
@@ -80,8 +83,8 @@ import {
 } from "./lib/snapshot.ts";
 import type { Identity, IdentityName } from "../sdk/index.ts";
 import type { IdentityList, IdentityStore } from "./lib/identity-list.ts";
+import { choicesOf, storeIn, withAttachments } from "./lib/draft.ts";
 import { loggedInName, selectedStore, webhookCommandList } from "../board/index.ts";
-import { storeIn, withAttachments } from "./lib/draft.ts";
 import type { AdminChanges } from "./lib/admin-change.ts";
 import type { IdentityDeletion } from "./lib/identity-deletion.ts";
 import type { PendingAttachments } from "./lib/draft.ts";
@@ -102,25 +105,14 @@ function createDraft(list: IdentityList, sources: Sources, kept: KeptText): Omit
     change(changes.refreshed);
   });
   return {
-    choose: (name) => {
-      change((snapshot) => changes.mentioned(snapshot, name));
-    },
-    chooseHighlighted: () => {
-      change((snapshot) => changes.chosen(snapshot));
-    },
+    ...choicesOf({ change, changes }),
     clear: () => {
       change(() => changes.written(EMPTY, EMPTY));
     },
     commandRun: (text) =>
       commandRunIn({ commands: sources.commands, text, webhookCommands: sources.webhookCommands() }),
-    dismiss: () => {
-      change(changes.dismissed);
-    },
     edit: (text, caret) => {
       change((snapshot) => changes.written(snapshot, { caret, text }));
-    },
-    highlight: (direction) => {
-      change((snapshot) => changes.highlightMoved(snapshot, direction));
     },
     openWebhookCommand: (name) => {
       change((snapshot) => changes.opened(snapshot, name));
@@ -183,6 +175,8 @@ export interface Draft {
   readonly edit: (text: string, caret: number) => void;
   /** Puts `@name ` in place of the mention being typed. */
   readonly choose: (name: string) => void;
+  /** Puts `#name ` in place of the channel link being typed (#1016). */
+  readonly chooseChannel: (name: string) => void;
   /** Chooses the highlighted suggestion, if there are any: a mention to put in, a Command to complete, or a Webhook command to pick. */
   readonly chooseHighlighted: () => void;
   /** Puts `@name ` at the start of the box, unless the text already mentions them or they are deactivated, and has the box take focus with the caret at the end; with `null` (replying to yourself) it only takes focus. */
@@ -273,9 +267,9 @@ export function createComposer(options: ComposerOptions): Composer {
   function webhookCommands(): readonly WebhookCommand[] {
     return channelWebhookCommands(webhookCommandList(options.boardStore.snapshot()));
   }
-  function keptDraft(box: string, sources: Omit<Sources, "identities">): Draft {
+  function keptDraft(box: string, sources: Omit<Sources, "channels" | "identities">): Draft {
     const kept = keptText(loggedInName(options.boardStore.snapshot()), box);
-    const all = { ...sources, identities: list.identities };
+    const all = { ...sources, channels: list.channels, identities: list.identities };
     return storeIn({ key: kept.key, make: () => withAttachments(createDraft(list, all, kept)), stores: drafts });
   }
   list.onChange(readers.notify);

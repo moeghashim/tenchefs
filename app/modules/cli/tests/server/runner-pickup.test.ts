@@ -124,7 +124,7 @@ function onlyRunnerFile(on: WakeBoard): Effect.Effect<string, never, Needs> {
   });
 }
 
-it.effect("runner status never says no runner is running while a runner holds another registration", () =>
+it.effect("runner status shows a registration the running runner hasn't taken up yet as connecting", () =>
   Effect.gen(function* runnerRunsElsewhere() {
     const fs = yield* FileSystem.FileSystem;
     const on = yield* wakeBoard;
@@ -139,10 +139,10 @@ it.effect("runner status never says no runner is running while a runner holds an
       stdoutJson: {
         registrations: [
           { agent: "brigid", state: "connected" },
-          { agent: "cormac", state: "not-connected" },
+          { agent: "cormac", state: "connecting" },
         ],
       },
     });
-    expect(text.stdout).not.toContain("no runner is running");
+    expect(text.stdout).toContain("cormac  connecting");
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );

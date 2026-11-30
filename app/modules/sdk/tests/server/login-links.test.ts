@@ -130,7 +130,7 @@ it.effect("a login link redeemed at 15 minutes, or never made, finds nothing", (
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("only an admin makes a login link, and only for a person", () =>
+it.effect("only an admin makes a login link for someone else, and only for a person", () =>
   Effect.gen(function* refused() {
     const cookout = yield* TestCookout;
     const ada = yield* cookout.createIdentity("ada", { kind: "human" });
@@ -146,6 +146,43 @@ it.effect("only an admin makes a login link, and only for a person", () =>
       { code: "human_only", status: FORBIDDEN },
       { code: "identity_not_found", status: NOT_FOUND },
       { code: "identity_not_found", status: NOT_FOUND },
+    ]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("a person who isn't an admin makes a login link for themselves, and it logs them in once", () =>
+  Effect.gen(function* forThemselves() {
+    const cookout = yield* TestCookout;
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
+    yield* cookout.createIdentity("bob", { kind: "human" });
+    const made = yield* answer(() => ada.client.createLoginLink("ada"));
+    const first = yield* redeemed(cookout.url, made.link);
+    const second = yield* refusal(() => cookout.clientFor().redeemLoginLink(token(secretOf(made.link))));
+    const forBob = yield* refusal(() => ada.client.createLoginLink("bob"));
+
+    expect([made.expiresAt, first.status, first.json]).toStrictEqual([
+      "2026-01-01T00:15:00.000Z",
+      OK,
+      { identity: ada.identity },
+    ]);
+    expect([second, forBob]).toMatchObject([
+      { code: "login_link_not_found", status: NOT_FOUND },
+      { code: "admin_only", message: "Only an admin identity can do this.", status: FORBIDDEN },
+    ]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("an agent makes a login link for nobody, not even itself or its owner", () =>
+  Effect.gen(function* agentRefused() {
+    const cookout = yield* TestCookout;
+    yield* cookout.createIdentity("ada", { kind: "human" });
+    const agent = yield* cookout.createIdentity("triage-agent", { kind: "agent", owner: "ada" });
+    const forItself = yield* refusal(() => agent.client.createLoginLink("triage-agent"));
+    const forOwner = yield* refusal(() => agent.client.createLoginLink("ada"));
+
+    expect([forItself, forOwner]).toMatchObject([
+      { code: "admin_only", status: FORBIDDEN },
+      { code: "admin_only", status: FORBIDDEN },
     ]);
   }).pipe(Effect.provide(testCookout())),
 );

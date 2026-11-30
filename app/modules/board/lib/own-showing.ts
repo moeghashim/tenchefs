@@ -1,6 +1,6 @@
 import type { ChannelName, MessageId } from "../../sdk/index.ts";
 import type { ChannelsState, WebhookCommandsState } from "./listed-slices.ts";
-import type { OwnClient, OwnParts, Schedules } from "./own-parts.ts";
+import type { OwnOptions, OwnParts, Schedules } from "./own-parts.ts";
 import type { ThreadPlace, Threads } from "./threads-part.ts";
 import type { BoardCalls } from "./board-calls.ts";
 import type { ChannelPages } from "./channel-pages.ts";
@@ -12,12 +12,12 @@ import { createOwnParts } from "./own-parts.ts";
 
 type Subscribe = (listener: () => void) => () => void;
 
-interface ChannelPageCalls extends Omit<ChannelPages, "back" | "heard" | "show"> {
+interface ChannelPageCalls extends Omit<ChannelPages, "back" | "show"> {
   readonly subscribeShowing: (name: ChannelName) => Subscribe;
 }
 
 interface ThreadCalls extends Pick<Threads, "call" | "editCallData"> {
-  readonly subscribeShowing: (place: ThreadPlace, acking: boolean) => Subscribe;
+  readonly subscribeShowing: (place: ThreadPlace) => Subscribe;
   readonly reply: (place: ThreadPlace, request: ReplyRequest) => void;
   readonly ack: (place: ThreadPlace, id: MessageId) => void;
 }
@@ -56,12 +56,6 @@ interface Own {
   readonly showing: (following: Following) => OwnShowing;
 }
 
-interface OwnOptions {
-  readonly client: OwnClient;
-  readonly pageSize: number;
-  readonly changed: () => void;
-}
-
 function followedBy({ follow, subscribe }: Following, show: (listener: () => void) => () => void): Subscribe {
   return (listener) => {
     follow();
@@ -92,11 +86,13 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
   return {
     calls: own.calls,
     channelPages: {
+      ack: pages.ack,
       call: pages.call,
       editCallData: pages.editCallData,
       loadOlder: pages.loadOlder,
       post: pages.post,
       showClosed: pages.showClosed,
+      sortThreads: pages.sortThreads,
       subscribeShowing: (name) => followedBy(following, () => pages.show(name)),
     },
     dismissNotice: own.dismissNotice,
@@ -106,8 +102,7 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
       call: threads.call,
       editCallData: threads.editCallData,
       reply: threads.reply,
-      subscribeShowing: (place, acking) =>
-        followedBy(following, (listener) => threads.show(place, { acking, listener })),
+      subscribeShowing: (place) => followedBy(following, (listener) => threads.show(place, listener)),
     },
   };
 }
@@ -137,5 +132,5 @@ function createOwn(options: OwnOptions): Own {
   };
 }
 
-export type { OwnClient } from "./own-parts.ts";
+export type { OwnClient, OwnOptions } from "./own-parts.ts";
 export { type OwnShowing, type OwnState, createOwn };

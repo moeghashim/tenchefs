@@ -18,7 +18,7 @@ interface Watching {
   readonly hand: HandLive;
 }
 
-const TWO = 2;
+const THREE = 3;
 
 const SHOWN = [
   "channels",
@@ -62,7 +62,7 @@ function watching(board: Board): Watching {
     shown(store.subscribeShowing(slice)(vi.fn<() => void>()));
   }
   shown(store.channelPages.subscribeShowing(board.channel)(vi.fn<() => void>()));
-  shown(store.threads.subscribeShowing({ channel: board.channel, id: board.parent.id }, true)(vi.fn<() => void>()));
+  shown(store.threads.subscribeShowing({ channel: board.channel, id: board.parent.id })(vi.fn<() => void>()));
   shown(store.subscribeShowingSessions(board.agentName)(vi.fn<() => void>()));
   return { hand, store };
 }
@@ -170,7 +170,7 @@ it("an inbox item the server replays after a resume, already held, changes nothi
   const after = caught.store.snapshot();
 
   expect([replayed.length, inboxOf(after) === inboxOf(held), earlierOf(after) === earlierOf(held)]).toStrictEqual([
-    TWO,
+    THREE,
     true,
     true,
   ]);

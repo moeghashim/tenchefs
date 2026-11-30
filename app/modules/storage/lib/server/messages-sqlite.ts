@@ -1,21 +1,7 @@
-import type {
-  AppendMessageResult,
-  ChannelPageRequest,
-  Deleting,
-  MessagesSection,
-  NewMessage,
-  Placement,
-} from "./messages.ts";
+import type { AppendMessageResult, Deleting, MessagesSection, NewMessage, Placement } from "./messages.ts";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
-import type {
-  ListMessagesResponse,
-  Message,
-  MessageId,
-  ReadReceipt,
-  ThreadResponse,
-  TopLevelMessage,
-} from "../../../messages/index.ts";
 import { MentionsText, dataText, messageColumns, replyTargets, toMessage } from "./message-rows-sqlite.ts";
+import type { Message, MessageId, ReadReceipt, ThreadResponse, TopLevelMessage } from "../../../messages/index.ts";
 import { insertAttachments, sqlAttachments } from "./attachments.ts";
 import { isPlaced, placeIn, placed, threadIdOf, withKnownMentions } from "./messages.ts";
 import { latestOf, stampedIn, takeId } from "./message-sequence-sqlite.ts";
@@ -28,11 +14,8 @@ import { unreadable } from "./errors.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 type ChannelName = NewMessage["channel"];
-type Page = Omit<ListMessagesResponse, "receipts">;
 
 const FOUND = 1;
-const ONE_MORE = 1;
-const ALL_IDS = Number.MAX_SAFE_INTEGER;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 
 const isFoundRow = Schema.is(Schema.Struct({ found: Schema.Literal(FOUND) }));
@@ -64,7 +47,7 @@ function find(db: SqlDatabase, id: MessageId): Fails<Message | undefined> {
   );
 }
 
-function channelExists(db: SqlDatabase, channel: ChannelName): Fails<boolean> {
+function channelExists({ channel, db }: { readonly channel: ChannelName; readonly db: SqlDatabase }): Fails<boolean> {
   return db.get("SELECT 1 AS found FROM channels WHERE name = ?", channel).pipe(Effect.map(isFoundRow));
 }
 
@@ -161,7 +144,7 @@ function appendInChannel(db: SqlDatabase, message: NewMessage): Fails<AppendMess
 
 function append(db: SqlDatabase, message: NewMessage): Fails<AppendMessageResult> {
   return Effect.gen(function* appendIfChannel() {
-    const exists = yield* channelExists(db, message.channel);
+    const exists = yield* channelExists({ channel: message.channel, db });
     if (exists) {
       return yield* appendInChannel(db, message);
     }
@@ -190,22 +173,6 @@ function threadOf(db: SqlDatabase, id: MessageId): Fails<Omit<ThreadResponse, "r
   });
 }
 
-function newestRows(db: SqlDatabase, channel: ChannelName, page: ChannelPageRequest): Fails<readonly unknown[]> {
-  const sql = `SELECT ${messageColumns(db)} FROM messages
-    WHERE channel = ? AND reply_to IS NULL AND deleted_at IS NULL AND id < ? ORDER BY id DESC LIMIT ?`;
-  return db.all(sql, channel, page.before ?? ALL_IDS, page.limit + ONE_MORE);
-}
-
-function pageOf(db: SqlDatabase, channel: ChannelName, page: ChannelPageRequest): Fails<Page> {
-  return Effect.gen(function* readPage() {
-    const rows = yield* newestRows(db, channel, page);
-    const messages = yield* Effect.forEach(rows, toMessage, ONE_AT_A_TIME);
-    const newest = Arr.filter(messages, (message) => message.kind === "top-level");
-    const shown = Arr.reverse(Arr.take(newest, page.limit));
-    return { hasMore: newest.length > page.limit, messages: shown };
-  });
-}
-
 const DELETE_THREAD = `UPDATE messages SET deleted_at = ?, deleted_by = ?
   WHERE (id = ? OR reply_to = ?) AND deleted_at IS NULL`;
 
@@ -220,7 +187,8 @@ function deleteIn(db: SqlDatabase, id: MessageId, deleting: Deleting): Fails<Mes
   });
 }
 
-type SharedMessagesSection = Omit<MessagesSection, "searchMessages"> & ReturnType<typeof sqlInbox>;
+type SharedMessagesSection = Omit<MessagesSection, "listChannelMessages" | "searchMessages"> &
+  ReturnType<typeof sqlInbox>;
 
 function sqlMessages(db: SqlDatabase): SharedMessagesSection {
   return {
@@ -232,13 +200,6 @@ function sqlMessages(db: SqlDatabase): SharedMessagesSection {
     findReplyTarget: replyTargets(db),
     getThread: (id) => threadOf(db, id),
     latestMessageId: latestOf(db),
-    listChannelMessages: (channel, page) =>
-      Effect.flatMap(channelExists(db, channel), (exists) => {
-        if (exists) {
-          return pageOf(db, channel, page);
-        }
-        return Effect.undefined;
-      }),
   };
 }
 
@@ -246,4 +207,4 @@ function appenderOf(db: SqlDatabase): (message: NewMessage) => Fails<AppendMessa
   return (message) => append(db, message);
 }
 
-export { appenderOf, sqlMessageReader, sqlMessages };
+export { appenderOf, channelExists, sqlMessageReader, sqlMessages };

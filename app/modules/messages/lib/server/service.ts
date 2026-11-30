@@ -26,36 +26,18 @@ import {
   threadDeleted,
 } from "./refusals.ts";
 import { postScheduledWith, postWith } from "./posting.ts";
-import { react, shownPage, shownThread, unreact } from "./reactions.ts";
+import { react, shownThread, unreact } from "./reactions.ts";
 import type { Attaching } from "../../../attachments/server.ts";
 import type { ChannelName } from "../../../channels/index.ts";
+import type { ChannelPageQuery } from "./channel-page.ts";
 import type { Identity } from "../../../identities/index.ts";
 import type { Reactions } from "./reactions.ts";
 import type { Refusal } from "./refusals.ts";
-import { channelNotFound } from "../../../channels/server.ts";
-import { isChannelName } from "../../../channels/index.ts";
-import { pageSize } from "../../index.ts";
-
-interface PageQuery {
-  readonly before?: MessageId;
-  readonly limit?: number;
-}
-
-interface PageRequest {
-  readonly before?: MessageId;
-  readonly limit: number;
-}
+import { pageWith } from "./channel-page.ts";
 
 type Fails<Value> = Effect.Effect<Value, Refusal | StorageUnavailable>;
 
 type CallParts = Omit<NewWebhookCommandCall, "message">;
-
-function pageRequest({ before, limit = pageSize.default }: PageQuery): PageRequest {
-  if (Predicate.isUndefined(before)) {
-    return { limit };
-  }
-  return { before, limit };
-}
 
 interface InThread {
   readonly channel: ChannelName;
@@ -90,20 +72,6 @@ type ThreadChangeCalls =
   | "listOpenThreads"
   | "deleteMessage"
   | "deleted";
-
-function pageWith(storage: Storage["Service"]): MessagesService["page"] {
-  return (channel, query) =>
-    Effect.gen(function* pageChannel() {
-      if (!isChannelName(channel)) {
-        return yield* Effect.fail(channelNotFound(channel));
-      }
-      const page = yield* storage.listChannelMessages(channel, pageRequest(query));
-      if (Predicate.isUndefined(page)) {
-        return yield* Effect.fail(channelNotFound(channel));
-      }
-      return yield* shownPage({ shown: page, storage });
-    });
-}
 
 function messagesOn({ attaching, hub, reactions, storage }: MessagesOn): Omit<MessagesService, ThreadChangeCalls> {
   const posting = { attaching, hub, storage };
@@ -164,7 +132,7 @@ export interface MessagesService {
   readonly postInThread: (author: Identity, message: PostMessage, threadId: MessageId) => Fails<MessageResponse>;
   readonly postScheduled: (author: Identity, message: PostMessage, run: ScheduledRunParts) => Fails<MessageResponse>;
   readonly thread: (id: MessageId) => Fails<ThreadResponse>;
-  readonly page: (channel: string, query: PageQuery) => Fails<ListMessagesResponse>;
+  readonly page: (channel: string, query: ChannelPageQuery) => Fails<ListMessagesResponse>;
   readonly posted: Effect.Effect<PubSub.Subscription<Message>, never, Scope.Scope>;
   readonly latestId: Effect.Effect<MessageId | undefined, StorageUnavailable>;
   readonly react: (caller: Identity, id: MessageId, reaction: string) => Fails<ReactionsResponse>;

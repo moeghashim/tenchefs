@@ -3,6 +3,9 @@ import type { FileSystem } from "effect";
 import type { StateFolderFailure } from "./state-folder.ts";
 import { failure } from "./state-folder.ts";
 
+const REREAD = "5 seconds";
+const FIRST_TICK = 1;
+
 interface PlainFileBeside {
   readonly exists: Effect.Effect<boolean, StateFolderFailure>;
   readonly readText: Effect.Effect<Option.Option<string>, StateFolderFailure>;
@@ -39,7 +42,8 @@ function folderChanges({ folder, fs }: WatchedFolder): Stream.Stream<unknown> {
       function onReady(): void {
         Deferred.doneUnsafe(ready, Effect.succeed(true));
       }
-      return Stream.merge(fs.watch(folder, { onReady }), Stream.fromEffect(Deferred.await(ready)));
+      const changes = Stream.merge(fs.watch(folder, { onReady }), Stream.fromEffect(Deferred.await(ready)));
+      return Stream.merge(changes, Stream.drop(Stream.tick(REREAD), FIRST_TICK));
     }),
   ).pipe(Stream.orDie);
 }

@@ -163,7 +163,8 @@ interface PaneHeaderParts {
   readonly children?: ReactNode;
 }
 
-interface PressButtonParts extends Parts {
+interface BellToggleParts {
+  readonly label: string;
   readonly pressed: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
@@ -179,6 +180,14 @@ interface ChoiceGroupParts {
   readonly choices: readonly ChoiceParts[];
   readonly value: string;
   readonly onChoose: (value: string) => void;
+}
+
+interface SwitchFieldParts {
+  readonly label: string;
+  readonly hint: string;
+  readonly value: string;
+  readonly on: boolean;
+  readonly onTurn: (value: string, on: boolean) => void;
 }
 
 interface AuthorParts extends AvatarParts {
@@ -231,6 +240,7 @@ interface MessageHeaderParts {
   readonly note: string | null;
   readonly agent: boolean;
   readonly time: MessageTimeParts;
+  readonly closed: boolean;
 }
 
 interface ShownTimeParts {
@@ -268,8 +278,9 @@ export type {
   ChoiceGroupParts,
   NavLinkParts,
   PaneHeaderParts,
-  PressButtonParts,
+  BellToggleParts,
   PillParts,
+  SwitchFieldParts,
   SidebarParts,
   WorkspaceParts,
   DataAreaParts,

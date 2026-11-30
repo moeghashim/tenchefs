@@ -39,6 +39,7 @@ export function StandaloneArticle(parts: StandaloneArticleParts): ReactNode {
           actionHref={message.actionHref}
           actionLabel={message.actionLabel}
           agent={message.agent}
+          closed={false}
           displayName={message.displayName}
           grouped={message.grouped}
           choices={choices}

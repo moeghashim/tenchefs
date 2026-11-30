@@ -49,16 +49,18 @@
  * `cronWords(cron)` writes a cron expression as a short heading, such as `Weekdays · 09:00` or `Mon and Thu · 09:00`, or `null` when it has none.
  *
  * Messages are one table by ID. `channelPages.subscribeShowing(name)` shows a channel's page (`channelPage(name)`):
- * its first reader reads the newest page and acks its newest message, so viewing a channel counts as reading it; while
- * shown, each new top-level message heard live joins it and is acked; each time it is opened again it reads the newest
- * page again, keeping older pages, and acks the newest; on a link back each open page reads again, paging back to what
- * it shows (`docs/adr/0068-a-page-catches-up-by-reading-again.md`). `loadOlder` pages further back; `post` posts a
+ * its first reader reads the newest page; while shown, each new top-level message heard live joins it; each time it is
+ * opened again it reads the newest page again, keeping older pages. It acks nothing itself: the channel view's reader,
+ * on the read rule (`unread`'s `Reading`), calls `channelPages.ack(name, id)` (#1024); on a link back each open page reads again, paging back to what
+ * it shows (`docs/adr/0068-a-page-catches-up-by-reading-again.md`). `loadOlder` pages further back; `sortThreads(name, sort)` sorts a channel's threads by `posted`, `active` or
+ * `least-active` (#1013), kept per channel in the `storage` the store is given (the browser's), and reads its first page
+ * in that order again: the page's `sort` is the choice, its messages come in that order with the sort's first last, a
+ * live reply moving its thread, and `loadOlder` goes on from its `cursor`; `post` posts a
  * top-level message with any files (#377), adds it, and only then calls `posted`, so a refused post keeps its text and files; `call` calls a Webhook command
  * with data typed as JSON, keeping the schema errors of data it refuses, and only a successful call empties
  * `callData` and calls `called`, and a refused one calls `refused`; `showClosed` keeps how many threads of a run of closed threads the feed shows.
- * `threads.subscribeShowing(place, acking)` shows a thread (`threadOf(place)`): read when first shown and again when
- * opened again or on a link back, acking its latest message if a reader that acks has come; a reader that doesn't ack
- * (the Inbox's conversation) calls `threads.ack` itself. A reply heard live joins every loaded thread it belongs to and
+ * `threads.subscribeShowing(place)` shows a thread (`threadOf(place)`): read when first shown and again when
+ * opened again or on a link back, acking nothing; the views' readers, on the read rule, call `threads.ack` (#1024). A reply heard live joins every loaded thread it belongs to and
  * counts on its held top-level message, once. `threads.reply` posts a reply, reads the thread again and only then
  * calls `posted`. `subscribeShowingBefore(place)` reads the one top-level message just before another
  * (`messageBeforeOf(place)`), for the Inbox's channel conversation. Every `message`, `read-receipt` and `thread` event

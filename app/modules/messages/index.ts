@@ -153,18 +153,11 @@ export interface MessageResponse {
  */
 export const mentionPattern = /(?<=(?<![\w.@-])@)[a-z0-9-]+(?:\/[a-z0-9-]+)?/gu;
 
-/** The query of a channel page. With no `before`, the page is the newest messages. */
-export interface ListMessagesQuery {
-  /** Only messages before this message ID: pass the first message's ID to read further back. */
-  readonly before?: number;
-  /** 1–200 messages. Default 50. */
-  readonly limit?: number;
-}
-
-/** A page of a channel's top-level messages, oldest first. `hasMore` says older ones remain before the first. */
+/** A page of a channel's threads, the sort's first last. `cursor` (null with no `hasMore`) reads those before it. */
 export interface ListMessagesResponse {
   readonly messages: readonly TopLevelMessage[];
   readonly hasMore: boolean;
+  readonly cursor: string | null;
   /** The read receipts of every message on the page, those not seen yet included. */
   readonly receipts: readonly ReadReceipt[];
 }
@@ -261,7 +254,7 @@ export const pageSize = { default: 50, maximum: 200, minimum: 1 } as const;
 /** `POST /v1/messages`: posts a top-level message or a reply. */
 export const messagesPath = "/v1/messages";
 
-/** `GET /v1/channels/:name/messages?before=<id>&limit=<n>`: a page of the channel's top-level messages. */
+/** `GET /v1/channels/:name/messages?sort=<sort>&cursor=<cursor>&limit=<n>`: a page of the channel's threads. */
 export const channelMessagesPath = "/v1/channels/:name/messages";
 
 /** `DELETE /v1/messages/:id`: deletes a message, and a top-level message's whole thread. */

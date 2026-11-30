@@ -1,7 +1,14 @@
 /**
  * The design system's controls: buttons, forms, fields, boxes and dialogs (`layout.tsx` has the design system as a whole).
  *
- * - `PressButton` is a button that is on or off.
+ * - `BellToggle` is a bell icon button that is on (a plain bell) or off (a bell struck through), named and tooltipped by `label`, such as a channel's Subscribe.
+ * - `TimerLink` is a timer icon link styled as an icon button, named and tooltipped by `label`, with `count` beside the
+ *   icon only when it is above 0, such as a channel's Scheduled messages.
+ * - `SwitchField` is a labelled switch, on or off (`on`), with a one-line `hint` read out as its description; a click,
+ *   or Space or Enter on it, calls `onTurn` with its `value` and the state it turns to.
+ * - `SortMenu` is an icon button, named and tooltipped by `label`, that opens a menu of a few `choices` to sort by,
+ *   the chosen one (`value`) checked; the arrows move through it, Enter or Space chooses (`onChoose`) and Escape
+ *   closes it, giving focus back to the button.
  * - `ChoiceGroup` is a radio group of a few choices.
  * - `DividerButton` is a divider line led by a quiet button, such as one that shows the replies folded under it.
  * - `LineForm` is a named form of one labelled line of text, whose text its owner holds, with a Save button (disabled while saving; `submit` names its button, `Save` unless given) and anything under it, such as an `Alert`; with `submitLast` the button comes after what is under it, so Tab reaches a field there first.
@@ -9,7 +16,7 @@
  * - `ActionGroup` is a named group of what can be done to one thing.
  * - `ButtonRow` puts buttons side by side. A `Button` is solid unless its `tone` is `quiet` (borderless and muted, such as a row's actions) or `destructive` (borderless, in the destructive colour, for an action that removes something). A `Button` (and a `HeadingButton`) takes focus whenever `focused` turns true, such as when it appears; while `unavailable` it does nothing and says it is disabled, yet keeps focus, unlike a `disabled` one. A `Button`, a `SubmitButton` and the Save of a `LineForm` or `AreaForm` that had focus when it was disabled (while saving) takes it back when enabled again, if nothing else took it meanwhile.
  * - `TokenText` shows a secret, such as a fresh token, to copy.
- * - `ConfirmDialog` asks before an action, in a modal shadcn AlertDialog on Radix's primitives (ADR 0080), the one part built on a library: its title, a body naming exactly what happens, Cancel and a confirm button, in the destructive colour when the action can't be undone. It holds focus inside while open, Escape or Cancel calls `onCancel`, and focus goes back to what opened it when it closes, or, if that is gone (a deleted identity's Delete), to the element the CSS selector `returnTo` names, or with `returnTo` null to the first control left in the nearest part of the page that held it; then it calls `onCloseFocused`, if given, so its owner can keep what opened it on the page until focus is back. While `pending` both buttons are disabled and the confirm button says so; an `error` shows inside it. Its owner decides when it is `open`, so it never closes.
+ * - `ConfirmDialog` asks before an action, in a modal shadcn AlertDialog on Radix's primitives (ADR 0080), the one part built on a library: its title, a body naming exactly what happens, Cancel and a confirm button, in the destructive colour when the action can't be undone. It holds focus inside while open, Escape or Cancel calls `onCancel`, and focus goes back to what opened it when it closes, or, if that is gone (a deleted identity's Delete), to the element the CSS selector `returnTo` names, or with `returnTo` null to the first control left in the nearest part of the page that held it, or, when that part holds none, to the next control after it in the nearest part that does (its last when none follows); then it calls `onCloseFocused`, if given, so its owner can keep what opened it on the page until focus is back. While `pending` both buttons are disabled and the confirm button says so; an `error` shows inside it. Its owner decides when it is `open`, so it never closes.
  * - `FormDialog` is a Radix modal form.
  * - `RunList`.
  * - `FieldNote`.
@@ -57,7 +64,10 @@ export {
   AreaForm,
   InputField,
   DividerButton,
-  PressButton,
+  BellToggle,
+  TimerLink,
+  SwitchField,
+  SortMenu,
   PickField,
   PromptForm,
   Suggestions,

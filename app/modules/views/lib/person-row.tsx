@@ -8,7 +8,7 @@ import { memo } from "react";
 import { usePresence } from "./use-presence.ts";
 import { useProfileHref } from "./profile-base.ts";
 
-const TEXT = { you: "(you)" } as const;
+const TEXT = { agent: "Agent", you: "(you)" } as const;
 
 interface PersonRowProps {
   readonly identity: Identity;
@@ -24,6 +24,13 @@ function noteOf(identity: Identity, me: IdentityName): string | null {
   return deactivatedNote(identity);
 }
 
+function detailOf(identity: Identity, me: IdentityName): string {
+  if (identity.kind === "agent" && identity.owner === me) {
+    return TEXT.agent;
+  }
+  return kindOf(identity);
+}
+
 function PersonRowView(props: PersonRowProps): ReactNode {
   const { identity } = props;
   const profileOf = useProfileHref();
@@ -31,7 +38,7 @@ function PersonRowView(props: PersonRowProps): ReactNode {
     <IdentityRow
       active={identity.name === props.open}
       agent={identity.kind === "agent"}
-      detail={kindOf(identity)}
+      detail={detailOf(identity, props.me)}
       displayName={identity.displayName ?? null}
       href={profileOf(identity.name)}
       name={identity.name}

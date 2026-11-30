@@ -24,7 +24,7 @@ export function ConversationView(props: ConversationProps): ReactNode {
   const { channel, thread } = props.selected;
   const line = props.unread.newLine(channel, thread);
   const readPosition = useSyncExternalStore(line.subscribe, line.snapshot);
-  const { closing, read: messages, state } = useShownThread({ acking: false, place: { channel, id: thread } });
+  const { closing, read: messages, state } = useShownThread({ place: { channel, id: thread } });
   const reader = useThreadReader(props);
   const draft = threadDraft({ channel, composer: props.composer, me: props.me, messages, thread });
   const handleFiles = draft.attachments.attach;

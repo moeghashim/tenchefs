@@ -16,7 +16,7 @@ export function useThreadReply({ channel, composer, me }: ThreadReplyOf): Reply 
   return useCallback(
     (name: string | null, message: Message) => {
       const place = { channel, id: message.id };
-      const messages = threadRead({ acking: false, place, store });
+      const messages = threadRead({ place, store });
       threadDraft({ channel, composer, me, messages, thread: message.id }).replyTo(name);
     },
     [channel, composer, me, store],

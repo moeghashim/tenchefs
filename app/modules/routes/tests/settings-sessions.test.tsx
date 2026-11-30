@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { inDialog, inPane, inSettings } from "./regions.ts";
 import { APPROVE } from "./approved-login.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
+import { firefoxSession } from "./browser-session.ts";
 import { openAt } from "./render.tsx";
 import { refusalOf } from "../../sdk/index.ts";
 
@@ -66,10 +67,48 @@ it("settings lists your sessions with kind, made, last used and what approved ea
     within(shown).getByText("This browser").textContent,
     within(laptop).queryByText("This browser"),
   ]).toStrictEqual(["This browser", null]);
-  expect(within(shown).getByText(/^Terminal · made /u).textContent).toMatch(
-    /^Terminal · made .+ · last used .+ · approved by web-sessions-listed-laptop$/u,
+  expect(within(shown).getByText(/ · made /u).textContent).toMatch(
+    /^cookout CLI on web-sessions-listed-browser · made .+ · last used .+ · approved by web-sessions-listed-laptop$/u,
   );
-  expect(within(laptop).getByText(/^Terminal · made /u).textContent).toMatch(/^Terminal · made .+ · last used .+$/u);
+  expect(within(laptop).getByText(/ · made /u).textContent).toMatch(
+    /^cookout CLI on web-sessions-listed-laptop · made .+ · last used .+$/u,
+  );
+
+  close();
+});
+
+it("each session says what made it: the browser and OS it signed in from, or the cookout CLI and its host", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const firefox = await firefoxSession("web-sessions-made-human");
+  await approvedLogin(clientWith(firefox), "web-sessions-made-laptop");
+  const close = await openSessions(firefox);
+  const browser = await sessionCard("Firefox on Linux");
+  const laptop = await sessionCard("web-sessions-made-laptop");
+
+  expect([
+    within(browser).getByText(/ · made /u).textContent,
+    within(laptop).getByText(/ · made /u).textContent,
+  ]).toStrictEqual([
+    expect.stringMatching(/^Firefox on Linux · made .+ · last used .+$/u),
+    expect.stringMatching(
+      /^cookout CLI on web-sessions-made-laptop · made .+ · last used .+ · approved by Firefox on Linux$/u,
+    ),
+  ]);
+
+  close();
+});
+
+it("a session made by a browser nothing is known of falls back to Browser", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const { token } = await newIdentity({ kind: "human", name: "web-sessions-unnamed-human" });
+  const close = await openSessions(token);
+  const card = await sessionCard("web browser");
+
+  expect(within(card).getByText(/ · made /u).textContent).toMatch(/^Browser · made .+ · last used .+$/u);
 
   close();
 });

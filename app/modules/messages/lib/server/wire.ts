@@ -202,6 +202,7 @@ export const ReadReceiptSchema = matchesWire<ReadReceipt>()(
 
 export const ListMessagesResponseSchema = matchesWire<ListMessagesResponse>()(
   Schema.Struct({
+    cursor: Schema.NullOr(Schema.String),
     hasMore: Schema.Boolean,
     messages: Schema.Array(TopLevelMessageSchema),
     receipts: Schema.Array(ReadReceiptSchema),

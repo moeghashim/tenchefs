@@ -134,3 +134,30 @@ test("every message action works by keys alone, focus always on a message or its
 
   await expect(menu).toBeHidden();
 });
+
+function headerButton(page: Page, name: string): Locator {
+  return inPane(page).getByRole("button", { exact: true, name });
+}
+
+test("the channel header's buttons work by keys alone, its timer opening the Scheduled messages", async ({ page }) => {
+  const { channel } = await opened(page);
+  const timer = inPane(page).getByRole("link", { exact: true, name: "Scheduled messages" });
+  await walk({
+    page,
+    steps: [
+      ["Tab", inSidebar(page).getByRole("button", { exact: true, name: "Collapse sidebar" })],
+      ["Control+]", feedMessage({ page, text: "Already here." })],
+      ["Shift+Tab", timer],
+      ["Shift+Tab", headerButton(page, "Subscribed")],
+      ["Shift+Tab", headerButton(page, "Sort threads")],
+      ["Tab", headerButton(page, "Subscribed")],
+      ["Tab", timer],
+      [
+        "Enter",
+        inPane(page).getByRole("heading", { exact: true, level: 1, name: `Scheduled messages in #${channel}` }),
+      ],
+    ],
+  });
+
+  await expect(page).toHaveURL(new RegExp(`#/channels/${channel}/schedules$`, "u"));
+});

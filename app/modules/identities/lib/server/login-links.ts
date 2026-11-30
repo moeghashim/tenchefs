@@ -80,15 +80,22 @@ function personNamed(name: string): Effect.Effect<Identity, Refusal | StorageUna
   );
 }
 
+function forThemselves(caller: Identity, name: string): boolean {
+  return caller.kind === "human" && String(caller.name) === name;
+}
+
 const makeRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
   handle: (params) =>
     Effect.gen(function* makeLoginLinkRoute() {
-      yield* requireAdmin;
-      const admin = yield* Caller;
-      const person = yield* personNamed(String(params["name"]));
+      const name = String(params["name"]);
+      const caller = yield* Caller;
+      if (!forThemselves(caller, name)) {
+        yield* requireAdmin;
+      }
+      const person = yield* personNamed(name);
       const origin = yield* requestOrigin;
       const { credential, made } = yield* madeLinkFor({ name: person.name, origin });
-      yield* adminActedOn({ act: "sent a login link", caller: admin, credential, target: person });
+      yield* adminActedOn({ act: "sent a login link", caller, credential, target: person });
       return yield* HttpServerResponse.schemaJson(LoginLinkResponseSchema)(made);
     }),
   method: "POST",

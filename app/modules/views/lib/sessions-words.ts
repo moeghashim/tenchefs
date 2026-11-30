@@ -6,6 +6,7 @@ const ONE = 1;
 const NONE = 0;
 
 const KINDS = { cli: "Terminal", web: "Browser" } as const;
+const UNNAMED_BROWSER = "web browser";
 
 function isText(where: string | undefined): where is string {
   return typeof where === "string";
@@ -19,9 +20,22 @@ function approvedByOf(session: SessionView): readonly string[] {
   return [madeBy.where].filter((where) => isText(where)).map((where) => `approved by ${where}`);
 }
 
+const UNKNOWN = new Set(["", UNNAMED_BROWSER]);
+
+function madeByOf(session: SessionView): string {
+  const { kind, where } = session;
+  if (UNKNOWN.has(where)) {
+    return KINDS[kind];
+  }
+  if (kind === "cli") {
+    return `cookout CLI on ${where}`;
+  }
+  return where;
+}
+
 function sessionDetail(session: SessionView): string {
   return [
-    KINDS[session.kind],
+    madeByOf(session),
     `made ${timeOf(session.madeAt).full}`,
     `last used ${timeOf(session.lastUsedAt).full}`,
     ...approvedByOf(session),

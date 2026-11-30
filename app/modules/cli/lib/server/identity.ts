@@ -116,7 +116,7 @@ const identityReactivateCommand = Command.make("reactivate", { name: identityNam
   answer((client) => client.reactivateIdentity(name)),
 ).pipe(
   Command.withDescription(
-    "Reactivate a deactivated identity (admin, or a human for their own agents). No token is shown: a person logs in again, with a login link from their profile, and an agent's owner makes it a key with cookout agent-key create.",
+    "Reactivate a deactivated identity (admin, or a human for their own agents). No token is shown: a person logs in again with a login link an admin sends from their profile, and an agent's owner makes it a key with cookout agent-key create.",
   ),
 );
 

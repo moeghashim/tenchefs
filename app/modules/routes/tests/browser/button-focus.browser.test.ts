@@ -1,13 +1,17 @@
 import type { Locator, Page } from "@playwright/test";
 import { adminClient, newIdentity } from "./people.ts";
 import { test as base, expect } from "@playwright/test";
-import { inPane, inSidebar, sidebarLink } from "./regions.ts";
+import { inPane, inProfile, inSidebar, sidebarLink } from "./regions.ts";
 import type { Person } from "./people.ts";
 import { logInToChannels } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
 
 const test = base.extend(probeFixtures);
+
+function formDialog(page: Page): Locator {
+  return page.getByRole("dialog", { exact: true, name: "Create an agent" });
+}
 
 const LIST = "Scheduled messages";
 
@@ -33,10 +37,6 @@ async function pressOn(target: Locator, key: string): Promise<void> {
   await target.press(key);
 }
 
-function inGroup(page: Page, agent: string): Locator {
-  return inPane(page).getByRole("group", { exact: true, name: `@${agent}` });
-}
-
 function field(region: Locator, name: string): Locator {
   return region.getByLabel(name, { exact: true });
 }
@@ -44,24 +44,34 @@ function field(region: Locator, name: string): Locator {
 async function agentMade(page: Page): Promise<Locator> {
   const { owner } = await ownerOfAgent("browser-focus-create");
   const made = unique("browser-focus-made");
-  await logInToChannels({ page, token: owner.token, url: "/#/settings/agents" });
-  await inPane(page).getByLabel("New agent's name", { exact: true }).fill(made);
-  await field(inPane(page), "Its display name").fill("Made bot");
+  await logInToChannels({ page, token: owner.token, url: "/#/people" });
+  await button(inPane(page), "Create an agent").click();
+  await formDialog(page).getByLabel("New agent's name", { exact: true }).fill(made);
+  await field(formDialog(page), "Its display name").fill("Made bot");
   await page.keyboard.press("Enter");
-  return inGroup(page, made);
+
+  await expect(page).toHaveURL(new RegExp(`#/people/${made}$`, "u"));
+
+  return inProfile(page);
 }
 
-test("the create-agent form tabs from the name to the display name before Create", async ({ page }) => {
+test("Create an agent on People & agents opens its form on the name, which tabs to the display name, Cancel and Create", async ({
+  page,
+}) => {
   const { owner } = await ownerOfAgent("browser-focus-form");
-  await logInToChannels({ page, token: owner.token, url: "/#/settings/agents" });
-  await inPane(page).getByLabel("New agent's name", { exact: true }).focus();
+  await logInToChannels({ page, token: owner.token, url: "/#/people" });
+  await button(inPane(page), "Create an agent").click();
+
+  await expect(field(formDialog(page), "New agent's name")).toBeFocused();
+
   await page.keyboard.press("Tab");
 
-  await expect(field(inPane(page), "Its display name")).toBeFocused();
+  await expect(field(formDialog(page), "Its display name")).toBeFocused();
 
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
 
-  await expect(button(inPane(page), "Create")).toBeFocused();
+  await expect(button(formDialog(page), "Create")).toBeFocused();
 });
 
 test("a new agent's new key's Copy key takes focus, and Done gives it to that key's Revoke", async ({ page }) => {

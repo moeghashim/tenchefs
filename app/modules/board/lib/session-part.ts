@@ -31,6 +31,7 @@ interface Answers {
 interface Held {
   readonly state: () => SessionState;
   readonly put: (next: SessionState) => void;
+  readonly logins: () => number;
 }
 
 interface Seen {
@@ -60,13 +61,19 @@ async function after(previous: Promise<void> | null, step: () => Promise<void>):
 
 function checkOf(held: Held, client: SessionClient): () => Promise<void> {
   return async () => {
+    const logins = held.logins();
+    function putUnlessLoggedInSince(next: SessionState): void {
+      if (held.logins() === logins) {
+        held.put(next);
+      }
+    }
     try {
       const { identity } = await client.whoami();
-      held.put({ identity, status: "logged-in" });
+      putUnlessLoggedInSince({ identity, status: "logged-in" });
     } catch (error: unknown) {
       const refusal = refusalOf(error);
       if (held.state().status !== "logged-in" || refusal.code !== UNREACHABLE) {
-        held.put({ refusal: shownRefusal(refusal), status: "logged-out" });
+        putUnlessLoggedInSince({ refusal: shownRefusal(refusal), status: "logged-out" });
       }
     }
   };
@@ -115,9 +122,11 @@ function loggedInOf(state: () => SessionState): (identities: Identities) => Sess
 
 function createSessionPart(options: SessionPartOptions): SessionPart {
   let current = CHECKING;
+  let logins = NONE;
   let readers = NONE;
   let queue: Promise<void> | null = null;
   const held: Held = {
+    logins: () => logins,
     put: (next) => {
       current = next;
       options.changed();
@@ -138,6 +147,7 @@ function createSessionPart(options: SessionPartOptions): SessionPart {
       queue = after(queue, logOut);
     },
     loggedIn: (identity) => {
+      logins += ONE;
       held.put({ identity, status: "logged-in" });
     },
     show: () => {

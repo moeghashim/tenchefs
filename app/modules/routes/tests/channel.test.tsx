@@ -3,6 +3,7 @@ import { adminClient, clientWith, newIdentity, revocableView } from "./identitie
 import { alertSaying, alertsShown } from "./alerts.ts";
 import { expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
+import { handReading } from "./hand-reading.ts";
 import { inPane } from "./regions.ts";
 import { messagesIn } from "./messages.ts";
 import { openWithClockStopped } from "./clock.ts";
@@ -10,7 +11,10 @@ import { viewOpened } from "./view-opened.ts";
 
 const ONE_A_PAGE = 1;
 const TWO_A_PAGE = 2;
+const TWO = 2;
 const NONE = 0;
+const JUST_SHORT = 1900;
+const THE_REST = 100;
 const FIRST = 0;
 const REST = 1;
 
@@ -149,24 +153,49 @@ it('clicking "Load older messages" twice before it answers loads the older page 
   close();
 });
 
-it("viewing a channel acks its newest top-level message, so its messages leave the inbox", {
+interface News {
+  readonly reader: Awaited<ReturnType<typeof newIdentity>>;
+  readonly before: readonly string[];
+}
+
+async function readerOfNews(channel: string): Promise<News> {
+  const reader = await newIdentity({ kind: "human", name: `${channel}er` });
+  await subscribedTo(channel, reader.client);
+  await postInOrder(channel, ["Older", "Newest"]);
+  const { items } = await reader.client.inbox();
+  return { before: items.map((item) => item.message.text), reader };
+}
+
+interface Waiting {
+  readonly advance: (millis: number) => void;
+  readonly client: CookoutClient;
+  readonly millis: number;
+}
+
+async function unreadAfter({ advance, client, millis }: Waiting): Promise<number> {
+  advance(millis);
+  const { items } = await client.inbox();
+  return items.length;
+}
+
+it("viewing a channel for 2 s with the page focused acks its newest top-level message, so its messages leave the inbox", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
-  const reader = await newIdentity({ kind: "human", name: "web-channel-reader" });
-  await subscribedTo("web-channel-read", reader.client);
-  await postInOrder("web-channel-read", ["Older", "Newest"]);
-  const before = await reader.client.inbox();
-  const close = openWithClockStopped({ client: reader.client, hash: "#/channels/web-channel-read" });
+  const { before, reader } = await readerOfNews("web-channel-read");
+  const { advance, reading } = handReading();
+  const close = openWithClockStopped({ client: reader.client, hash: "#/channels/web-channel-read", reading });
   await shownMessages();
+  const atShort = await unreadAfter({ advance, client: reader.client, millis: JUST_SHORT });
+  advance(THE_REST);
 
   const after = await vi.waitUntil(async () => {
     const inbox = await inboxOnceEmpty(reader.client);
     return inbox;
   });
 
-  expect([before.items.map((item) => item.message.text), after.items]).toStrictEqual([["Older", "Newest"], []]);
+  expect([before, atShort, after.items]).toStrictEqual([["Older", "Newest"], TWO, []]);
 
   close();
 });
@@ -223,7 +252,6 @@ it("a refused ack says the channel couldn't be marked read", { timeout: 5000 }, 
   const { close } = await viewOpened({
     client,
     hash: "#/channels/web-channel-ack-refused",
-    open: openWithClockStopped,
     waitingOn: ["ack"],
   });
 

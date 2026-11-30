@@ -57,7 +57,7 @@ const QUESTIONS: Readonly<Record<IdentityAction, (name: string, to: string) => Q
     title: `Make @${name} a feeder?`,
   }),
   reactivate: (name) => ({
-    body: "It can post again; its old tokens stay revoked. A person logs in again, with a login link from their profile; an agent's owner makes it an agent key.",
+    body: "It can post again; its old tokens stay revoked. A person logs in again with a login link an admin sends from their profile; an agent's owner makes it an agent key.",
     confirm: `Reactivate @${name}`,
     destructive: false,
     title: `Reactivate @${name}?`,

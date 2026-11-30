@@ -1,4 +1,5 @@
-import type { Identity, IdentityName } from "../../sdk/index.ts";
+import type { ChannelName, Identity, IdentityName } from "../../sdk/index.ts";
+import { channelsTyped, withChannel } from "./typed-channel.ts";
 import type { Command } from "./commands.ts";
 import type { KeptText } from "./kept-text.ts";
 import type { WebhookCommand } from "../../webhook-commands/index.ts";
@@ -46,6 +47,7 @@ interface DraftSnapshot {
   readonly text: string;
   readonly caret: number;
   readonly suggestions: readonly Identity[];
+  readonly channels: readonly ChannelName[];
   readonly commands: readonly Command[];
   readonly webhookCommands: readonly WebhookCommand[];
   readonly webhookCommand: WebhookCommand | null;
@@ -60,10 +62,12 @@ interface Sources {
   readonly commands: readonly Command[];
   readonly webhookCommands: () => readonly WebhookCommand[];
   readonly members: () => readonly IdentityName[];
+  readonly channels: () => readonly ChannelName[];
 }
 
 const EMPTY = {
   caret: NOTHING,
+  channels: [],
   commands: [],
   dismissed: false,
   focusRequests: NOTHING,
@@ -83,6 +87,7 @@ function written(sources: Sources, previous: DraftSnapshot, typed: Typed): Draft
   const suggestions = suggestionsFor(sources, text, caret);
   return {
     caret,
+    channels: channelsTyped({ caret, names: sources.channels(), text }),
     commands: startingTyped({ listed: sources.commands, text }),
     dismissed: false,
     focusRequests: previous.focusRequests,
@@ -114,6 +119,11 @@ function mentioned(sources: Sources, snapshot: DraftSnapshot, name: string): Dra
   const mention = `@${name} `;
   const text = before + mention + snapshot.text.slice(snapshot.caret);
   return written(sources, snapshot, { caret: before.length + mention.length, text });
+}
+
+function channelled(sources: Sources, snapshot: DraftSnapshot, name: string): DraftSnapshot {
+  const { caret, text } = withChannel({ caret: snapshot.caret, name, text: snapshot.text });
+  return written(sources, snapshot, { caret, text });
 }
 
 function opened(snapshot: DraftSnapshot, commands: readonly WebhookCommand[]): DraftSnapshot {
@@ -161,16 +171,10 @@ function chosen(sources: Sources, snapshot: DraftSnapshot): DraftSnapshot {
   for (const identity of snapshot.suggestions.slice(at, at + ONE)) {
     result = mentioned(sources, snapshot, identity.name);
   }
+  for (const name of snapshot.channels.slice(at, at + ONE)) {
+    result = channelled(sources, snapshot, name);
+  }
   return result;
-}
-
-function highlightMoved(snapshot: DraftSnapshot, direction: "down" | "up"): DraftSnapshot {
-  const count = Math.max(ONE, snapshot.suggestions.length + snapshot.commands.length + snapshot.webhookCommands.length);
-  return { ...snapshot, highlighted: (snapshot.highlighted + STEPS[direction] + count) % count };
-}
-
-function dismissed(snapshot: DraftSnapshot): DraftSnapshot {
-  return { ...snapshot, commands: [], dismissed: true, highlighted: NOTHING, suggestions: [], webhookCommands: [] };
 }
 
 function optionNames(snapshot: DraftSnapshot): readonly string[] {
@@ -178,7 +182,25 @@ function optionNames(snapshot: DraftSnapshot): readonly string[] {
     ...snapshot.commands.map((command) => `/${command.name}`),
     ...snapshot.webhookCommands.map((command) => command.name),
     ...snapshot.suggestions.map((identity) => identity.name),
+    ...snapshot.channels.map((name) => `#${name}`),
   ];
+}
+
+function highlightMoved(snapshot: DraftSnapshot, direction: "down" | "up"): DraftSnapshot {
+  const count = Math.max(ONE, optionNames(snapshot).length);
+  return { ...snapshot, highlighted: (snapshot.highlighted + STEPS[direction] + count) % count };
+}
+
+function dismissed(snapshot: DraftSnapshot): DraftSnapshot {
+  return {
+    ...snapshot,
+    channels: [],
+    commands: [],
+    dismissed: true,
+    highlighted: NOTHING,
+    suggestions: [],
+    webhookCommands: [],
+  };
 }
 
 function refreshed(sources: Sources, snapshot: DraftSnapshot): DraftSnapshot {
@@ -197,6 +219,7 @@ function unpicked(snapshot: DraftSnapshot): DraftSnapshot {
 interface Changes {
   readonly written: (previous: DraftSnapshot, typed: Typed) => DraftSnapshot;
   readonly mentioned: (snapshot: DraftSnapshot, name: string) => DraftSnapshot;
+  readonly channelled: (snapshot: DraftSnapshot, name: string) => DraftSnapshot;
   readonly picked: (snapshot: DraftSnapshot, name: string) => DraftSnapshot;
   readonly opened: (snapshot: DraftSnapshot, name: string) => DraftSnapshot;
   readonly completed: (snapshot: DraftSnapshot, name: string) => DraftSnapshot;
@@ -210,6 +233,7 @@ interface Changes {
 
 function changesFor(sources: Sources): Changes {
   return {
+    channelled: (snapshot, name) => channelled(sources, snapshot, name),
     chosen: (snapshot) => chosen(sources, snapshot),
     completed: (snapshot, name) =>
       completed(
@@ -269,7 +293,7 @@ function draftChanges({ kept, notify }: Keeping): DraftChanges {
   };
 }
 
-export { type DraftSnapshot, type Sources, EMPTY, changesFor, draftChanges };
+export { type Changes, type DraftSnapshot, type Sources, EMPTY, changesFor, draftChanges };
 export { type KeptText, keptTextIn } from "./kept-text.ts";
 export type { BrowserStorage } from "../../browser-storage/index.ts";
 export type { WebhookCommand } from "../../webhook-commands/index.ts";

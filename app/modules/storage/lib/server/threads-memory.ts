@@ -1,9 +1,18 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
+import type {
+  ChannelPageRequest,
+  MessagesSection,
+  NewMessage,
+  StoredPage,
+  ThreadStateChange,
+  Titling,
+} from "./messages.ts";
 import type { Closing, Message, MessageId, OpenThread, Reply, TopLevelMessage } from "../../../messages/index.ts";
-import type { MessagesSection, NewMessage, ThreadStateChange, Titling } from "./messages.ts";
 import type { OpenThreadsPageRequest, StoredOpenThreadsPage } from "./open-threads.ts";
+import { activityPage, beforeOf } from "./thread-sorts.ts";
 import { closingBy, counted, threadIdOf } from "./messages.ts";
 import { involves, lastActivityOf, pageOfOpenThreads } from "./open-threads.ts";
+import type { ChannelName } from "../../../channels/index.ts";
 import type { Effect } from "effect";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
@@ -228,4 +237,24 @@ function memoryThreads({ change, read }: ThreadsOn): ThreadsSection {
   };
 }
 
-export { type MemoryThreads, current, findMessage, memoryThreads, repliesTo, threadChangedBy };
+interface ChannelPaging {
+  readonly channel: ChannelName;
+  readonly messages: readonly Message[];
+  readonly page: ChannelPageRequest;
+}
+
+function channelPageIn({ channel, messages, page }: ChannelPaging): StoredPage {
+  const threads = Arr.filter(
+    messages,
+    (message): message is TopLevelMessage => message.kind === "top-level" && message.channel === channel,
+  );
+  if (page.sort === "active" || page.sort === "least-active") {
+    return activityPage({ page, threads: Arr.map(threads, (parent) => current({ messages, parent })) });
+  }
+  const before = beforeOf(page);
+  const older = Arr.filter(threads, (message) => message.id < before);
+  const shown = Arr.takeRight(older, page.limit);
+  return { hasMore: older.length > shown.length, messages: Arr.map(shown, (parent) => current({ messages, parent })) };
+}
+
+export { type MemoryThreads, channelPageIn, current, findMessage, memoryThreads, repliesTo, threadChangedBy };

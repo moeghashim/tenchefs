@@ -5,8 +5,9 @@ import { Command } from "effect/cli";
 import type { Spawner } from "./wake-queue.ts";
 import { listenAll } from "./runner-registrations.ts";
 import { refused } from "./output.ts";
-import { registeredSessions } from "./registrations.ts";
+import { registrationsFound } from "./registrations.ts";
 import { runPlace } from "./wake-run.ts";
+import { unreadableReport } from "./runner-unreadable.ts";
 
 const noRegistrations: CallFailure = {
   code: "not_registered",
@@ -19,7 +20,9 @@ const runnerStopped: CallFailure = { code: "cli_error", message: "Every register
 
 const runAll: Effect.Effect<never, CallFailure, AgentSessionStateNeeds | Spawner> = Effect.scoped(
   Effect.gen(function* runRegistrations() {
-    const registered = yield* registeredSessions;
+    const { registered, unreadable } = yield* registrationsFound;
+    const skipped = yield* unreadableReport;
+    yield* skipped.report(unreadable);
     const place = yield* runPlace;
     if (!Arr.isReadonlyArrayNonEmpty(registered) || Option.isNone(place)) {
       return yield* Effect.fail(noRegistrations);
@@ -32,7 +35,7 @@ const runAll: Effect.Effect<never, CallFailure, AgentSessionStateNeeds | Spawner
         discard: true,
       },
     );
-    yield* listenAll({ place: place.value, registered });
+    yield* listenAll({ place: place.value, registered, skipped });
     return yield* Effect.fail(runnerStopped);
   }),
 );
@@ -48,7 +51,9 @@ const startCommand = Command.make("start", {}, () =>
       "any the agent acked meanwhile; a mention left unacked goes to one more run. It prints one stderr line once " +
       "every connection is open, and one stdout line as each run exits or is skipped. It never acks. A registration " +
       "made while it runs gets its own connection and catch-up, and a registration made again takes effect at that " +
-      "agent's next run. When a " +
+      "agent's next run; it notices them by a watch on the state folder, and reads the folder again every 5 seconds " +
+      "for file systems whose watches miss changes. A registration it can't read yet is skipped with one stderr " +
+      "line until it is whole. When a " +
       "cookout watch for an agent replaces its connection, it stands down for that agent, dropping its waiting " +
       "mentions, until the agent is offline; then it reconnects and its unread mentions go to one run. When a " +
       "Claude Code agent's session is open, it writes the mentions into that session's inbox socket instead, as " +

@@ -19,7 +19,7 @@ function expiryOf(key: AgentKeyView): string {
 }
 
 function keyDetail(key: AgentKeyView): string {
-  return [`made ${timeOf(key.madeAt).full}`, lastUsedOf(key), expiryOf(key)].join(" · ");
+  return [key.name, `made ${timeOf(key.madeAt).full}`, lastUsedOf(key), expiryOf(key)].join(" · ");
 }
 
 function refusalWords(verb: string, step: AgentKeysSnapshot["making"]): string | null {

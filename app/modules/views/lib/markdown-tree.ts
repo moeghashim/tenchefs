@@ -1,6 +1,9 @@
+import { knownLanguage } from "./code-languages.ts";
 import { mentionPattern } from "../../messages/index.ts";
 
 const AT_SIGN = 1;
+const HASH_SIGN = 1;
+const CHANNEL_LINK = /(?<![\w#&/-])#[a-z0-9-]{1,80}(?![\w-])/gu;
 const BLOCK_PARENTS = new Set(["blockquote", "footnoteDefinition", "listItem", "root"]);
 const INLINE_PARENTS = new Set([
   "delete",
@@ -21,6 +24,7 @@ interface MarkdownNode {
   readonly value?: string;
   readonly lang?: string | null;
   readonly children?: readonly MarkdownNode[];
+  readonly url?: string;
   readonly data?: {
     readonly hName: string;
     readonly hProperties: Readonly<Record<string, string>>;
@@ -36,6 +40,7 @@ interface PlainNode {
 interface MentionsShown {
   readonly mentions: readonly string[];
   readonly feeders?: readonly string[];
+  readonly channels?: readonly string[];
   readonly me: string;
   readonly inLink?: boolean;
 }
@@ -74,6 +79,37 @@ function mentionNode(name: string, shown: MentionsShown): MarkdownNode {
   };
 }
 
+function channelLinkNode(name: string): MarkdownNode {
+  return { children: [textNode(`#${name}`)], type: "link", url: `#/channels/${name}` };
+}
+
+function linkedChannels(shown: MentionsShown): readonly string[] {
+  if (shown.inLink === true) {
+    return [];
+  }
+  return shown.channels ?? [];
+}
+
+function channelPieces(text: string, channels: readonly string[]): readonly MarkdownNode[] {
+  const pieces: MarkdownNode[] = [];
+  let kept = START;
+  for (const found of text.matchAll(CHANNEL_LINK)) {
+    const [link] = found;
+    const name = link.slice(HASH_SIGN);
+    if (channels.includes(name)) {
+      pieces.push(textNode(text.slice(kept, found.index)), channelLinkNode(name));
+      kept = found.index + link.length;
+    }
+  }
+  pieces.push(textNode(text.slice(kept)));
+  return pieces;
+}
+
+function splitChannels(text: string, shown: MentionsShown): readonly MarkdownNode[] {
+  const channels = linkedChannels(shown);
+  return channelPieces(text, channels);
+}
+
 function splitMentions(text: string, shown: MentionsShown): readonly MarkdownNode[] {
   const pieces: MarkdownNode[] = [];
   let kept = START;
@@ -86,7 +122,14 @@ function splitMentions(text: string, shown: MentionsShown): readonly MarkdownNod
     }
   }
   pieces.push(textNode(text.slice(kept)));
-  return pieces.filter((piece) => piece.type !== "text" || piece.value !== "");
+  return pieces
+    .flatMap((piece) => {
+      if (piece.type === "text") {
+        return splitChannels(piece.value ?? "", shown);
+      }
+      return [piece];
+    })
+    .filter((piece) => piece.type !== "text" || piece.value !== "");
 }
 
 function htmlAsText(html: string, parent: string): MarkdownNode {
@@ -97,18 +140,16 @@ function htmlAsText(html: string, parent: string): MarkdownNode {
   return text;
 }
 
-function isPlainText(lang: string | null | undefined): boolean {
-  if (typeof lang !== "string") {
-    return true;
-  }
-  return PLAIN_TEXT_LANGUAGES.has(lang.toLowerCase());
-}
-
 function codeNode(node: MarkdownNode): MarkdownNode {
-  if (!isPlainText(node.lang)) {
+  const lang = (node.lang ?? "").toLowerCase();
+  if (lang === "" || PLAIN_TEXT_LANGUAGES.has(lang)) {
+    return { ...node, data: { hName: "code", hProperties: { dataWrap: "" } } };
+  }
+  const language = knownLanguage(lang);
+  if (language === null) {
     return node;
   }
-  return { ...node, data: { hName: "code", hProperties: { dataWrap: "" } } };
+  return { ...node, data: { hName: "code", hProperties: { dataLanguage: language } } };
 }
 
 type ShowChild = (child: MarkdownNode, parent: string) => readonly MarkdownNode[];

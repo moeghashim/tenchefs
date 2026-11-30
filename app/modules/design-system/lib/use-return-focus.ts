@@ -2,6 +2,8 @@ import { useMemo, useRef } from "react";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]';
+const FIRST = 0;
+const LAST = -1;
 
 interface ReturnFocus {
   readonly onOpen: () => void;
@@ -21,15 +23,47 @@ function ancestorsOf(element: unknown): readonly unknown[] {
   return [element.parentElement, ...ancestorsOf(element.parentElement)];
 }
 
-function nearestLeft(around: readonly unknown[]): Element | null {
-  const left = around.find((ancestor) => ancestor instanceof Element && ancestor.isConnected);
-  if (left instanceof Element) {
-    return left.querySelector(FOCUSABLE);
+function connectedOf(around: readonly unknown[]): readonly Element[] {
+  return around.filter((ancestor): ancestor is Element => ancestor instanceof Element && ancestor.isConnected);
+}
+
+function follows(part: unknown, control: unknown): boolean {
+  return (
+    part instanceof Node &&
+    control instanceof Node &&
+    part.compareDocumentPosition(control) === Node.DOCUMENT_POSITION_FOLLOWING
+  );
+}
+
+function nextControl(part: unknown, holder: unknown): unknown {
+  if (!(holder instanceof Element)) {
+    return null;
+  }
+  const controls = [...holder.querySelectorAll(FOCUSABLE)];
+  for (const control of controls) {
+    if (follows(part, control)) {
+      return control;
+    }
+  }
+  return controls.at(LAST) ?? null;
+}
+
+function holderOf(connected: readonly unknown[]): Element | null {
+  for (const ancestor of connected) {
+    if (ancestor instanceof Element && ancestor.querySelector(FOCUSABLE) !== null) {
+      return ancestor;
+    }
   }
   return null;
 }
 
-function returnedTo({ around, opener, returnTo }: Returning): Element | null {
+function nearestLeft(around: readonly unknown[]): unknown {
+  const connected = connectedOf(around);
+  const part = connected.at(FIRST) ?? globalThis.document.documentElement;
+  return part.querySelector(FOCUSABLE) ?? nextControl(part, holderOf(connected));
+}
+
+function returnedTo({ around, opener, returnTo }: Returning): unknown {
   if (opener instanceof HTMLElement && opener.isConnected) {
     return opener;
   }

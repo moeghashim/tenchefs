@@ -48,7 +48,6 @@ interface Read<State> {
 
 interface ThreadReading {
   readonly place: ThreadPlace;
-  readonly acking: boolean;
 }
 
 interface ThreadReadOf extends ThreadReading {
@@ -83,8 +82,17 @@ function readOf<State>(store: BoardStore, subscribe: Subscribe, select: (state: 
   return { snapshot: () => select(store.snapshot()), subscribe };
 }
 
-function threadRead({ acking, place, store }: ThreadReadOf): Read<ThreadMessagesState> {
-  return readOf(store, store.threads.subscribeShowing(place, acking), threadOf(place));
+function threadRead({ place, store }: ThreadReadOf): Read<ThreadMessagesState> {
+  return readOf(store, store.threads.subscribeShowing(place), threadOf(place));
+}
+
+interface ChannelReadOf {
+  readonly store: BoardStore;
+  readonly name: ChannelName;
+}
+
+function channelRead({ name, store }: ChannelReadOf): Read<ChannelMessagesState> {
+  return readOf(store, store.channelPages.subscribeShowing(name), channelPage(name));
 }
 
 function useRead<State>(read: Read<State>): State {
@@ -135,10 +143,7 @@ function useSearchResults(ids: readonly MessageId[]): readonly SearchResult[] {
 
 function useChannelPage(name: ChannelName): ChannelMessagesState {
   const store = useBoardStore();
-  const read = useMemo(
-    () => readOf(store, store.channelPages.subscribeShowing(name), channelPage(name)),
-    [name, store],
-  );
+  const read = useMemo(() => channelRead({ name, store }), [name, store]);
   return useRead(read);
 }
 
@@ -172,9 +177,9 @@ function useThreadCalls({ channel, id }: ThreadPlace): WebhookCommandCalls {
   );
 }
 
-function useThreadRead({ acking, place: { channel, id } }: ThreadReading): Read<ThreadMessagesState> {
+function useThreadRead({ place: { channel, id } }: ThreadReading): Read<ThreadMessagesState> {
   const store = useBoardStore();
-  return useMemo(() => threadRead({ acking, place: { channel, id }, store }), [acking, channel, id, store]);
+  return useMemo(() => threadRead({ place: { channel, id }, store }), [channel, id, store]);
 }
 
 function useShownThread(reading: ThreadReading): ShownThread {
@@ -215,6 +220,7 @@ function useMessageBefore({ channel, id }: ThreadPlace): MessageBeforeState {
 export {
   BoardStoreContext,
   type Read,
+  channelRead,
   threadRead,
   useBoardStore,
   useChannelCalls,

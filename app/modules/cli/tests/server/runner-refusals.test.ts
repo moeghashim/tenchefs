@@ -79,21 +79,22 @@ it.effect.each([
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-it.effect("runner start on a damaged registration fails with agent_session_state_damaged", () =>
-  Effect.gen(function* damagedRegistration() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const on = yield* wakeBoard;
-    const folder = path.join(on.folder, "agent-sessions");
-    yield* Effect.orDie(fs.makeDirectory(folder, { mode: PRIVATE_FOLDER }));
-    yield* Effect.orDie(fs.writeFileString(path.join(folder, "abc.registration.json"), "{not json"));
-    const result = yield* runCookout({ args: ["runner", "start"], env: { COOKOUT_STATE_DIR: on.folder } });
+it.effect(
+  "runner start skips a damaged registration with one line, and with nothing else registered fails with not_registered",
+  () =>
+    Effect.gen(function* damagedRegistration() {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const on = yield* wakeBoard;
+      const folder = path.join(on.folder, "agent-sessions");
+      yield* Effect.orDie(fs.makeDirectory(folder, { mode: PRIVATE_FOLDER }));
+      yield* Effect.orDie(fs.writeFileString(path.join(folder, "abc.registration.json"), "{not json"));
+      const result = yield* runCookout({ args: ["runner", "start"], env: { COOKOUT_STATE_DIR: on.folder } });
 
-    expect(result).toMatchObject({
-      exitCode: EXIT_FAILURE,
-      stderrJson: { error: { code: "agent_session_state_damaged" } },
-    });
-  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+      expect(result).toMatchObject({ exitCode: EXIT_FAILURE });
+      expect(Arr.filter(Str.split("\n")(result.stderr), Str.isNonEmpty)).toHaveLength(TWO_LINES);
+      expect(result.stderr).toMatch(/"skipped":"[^"]+abc\.registration\.json"[^\n]*\n[^\n]*"not_registered"/u);
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
 it.effect("a registration whose session was revoked before the runner started is dropped, and the runner stops", () =>

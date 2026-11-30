@@ -52,6 +52,7 @@ export {
   type CliResult,
   type CommandLineNeeds,
   commandLineServices,
+  missedWatchServices,
   runAdmin,
   runCookout,
   runDev,

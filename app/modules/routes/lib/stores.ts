@@ -9,10 +9,10 @@ import type {
   Session,
   SessionList,
 } from "../../board/index.ts";
+import type { DisplayToggles, Layout } from "../../layout/index.ts";
 import type { Reading, Unread } from "../../unread/index.ts";
 import type { Composer } from "../../composer/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
-import type { Layout } from "../../layout/index.ts";
 import type { Search } from "../../search/web.ts";
 
 interface Stores {
@@ -21,6 +21,7 @@ interface Stores {
   readonly boardStore: BoardStore;
   readonly channelCreation: ChannelCreation;
   readonly composer: Composer;
+  readonly displayToggles: DisplayToggles;
   readonly keymap: Keymap;
   readonly layout: Layout;
   readonly loginApprovals: LoginApprovals;

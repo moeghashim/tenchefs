@@ -11,10 +11,10 @@ const test = base.extend(probeFixtures);
 
 const WIDE = { height: 900, width: 1400 };
 const NARROW = { height: 800, width: 360 };
-const CHOICES = 3;
+const CHOICES = 4;
 const NONE = 0;
 const ONE_LINE = 1;
-const EVERY_CHOICE_ONE_LINE = [ONE_LINE, ONE_LINE, ONE_LINE];
+const EVERY_CHOICE_ONE_LINE = [ONE_LINE, ONE_LINE, ONE_LINE, ONE_LINE];
 const CHOICE_LABELS = 'main [role="radiogroup"][aria-label="Kind"] label';
 const NOWHERE = "http://127.0.0.1:9/command";
 const SCHEMA = { properties: {}, type: "object" } as const;

@@ -2,12 +2,12 @@ import type {
   AttachmentCalls,
   ClosedThreadCalls,
   DeletedMessageResponse,
+  ListMessagesQuery,
   MessageDeleteCalls,
   OpenThreadCalls,
   SearchCalls,
 } from "../../messages/client.ts";
 import type {
-  ListMessagesQuery,
   ListMessagesResponse,
   MessageId,
   MessageResponse,
@@ -118,13 +118,13 @@ function messageCalls(server: ClientConnection): MessageCalls {
       const thread = await send(server, { isExpected: isThreadResponse, method: "GET", params, path: threadPath });
       return thread;
     },
-    listMessages: async (channel, { before, limit } = {}) => {
+    listMessages: async (channel, { before, cursor, limit, sort } = {}) => {
       const page = await send(server, {
         isExpected: isListMessagesResponse,
         method: "GET",
         params: { name: channel },
         path: channelMessagesPath,
-        query: { before, limit },
+        query: { before, cursor, limit, sort },
       });
       return page;
     },
@@ -153,8 +153,8 @@ function messageCalls(server: ClientConnection): MessageCalls {
   };
 }
 
+export type { ListMessagesQuery } from "../../messages/client.ts";
 export type {
-  ListMessagesQuery,
   ListMessagesResponse,
   MessageId,
   MessageResponse,

@@ -18,6 +18,7 @@ interface MessageLayoutParts extends Parts {
   readonly choices: readonly MenuChoice[];
   readonly reactions: readonly ReactionChoice[];
   readonly thread: ThreadChoice | null;
+  readonly closed: boolean;
 }
 
 interface MessageItemParts extends Omit<MessageLayoutParts, "choices" | "reactions" | "thread"> {
@@ -31,7 +32,7 @@ interface MessageItemParts extends Omit<MessageLayoutParts, "choices" | "reactio
   readonly title: string | null;
 }
 
-interface StandaloneMessageParts extends MessageItemParts {
+interface StandaloneMessageParts extends Omit<MessageItemParts, "closed"> {
   readonly label: string;
 }
 

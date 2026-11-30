@@ -19,7 +19,6 @@ interface ThreadAt {
   readonly channel: ChannelName;
   readonly id: MessageId;
   readonly key: string;
-  readonly acking: () => boolean;
 }
 
 interface ReplyRequest extends Outgoing {
@@ -50,14 +49,6 @@ function updateThread(at: ThreadAt, change: (thread: ThreadLoaded) => ThreadLoad
   if (thread !== null) {
     at.held.put({ ...held, threads: withEntry({ key: at.key, map: held.threads, value: change(thread) }) });
   }
-}
-
-function latestOf({ parent, replies }: ThreadResponse): MessageId {
-  let latest = parent.id;
-  for (const reply of replies) {
-    latest = reply.id;
-  }
-  return latest;
 }
 
 function firstRead(read: ThreadResponse): ThreadLoaded {
@@ -114,16 +105,9 @@ async function ackThread(at: ThreadAt, id: MessageId): Promise<void> {
   }
 }
 
-async function ackIfAcking(at: ThreadAt, read: ThreadResponse): Promise<void> {
-  if (at.acking()) {
-    await ackThread(at, latestOf(read));
-  }
-}
-
 async function loadThread(at: ThreadAt): Promise<void> {
   try {
-    const read = await readThread(at, withRead);
-    await ackIfAcking(at, read);
+    await readThread(at, withRead);
   } catch (error: unknown) {
     const held = at.held.current();
     at.held.put({ ...held, threads: withEntry({ key: at.key, map: held.threads, value: failure(error) }) });
@@ -136,8 +120,7 @@ async function reloadThread(at: ThreadAt): Promise<void> {
     return;
   }
   try {
-    const read = await readThread(at, withRead);
-    await ackIfAcking(at, read);
+    await readThread(at, withRead);
   } catch (error: unknown) {
     updateThread(at, (thread) => ({ ...thread, read: failure(error) }));
   }

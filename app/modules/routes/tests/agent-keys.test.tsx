@@ -1,7 +1,7 @@
 import { adminClient, clientWith, newIdentity } from "./identities.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { inDialog, inSettings, inSidebar } from "./regions.ts";
+import { inDialog, inSidebar } from "./regions.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
 import { openAt } from "./render.tsx";
 import { refusalOf } from "../../sdk/index.ts";
@@ -17,21 +17,26 @@ async function crewOf(prefix: string): Promise<Crew> {
   return { agent: `${prefix}-bot`, human: human.client };
 }
 
-async function toSettings(): Promise<void> {
-  fireEvent.click(await inSidebar().findByRole("link", { name: "Settings" }));
-  await inSettings().findByRole("heading", { level: 2, name: "My agents" });
+async function toPeople(): Promise<void> {
+  fireEvent.click(await inSidebar().findByRole("link", { name: "People & agents" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("complementary", { name: "Profile" })).toBeNull();
+  });
 }
 
-async function openSettings(client: CookoutClient): Promise<() => void> {
+async function openPeople(client: CookoutClient): Promise<() => void> {
   const close = openAt({ client, hash: "#/people" });
   await screen.findByRole("list", { name: "Identities" });
-  await toSettings();
   return close;
 }
 
 async function keysOf(agent: string): Promise<HTMLElement> {
-  const card = await screen.findByRole("group", { name: `@${agent}` });
-  const keys = await within(card).findByRole("region", { name: "Keys" });
+  if (globalThis.location.hash !== `#/people/${agent}`) {
+    globalThis.location.hash = `#/people/${agent}`;
+  }
+  const panel = await screen.findByRole("complementary", { name: "Profile" });
+  await within(panel).findByRole("heading", { level: 3, name: new RegExp(`@${agent}`, "u") });
+  const keys = await within(panel).findByRole("region", { name: "Keys" });
   return keys;
 }
 
@@ -81,32 +86,30 @@ async function madeAndShown(agent: string, name: string): Promise<Shown> {
   const shown = within(await keysOf(agent));
   const warning = shown.getByText(/won't be shown again/u).textContent;
   const row = await shown.findByRole("group", { name });
-  return { detail: within(row).getByText(/^made /u).textContent, secret, warning };
+  return { detail: within(row).getByText(/ · made /u).textContent, secret, warning };
 }
 
 async function reopenedKeys(agent: string, name: string): Promise<HTMLElement> {
-  fireEvent.click(await inSidebar().findByRole("link", { name: "People & agents" }));
-  await screen.findByRole("list", { name: "Identities" });
-  await toSettings();
+  await toPeople();
   const keys = await keysOf(agent);
   await within(keys).findByRole("group", { name });
   return keys;
 }
 
-it("the owner makes a key and sees its secret once, the list shows it, and reopening the card shows no secret", {
+it("the owner makes a key and sees its secret once, the list shows it, and reopening the profile shows no secret", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
   const { agent, human } = await crewOf("web-keys-make");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   const { detail, secret, warning } = await madeAndShown(agent, "github-actions");
   const reopened = await reopenedKeys(agent, "github-actions");
 
   expect([await nameWith(secret), warning, detail, within(reopened).queryByLabelText("New agent key")]).toStrictEqual([
     agent,
     "Copy it now: it won't be shown again.",
-    expect.stringMatching(/^made .+ · never used · expires .+/u),
+    expect.stringMatching(/^github-actions · made .+ · never used · expires .+/u),
     null,
   ]);
 
@@ -117,7 +120,7 @@ it("done on a new key's secret never shows it again", { timeout: 5000 }, async (
   expect.hasAssertions();
 
   const { agent, human } = await crewOf("web-keys-done");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   await makeKey(agent, "ci");
   fireEvent.click(within(await keysOf(agent)).getByRole("button", { name: "Done" }));
 
@@ -149,7 +152,7 @@ it("revoke on a key asks first, ends it, and the list reloads without it", { tim
   expect.hasAssertions();
 
   const { agent, human } = await crewOf("web-keys-revoke");
-  const close = await openSettings(human);
+  const close = await openPeople(human);
   const secret = await madeAndDone(agent, "deploy");
   const before = await refusalWith(clientWith(secret));
   const title = await revokedIn(agent, "deploy");
