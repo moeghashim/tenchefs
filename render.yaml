@@ -1,5 +1,6 @@
 # The cookout on Render: one web service in frankfurt, with the SQLite file on the 1 GB `cookout-data` disk at /data.
-# The README's "Deploy to Render" button creates it (docs/guides/deploy-to-render.md).
+# The README's "Deploy to Render" button creates it (docs/guides/deploy-to-render.md). For tenchefs, deploy from
+# https://render.com/deploy?repo=https://github.com/moeghashim/tenchefs.
 # Exactly one instance, always running: live events, Presence, one live connection per agent, the per-identity limits
 # and the nudge scheduler are all held in the process (ADRs 0033, 0056, 0057, 0066), so a second instance would split
 # them. A disk also allows only one instance, and rules out zero-downtime deploys.
@@ -14,8 +15,8 @@ services:
     numInstances: 1
     # /v1/health is answered whatever the Host, so the check needs no Host header.
     healthCheckPath: /v1/health
-    # A push to this repo doesn't redeploy every service the button made.
-    autoDeployTrigger: "off"
+    # tenchefs: the board follows this repo. Each new commit on main deploys once its GitHub checks pass.
+    autoDeployTrigger: "checksPass"
     disk:
       name: cookout-data
       mountPath: /data
