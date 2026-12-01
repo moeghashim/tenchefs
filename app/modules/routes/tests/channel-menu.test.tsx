@@ -163,13 +163,13 @@ it("mark all as read clears a channel's unread count, its Inbox items and the ti
   const channel = "web-channel-mark-read";
   const reader = await unreadChannel(channel);
   const { close } = await viewOpened({ client: reader, hash: "#/inbox", waitingOn: SUBSCRIPTIONS });
-  const before = await titleSaying("(1) Inbox · cookout");
+  const before = await titleSaying("(1) Inbox · ten chefs");
   await chooseFor(channel, "Mark all as read");
-  const after = await titleSaying("Inbox · cookout");
+  const after = await titleSaying("Inbox · ten chefs");
 
   expect([before, after, await linkText(channel), await inboxTexts(reader)]).toStrictEqual([
-    "(1) Inbox · cookout",
-    "Inbox · cookout",
+    "(1) Inbox · ten chefs",
+    "Inbox · ten chefs",
     `#${channel}`,
     [`${channel}-other Elsewhere`],
   ]);

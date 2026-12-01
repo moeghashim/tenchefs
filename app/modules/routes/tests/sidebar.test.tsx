@@ -156,7 +156,7 @@ it("the cookout name at the top of the sidebar is a link that opens the inbox", 
   await adminClient().createChannel({ name: "web-sidebar-home" });
   const close = openAt({ client: adminClient(), hash: "#/channels/web-sidebar-home" });
   fireEvent.click(
-    await within(await screen.findByRole("navigation", { name: "Sidebar" })).findByRole("link", { name: "cookout" }),
+    await within(await screen.findByRole("navigation", { name: "Sidebar" })).findByRole("link", { name: "ten chefs" }),
   );
 
   const heading = await screen.findByRole("heading", { level: 1, name: "Inbox" });

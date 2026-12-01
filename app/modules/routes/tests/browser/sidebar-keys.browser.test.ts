@@ -228,7 +228,7 @@ test("End focuses the sidebar's last link and Home its first", async ({ page }) 
 
   await page.keyboard.press("Home");
 
-  await expect(inSidebar(page).getByRole("link", { exact: true, name: "cookout" })).toBeFocused();
+  await expect(inSidebar(page).getByRole("link", { exact: true, name: "ten chefs" })).toBeFocused();
 });
 
 test("the first Tab after load skips the sidebar's resize edge, and Tab still reaches it after the sidebar's items", async ({

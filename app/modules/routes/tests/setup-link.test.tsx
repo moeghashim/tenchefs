@@ -58,7 +58,7 @@ async function openedForAdmin(): Promise<Opened> {
   const client: CookoutClient = { ...person.client, redeemSetupLink };
   const session = sessionOf(client);
   const close = openAt({ client, hash: "#/setup-link/cookout_setup-secret", session });
-  await screen.findByRole("heading", { name: "Set up your cookout" });
+  await screen.findByRole("heading", { name: "Set up your ten chefs board" });
   return { close, redeemSetupLink, session };
 }
 
@@ -99,7 +99,7 @@ it("a setup link the server doesn't have says so, with a way to log in, not an e
     hash: "#/setup-link/cookout_not-a-setup-link",
     session: sessionOf(anonymousClient()),
   });
-  await screen.findByRole("heading", { name: "Set up your cookout" });
+  await screen.findByRole("heading", { name: "Set up your ten chefs board" });
   filledIn("web-setup-gone", "");
   const heading = await screen.findByRole("heading", { name: "This setup link has expired or was already used" });
   const logIn = inPane().getByRole("link", { name: "Log in" });

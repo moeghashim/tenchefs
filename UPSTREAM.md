@@ -47,5 +47,6 @@ merges only replay what changed since. To take a single fix instead: `git cherry
 - `render.yaml` differs from upstream in one setting: `autoDeployTrigger: "checksPass"`. Our board on Render
   redeploys each new `main` commit once its GitHub checks pass, so it always runs the newest tenchefs.
   On a merge conflict there, keep ours.
+- The web UI's display name is `"ten chefs"`, set in one constant (`PRODUCT_NAME` in `app/modules/brand/index.ts`) and in `index.html`. On a merge conflict there, keep ours.
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).

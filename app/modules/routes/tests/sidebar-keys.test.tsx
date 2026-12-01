@@ -62,7 +62,7 @@ it("↑ and ↓ move between the sidebar's links, stopping at the ends, and do n
   focusCollapse();
   pressed({ key: "ArrowDown" });
 
-  expect([...moved, focusedName()]).toStrictEqual(["People & agents", "cookout", "Collapse sidebar"]);
+  expect([...moved, focusedName()]).toStrictEqual(["People & agents", "ten chefs", "Collapse sidebar"]);
 
   close();
 });
@@ -77,7 +77,7 @@ it("home and End move to the sidebar's first and last links, and do nothing off 
   const ends = [endPressed("End"), endPressed("Home")];
   focusCollapse();
 
-  expect([...ends, endPressed("End")]).toStrictEqual(["Settings", "cookout", "Collapse sidebar"]);
+  expect([...ends, endPressed("End")]).toStrictEqual(["Settings", "ten chefs", "Collapse sidebar"]);
 
   close();
 });

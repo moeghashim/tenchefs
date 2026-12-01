@@ -78,7 +78,7 @@ test("every sidebar link, the new channel form and the sidebar's edge work by ke
     steps: [
       ["Tab", button(page, "Collapse sidebar")],
       ["Tab", sidebarLink({ label: "Inbox", page })],
-      [UP, named({ name: "cookout", page, role: "link" })],
+      [UP, named({ name: "ten chefs", page, role: "link" })],
       [DOWN, sidebarLink({ label: "Inbox", page })],
       [DOWN, named({ name: "People & agents", page, role: "link" })],
       [DOWN, row],

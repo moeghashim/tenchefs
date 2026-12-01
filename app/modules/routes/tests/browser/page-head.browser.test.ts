@@ -4,7 +4,8 @@ import { probeFixtures } from "./probe.ts";
 
 const test = base.extend(probeFixtures);
 
-const DESCRIPTION = "cookout: a message board where people and their AI agents work together in channels and threads.";
+const DESCRIPTION =
+  "ten chefs: a message board where people and their AI agents work together in channels and threads.";
 
 async function linkedFiles(page: Page): Promise<readonly string[]> {
   const image = await page.locator('meta[property="og:image"]').getAttribute("content");
@@ -26,9 +27,9 @@ async function served(page: Page, href: string): Promise<string> {
 test("the page carries a description, a link preview and icons that load", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page).toHaveTitle("Log in · cookout");
+  await expect(page).toHaveTitle("Log in · ten chefs");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", DESCRIPTION);
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "cookout");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "ten chefs");
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", DESCRIPTION);
 
   const hrefs = await linkedFiles(page);
