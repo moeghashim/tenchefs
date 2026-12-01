@@ -1,5 +1,5 @@
-import { Array as Arr, Effect, pipe } from "effect";
-import type { CookoutClient, Identity, TopLevelMessage } from "../../app/modules/sdk/index.ts";
+import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
+import type { CookoutClient, Identity, Reply, ThreadResponse, TopLevelMessage } from "../../app/modules/sdk/index.ts";
 
 type BoardState = "failed" | "loading" | "ready" | "signed-out";
 
@@ -17,6 +17,7 @@ interface BoardView {
   readonly people: readonly Person[];
   readonly inboxCount: number;
   readonly messages: Readonly<Record<string, readonly TopLevelMessage[]>>;
+  readonly replies: Readonly<Record<string, readonly Reply[]>>;
 }
 
 type ReadFailed = "read-failed";
@@ -31,9 +32,19 @@ interface ChannelRead {
 
 type Presence = Awaited<ReturnType<CookoutClient["presence"]>>["presence"][number];
 
-const emptyView: BoardView = { channels: [], inboxCount: 0, me: "", messages: {}, people: [], state: "loading" };
+const emptyView: BoardView = {
+  channels: [],
+  inboxCount: 0,
+  me: "",
+  messages: {},
+  people: [],
+  replies: {},
+  state: "loading",
+};
 
 const PAGE_SIZE = 50;
+
+const NO_REPLIES = 0;
 
 const together = { concurrency: "unbounded" } as const;
 
@@ -65,10 +76,34 @@ function readInbox(client: CookoutClient): Reading {
   return Effect.map(called(client.inbox), ({ items }) => ({ inboxCount: items.length }));
 }
 
+function repliesById(read: readonly ThreadResponse[]): Record<string, readonly Reply[]> {
+  return Rec.fromEntries(
+    pipe(
+      read,
+      Arr.map((thread) => [String(thread.parent.id), thread.replies] as const),
+    ),
+  );
+}
+
+interface RepliesRead {
+  readonly client: CookoutClient;
+  readonly parents: readonly TopLevelMessage[];
+}
+
+function readReplies({ client, parents }: RepliesRead): Effect.Effect<Record<string, readonly Reply[]>, ReadFailed> {
+  const threads = pipe(
+    parents,
+    Arr.filter((parent) => parent.replyCount > NO_REPLIES),
+    Arr.map((parent) => called(client.getThread.bind(client, parent.id))),
+  );
+  return Effect.map(Effect.all(threads, together), repliesById);
+}
+
 function readChannel({ client, channel, shown }: ChannelRead): Reading {
   return Effect.gen(function* readingChannel() {
     const page = yield* called(client.listMessages.bind(client, channel, { limit: PAGE_SIZE }));
-    return { messages: { ...shown.messages, [channel]: page.messages } };
+    const replies = yield* readReplies({ client, parents: page.messages });
+    return { messages: { ...shown.messages, [channel]: page.messages }, replies: { ...shown.replies, ...replies } };
   });
 }
 
