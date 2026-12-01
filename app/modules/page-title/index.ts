@@ -13,9 +13,9 @@
 import type { BoardState, BoardStore } from "../board/index.ts";
 import { inboxForYou, loggedInName } from "../board/index.ts";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { PRODUCT_NAME } from "../brand/index.ts";
 import type { Route } from "../paths/index.ts";
 
-const APP = "cookout";
 const NONE = 0;
 
 const FIXED: Readonly<Record<Exclude<Route["name"], "channel" | "profile" | "schedules" | "thread">, string>> = {
@@ -57,7 +57,7 @@ function pageName(me: string | null, route: Route): string {
 }
 
 function titleOf(name: string, forYou: number): string {
-  const title = `${name} · ${APP}`;
+  const title = `${name} · ${PRODUCT_NAME}`;
   if (forYou === NONE) {
     return title;
   }

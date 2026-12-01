@@ -47,7 +47,7 @@ it("the page's title follows the route", { timeout: 10_000 }, async () => {
   const { poster, reader } = await subscribedReader("web-title");
   const { message } = await poster.createMessage({ channel: "web-title", text: "Deploy at noon?" });
   const close = openAt({ client: reader, hash: "#/inbox" });
-  const inbox = await shownTitle("Inbox · cookout");
+  const inbox = await shownTitle("Inbox · ten chefs");
   const others = await titlesAt([
     "#/channels/web-title",
     `#/channels/web-title/threads/${String(message.id)}`,
@@ -59,14 +59,14 @@ it("the page's title follows the route", { timeout: 10_000 }, async () => {
   ]);
 
   expect([inbox, ...others]).toStrictEqual([
-    "Inbox · cookout",
-    "#web-title · cookout",
-    "Thread in #web-title · cookout",
-    "People · cookout",
-    "@web-title-poster · cookout",
-    "Settings · cookout",
-    "Logged in · cookout",
-    "Nothing here · cookout",
+    "Inbox · ten chefs",
+    "#web-title · ten chefs",
+    "Thread in #web-title · ten chefs",
+    "People · ten chefs",
+    "@web-title-poster · ten chefs",
+    "Settings · ten chefs",
+    "Logged in · ten chefs",
+    "Nothing here · ten chefs",
   ]);
 
   close();
@@ -83,7 +83,7 @@ it("the title leads with how many unread messages are for you", { timeout: 10_00
   const close = openAt({ client: reader, hash: "#/people" });
 
   await waitFor(() => {
-    expect(globalThis.document.title).toBe("(2) People · cookout");
+    expect(globalThis.document.title).toBe("(2) People · ten chefs");
   });
 
   close();
@@ -94,9 +94,9 @@ it("the title counts an offline alert for you, as the sidebar's Inbox badge does
 
   const open = await inboxOfOwnerWithWatchingAgent({ owner: "web-title-alert" });
   await alertRaised(open);
-  const title = await shownTitle("(1) Inbox · cookout");
+  const title = await shownTitle("(1) Inbox · ten chefs");
 
-  expect([title, inboxCounts()]).toStrictEqual(["(1) Inbox · cookout", ["1 for you"]]);
+  expect([title, inboxCounts()]).toStrictEqual(["(1) Inbox · ten chefs", ["1 for you"]]);
 
   await open.close();
 });
@@ -107,9 +107,9 @@ it("logged out, and on an approval page, the title says what the page is for", {
   const loggedOut = await loggedOutTitle();
   const { client } = await newIdentity({ kind: "human", name: "web-title-approver" });
   const close = openAt({ client, hash: "#/approve/ABCD-EFGH" });
-  const approving = await shownTitle("Approve a device · cookout");
+  const approving = await shownTitle("Approve a device · ten chefs");
 
-  expect([loggedOut, approving]).toStrictEqual(["Log in · cookout", "Approve a device · cookout"]);
+  expect([loggedOut, approving]).toStrictEqual(["Log in · ten chefs", "Approve a device · ten chefs"]);
 
   close();
 });

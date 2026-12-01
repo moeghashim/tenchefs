@@ -21,7 +21,7 @@ test("the cookout name at the top left opens the inbox, as a real link", async (
 
   await expect(inPane(page).getByRole("heading", { exact: true, level: 1, name: `#${channel}` })).toBeVisible();
 
-  const home = inSidebar(page).getByRole("link", { exact: true, name: "cookout" });
+  const home = inSidebar(page).getByRole("link", { exact: true, name: "ten chefs" });
 
   await expect(home).toHaveAttribute("href", "#/inbox");
 

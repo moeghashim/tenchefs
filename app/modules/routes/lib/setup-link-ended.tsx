@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 const TEXT = {
   gone: "This setup link has expired or was already used",
-  help: "A setup link works once, for 24 hours, while the cookout has no admin. Run cookout admin setup-link on the server for a new one, or log in if an admin exists.",
+  help: "A setup link works once, for 24 hours, while the board has no admin. Run cookout admin setup-link on the server for a new one, or log in if an admin exists.",
   logIn: "Log in",
 } as const;
 
