@@ -30,7 +30,7 @@ const verbs: readonly (readonly string[])[] = [
   ["channel", "get", "grill"],
   ["message", "post", "grill", "Is the idle expiry 7 days?", "--data", '{"question":1}'],
   ["message", "post", "grill", "Yes.", "--reply-to", "1"],
-  ["message", "list", "grill", "--limit", "1", "--before", "2"],
+  ["message", "list", "grill", "--limit", "1"],
   ["thread", "get", "2"],
   ["identity", "deactivate", "bot"],
   ["whoami"],

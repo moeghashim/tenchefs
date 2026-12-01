@@ -15,11 +15,10 @@ import { expect, it } from "@effect/vitest";
 const GRILL = channel("grill").name;
 const EVERY = 10;
 const PAGE_OF_TWO = 2;
-const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const deleting = { deletedAt: isoTime("2026-01-05T00:00:00.000Z"), deletedBy: identityName("ada") };
 
 type Store = Storage["Service"];
-type ActivityCursor = NonNullable<Extract<ChannelPageRequest, { readonly sort: "active" | "least-active" }>["after"]>;
+type ActivityCursor = NonNullable<Exclude<ChannelPageRequest, { readonly before: unknown }>["after"]>;
 
 interface FourThreads {
   readonly first: Message;
@@ -70,51 +69,42 @@ function cursorOf(message: TopLevelMessage): ActivityCursor {
 }
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): a channel's threads sort by their latest activity, the sort's first thread last on the page",
+  "storage contract ($adapter): a channel's threads list by their latest activity, the newest activity last on the page",
   ({ layer }) =>
-    Effect.gen(function* sortByActivity() {
+    Effect.gen(function* listByActivity() {
       const { storage } = yield* openStore(layer);
       yield* fourThreads(storage);
-      const pages = yield* Effect.all(
-        [
-          pageOf(storage, { limit: EVERY }),
-          pageOf(storage, { limit: EVERY, sort: "posted" }),
-          pageOf(storage, { limit: EVERY, sort: "active" }),
-          pageOf(storage, { limit: EVERY, sort: "least-active" }),
-        ],
-        ONE_AT_A_TIME,
-      );
+      const page = yield* pageOf(storage, { limit: EVERY });
 
-      expect(Arr.map(pages, (page) => page.texts)).toStrictEqual([
-        ["a", "b", "c", "d"],
-        ["a", "b", "c", "d"],
-        ["c", "d", "b", "a"],
-        ["a", "b", "d", "c"],
+      expect(page.texts).toStrictEqual(["c", "d", "b", "a"]);
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a channel's threads page on from a cursor in activity order",
+  ({ layer }) =>
+    Effect.gen(function* pageByActivity() {
+      const { storage } = yield* openStore(layer);
+      yield* fourThreads(storage);
+      const first = yield* pageOf(storage, { limit: PAGE_OF_TWO });
+      const rest = yield* pageOf(storage, { after: cursorOf(first.first), limit: PAGE_OF_TWO });
+
+      expect([first, rest]).toMatchObject([
+        { hasMore: true, texts: ["b", "a"] },
+        { hasMore: false, texts: ["c", "d"] },
       ]);
     }),
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): a channel's threads page on from a cursor in each activity order",
+  "storage contract ($adapter): before reads the threads posted just before a message ID, oldest first",
   ({ layer }) =>
-    Effect.gen(function* pageByActivity() {
+    Effect.gen(function* pageBefore() {
       const { storage } = yield* openStore(layer);
-      yield* fourThreads(storage);
-      const active = yield* pageOf(storage, { limit: PAGE_OF_TWO, sort: "active" });
-      const activeRest = yield* pageOf(storage, { after: cursorOf(active.first), limit: PAGE_OF_TWO, sort: "active" });
-      const least = yield* pageOf(storage, { limit: PAGE_OF_TWO, sort: "least-active" });
-      const leastRest = yield* pageOf(storage, {
-        after: cursorOf(least.first),
-        limit: PAGE_OF_TWO,
-        sort: "least-active",
-      });
+      const { fourth } = yield* fourThreads(storage);
+      const page = yield* pageOf(storage, { before: fourth.id, limit: PAGE_OF_TWO });
 
-      expect([active, activeRest, least, leastRest]).toMatchObject([
-        { hasMore: true, texts: ["b", "a"] },
-        { hasMore: false, texts: ["c", "d"] },
-        { hasMore: true, texts: ["d", "c"] },
-        { hasMore: false, texts: ["a", "b"] },
-      ]);
+      expect(page).toMatchObject({ hasMore: true, texts: ["b", "c"] });
     }),
 );
 
@@ -128,9 +118,9 @@ it.effect.each(storageLayers)(
       const older = yield* append(newMessage("grill", "a"));
       yield* append(newMessage("grill", "b"));
       const reply = yield* append(newMessage("grill", "reply to a", { replyTo: older.id }));
-      const before = yield* pageOf(storage, { limit: EVERY, sort: "active" });
+      const before = yield* pageOf(storage, { limit: EVERY });
       yield* storage.deleteMessage(reply.id, deleting);
-      const after = yield* pageOf(storage, { limit: EVERY, sort: "active" });
+      const after = yield* pageOf(storage, { limit: EVERY });
 
       expect([before.texts, after.texts]).toStrictEqual([
         ["b", "a"],

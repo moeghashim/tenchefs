@@ -2,18 +2,12 @@ import type { CookoutClient, MessageId } from "../../sdk/index.ts";
 import type { Live, MemoryStorage } from "../../testing/web.ts";
 import { expect, vi } from "vitest";
 import { feedOf, idOf, postedIn } from "./feed.ts";
-import { fireEvent, screen } from "@testing-library/react";
 import type { Posted } from "./feed.ts";
 import { answering } from "./answering.ts";
-import { inPane } from "./regions.ts";
 import { memoryStorage } from "../../testing/web.ts";
 import { openAt } from "./render.tsx";
-import { pressed } from "./menus.ts";
 
-const SORT = "Sort threads";
-const SORTS = ["Posted", "Recently active", "Least recently active"] as const;
-
-interface SortOpening {
+interface ChannelOpening {
   readonly channel: string;
   readonly reader: CookoutClient;
   readonly storage?: MemoryStorage;
@@ -21,7 +15,7 @@ interface SortOpening {
   readonly pageSize?: number;
 }
 
-async function sortOpened(opening: SortOpening): Promise<() => void> {
+async function channelOpened(opening: ChannelOpening): Promise<() => void> {
   const { channel, live, pageSize, reader, storage = memoryStorage() } = opening;
   const { answered, client } = answering(reader);
   const close = openAt({
@@ -33,17 +27,6 @@ async function sortOpened(opening: SortOpening): Promise<() => void> {
   });
   await answered("listMessages");
   return close;
-}
-
-async function sortButton(): Promise<HTMLElement> {
-  const button = await inPane().findByRole("button", { name: SORT });
-  return button;
-}
-
-async function sortedBy(sort: (typeof SORTS)[number]): Promise<void> {
-  const button = await sortButton();
-  pressed(() => button);
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: sort }));
 }
 
 interface Showing {
@@ -79,4 +62,4 @@ async function olderRepliedIn({ channel, texts }: Seeding): Promise<Posted> {
   return posted;
 }
 
-export { type SortOpening, SORT, SORTS, feedShows, olderRepliedIn, repliedTo, sortButton, sortOpened, sortedBy };
+export { channelOpened, feedShows, olderRepliedIn, repliedTo };

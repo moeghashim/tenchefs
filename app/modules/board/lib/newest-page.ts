@@ -1,10 +1,9 @@
-import type { ChannelName, CookoutClient, MessageId, ReadReceipt, TopLevelMessage } from "../../sdk/index.ts";
+import type { ChannelName, CookoutClient, ListMessagesResponse, TopLevelMessage } from "../../sdk/index.ts";
+import { activityOf } from "./thread-order.ts";
 
-interface Page {
-  readonly hasMore: boolean;
-  readonly messages: readonly TopLevelMessage[];
-  readonly receipts: readonly ReadReceipt[];
-}
+const FIRST = 0;
+
+type Page = Pick<ListMessagesResponse, "cursor" | "hasMore" | "messages" | "receipts">;
 
 interface Paging {
   readonly client: Pick<CookoutClient, "listMessages">;
@@ -14,35 +13,40 @@ interface Paging {
 
 interface Reaching {
   readonly paging: Paging;
-  readonly newestShown: number;
+  readonly reach: string | null;
   readonly page: Page;
 }
 
-const NOTHING_SHOWN = 0;
+function reached({ page, reach }: Omit<Reaching, "paging">): boolean {
+  const leastActive = page.messages.at(FIRST);
+  return reach === null || typeof leastActive !== "object" || activityOf(leastActive) <= reach;
+}
 
-async function reachingBack({ newestShown, page, paging }: Reaching): Promise<Page> {
-  const oldest = Math.min(...page.messages.map((message) => message.id));
-  if (!page.hasMore || oldest <= newestShown) {
+async function reachingBack({ page, paging, reach }: Reaching): Promise<Page> {
+  if (page.cursor === null || reached({ page, reach })) {
     return page;
   }
-  const older = await paging.client.listMessages(paging.name, { before: oldest, limit: paging.pageSize });
-  const reached = await reachingBack({ newestShown, page: older, paging });
-  return {
-    hasMore: reached.hasMore,
-    messages: [...reached.messages, ...page.messages],
-    receipts: [...reached.receipts, ...page.receipts],
-  };
+  const older = await paging.client.listMessages(paging.name, { cursor: page.cursor, limit: paging.pageSize });
+  const further = await reachingBack({
+    page: {
+      ...older,
+      messages: [...older.messages, ...page.messages],
+      receipts: [...older.receipts, ...page.receipts],
+    },
+    paging,
+    reach,
+  });
+  return further;
 }
 
 interface Since extends Paging {
-  readonly shown: readonly MessageId[];
+  readonly shown: readonly TopLevelMessage[];
 }
 
 async function newestSince(paging: Since): Promise<Page> {
-  const { shown } = paging;
   const newest = await paging.client.listMessages(paging.name, { limit: paging.pageSize });
-  const newestShown = Math.max(NOTHING_SHOWN, ...shown);
-  const page = await reachingBack({ newestShown, page: newest, paging });
+  const reach = paging.shown.map(activityOf).toSorted().at(FIRST) ?? null;
+  const page = await reachingBack({ page: newest, paging, reach });
   return page;
 }
 

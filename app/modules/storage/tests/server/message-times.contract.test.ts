@@ -52,7 +52,7 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): after the clock steps back, lists keep posting order",
+  "storage contract ($adapter): after the clock steps back, lists keep the order messages were posted in",
   ({ layer }) =>
     Effect.gen(function* postingOrder() {
       const { storage } = yield* openStore(layer);
@@ -68,12 +68,12 @@ it.effect.each(storageLayers)(
         [first.id, second.id],
         [second.id, first.id],
       ]);
-      expect(page).toMatchObject({ messages: [{ id: first.id }, { id: second.id }] });
+      expect(page).toMatchObject({ messages: [{ id: second.id }, { id: first.id }] });
     }),
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): messages stamped in the same millisecond get strictly increasing times and keep posting order",
+  "storage contract ($adapter): messages stamped in the same millisecond get strictly increasing times and keep the order they were posted in",
   ({ layer }) =>
     Effect.gen(function* sameMillisecond() {
       const { storage } = yield* openStore(layer);
@@ -93,6 +93,6 @@ it.effect.each(storageLayers)(
         TWO_MS_LATER,
       ]);
       expect(open).toStrictEqual([second.id, first.id]);
-      expect(page).toMatchObject({ messages: [{ id: first.id }, { id: second.id }] });
+      expect(page).toMatchObject({ messages: [{ id: second.id }, { id: first.id }] });
     }),
 );

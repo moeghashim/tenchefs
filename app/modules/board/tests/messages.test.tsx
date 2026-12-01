@@ -130,7 +130,7 @@ it("link down then up reads each open channel again, paging back to what it show
 
   await vi.waitFor(() => {
     expect([idsOf(page().messages), page().read, idsOf(thread().replies), thread().read]).toStrictEqual([
-      [parent.id, ...missed],
+      [...missed, parent.id],
       { status: "none" },
       [reply.id],
       { status: "none" },

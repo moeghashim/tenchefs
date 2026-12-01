@@ -39,8 +39,8 @@ test("a message posted by another identity appears in the open channel and threa
   await poster.client.createMessage({ channel, replyTo: parent.id, text: "Noon works" });
 
   await expect(page.getByRole("feed", { exact: true, name: "Messages" }).getByRole("article")).toContainText([
-    "Deploy at noon?1 reply",
     "Or at one?",
+    "Deploy at noon?1 reply",
   ]);
 
   await inPane(page).getByText("1 reply", { exact: true }).click();

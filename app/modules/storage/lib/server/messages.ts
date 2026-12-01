@@ -71,8 +71,8 @@ interface ActivityCursor {
 }
 
 type ChannelPageRequest =
-  | { readonly sort?: "posted"; readonly before?: MessageId; readonly limit: number }
-  | { readonly sort: "active" | "least-active"; readonly after?: ActivityCursor; readonly limit: number };
+  | { readonly before: MessageId; readonly limit: number }
+  | { readonly after?: ActivityCursor; readonly limit: number };
 
 interface ReplyTarget {
   readonly channel: ChannelName;

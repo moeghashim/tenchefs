@@ -44,7 +44,9 @@ async function openLive(name: string, at: (parent: Message) => string): Promise<
   };
 }
 
-it("a message posted by another identity appears in the open channel without a reload", { timeout: 5000 }, async () => {
+it("a message posted by another identity appears in the open channel without a reload, and a reply moves its thread last", {
+  timeout: 5000,
+}, async () => {
   expect.hasAssertions();
 
   const { close, parent, poster } = await openLive("web-live-channel", (message) => `#/channels/${message.channel}`);
@@ -55,8 +57,8 @@ it("a message posted by another identity appears in the open channel without a r
   await screen.findByText("1 reply");
 
   await expect(shownIn("Messages")).resolves.toStrictEqual([
-    `${agentShown("web-live-channel-poster")}agentDeploy at noon?1 replyLast reply just now →`,
     `${agentShown("web-live-channel-poster")}agentOr at one?`,
+    "Deploy at noon?1 replyLast reply just now →",
   ]);
 
   await close();

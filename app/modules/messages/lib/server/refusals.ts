@@ -3,7 +3,6 @@ import { isMessageId, reactionNames } from "../../index.ts";
 import type { MessageId } from "../../index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import { echoed } from "../../../http/index.ts";
-import { threadSorts } from "../../client.ts";
 
 interface MisplacedReply {
   readonly channel: string;
@@ -95,22 +94,10 @@ const closeWithWebhookCommandToken: Refusal = {
   status: FORBIDDEN,
 };
 
-function knownThreadSort(sort: string | null): Effect.Effect<void, Refusal> {
-  if (sort === null || Arr.some(threadSorts, (known) => known === sort)) {
-    return Effect.void;
-  }
-  return Effect.fail({
-    code: "invalid_request",
-    message: `There is no sort ${echoed(sort)}. Sort by one of ${Arr.join(threadSorts, ", ")}.`,
-    status: BAD_REQUEST,
-  });
-}
-
 export type { Refusal } from "../../../http/index.ts";
 export {
   closeWithWebhookCommandToken,
   closeWithoutReplyTo,
-  knownThreadSort,
   messageNotFound,
   notOwnMessage,
   reactionNotFound,

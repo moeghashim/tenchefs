@@ -149,8 +149,6 @@ test("the channel header's buttons work by keys alone, its timer opening the Sch
       ["Control+]", feedMessage({ page, text: "Already here." })],
       ["Shift+Tab", timer],
       ["Shift+Tab", headerButton(page, "Subscribed")],
-      ["Shift+Tab", headerButton(page, "Sort threads")],
-      ["Tab", headerButton(page, "Subscribed")],
       ["Tab", timer],
       [
         "Enter",

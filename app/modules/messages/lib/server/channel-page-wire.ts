@@ -25,20 +25,11 @@ const ActivityCursorFromString = Schema.String.pipe(
   ),
 );
 
-const PostedPageQuerySchema = Schema.Struct({
+const ChannelPageQuerySchema = Schema.Struct({
   before: ListMessagesQuerySchema.fields.before,
-  cursor: ListMessagesQuerySchema.fields.before,
-  limit: ListMessagesQuerySchema.fields.limit,
-  sort: Schema.optionalKey(Schema.Literal("posted")),
-});
-
-const ActivityPageQuerySchema = Schema.Struct({
   cursor: Schema.optionalKey(ActivityCursorFromString),
   limit: ListMessagesQuerySchema.fields.limit,
-  sort: Schema.Literals(["active", "least-active"]),
 });
-
-const ChannelPageQuerySchema = Schema.Union([PostedPageQuerySchema, ActivityPageQuerySchema]);
 
 type ChannelPageQuery = typeof ChannelPageQuerySchema.Type;
 

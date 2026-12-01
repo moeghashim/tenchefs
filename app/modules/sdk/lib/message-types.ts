@@ -25,7 +25,6 @@ export type {
   ListOpenThreadsQuery,
   PostMessageRequest,
   SearchRequest,
-  ThreadSort,
 } from "../../messages/client.ts";
 export type { SearchResponse, SearchResult, SearchSort } from "../../search/index.ts";
 export type {

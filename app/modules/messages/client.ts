@@ -186,23 +186,18 @@ export interface PostMessageRequest {
 }
 
 /**
- * The orders a channel's threads list in: `posted` (when each was posted, the default), `active` (the newest
- * activity first) and `least-active` (the oldest activity first). A thread's activity is its newest reply, or when
- * it was posted if it has none; ties break by message ID.
+ * The query of a channel page. A channel lists its threads by recent activity: the newest activity first, where a
+ * thread's activity is its newest reply, or when it was posted if it has none, with ties broken by message ID. With no
+ * `before` or `cursor`, the page is the most recently active threads.
  */
-export const threadSorts = ["posted", "active", "least-active"] as const;
-
-/** One of `threadSorts`. */
-export type ThreadSort = (typeof threadSorts)[number];
-
-/** The query of a channel page. With no `before` or `cursor`, the page is the first threads in the sort. */
 export interface ListMessagesQuery {
-  /** Only messages before this message ID, in `posted` order: pass the first message's ID to read further back. */
+  /**
+   * Instead of the activity order: only the threads posted before this message ID, the newest last, such as the one
+   * thread posted just before another with `limit: 1`. The page's `cursor` is then `null`.
+   */
   readonly before?: number;
-  /** Where the page goes on from: the `cursor` of the page before, in the same sort. */
+  /** Where the page goes on from: the `cursor` of the page before. */
   readonly cursor?: string;
   /** 1–200 messages. Default 50. */
   readonly limit?: number;
-  /** One of `threadSorts`. Default `posted`. */
-  readonly sort?: ThreadSort;
 }

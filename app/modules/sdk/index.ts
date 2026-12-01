@@ -150,8 +150,9 @@ export type CookoutClient = CallGroups &
      */
     readonly createMessage: (post: CreateMessageRequest) => Promise<MessageResponse>;
     /**
-     * `GET /v1/channels/:name/messages`: the channel's top-level messages, oldest first: the newest `limit` (default 50),
-     * or those before `before`. Page back by passing the first message's ID as `before` while `hasMore` is true.
+     * `GET /v1/channels/:name/messages`: the channel's threads by recent activity, the most recently active last: the
+     * `limit` (default 50) most recently active, then the next with the page's `cursor` while `hasMore` is true. A reply
+     * moves its thread to the end. With `before`, the threads posted just before that message ID instead.
      */
     readonly listMessages: (channel: string, query?: ListMessagesQuery) => Promise<ListMessagesResponse>;
     /** `GET /v1/messages/:id/thread`: the thread holding the message, its top-level message and every reply in order. */

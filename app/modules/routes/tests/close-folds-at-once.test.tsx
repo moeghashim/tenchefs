@@ -6,6 +6,7 @@ import type { Posted } from "./feed.ts";
 import { openAt } from "./render.tsx";
 
 const CLOSING = "Done a.";
+const NEXT = 1;
 
 interface Landing {
   readonly name: string;
@@ -47,6 +48,15 @@ async function followedWithNews({ name, texts }: Landing): Promise<Posted> {
   const parent = idOf({ posted, text: CLOSING });
   await posted.reader.follow(parent);
   await posted.poster.createMessage({ channel: posted.channel, replyTo: parent, text: "One more thing." });
+  await Promise.all(
+    texts.slice(texts.indexOf(CLOSING) + NEXT).map(async (later) => {
+      await posted.poster.createMessage({
+        channel: posted.channel,
+        replyTo: idOf({ posted, text: later }),
+        text: "Bump.",
+      });
+    }),
+  );
   return posted;
 }
 

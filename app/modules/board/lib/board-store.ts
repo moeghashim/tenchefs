@@ -13,7 +13,7 @@ import type { CalledPart, CalledTriggers } from "./triggers-slice.ts";
 import type { FollowedLive, Linked } from "./live-following.ts";
 import type { IdentityName, Refusal } from "../../sdk/index.ts";
 import type { InboxCalls, InboxCallsClient, InboxHeld, InboxParts } from "./inbox-part.ts";
-import type { OwnClient, OwnOptions, OwnShowing, OwnState } from "./own-showing.ts";
+import type { OwnClient, OwnShowing, OwnState } from "./own-showing.ts";
 import type { PresenceClient, Presences } from "./presence-slice.ts";
 import type { ReactionParts, Reactions, ReactionsClient, Toggle, ToggleClient } from "./reaction-parts.ts";
 import { followerOf, linkedTo } from "./live-following.ts";
@@ -83,7 +83,6 @@ interface BoardStoreOptions {
   readonly url: string;
   readonly live: FollowedLive;
   readonly pageSize?: number;
-  readonly storage?: NonNullable<OwnOptions["storage"]>;
 }
 
 const PAGE_SIZE = 50;
@@ -164,7 +163,7 @@ function ackingAfter(client: OwnClient, inboxRead: () => Promise<void>): OwnClie
 }
 
 function partsOf(changed: () => void, options: BoardStoreOptions): Parts {
-  const { client, pageSize = PAGE_SIZE, storage = null, url } = options;
+  const { client, pageSize = PAGE_SIZE, url } = options;
   const inboxRead = Promise.withResolvers<() => Promise<void>>();
   const own = createOwn({
     changed,
@@ -173,7 +172,6 @@ function partsOf(changed: () => void, options: BoardStoreOptions): Parts {
       await settled();
     }),
     pageSize,
-    storage,
   });
   const inbox = inboxPartsOf({ changed, client, keepItems: own.parts.messages.keepItems, pageSize });
   inboxRead.resolve(inbox.inbox.settled);

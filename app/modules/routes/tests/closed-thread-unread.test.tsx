@@ -123,7 +123,7 @@ it("a closed thread you follow with an unread reply shows outside the fold until
   const posted = await followedAndClosed("web-held-followed", texts);
   const { close } = await openChannel(posted);
 
-  await feedShows(texts, ["Open one.", "Done a.", "<1 closed thread>"]);
+  await feedShows(texts, ["Open one.", "<1 closed thread>", "Done a."]);
 
   const thread = `#/channels/${posted.channel}/threads/${String(idOf({ posted, text: "Done a." }))}`;
   const again = await openedAgain({ close, posted, read: thread });

@@ -6,9 +6,6 @@
  *   icon only when it is above 0, such as a channel's Scheduled messages.
  * - `SwitchField` is a labelled switch, on or off (`on`), with a one-line `hint` read out as its description; a click,
  *   or Space or Enter on it, calls `onTurn` with its `value` and the state it turns to.
- * - `SortMenu` is an icon button, named and tooltipped by `label`, that opens a menu of a few `choices` to sort by,
- *   the chosen one (`value`) checked; the arrows move through it, Enter or Space chooses (`onChoose`) and Escape
- *   closes it, giving focus back to the button.
  * - `ChoiceGroup` is a radio group of a few choices.
  * - `DividerButton` is a divider line led by a quiet button, such as one that shows the replies folded under it.
  * - `LineForm` is a named form of one labelled line of text, whose text its owner holds, with a Save button (disabled while saving; `submit` names its button, `Save` unless given) and anything under it, such as an `Alert`; with `submitLast` the button comes after what is under it, so Tab reaches a field there first.
@@ -67,7 +64,6 @@ export {
   BellToggle,
   TimerLink,
   SwitchField,
-  SortMenu,
   PickField,
   PromptForm,
   Suggestions,

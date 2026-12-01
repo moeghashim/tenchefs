@@ -9,54 +9,31 @@ import { isChannelName } from "../../../channels/index.ts";
 import { pageSize } from "../../index.ts";
 import { shownPage } from "./reactions.ts";
 
-type ActivityQuery = Extract<ChannelPageQuery, { readonly sort: "active" | "least-active" }>;
-type PostedQuery = Exclude<ChannelPageQuery, ActivityQuery>;
-
 type ChannelPage = (
   channel: string,
   query: ChannelPageQuery,
 ) => Effect.Effect<ListMessagesResponse, Refusal | StorageUnavailable>;
 
-function isActivityQuery(query: ChannelPageQuery): query is ActivityQuery {
-  return query.sort === "active" || query.sort === "least-active";
+function pageRequest({ before, cursor, limit = pageSize.default }: ChannelPageQuery): ChannelPageRequest {
+  if (Predicate.isNotUndefined(before)) {
+    return { before, limit };
+  }
+  if (Predicate.isNotUndefined(cursor)) {
+    return { after: cursor, limit };
+  }
+  return { limit };
 }
 
-function activityRequest({ cursor, sort }: ActivityQuery, limit: number): ChannelPageRequest {
-  if (Predicate.isUndefined(cursor)) {
-    return { limit, sort };
-  }
-  return { after: cursor, limit, sort };
-}
-
-function postedRequest(query: PostedQuery, limit: number): ChannelPageRequest {
-  const before = query.cursor ?? query.before;
-  if (Predicate.isUndefined(before)) {
-    return { limit };
-  }
-  return { before, limit };
-}
-
-function pageRequest(query: ChannelPageQuery): ChannelPageRequest {
-  const limit = query.limit ?? pageSize.default;
-  if (isActivityQuery(query)) {
-    return activityRequest(query, limit);
-  }
-  return postedRequest(query, limit);
-}
-
-function cursorText(page: ChannelPageRequest, { createdAt, id, latestReplyAt }: TopLevelMessage): string {
-  if (page.sort === "active" || page.sort === "least-active") {
-    return activityCursorText({ activityAt: latestReplyAt ?? createdAt, id });
-  }
-  return String(id);
+function cursorText({ createdAt, id, latestReplyAt }: TopLevelMessage): string {
+  return activityCursorText({ activityAt: latestReplyAt ?? createdAt, id });
 }
 
 function cursorOf(page: ChannelPageRequest, { hasMore, messages }: StoredPage): string | null {
   const first = Arr.head(messages);
-  if (!hasMore || Option.isNone(first)) {
+  if (!hasMore || Option.isNone(first) || "before" in page) {
     return null;
   }
-  return cursorText(page, first.value);
+  return cursorText(first.value);
 }
 
 function pageWith(storage: Storage["Service"]): ChannelPage {

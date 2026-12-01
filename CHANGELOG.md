@@ -1,5 +1,27 @@
 # @ai-hero/cookout
 
+## 0.14.1
+
+### Patch Changes
+
+- 51b0058: The web UI's "Sort threads" menu is removed from the channel header: a channel always lists its threads by recent activity, its only order. A sort choice an older version kept in the browser changes nothing.
+
+## 0.14.0
+
+### Minor Changes
+
+- 622482e: A channel lists its threads by recent activity, the most recently active last, and that is the only order: a reply moves its thread to the end. Page on with the answer's `cursor`.
+
+  **Breaking:** the `sort` option is removed: `ListMessagesQuery.sort`, the `ThreadSort` type, the HTTP `sort` parameter on `GET /v1/channels/:name/messages`, and `cookout message list --sort` (with `posted`, `active` and `least-active`). `cookout message list --before` is removed too. `cookout search --sort` is unchanged.
+
+## 0.13.7
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Day line: the closed-threads fold sits beside the day label, the pair centred (#1113) (#1115)
+  - Docs cross-link check: every mention links to its Reference entry, every entry to Learn (#1111) (#1112)
+
 ## 0.13.6
 
 ### Patch Changes

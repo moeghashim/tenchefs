@@ -94,7 +94,7 @@ it("opening a closed thread by its address shows it all, who closed it and when,
   ]);
   expect(inThread().getByRole("button", { name: "Reopen thread" }).querySelector("svg")).not.toBeNull();
 
-  await feedShows(["Before.", "<1 closed thread>", "After."]);
+  await feedShows(["Before.", "After.", "<1 closed thread>"]);
 
   close();
 });
@@ -110,7 +110,7 @@ it("reopen in a closed thread's panel removes its bar, and the thread leaves its
 
   expect(inThread().queryByRole("link", { name: `@${posted.channel}-ada` })).toBeNull();
 
-  await feedShows(["Before.", "Deploy?", "After."]);
+  await feedShows(["Before.", "After.", "Deploy?"]);
 
   await expect(closedByOf(posted)).resolves.toBeNull();
 
@@ -128,7 +128,7 @@ it("close in the thread panel closes the thread as the person", { timeout: 5000 
   await expect(closedBarText(posted.readerName)).resolves.toMatch(CLOSED_JUST_NOW);
   await expect(closedByOf(posted)).resolves.toBe(posted.readerName);
 
-  await feedShows(["Before.", "<1 closed thread>", "After."]);
+  await feedShows(["Before.", "After.", "<1 closed thread>"]);
 
   close();
 });
@@ -140,7 +140,7 @@ it("close in a top-level message's menu closes its thread as the person", { time
   const close = openAt({ client: posted.reader, hash: `#/channels/${posted.channel}` });
   fireEvent.contextMenu(await inPane().findByText("Deploy?"));
   await chose("Close");
-  await feedShows(["Before.", "<1 closed thread>", "After."]);
+  await feedShows(["Before.", "After.", "<1 closed thread>"]);
 
   await expect(closedByOf(posted)).resolves.toBe(posted.readerName);
 
@@ -187,10 +187,10 @@ it("reacting in a closed thread's panel, and taking the reaction back, keeps the
   const { close, posted } = await openedClosed("web-closed-react");
   await toggleThumbsUp("Deploy?", "👍 1");
   await toggleThumbsUp("Noon works.", "👍 1");
-  await feedShows(["Before.", "<1 closed thread>", "After."]);
+  await feedShows(["Before.", "After.", "<1 closed thread>"]);
   await takeBackThumbsUp("Noon works.");
 
-  await feedShows(["Before.", "<1 closed thread>", "After."]);
+  await feedShows(["Before.", "After.", "<1 closed thread>"]);
 
   await expect(closedByOf(posted)).resolves.toBe(`${posted.channel}-ada`);
   expect(inThread().getByRole("button", { name: "Reopen thread" }).querySelector("svg")).not.toBeNull();

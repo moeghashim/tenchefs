@@ -1,5 +1,5 @@
 import { Argument, Command, Flag } from "effect/cli";
-import type { ListMessagesQuery, PostMessageRequest, ThreadSort } from "../../../messages/client.ts";
+import type { ListMessagesQuery, PostMessageRequest } from "../../../messages/client.ts";
 import { Option, Schema } from "effect";
 import { answer, answered, refused } from "./output.ts";
 import { attachFlag, postAttaching } from "./attachments.ts";
@@ -8,7 +8,6 @@ import type { CommandFailed } from "./output.ts";
 import type { Effect } from "effect";
 import type { MessageId } from "../../../messages/index.ts";
 import { isMessageId } from "../../../messages/index.ts";
-import { threadSorts } from "../../../messages/client.ts";
 
 interface PostFlags {
   readonly attach: readonly string[];
@@ -129,11 +128,10 @@ const messagePostCommand = Command.make(
 
 interface ListFlags {
   readonly before: Option.Option<number>;
-  readonly channel: string;
   readonly limit: Option.Option<number>;
 }
 
-function pageQuery({ before, limit }: Omit<ListFlags, "channel">): ListMessagesQuery {
+function pageQuery({ before, limit }: ListFlags): ListMessagesQuery {
   const withBefore = Option.match(before, { onNone: () => NOTHING, onSome: (value) => ({ before: value }) });
   const withLimit = Option.match(limit, { onNone: () => NOTHING, onSome: (value) => ({ limit: value }) });
   return { ...withBefore, ...withLimit };
@@ -154,37 +152,31 @@ const beforeFlag = Flag.Int("before").pipe(
 const limitFlag = Flag.Int("limit").pipe(Flag.optional, Flag.withDescription("1-200 messages. Default 50."));
 const messageIdArgument = Argument.Int("message-id").pipe(Argument.filterMap(messageIdOf, notAMessageId));
 
-const sortFlag = Flag.Literals("sort", threadSorts).pipe(
-  Flag.optional,
-  Flag.withDescription(
-    "posted (the default), active (newest activity first) or least-active (oldest activity first). A thread's " +
-      "activity is its newest reply, or when it was posted. Keep it for each page.",
-  ),
-);
 const cursorFlag = Flag.String("cursor").pipe(
   Flag.optional,
-  Flag.withDescription("Go on from the previous page: its cursor, with the same --sort."),
+  Flag.withDescription("Go on from the previous page: its cursor."),
 );
 
-interface SortedListFlags extends ListFlags {
+interface ChannelListFlags {
+  readonly channel: string;
   readonly cursor: Option.Option<string>;
-  readonly sort: Option.Option<ThreadSort>;
+  readonly limit: Option.Option<number>;
 }
 
-function listQuery(flags: SortedListFlags): ListMessagesQuery {
-  const withCursor = Option.match(flags.cursor, { onNone: () => NOTHING, onSome: (value) => ({ cursor: value }) });
-  const withSort = Option.match(flags.sort, { onNone: () => NOTHING, onSome: (value) => ({ sort: value }) });
-  return { ...pageQuery(flags), ...withCursor, ...withSort };
+function listQuery({ cursor, limit }: ChannelListFlags): ListMessagesQuery {
+  const withCursor = Option.match(cursor, { onNone: () => NOTHING, onSome: (value) => ({ cursor: value }) });
+  const withLimit = Option.match(limit, { onNone: () => NOTHING, onSome: (value) => ({ limit: value }) });
+  return { ...withCursor, ...withLimit };
 }
 
 const messageListCommand = Command.make(
   "list",
-  { before: beforeFlag, channel: channelArgument, cursor: cursorFlag, limit: limitFlag, sort: sortFlag },
+  { channel: channelArgument, cursor: cursorFlag, limit: limitFlag },
   (flags) => answer((client) => client.listMessages(flags.channel, listQuery(flags))),
 ).pipe(
   Command.withDescription(
-    "List a channel's top-level messages, the sort's first thread last (posted: oldest first): the first page, " +
-      "then --cursor, or --before.",
+    "List a channel's threads by recent activity, the most recently active last: the first page, then --cursor. A " +
+      "thread's activity is its newest reply, or when it was posted.",
   ),
 );
 

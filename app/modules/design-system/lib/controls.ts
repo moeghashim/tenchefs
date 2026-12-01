@@ -20,7 +20,6 @@ export { DividerButton } from "./divider-button.tsx";
 export { BellToggle } from "./bell-toggle.tsx";
 export { TimerLink } from "./timer-link.tsx";
 export { SwitchField } from "./switch-field.tsx";
-export { SortMenu } from "./sort-menu.tsx";
 export { PickField } from "./pick-field.tsx";
 export { PromptForm } from "./prompt-form.tsx";
 export { Suggestions } from "./suggestions.tsx";

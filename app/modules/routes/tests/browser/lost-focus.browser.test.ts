@@ -24,10 +24,10 @@ interface Seeded {
 async function channelWithAThread(channel: string): Promise<MessageId> {
   await adminClient().createChannel({ name: channel });
   const { message } = await adminClient().createMessage({ channel, text: "The oldest." });
-  await adminClient().createMessage({ channel, text: "The middle." });
-  await adminClient().createMessage({ channel, text: "The newest." });
   await adminClient().createMessage({ channel, replyTo: message.id, text: "The first reply." });
   await adminClient().createMessage({ channel, replyTo: message.id, text: "The last reply." });
+  await adminClient().createMessage({ channel, text: "The middle." });
+  await adminClient().createMessage({ channel, text: "The newest." });
   return message.id;
 }
 

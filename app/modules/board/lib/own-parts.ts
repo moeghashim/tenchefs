@@ -6,14 +6,12 @@ import type { Schedules, SchedulesClient } from "./schedules-slice.ts";
 import type { SubscriptionChange, SubscriptionsState } from "./subscriptions-slice.ts";
 import { channelsSlice, webhookCommandsSlice } from "./listed-slices.ts";
 import { hrefOf, locationOf } from "../../paths/index.ts";
-import type { BrowserStorage } from "../../browser-storage/index.ts";
 import type { Part } from "./slice.ts";
 import { createBoardCalls } from "./board-calls.ts";
 import { createMessagesPart } from "./messages-part.ts";
 import { createPart } from "./slice.ts";
 import { schedulesSlice } from "./schedules-slice.ts";
 import { subscriptionsSlice } from "./subscriptions-slice.ts";
-import { threadSortsIn } from "./thread-order.ts";
 
 type OwnClient = CallsClient & ChannelsClient & WebhookCommandsClient & MessagesClient & SchedulesClient;
 
@@ -34,7 +32,6 @@ interface OwnOptions {
   readonly client: OwnClient;
   readonly pageSize: number;
   readonly changed: () => void;
-  readonly storage: BrowserStorage | null;
 }
 
 function leftIfOpen(name: ChannelName): boolean {
@@ -73,7 +70,7 @@ function listedParts({ changed, client }: OwnOptions): Listed {
 function createOwnParts(options: OwnOptions): OwnParts {
   const { changed } = options;
   const { channels, webhookCommands: commands, schedules, subscriptions } = listedParts(options);
-  const messages = createMessagesPart({ ...options, sorts: threadSortsIn(options.storage) });
+  const messages = createMessagesPart(options);
   let notice: ChannelName | null = null;
   function apply(event: CookoutEvent): void {
     if (event.type === "channel-deleted" && leftIfOpen(event.channel.name)) {

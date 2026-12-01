@@ -12,6 +12,7 @@ const NARROW = { height: 900, width: 600 };
 const HALF = 2;
 const CENTRED = 1;
 const NONE = 0;
+const CLOSE_BY = 16;
 const CLOSED = 12;
 
 interface Box {
@@ -63,21 +64,27 @@ async function dayLine(page: Page): Promise<Day> {
 }
 
 function offCentre(day: Day): number {
-  return Math.abs(day.date.left + day.date.width / HALF - (day.line.left + day.line.width / HALF));
+  const pairLeft = day.date.left;
+  const pairRight = day.fold.left + day.fold.width;
+  return Math.abs((pairLeft + pairRight) / HALF - (day.line.left + day.line.width / HALF));
+}
+
+function gap(day: Day): number {
+  return day.fold.left - (day.date.left + day.date.width);
 }
 
 function overlap(day: Day): number {
   return Math.max(NONE, day.date.left + day.date.width - day.fold.left);
 }
 
-test("the day line's date sits in the centre with the fold to its right", async ({ page }) => {
+test("the day line's date and the fold sit side by side in the line's centre", async ({ page }) => {
   await foldBeforeToday(page, unique("browser-fold-day-wide"));
   const day = await dayLine(page);
 
-  expect([offCentre(day) < CENTRED, overlap(day), day.fold.left > day.date.left]).toStrictEqual([true, NONE, true]);
+  expect([offCentre(day) < CENTRED, overlap(day), gap(day) < CLOSE_BY]).toStrictEqual([true, NONE, true]);
 });
 
-test("at the narrowest width the date stays centred and the fold doesn't overlap it", async ({ page }) => {
+test("at the narrowest width the pair stays centred and the fold doesn't overlap the date", async ({ page }) => {
   await foldBeforeToday(page, unique("browser-fold-day-narrow"));
   await page.setViewportSize(NARROW);
   const day = await dayLine(page);

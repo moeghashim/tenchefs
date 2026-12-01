@@ -9,13 +9,13 @@ import type {
 } from "./messages.ts";
 import type { Closing, Message, MessageId, OpenThread, Reply, TopLevelMessage } from "../../../messages/index.ts";
 import type { OpenThreadsPageRequest, StoredOpenThreadsPage } from "./open-threads.ts";
-import { activityPage, beforeOf } from "./thread-sorts.ts";
 import { closingBy, counted, threadIdOf } from "./messages.ts";
 import { involves, lastActivityOf, pageOfOpenThreads } from "./open-threads.ts";
 import type { ChannelName } from "../../../channels/index.ts";
 import type { Effect } from "effect";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
+import { activityPage } from "./thread-activity.ts";
 import { memorySearch } from "./search-memory.ts";
 import { reopened } from "../../../messages/index.ts";
 
@@ -248,10 +248,10 @@ function channelPageIn({ channel, messages, page }: ChannelPaging): StoredPage {
     messages,
     (message): message is TopLevelMessage => message.kind === "top-level" && message.channel === channel,
   );
-  if (page.sort === "active" || page.sort === "least-active") {
+  if (!("before" in page)) {
     return activityPage({ page, threads: Arr.map(threads, (parent) => current({ messages, parent })) });
   }
-  const before = beforeOf(page);
+  const { before } = page;
   const older = Arr.filter(threads, (message) => message.id < before);
   const shown = Arr.takeRight(older, page.limit);
   return { hasMore: older.length > shown.length, messages: Arr.map(shown, (parent) => current({ messages, parent })) };

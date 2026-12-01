@@ -1,5 +1,5 @@
 import type { CliResult, CommandLineNeeds } from "../../../testing/server.ts";
-import { Effect, Option, pipe } from "effect";
+import { Effect, pipe } from "effect";
 import {
   TestCookout,
   answer,
@@ -40,41 +40,39 @@ function runAll(
   );
 }
 
-it.effect("cookout message list --sort lists a channel's threads in that order, and pages with --cursor", () =>
-  Effect.gen(function* listSorted() {
+it.effect("cookout message list lists a channel's threads by recent activity, and pages with --cursor", () =>
+  Effect.gen(function* listByActivity() {
     const { ann, env } = yield* annRepliesToTheOlder;
-    const active = yield* answer(() => ann.client.listMessages("grill", { sort: "active" }));
-    const first = yield* answer(() => ann.client.listMessages("grill", { limit: PAGE_OF_ONE, sort: "least-active" }));
-    const rest = yield* answer(() =>
-      ann.client.listMessages("grill", { cursor: String(first.cursor), sort: "least-active" }),
-    );
+    const all = yield* answer(() => ann.client.listMessages("grill"));
+    const first = yield* answer(() => ann.client.listMessages("grill", { limit: PAGE_OF_ONE }));
+    const rest = yield* answer(() => ann.client.listMessages("grill", { cursor: String(first.cursor) }));
     const results = yield* runAll(env, [
-      ["message", "list", "grill", "--sort", "active"],
-      ["message", "list", "grill", "--sort", "least-active", "--limit", String(PAGE_OF_ONE)],
-      ["message", "list", "grill", "--sort", "least-active", "--cursor", String(first.cursor)],
+      ["message", "list", "grill"],
+      ["message", "list", "grill", "--limit", String(PAGE_OF_ONE)],
+      ["message", "list", "grill", "--cursor", String(first.cursor)],
     ]);
 
     expect(results).toMatchObject([
-      { exitCode: 0, stdoutJson: active },
+      { exitCode: 0, stdoutJson: all },
       { exitCode: 0, stdoutJson: first },
       { exitCode: 0, stdoutJson: rest },
     ]);
-    expect(active.messages).toMatchObject([{ text: "newer" }, { text: "older" }]);
+    expect([all, first, rest]).toMatchObject([
+      { messages: [{ text: "newer" }, { text: "older" }] },
+      { messages: [{ text: "older" }] },
+      { messages: [{ text: "newer" }] },
+    ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-it.effect("cookout message list --help lists the sorts, and an unknown one is refused", () =>
-  Effect.gen(function* listHelp() {
+it.effect("cookout message list takes no --sort or --before", () =>
+  Effect.gen(function* noSort() {
     const { env } = yield* annRepliesToTheOlder;
-    const [help, unknown] = yield* runAll(env, [
-      ["message", "list", "--help"],
-      ["message", "list", "grill", "--sort", "newest"],
+    const results = yield* runAll(env, [
+      ["message", "list", "grill", "--sort", "active"],
+      ["message", "list", "grill", "--before", "2"],
     ]);
 
-    expect(help).toBeDefined();
-    expect(Option.getOrThrow(Option.fromNullishOr(help)).stdout).toMatch(
-      /--sort[\s\S]*posted[\s\S]*active[\s\S]*least-active/u,
-    );
-    expect(unknown).toMatchObject({ exitCode: EXIT_FAILURE });
+    expect(results).toMatchObject([{ exitCode: EXIT_FAILURE }, { exitCode: EXIT_FAILURE }]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );

@@ -5,7 +5,6 @@ import { ListMessagesResponseSchema } from "./wire.ts";
 import { Messages } from "./service.ts";
 import type { Route } from "../../../http/server.ts";
 import { channelMessagesPath } from "../../index.ts";
-import { knownThreadSort } from "./refusals.ts";
 
 const ALL_ERRORS = { errors: "all" } as const;
 const PATH_BASE = "http://cookout.invalid";
@@ -15,7 +14,6 @@ const pageRoute: Route<Messages> = {
     Effect.gen(function* channelPageRoute() {
       const request = yield* HttpServerRequest.HttpServerRequest;
       const url = new URL(request.url, PATH_BASE);
-      yield* knownThreadSort(url.searchParams.get("sort"));
       const search = HttpServerRequest.searchParamsFromURL(url);
       const query = yield* HttpServerRequest.schemaSearchParams(ChannelPageQuerySchema, ALL_ERRORS).pipe(
         Effect.provideService(HttpServerRequest.ParsedSearchParams, search),

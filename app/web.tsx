@@ -29,7 +29,7 @@ if (root !== null) {
   const client = createCookoutClient({ env: {}, url });
   const live = createLive(eventSourceAdapter(url));
   const storage = globalThis.localStorage;
-  const boardStore = createBoardStore({ client, live, storage, url });
+  const boardStore = createBoardStore({ client, live, url });
   const unread = createUnread({ boardStore });
   const layout = createLayout({ root: globalThis.document.documentElement, storage });
   const displayToggles = createDisplayToggles({ root: globalThis.document.documentElement, storage });

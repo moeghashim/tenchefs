@@ -92,7 +92,6 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
       loadOlder: pages.loadOlder,
       post: pages.post,
       showClosed: pages.showClosed,
-      sortThreads: pages.sortThreads,
       subscribeShowing: (name) => followedBy(following, () => pages.show(name)),
     },
     dismissNotice: own.dismissNotice,
@@ -132,5 +131,5 @@ function createOwn(options: OwnOptions): Own {
   };
 }
 
-export type { OwnClient, OwnOptions } from "./own-parts.ts";
+export type { OwnClient } from "./own-parts.ts";
 export { type OwnShowing, type OwnState, createOwn };

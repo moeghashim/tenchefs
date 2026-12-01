@@ -27,9 +27,9 @@ interface Opening {
 async function seeded(channel: string): Promise<number> {
   await adminClient().createChannel({ name: channel });
   const { message } = await adminClient().createMessage({ channel, text: "The oldest." });
-  await adminClient().createMessage({ channel, text: "The newest." });
   await adminClient().createMessage({ channel, replyTo: message.id, text: "The first reply." });
   await adminClient().createMessage({ channel, replyTo: message.id, text: "The last reply." });
+  await adminClient().createMessage({ channel, text: "The newest." });
   return message.id;
 }
 

@@ -99,7 +99,7 @@ it("a reply by another identity unfolds a closed thread live, and its bar goes",
   await closedLive(posted, threadHeard);
   await repliedLive(posted, threadHeard);
 
-  await feedShows(UNFOLDED);
+  await feedShows(["Before.", "After.", "Deploy?"]);
   await inThread().findByRole("button", { name: "Close thread" });
 
   expect(inThread().queryByRole("button", { name: "Reopen thread" })).toBeNull();

@@ -6,7 +6,7 @@ import type { MessagesHeld } from "./messages-table.ts";
 import type { ThreadPlace } from "./threads-part.ts";
 import { beforeKey } from "./messages-part.ts";
 import { heldTopLevel } from "./messages-table.ts";
-import { inSortOrder } from "./thread-order.ts";
+import { inActivityOrder } from "./thread-order.ts";
 import { threadKey } from "./threads-part.ts";
 
 const LOADING = { status: "loading" } as const;
@@ -97,7 +97,7 @@ function channelMessages(name: ChannelName): (held: MessagesHeld) => ChannelMess
       return page;
     }
     const { ids, ...rest } = page;
-    const messages = messagesKept(inSortOrder({ messages: topLevelOf(held, ids), sort: page.sort }));
+    const messages = messagesKept(inActivityOrder(topLevelOf(held, ids)));
     const receipts = receiptsKept(receiptsOf(held, messages));
     return answer([page, messages, receipts], () => ({ ...rest, messages, receipts }));
   };

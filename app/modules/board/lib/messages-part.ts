@@ -6,7 +6,6 @@ import { createHeld, createQueues, readersOf } from "./messages-held.ts";
 import { messagesOfItems, withEntry, withFresh, withSearched } from "./messages-table.ts";
 import type { MessagesHeld } from "./messages-table.ts";
 import type { SearchAnswer } from "../../search/web.ts";
-import type { ThreadSorts } from "./thread-order.ts";
 import type { ThreadsClient } from "./thread-reads.ts";
 import { createChannelPages } from "./channel-pages.ts";
 import { createThreads } from "./threads-part.ts";
@@ -38,7 +37,6 @@ interface MessagesOptions {
   readonly client: MessagesClient;
   readonly pageSize: number;
   readonly changed: () => void;
-  readonly sorts: ThreadSorts;
 }
 
 interface BeforeReading {
@@ -109,10 +107,10 @@ function beforePart(reading: Omit<BeforeReading, "place">, queues: Queues): Befo
   };
 }
 
-function createMessagesPart({ changed, client, pageSize, sorts }: MessagesOptions): MessagesPart {
+function createMessagesPart({ changed, client, pageSize }: MessagesOptions): MessagesPart {
   const held = createHeld(changed);
   const queues = createQueues();
-  const pages = createChannelPages({ client, held, pageSize, queues, sorts });
+  const pages = createChannelPages({ client, held, pageSize, queues });
   const threads = createThreads({ client, held, queues });
   const before = beforePart({ client, held }, queues);
   return {

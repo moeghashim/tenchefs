@@ -55,7 +55,7 @@ export function ChannelView(props: ChannelProps): ReactNode {
   return (
     <Pane onFiles={handleFiles}>
       <PaneHeader description={description} title={`#${props.channel}`}>
-        <ChannelHeaderControls channel={props.channel} page={state} subscribed={subscribed} />
+        <ChannelHeaderControls channel={props.channel} subscribed={subscribed} />
       </PaneHeader>
       <SubscriptionRefusal channel={props.channel} state={subscribed} />
       <ChannelFeed

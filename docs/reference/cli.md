@@ -810,7 +810,7 @@ Concept: [Thread](../learn.md#thread).
 
 ### `cookout message list`
 
-List a channel's top-level messages, the sort's first thread last (posted: oldest first): the first page, then --cursor, or --before.
+List a channel's threads by recent activity, the most recently active last: the first page, then --cursor. A thread's activity is its newest reply, or when it was posted.
 
 ```sh
 cookout message list [flags] <channel>
@@ -822,14 +822,12 @@ Arguments:
 
 Flags:
 
-- `--before` <integer>: Only messages before this message ID.
-- `--cursor` <string>: Go on from the previous page: its cursor, with the same --sort.
+- `--cursor` <string>: Go on from the previous page: its cursor.
 - `--limit` <integer>: 1-200 messages. Default 50.
-- `--sort` <choice>: posted (the default), active (newest activity first) or least-active (oldest activity first). A thread's activity is its newest reply, or when it was posted. Keep it for each page. (choices: posted, active, least-active)
 
 Output: prints `{ messages, hasMore, cursor, receipts }`: the page's top-level messages, whether there are more, the cursor for the next page (or null), and the read receipts of the page's messages.
 
-Refusals: `channel_not_found`; `invalid_request` for a --cursor that doesn't fit the --sort.
+Refusals: `channel_not_found`; `invalid_request` for a bad --cursor or --limit.
 
 Concept: [Thread](../learn.md#thread).
 

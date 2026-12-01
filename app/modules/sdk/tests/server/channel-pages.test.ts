@@ -1,5 +1,5 @@
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { Array as Arr, Effect, Option, pipe } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import type { ListMessagesResponse, MessageId } from "../../index.ts";
 import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
 import type { TestCookoutService, TestIdentity } from "../../../testing/server.ts";
@@ -29,20 +29,26 @@ function texts(...shown: readonly string[]): readonly { readonly text: string }[
   return Arr.map(shown, (text) => ({ text }));
 }
 
-it.effect("a channel page lists top-level messages oldest first, without replies", () =>
-  Effect.gen(function* oldestFirst() {
-    const cookout = yield* TestCookout;
-    const agent = yield* withChannel(cookout);
-    const { message: first } = yield* answer(() => agent.client.createMessage({ channel: "grill", text: "a" }));
-    yield* answer(() => agent.client.createMessage({ channel: "grill", replyTo: first.id, text: "reply" }));
-    yield* answer(() => agent.client.createMessage({ channel: "grill", text: "b" }));
-    const page = yield* answer(() => agent.client.listMessages("grill"));
+it.effect(
+  "a channel page lists its threads without replies, a reply moving its thread to the most recently active",
+  () =>
+    Effect.gen(function* replyMovesThread() {
+      const cookout = yield* TestCookout;
+      const agent = yield* withChannel(cookout);
+      const { message: first } = yield* answer(() => agent.client.createMessage({ channel: "grill", text: "a" }));
+      yield* answer(() => agent.client.createMessage({ channel: "grill", text: "b" }));
+      const before = yield* answer(() => agent.client.listMessages("grill"));
+      yield* answer(() => agent.client.createMessage({ channel: "grill", replyTo: first.id, text: "reply" }));
+      const after = yield* answer(() => agent.client.listMessages("grill"));
 
-    expect(page).toMatchObject({ hasMore: false, messages: texts("a", "b") });
-  }).pipe(Effect.provide(testCookout())),
+      expect([before, after]).toMatchObject([
+        { cursor: null, hasMore: false, messages: texts("a", "b") },
+        { cursor: null, hasMore: false, messages: texts("b", "a") },
+      ]);
+    }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("a channel pages back from a message ID", () =>
+it.effect("before reads the threads posted just before a message ID, with no cursor", () =>
   Effect.gen(function* pageBack() {
     const cookout = yield* TestCookout;
     const agent = yield* withChannel(cookout);
@@ -56,8 +62,8 @@ it.effect("a channel pages back from a message ID", () =>
 
     expect([latest, before, oldest]).toMatchObject([
       { hasMore: true, messages: texts("m3", "m4") },
-      { hasMore: true, messages: texts("m1", "m2") },
-      { hasMore: false, messages: texts("m0") },
+      { cursor: null, hasMore: true, messages: texts("m1", "m2") },
+      { cursor: null, hasMore: false, messages: texts("m0") },
     ]);
   }).pipe(Effect.provide(testCookout())),
 );
@@ -128,8 +134,6 @@ it.effect("reading a missing channel's messages is a 404", () =>
   }).pipe(Effect.provide(testCookout())),
 );
 
-const RefusedBody = Schema.Struct({ error: Schema.Struct({ code: Schema.String, message: Schema.String }) });
-
 interface Posting {
   readonly agent: TestIdentity;
   readonly text: string;
@@ -153,79 +157,28 @@ function threeThreads(agent: TestIdentity): Effect.Effect<void> {
   });
 }
 
-it.effect("a channel page sorts its threads by latest activity, the sort's first thread last", () =>
-  Effect.gen(function* sortedPages() {
+it.effect("a channel lists its threads by latest activity, the most recently active last", () =>
+  Effect.gen(function* activityOrder() {
     const cookout = yield* TestCookout;
     const agent = yield* withChannel(cookout);
     yield* threeThreads(agent);
-    const pages = yield* Effect.forEach(
-      ["posted", "active", "least-active"] as const,
-      (sort) => answer(() => agent.client.listMessages("grill", { sort })),
-      ONE_AT_A_TIME,
-    );
+    const page = yield* answer(() => agent.client.listMessages("grill"));
 
-    expect(pages).toMatchObject([
-      { cursor: null, hasMore: false, messages: texts("a", "b", "c") },
-      { cursor: null, hasMore: false, messages: texts("c", "b", "a") },
-      { cursor: null, hasMore: false, messages: texts("a", "b", "c") },
-    ]);
+    expect(page).toMatchObject({ cursor: null, hasMore: false, messages: texts("c", "b", "a") });
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("a channel pages on from a page's cursor in each sort", () =>
-  Effect.gen(function* pagedSorts() {
+it.effect("a channel pages on from a page's cursor in activity order", () =>
+  Effect.gen(function* pagedByActivity() {
     const cookout = yield* TestCookout;
     const agent = yield* withChannel(cookout);
     yield* threeThreads(agent);
-    const pages = yield* Effect.forEach(
-      ["posted", "active", "least-active"] as const,
-      (sort) =>
-        Effect.gen(function* firstAndRest() {
-          const first = yield* answer(() => agent.client.listMessages("grill", { limit: PAGE, sort }));
-          const rest = yield* answer(() =>
-            agent.client.listMessages("grill", { cursor: String(first.cursor), limit: PAGE, sort }),
-          );
-          return [first, rest] as const;
-        }),
-      ONE_AT_A_TIME,
-    );
+    const first = yield* answer(() => agent.client.listMessages("grill", { limit: PAGE }));
+    const rest = yield* answer(() => agent.client.listMessages("grill", { cursor: String(first.cursor), limit: PAGE }));
 
-    expect(pages).toMatchObject([
-      [
-        { hasMore: true, messages: texts("b", "c") },
-        { cursor: null, hasMore: false, messages: texts("a") },
-      ],
-      [
-        { hasMore: true, messages: texts("b", "a") },
-        { cursor: null, hasMore: false, messages: texts("c") },
-      ],
-      [
-        { hasMore: true, messages: texts("b", "c") },
-        { cursor: null, hasMore: false, messages: texts("a") },
-      ],
+    expect([first, rest]).toMatchObject([
+      { hasMore: true, messages: texts("b", "a") },
+      { cursor: null, hasMore: false, messages: texts("c") },
     ]);
   }).pipe(Effect.provide(testCookout())),
-);
-
-it.effect("an unknown sort is refused with a 400 naming the sorts", () =>
-  Effect.gen(function* unknownSort() {
-    const cookout = yield* TestCookout;
-    const agent = yield* withChannel(cookout);
-    const answered = yield* HttpClient.execute(
-      HttpClientRequest.get(`${cookout.url}/v1/channels/grill/messages?sort=newest`).pipe(
-        HttpClientRequest.setHeader("authorization", `Bearer ${agent.token}`),
-      ),
-    ).pipe(
-      Effect.flatMap((response) =>
-        Effect.map(HttpClientResponse.schemaBodyJson(RefusedBody)(response), (body) => ({
-          body,
-          status: response.status,
-        })),
-      ),
-      Effect.orDie,
-    );
-
-    expect(answered).toMatchObject({ body: { error: { code: "invalid_request" } }, status: BAD_REQUEST });
-    expect(answered.body.error.message).toMatch(/posted.*active.*least-active/su);
-  }).pipe(Effect.provide([testCookout(), FetchHttpClient.layer])),
 );
