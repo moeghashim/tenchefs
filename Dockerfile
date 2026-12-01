@@ -13,8 +13,6 @@ FROM base AS build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm build
-# tenchefs: the workbench page (workbench/), served at /assets/workbench.html.
-RUN node_modules/.bin/vite build --config workbench/vite.config.ts
 
 # Only the runtime dependencies the built bin imports.
 FROM base AS prod-deps
