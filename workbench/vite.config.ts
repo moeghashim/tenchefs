@@ -5,7 +5,7 @@ const HERE = import.meta.dirname;
 
 const LOCAL_BOARD = "http://127.0.0.1:8080";
 
-const BOARD = loadEnv("", HERE, "WORKBENCH_").WORKBENCH_BOARD ?? LOCAL_BOARD;
+const BOARD = loadEnv("", HERE, "WORKBENCH_")["WORKBENCH_BOARD"] ?? LOCAL_BOARD;
 
 export default defineConfig({
   base: "/assets/",
