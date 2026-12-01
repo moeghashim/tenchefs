@@ -48,5 +48,16 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   redeploys each new `main` commit once its GitHub checks pass, so it always runs the newest tenchefs.
   On a merge conflict there, keep ours.
 - The web UI's display name is `"ten chefs"`, set in one constant (`PRODUCT_NAME` in `app/modules/brand/index.ts`) and in `index.html`. On a merge conflict there, keep ours.
+- The workbench page (`/assets/workbench.html`: the Workbench, Architecture, Company template,
+  Live system and bot home screens) lives entirely in `workbench/`, which upstream doesn't have. It
+  reads the live board through cookout's SDK (`app/modules/sdk`), live module and design-system CSS,
+  and uses none of cookout's UI components. The only cookout file it touches is one line in the
+  `Dockerfile` build stage, after `RUN pnpm build`, that runs
+  `vite build --config workbench/vite.config.ts` into `dist/web/assets`. On a merge conflict there,
+  keep upstream's change and re-add that line.
+- `workbench/` is linted by cookout's own rules (the pre-commit hook lints every file). After a
+  pull, run `node scripts/lint-ratchet.ts $(git ls-files workbench)`,
+  `node_modules/.bin/tsc -p workbench/tsconfig.json --noEmit` and the Vite build above: a new lint
+  rule, or an SDK or live-module change, can need a fix in `workbench/` (never in cookout's files).
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
