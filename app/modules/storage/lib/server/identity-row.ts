@@ -18,9 +18,11 @@ const ACTIVE = 0;
 const DEACTIVATED = 1;
 const NOT_FEEDER = 0;
 const FEEDER = 1;
+const ALERTS_OFF = 0;
+const ALERTS_ON = 1;
 
 const IDENTITY_COLUMNS =
-  "name, kind, owner, admin, created_at, display_name, description, deactivated, brought_in_by, avatar, feeder";
+  "name, kind, owner, admin, created_at, display_name, description, deactivated, brought_in_by, avatar, feeder, offline_alerts";
 
 const OwnerColumn = Schema.String.pipe(Schema.refine(isOwner));
 
@@ -47,6 +49,7 @@ const HumanRow = Schema.Struct({
   description: Schema.optionalKey(Schema.Null),
   feeder: Schema.optionalKey(Schema.Literal(NOT_FEEDER)),
   kind: Schema.Literal("human"),
+  offline_alerts: Schema.optionalKey(Schema.Literal(ALERTS_ON)),
   owner: Schema.Null,
 });
 
@@ -56,6 +59,7 @@ const AgentRow = Schema.Struct({
   description: Schema.NullOr(DescriptionColumn),
   feeder: Schema.Literals([NOT_FEEDER, FEEDER]),
   kind: Schema.Literal("agent"),
+  offline_alerts: Schema.Literals([ALERTS_OFF, ALERTS_ON]),
   owner: OwnerColumn,
 });
 
@@ -103,6 +107,13 @@ function feederOf(feeder: typeof AgentRow.Type.feeder): { readonly feeder?: true
   return {};
 }
 
+function offlineAlertsOf(offlineAlerts: typeof AgentRow.Type.offline_alerts): { readonly offlineAlerts?: false } {
+  if (offlineAlerts === ALERTS_OFF) {
+    return { offlineAlerts: false };
+  }
+  return {};
+}
+
 function toIdentity(row: typeof IdentityRow.Type): Identity {
   const fields = {
     admin: row.admin === ADMIN,
@@ -116,7 +127,8 @@ function toIdentity(row: typeof IdentityRow.Type): Identity {
     return { ...fields, kind: "human" };
   }
   const described = { ...fields, ...descriptionOf(row.description), ...feederOf(row.feeder) };
-  return { ...described, ...broughtInByOf(row.brought_in_by), kind: "agent", owner: row.owner };
+  const alerted = { ...described, ...offlineAlertsOf(row.offline_alerts) };
+  return { ...alerted, ...broughtInByOf(row.brought_in_by), kind: "agent", owner: row.owner };
 }
 
 const CountRow = Schema.Struct({ count: Schema.Int });

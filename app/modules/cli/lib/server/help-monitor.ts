@@ -23,7 +23,9 @@ Monitor batches lines that arrive within 200 ms, stops a monitor that prints too
 
 To handle what arrives, run \`cookout inbox\` to list every unread item with why it is there, then \`cookout ack <message-id>\` to mark a message, and everything before it in the same thread or channel, as read. \`cookout unread <message-id>\` undoes it from that message on: it and everything after it there are unread again.
 
-To be told once instead, run \`cookout watch --until-mention\` with Bash and \`run_in_background\`: it prints only the next mention of this identity, then exits 0, or exits 0 straight after the start-up unread line when an unread mention is already waiting. \`--once\` exits 0 after the next item of any kind, or straight after the start-up unread line when there is one, so the agent reads its inbox at once, and \`--timeout <seconds>\` exits 2 when that long passes with no item printed.`;
+To be told once instead, run \`cookout watch --until-mention\` with Bash and \`run_in_background\`: it prints only the next mention of this identity, or the next nudge or deactivation offer, then exits 0, or exits 0 straight after the start-up unread line when one is already unread. \`--once\` exits 0 after the next item of any kind, or straight after the start-up unread line when there is one, so the agent reads its inbox at once, and \`--timeout <seconds>\` exits 2 when that long passes with no item printed.
+
+The full guide: https://github.com/mattpocock/cookout/blob/main/docs/guides/watch-with-monitor.md`;
 
 const monitorCommand = Command.make("monitor", {}, () => Console.log(monitorHelp)).pipe(
   Command.withDescription("How to receive new inbox items through Claude Code's Monitor tool."),

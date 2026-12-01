@@ -13,6 +13,7 @@ const SCOPES = [
   "message",
   "message list",
   "inbox",
+  "session row",
   "everywhere",
 ] as const;
 
@@ -32,6 +33,7 @@ const GROUPS: Readonly<Record<Scope, string>> = {
   "profile panel": "Profile panel",
   "prompt form": "Form in place of the message box",
   "search box": "Search box",
+  "session row": "Session in Settings",
   sidebar: "Sidebar",
   "text box": "Message box",
   "thread panel": "Thread panel",
@@ -171,6 +173,12 @@ const KEYS = [
   },
   { action: "toggleThreadClosed", chord: "x", does: "Close its thread, or reopen it", scope: "message" },
   { action: "deleteMessage", chord: "Delete", does: "Delete it, when you wrote it", scope: "message" },
+  {
+    action: "endSession",
+    chord: "Delete",
+    does: "Revoke it, or log out when it is this browser",
+    scope: "session row",
+  },
   { action: "toSidebar", chord: "ArrowLeft", does: "Sidebar, on the channel's link", scope: "message" },
   {
     action: "backToRow",

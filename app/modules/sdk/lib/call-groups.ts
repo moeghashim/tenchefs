@@ -1,4 +1,4 @@
-import type { AgentCreationCalls, DescriptionCalls, FeederCalls } from "../../identities/client.ts";
+import type { AgentCreationCalls, DescriptionCalls, FeederCalls, OfflineAlertsCalls } from "../../identities/client.ts";
 import type {
   AttachmentCalls,
   ClosedThreadCalls,
@@ -27,6 +27,7 @@ export type CallGroups = LoginCalls &
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &
   FeederCalls<IdentityResponse> &
+  OfflineAlertsCalls<IdentityResponse> &
   ClosedThreadCalls &
   MessageDeleteCalls &
   OpenThreadCalls &

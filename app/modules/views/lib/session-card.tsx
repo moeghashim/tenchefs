@@ -11,18 +11,13 @@ const TEXT = { current: "This browser", revoke: "Revoke" } as const;
 interface SessionCardProps {
   readonly session: SessionView;
   readonly sessionList: SessionList;
-  readonly onLogOut: () => void;
 }
 
 export function SessionCard(props: SessionCardProps): ReactNode {
-  const { onLogOut, session, sessionList } = props;
+  const { session, sessionList } = props;
   const handleRevoke = useCallback(() => {
-    if (session.current) {
-      onLogOut();
-      return;
-    }
     sessionList.askRevoke(session);
-  }, [onLogOut, session, sessionList]);
+  }, [session, sessionList]);
   return (
     <ActionGroup label={session.where}>
       {session.current && <Tag label={TEXT.current} />}

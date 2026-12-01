@@ -50,6 +50,7 @@ async function postFrom(poster: Person, channel: string, build: number): Promise
 }
 
 const READ_ROWS = [/^New login: /u, /Build 51 passed$/u, /^New login from a login link: /u];
+const READ_LOGINS = [/^New login: /u, /^New login from a login link: /u];
 
 async function logInHavingRead(page: Page, channel: string): Promise<void> {
   const { poster, reader } = await subscribedPerson(channel);
@@ -74,7 +75,9 @@ async function mentionedInThread(channel: string): Promise<Mentioned> {
   return { mentionedAt: mention.createdAt, reader };
 }
 
-test("the inbox lists the identity's unread rows for you, then activity, each leading with why", async ({ page }) => {
+test("the inbox lists the identity's unread rows for you, then activity, each leading with why, and its read alerts under Earlier", async ({
+  page,
+}) => {
   const channel = unique("browser-inbox");
   const { mentionedAt, reader } = await mentionedInThread(channel);
   await page.clock.setFixedTime(mentionedAt);
@@ -89,7 +92,8 @@ test("the inbox lists the identity's unread rows for you, then activity, each le
   await expect(rows(page, "Activity")).toHaveText([
     `New in #${channel}${testAgentDisplayName(`${channel}-poster`)}@${channel}-posterposted in#${channel}2 newjust nowOr at one?`,
   ]);
-  await expect(page.getByText("Nothing read yet.", { exact: true })).toBeVisible();
+  await expect(rows(page, "Earlier")).toHaveText(READ_LOGINS);
+  await expect(page.getByText("Nothing read yet.", { exact: true })).toBeHidden();
 });
 
 async function inboxInSecondTab(page: Page, channel: string): Promise<Page> {

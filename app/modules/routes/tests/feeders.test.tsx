@@ -1,8 +1,8 @@
 import { adminClient, newIdentity } from "./identities.ts";
+import { authorDot, profileDot, readerOn } from "./presence.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { inDialog, inPane, inProfile } from "./regions.ts";
-import { profileDot, readerOn } from "./presence.ts";
 import { profileOpened } from "./view-opened.ts";
 
 const FEEDER = "Feeder: only posts";
@@ -79,6 +79,25 @@ it("a feeder's profile dot has its own colour and says it only posts", { timeout
   });
 
   close();
+});
+
+it("a feeder's message has its author dot in the feeder's colour, saying it only posts", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const { client } = await newIdentity({ kind: "agent", name: "web-feeder-author-gh", owner: "admin" });
+  await adminClient().makeFeeder("web-feeder-author-gh");
+  await adminClient().createChannel({ name: "web-feeder-author" });
+  await client.createMessage({ channel: "web-feeder-author", text: "Fed from GitHub" });
+  await readerOn({ hash: "#/channels/web-feeder-author", reader: "web-feeder-author-reader" });
+
+  await expect(authorDot({ at: "Fed from GitHub", label: FEEDER, who: "web-feeder-author-gh" })).resolves.toStrictEqual(
+    {
+      presence: "feeder",
+      tooltip: FEEDER,
+    },
+  );
 });
 
 it("the profile makes an agent a feeder after asking, and makes it an agent again", { timeout: 5000 }, async () => {

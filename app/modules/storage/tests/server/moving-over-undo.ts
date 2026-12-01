@@ -1,4 +1,5 @@
 const UNDO_MOVING_OVER: readonly string[] = [
+  "ALTER TABLE identities DROP COLUMN offline_alerts",
   "DROP TABLE admins_awaiting_login_links",
   `CREATE TABLE admin_setting (
      only_row integer PRIMARY KEY CHECK (only_row = 1),

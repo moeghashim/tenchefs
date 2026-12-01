@@ -1,6 +1,7 @@
 import { ItemRow, Muted } from "../../design-system/content.tsx";
 import type { LoginAlert, PublicId } from "../../sdk/index.ts";
 import { liveSessionOf, loginTextOf, sessionTextOf } from "./alert-text.ts";
+import { ButtonRow } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import { RevokeSessionButton } from "./revoke-session-button.tsx";
 import { useTimeAgo } from "./use-time-ago.ts";
@@ -20,8 +21,10 @@ export function LoginAlertRow(props: LoginAlertRowProps): ReactNode {
     <ItemRow>
       <span className="text-sm">{loginTextOf(alert)}</span>
       <Muted>{`${raised}${sessionTextOf(alert)}`}</Muted>
-      {live !== null && onRevoke !== null && <RevokeSessionButton onRevoke={onRevoke} session={live} />}
-      {props.children}
+      <ButtonRow>
+        {live !== null && onRevoke !== null && <RevokeSessionButton onRevoke={onRevoke} session={live} />}
+        {props.children}
+      </ButtonRow>
     </ItemRow>
   );
 }

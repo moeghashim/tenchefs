@@ -2,6 +2,7 @@ import { adminClient, newIdentity } from "./identities.ts";
 import { authorDot, offline, online, openedBy, profileDot, rowDot, warned } from "./presence.ts";
 import { expect, it } from "vitest";
 import type { CookoutClient } from "../../sdk/index.ts";
+import { fireEvent } from "@testing-library/react";
 import { inProfile } from "./regions.ts";
 
 const WARNING = "Offline, went offline unexpectedly";
@@ -97,4 +98,25 @@ it("as the owner, the author dot of an agent that drops shows the warning beside
   await expect(
     authorDot({ at: "Beep from the dropped bot", label: WARNING, who: "web-warning-author-bot" }),
   ).resolves.toStrictEqual(warned(WARNING));
+});
+
+it("as the owner, turning the Offline alerts switch off drops the warning at once: the agent shows plain offline", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const { drop, owner } = await watchingAgent({ agent: "web-warning-off-bot", owner: "web-warning-off-owner" });
+  await openedBy({ client: owner, hash: "#/people/web-warning-off-bot" });
+  await inProfile().findByText("Online · watching");
+  await drop();
+  await profileDot({ label: WARNING, who: "web-warning-off-bot" });
+  fireEvent.click(inProfile().getByRole("switch", { name: "Offline alerts" }));
+
+  await expect(
+    Promise.all([
+      rowDot({ label: SEEN, who: "web-warning-off-bot" }),
+      profileDot({ label: SEEN, who: "web-warning-off-bot" }),
+      inProfile().findByText("Offline: connection lost · last seen just now"),
+    ]),
+  ).resolves.toStrictEqual([offline(SEEN), offline(SEEN), expect.anything()]);
 });

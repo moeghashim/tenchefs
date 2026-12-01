@@ -145,15 +145,35 @@ function usePresences(): Presences {
   return useSyncExternalStore(store.subscribeShowing("presence"), () => presences(store.snapshot()));
 }
 
+function alertsOff(identity: Identity): boolean {
+  return identity.kind === "agent" && identity.offlineAlerts === false;
+}
+
+function unwarned(presence: Presence | null, off: boolean): Presence | null {
+  if (presence === null || !off) {
+    return presence;
+  }
+  const { warning: _dropped, ...rest } = presence;
+  return rest;
+}
+
+function useAlertsOff(name: IdentityName): boolean {
+  const store = useBoardStore();
+  return useSyncExternalStore(store.subscribeShowing("identities"), () =>
+    identityList(store.snapshot()).some((identity) => identity.name === name && alertsOff(identity)),
+  );
+}
+
 function usePresenceOf(name: IdentityName): Presence | null {
-  return usePresences().get(name) ?? null;
+  const off = useAlertsOff(name);
+  return unwarned(usePresences().get(name) ?? null, off);
 }
 
 function shownIn(among: Among): PresenceShown | null {
   if (isFeeder(among.identity)) {
     return FEEDER;
   }
-  const presence = among.presences.get(among.identity.name) ?? null;
+  const presence = unwarned(among.presences.get(among.identity.name) ?? null, alertsOff(among.identity));
   if (presence === null) {
     return null;
   }

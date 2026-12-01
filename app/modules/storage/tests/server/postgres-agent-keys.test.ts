@@ -22,7 +22,7 @@ const BEFORE_AGENT_KEYS = [
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",
   "DROP TABLE agent_keys",
-  "UPDATE schema_version SET version = version - 5",
+  "UPDATE schema_version SET version = version - 6",
 ];
 const PUBLIC_ID = /^[0-9a-f]{16}$/u;
 

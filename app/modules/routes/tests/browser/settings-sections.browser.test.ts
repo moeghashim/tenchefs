@@ -84,14 +84,17 @@ test("the Create an agent button in the People & agents header makes the agent a
   await expect(inProfile(page).getByRole("button", { exact: true, name: "Make key" })).toBeVisible();
 });
 
-test("the This browser tag on a session card is only as wide as its words", async ({ page }) => {
+test("the This browser tag on a session's row is only as wide as its words", async ({ page }) => {
   const { token } = await newIdentity({ kind: "human", name: unique("browser-settings-tag") });
   await logIn({ page, token, url: "/#/settings/session" });
   const tag = inPane(page).getByText("This browser", { exact: true });
-  const card = inPane(page)
-    .getByRole("group")
+  const row = inPane(page)
+    .getByRole("row")
     .filter({ has: page.getByText("This browser", { exact: true }) });
-  const [tagWidth, cardWidth] = await Promise.all([widthOf(tag), widthOf(card)]);
 
-  expect(tagWidth).toBeLessThan(cardWidth / HALF);
+  await expect(tag).toBeVisible();
+
+  const [tagWidth, rowWidth] = await Promise.all([widthOf(tag), widthOf(row)]);
+
+  expect(tagWidth).toBeLessThan(rowWidth / HALF);
 });

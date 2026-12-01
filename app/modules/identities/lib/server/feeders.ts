@@ -55,4 +55,4 @@ export const feederRoutes: readonly Route<Caller | Storage | IdentityChanges>[] 
   feederFlagRoute("DELETE"),
 ];
 
-export { feederRefused, isFeeder } from "../../feeders.ts";
+export { feederRefused } from "../../feeders.ts";

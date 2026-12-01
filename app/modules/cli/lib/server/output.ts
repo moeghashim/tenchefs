@@ -70,7 +70,7 @@ function printAnswer(value: unknown): Effect.Effect<void> {
   return toPretty(value).pipe(Effect.orDie, Effect.flatMap(Console.log));
 }
 
-function refused(error: { readonly code: string }): Effect.Effect<never, CommandFailed> {
+function refused(error: CallFailure): Effect.Effect<never, CommandFailed> {
   return toLine({ error }).pipe(
     Effect.orDie,
     Effect.flatMap(Console.error),

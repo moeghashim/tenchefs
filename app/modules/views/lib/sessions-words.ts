@@ -1,28 +1,33 @@
 import type { LogOutEverywhereCounts, SessionView } from "../../logins/index.ts";
-import type { SessionAsk, SessionListState } from "../../board/index.ts";
+import type { SessionAsk, SessionColumn, SessionListState, SessionSort, SortDirection } from "../../board/index.ts";
 import { timeOf } from "../../format/index.ts";
 
 const ONE = 1;
 const NONE = 0;
 
 const KINDS = { cli: "Terminal", web: "Browser" } as const;
+const KIND_COLUMN = { cli: "CLI", web: "Browser" } as const;
+const NO_APPROVER = "—";
 const UNNAMED_BROWSER = "web browser";
+const UNKNOWN: ReadonlySet<string> = new Set(["", UNNAMED_BROWSER]);
 
-function isText(where: string | undefined): where is string {
-  return typeof where === "string";
-}
-
-function approvedByOf(session: SessionView): readonly string[] {
+function approverOf(session: SessionView): string {
   const madeBy = session.madeBy ?? null;
   if (madeBy === null) {
-    return [];
+    return NO_APPROVER;
   }
-  return [madeBy.where].filter((where) => isText(where)).map((where) => `approved by ${where}`);
+  const where = madeBy.where ?? "";
+  if (UNKNOWN.has(where)) {
+    return KINDS[madeBy.kind];
+  }
+  return where;
 }
 
-const UNKNOWN = new Set(["", UNNAMED_BROWSER]);
+function kindOf(session: SessionView): string {
+  return KIND_COLUMN[session.kind];
+}
 
-function madeByOf(session: SessionView): string {
+function sessionLabel(session: SessionView): string {
   const { kind, where } = session;
   if (UNKNOWN.has(where)) {
     return KINDS[kind];
@@ -33,13 +38,45 @@ function madeByOf(session: SessionView): string {
   return where;
 }
 
+function approvedByOf(session: SessionView): readonly string[] {
+  const approver = approverOf(session);
+  if (approver === NO_APPROVER) {
+    return [];
+  }
+  return [`approved by ${approver}`];
+}
+
 function sessionDetail(session: SessionView): string {
   return [
-    madeByOf(session),
+    sessionLabel(session),
     `made ${timeOf(session.madeAt).full}`,
     `last used ${timeOf(session.lastUsedAt).full}`,
     ...approvedByOf(session),
   ].join(" · ");
+}
+
+function countWords(count: number): string {
+  if (count === ONE) {
+    return "1 session";
+  }
+  return `${String(count)} sessions`;
+}
+
+const ORDERS: Readonly<Record<SessionColumn, Readonly<Record<SortDirection, string>>>> = {
+  approvedBy: { ascending: "by approver, A to Z", descending: "by approver, Z to A" },
+  kind: { ascending: "by kind, A to Z", descending: "by kind, Z to A" },
+  lastUsed: { ascending: "least recently used first", descending: "newest first" },
+  made: { ascending: "oldest made first", descending: "newest made first" },
+  session: { ascending: "by session, A to Z", descending: "by session, Z to A" },
+};
+
+interface Counted {
+  readonly count: number;
+  readonly sort: SessionSort;
+}
+
+function countLine({ count, sort }: Counted): string {
+  return `${countWords(count)} · ${ORDERS[sort.column][sort.direction]}`;
 }
 
 function counted(count: number, one: string, many: string): readonly string[] {
@@ -82,7 +119,7 @@ function questionOf(asked: SessionAsk): Question {
       title: `Revoke ${asked.session.where}?`,
     };
   }
-  return { body: willEndWords(asked.willEnd), confirm: "Log out everywhere", title: "Log out everywhere?" };
+  return { body: willEndWords(asked.willEnd), confirm: "Revoke all others", title: "Revoke all others?" };
 }
 
 function refusalWords(state: SessionListState): string | null {
@@ -99,4 +136,4 @@ function alertOf(state: SessionListState): string | null {
   return refusalWords(state);
 }
 
-export { alertOf, questionOf, refusalWords, sessionDetail };
+export { alertOf, approverOf, countLine, kindOf, sessionLabel, questionOf, refusalWords, sessionDetail };

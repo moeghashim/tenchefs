@@ -3,7 +3,7 @@
  * `TokenHash` brands, the two identity kinds and their constructors, the identity as the server shows it (its avatar
  * too), the routes, and the error codes bearer auth, the admin check and identity creation answer with.
  */
-import type { Described, Fed } from "./client.ts";
+import type { Alerted, Described, Fed } from "./client.ts";
 import type { IsoTime } from "../time/index.ts";
 import type { WithAvatar } from "../avatars/index.ts";
 import { avatarErrorCodes } from "../avatars/index.ts";
@@ -105,7 +105,7 @@ export type HumanIdentity = IdentityFields & {
 };
 
 /** A program on the board. It always has an owner: the human who created it, or the one an admin named. */
-export type AgentIdentity = Fed<Described<IdentityFields>> & {
+export type AgentIdentity = Alerted<Fed<Described<IdentityFields>>> & {
   readonly kind: "agent";
   readonly owner: Owner;
   /** The agent whose approval of a join created this agent (#370); never changed. Absent when a person approved. */
@@ -239,7 +239,7 @@ export const identityDisplayNamePath = "/v1/identities/:name/display-name";
 
 /**
  * `POST /v1/session` (a human's bearer token): logs the web UI in, answering with the identity and a cookie holding
- * a new Login credential (ADR 0103); an agent gets 403 `human_only`. `DELETE /v1/session` revokes it and clears it.
+ * a new Login credential (ADR 0153); an agent gets 403 `human_only`. `DELETE /v1/session` revokes it and clears it.
  */
 export const sessionPath = "/v1/session";
 

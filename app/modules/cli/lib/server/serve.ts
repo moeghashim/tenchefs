@@ -143,23 +143,25 @@ const runServer = (layers: ServeLayers, listen: Omit<Serving, "webFolder">, path
     yield* Effect.catchCause(started, failedToStart(served.redact));
   }).pipe(Effect.andThen(Effect.never), Effect.scoped);
 
+export const serveSyntax = Command.make("serve", {
+  db: Flag.String("db").pipe(
+    Flag.withFallbackConfig(databasePath),
+    Flag.withDescription("The SQLite file (COOKOUT_DB), when DATABASE_URL is unset."),
+  ),
+  host: Flag.String("host").pipe(
+    Flag.withFallbackConfig(host),
+    Flag.withDescription("The address to listen on (COOKOUT_HOST)."),
+  ),
+  port: Flag.Int("port").pipe(Flag.withFallbackConfig(port), Flag.withDescription("The port to listen on (PORT).")),
+  publicUrl: Flag.String("public-url").pipe(
+    Flag.withFallbackConfig(publicUrl),
+    Flag.withDescription("The address it is deployed at, whose host it also answers (COOKOUT_PUBLIC_URL)."),
+  ),
+}).pipe(Command.withDescription("Start the cookout server, on Postgres at DATABASE_URL or else SQLite."));
+
 export const serveCommand = (layers: ServeLayers) =>
-  Command.make(
-    "serve",
-    {
-      db: Flag.String("db").pipe(
-        Flag.withFallbackConfig(databasePath),
-        Flag.withDescription("The SQLite file (COOKOUT_DB), when DATABASE_URL is unset."),
-      ),
-      host: Flag.String("host").pipe(
-        Flag.withFallbackConfig(host),
-        Flag.withDescription("The address to listen on (COOKOUT_HOST)."),
-      ),
-      port: Flag.Int("port").pipe(Flag.withFallbackConfig(port), Flag.withDescription("The port to listen on (PORT).")),
-      publicUrl: Flag.String("public-url").pipe(
-        Flag.withFallbackConfig(publicUrl),
-        Flag.withDescription("The address it is deployed at, whose host it also answers (COOKOUT_PUBLIC_URL)."),
-      ),
-    },
-    (flags) => runServer(layers, { host: flags.host, port: flags.port, publicUrl: flags.publicUrl }, flags.db),
-  ).pipe(Command.withDescription("Start the cookout server, on Postgres at DATABASE_URL or else SQLite."));
+  serveSyntax.pipe(
+    Command.withHandler((flags) =>
+      runServer(layers, { host: flags.host, port: flags.port, publicUrl: flags.publicUrl }, flags.db),
+    ),
+  );

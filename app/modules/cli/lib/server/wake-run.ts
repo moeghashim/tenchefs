@@ -4,6 +4,7 @@ import type { FileSystem, Path } from "effect";
 import type { RunOutput, RunnerLog } from "./runner-log.ts";
 import { home, proxyEnvironment, wakeRunVariable } from "../../../config/server.ts";
 import { printErrorLine, printLine } from "./output.ts";
+import type { CallFailure } from "./adapters/call-failure.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
 import type { WakeRunFailure } from "../../../presence/index.ts";
@@ -19,6 +20,7 @@ interface Woken {
   readonly items: readonly InboxItem[];
   readonly place: RunPlace;
   readonly registration: Registration;
+  readonly settle: (failure: Option.Option<WakeRunFailure>) => Effect.Effect<void>;
 }
 
 const runPlace: Effect.Effect<Option.Option<RunPlace>, never, FileSystem.FileSystem | Path.Path> = Effect.flatMap(
@@ -61,25 +63,24 @@ interface Woke {
   readonly messages: readonly number[];
 }
 
-function wakeFailed(woke: Woke, log: RunnerLog) {
-  return (failed: { readonly message: string }): Effect.Effect<Option.Option<WakeRunFailure>> => {
-    const error = { code: "wake_command_failed", message: failed.message };
-    return Effect.andThen(
-      log.record(woke.agent, { error, messages: woke.messages, type: "wake-failed" }),
-      Effect.as(printErrorLine({ ...woke, error }), Option.none()),
-    );
-  };
+function wakeFailed(woke: Woke, { place, settle }: Woken) {
+  return (failed: { readonly message: string }): Effect.Effect<void> =>
+    Effect.gen(function* recordWakeFailed() {
+      const error: CallFailure = { code: "wake_command_failed", message: failed.message };
+      yield* place.log.record(woke.agent, { error, messages: woke.messages, type: "wake-failed" });
+      yield* settle(Option.none());
+      yield* printErrorLine({ ...woke, error });
+    });
 }
 
-function exited(woke: Woke, log: RunnerLog) {
+function exited(woke: Woke, { place, settle }: Woken) {
   const { agent, messages } = woke;
-  return (exitCode: number): Effect.Effect<Option.Option<WakeRunFailure>> =>
-    log
-      .record(agent, { exitCode, messages, type: "exit" })
-      .pipe(
-        Effect.andThen(printLine({ ...woke, exitCode, type: "wake-run" })),
-        Effect.as(Option.liftPredicate({ exitCode }, () => exitCode !== SUCCESS)),
-      );
+  return (exitCode: number): Effect.Effect<void> =>
+    Effect.gen(function* recordExit() {
+      yield* place.log.record(agent, { exitCode, messages, type: "exit" });
+      yield* settle(Option.liftPredicate({ exitCode }, () => exitCode !== SUCCESS));
+      yield* printLine({ ...woke, exitCode, type: "wake-run" });
+    });
 }
 
 function commandOf(woken: Woken): Effect.Effect<ChildProcess.Command> {
@@ -122,14 +123,12 @@ function captured(
   );
 }
 
-function wakeRun(
-  woken: Woken,
-): Effect.Effect<Option.Option<WakeRunFailure>, never, ChildProcessSpawner.ChildProcessSpawner> {
-  const { items, place, registration } = woken;
+function wakeRun(woken: Woken): Effect.Effect<void, never, ChildProcessSpawner.ChildProcessSpawner> {
+  const { items, registration } = woken;
   const woke = { agent: registration.agent, messages: Arr.map(items, ({ message }) => message.id) };
   return Effect.matchEffect(captured(woken, woke), {
-    onFailure: wakeFailed(woke, place.log),
-    onSuccess: exited(woke, place.log),
+    onFailure: wakeFailed(woke, woken),
+    onSuccess: exited(woke, woken),
   });
 }
 

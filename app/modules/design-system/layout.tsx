@@ -23,10 +23,9 @@
  * - `BoxFrame` holds a message box with its keyboard hint.
  * - `SidePanel` is a named column on the pane's right with a close link (given `onFiles`, its body under the header a drop zone as a `Pane`'s) (the whole width on a narrow screen), focusable by script and by a click on its own background, so its keys still apply there, its title an `ActionMenu`'s target given a `menu`, offering the menu's choices to `MessageActions` against the title. Given a `title`, that heads it in place of its label, slightly bigger and truncated on one line, with its detail beneath in small mono text after a speech bubble. Given `titling`, a small button after its title (`titling.edit`, such as "Add title", taking focus when `focused`) asks to edit it; while `titling.field` is given, a named one-line form stands in place of the title and that button, its labelled box focused on appearing and holding its owner's text, Enter saving it, and any `error` under the box as an alert that describes it. Given an `edge`, it is as wide as its edge says on a wide screen (never more than 60% of the space beside it), and its left edge is a `PanelEdge`. Given `alone`, a link just before its close link (shown only on a wide screen, where it lands focus on follow) goes to the panel on its own or back; while `alone.alone`, the panel fills the space, has no edge, and its back link is the header's first link, otherwise its close link is.
  * - `PanelEdge` is a focusable vertical separator, a line on hover and focus, that a drag or the arrow keys resize (Left widens), Home and End take to its narrowest and widest, and a drag released past its narrowest closes (`onClose`); it isn't shown on a narrow screen.
- * - `ListPane` is the main column of a split view, such as the inbox's (hidden on a narrow screen while `hiddenWhenNarrow`), beside a `ConversationPanel` or a `ConversationEmpty`.
+ * - `ListPane` is the main column of a split view, such as the inbox's (hidden on a narrow screen while `hiddenWhenNarrow`), beside any `ConversationPanel`.
  * - `ConversationPanel` is a named column (given `onFiles`, its body under the header a drop zone as a `Pane`'s) with a `BackLink` arrow (shown only on a narrow screen, where the panel takes the whole width), its detail, its header's `actions` as small buttons and any `open` link, each naming its `Shortcut` in `aria-keyshortcuts` and a tooltip, its `message` being what an identity card's Message does in it (an `IdentityCardComposer`). Given a `title`, its header is titled as a `SidePanel`'s. Given an `edge`, it is as wide as its edge says on a wide screen (never more than 60% of the space beside it), and its left edge is a `PanelEdge`.
  * - `Shortcut` is a control's keys as the keymap names them.
- * - `ConversationEmpty` is a named column holding only a muted line (hidden on a narrow screen).
  * - `Toolbar` sits under a `PaneHeader` and holds a `FilterField` and `Chip`s.
  * - `ListArea` is named and scrolls from the top, holding `IdentityRow`s.
  * - `AppShell` is the page around the login view.
@@ -46,7 +45,6 @@ export {
   NavList,
   Pane,
   ListPane,
-  ConversationEmpty,
   ConversationPanel,
   PaneHeader,
   Page,

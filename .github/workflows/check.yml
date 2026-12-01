@@ -8,9 +8,9 @@ name: Check
 # checks, the unit tests and the e2e suite on the merged result: `static`, `tests` ×6, `coverage`
 # and `e2e-docker`. The browser tests, pack smoke, the published client and the e2e suite again
 # run in the Release workflow, the gate, on the newest v1 commit whose Check run is green, before
-# it publishes and deploys (#636, docs/adr/0114-release-is-the-gate-on-the-newest-green-v1-commit.md).
+# it publishes and deploys (#636, docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md).
 # The e2e suite runs here too so that a pull request that breaks it gets a red Check and never
-# lands (#786, docs/adr/0132-check-runs-the-e2e-suite.md).
+# lands (#786).
 #
 # A pull request into v1 runs the same jobs on its merge with v1, plus `browser` ×6: Release's
 # browser job, each shard running only its share of the browser tests the change reaches (#737).
@@ -53,7 +53,7 @@ jobs:
           cache-name: static
       # lint's baseline ratchet and drift's lint-config guard both judge the push's range, or on a
       # pull request the whole pull request against its base: its `before` is the branch's previous
-      # head, which a force push leaves unreachable (#1030, ADR 0166).
+      # head, which a force push leaves unreachable (#1030, ADR 0171).
       - name: Pick the lint baseline's base
         env:
           EVENT: ${{ github.event_name }}
@@ -96,7 +96,8 @@ jobs:
   # Split by file count, 3 shards took 288, 177 and 157s of tests on a 4-core runner, and the first
   # was cut off at the 5-minute limit (#707). So 6 jobs each run the test files that give it a sixth
   # of the time the newest earlier Check run recorded in its test-timings-tests-* artifacts (each
-  # file's whole cost, setup and import included, read from its blob report, #751),
+  # file's whole cost, setup and import included, read from its blob report, #751), taking each
+  # Vitest project on its own so every shard gets about a sixth of each project and pays the same setups,
   # falling back to Vitest's --shard by file count when there are none (scripts/lib/timed-shards.ts).
   # A shard whose gh call fails reading them fails instead: the others split by the timings, so a
   # split of its own would leave files to no shard and coverage short (#737).
@@ -212,8 +213,9 @@ jobs:
   # Checks ran side by side could each add the same number and turn v1 red once both landed
   # (#824). This job starts once every other job has ended, red or green, and fetches v1 then, so
   # the second one's Check fails naming the free number. A worker merges as soon as its Check is
-  # green, so what's left is the few seconds between this job and the merge (#827,
-  # docs/adr/0139-a-pull-request-s-check-ends-by-checking-its-adr-numbers-against-the-latest-v1.md).
+  # green, so what's left is the few seconds between this job and the merge (#827). Renumbering at
+  # landing was rejected, as a step that renames files and rewrites links is a change no Check has
+  # run on; so was rerunning hygiene here, which would need an install and every tag.
   adr-numbers:
     if: ${{ always() && github.event_name == 'pull_request' }}
     needs: [static, tests, coverage, e2e-docker, browser]

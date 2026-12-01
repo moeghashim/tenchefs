@@ -13,6 +13,8 @@ type ActionState =
 
 type MessageCount = number | "loading" | "unknown";
 
+type AlertsChange = { readonly status: "idle" | "sending" } | (Refusal & { readonly status: "failed" });
+
 type LoginLinkState =
   | { readonly status: "none" | "sending" }
   | { readonly status: "shown"; readonly link: string; readonly expiresAt: string }
@@ -20,6 +22,7 @@ type LoginLinkState =
 
 interface IdentityActionsSnapshot {
   readonly action: ActionState;
+  readonly alertsChange: AlertsChange;
   readonly confirming: IdentityAction | null;
   readonly loginLink: LoginLinkState;
   readonly messages: MessageCount;
@@ -33,6 +36,7 @@ interface IdentityActions {
   readonly subscribeToSessions: (listener: () => void) => () => void;
   readonly subscribeToMessages: (listener: () => void) => () => void;
   readonly ask: Readonly<Record<IdentityAction, () => void>>;
+  readonly turnOfflineAlerts: (on: boolean) => void;
   readonly cancel: () => void;
   readonly confirm: () => void;
   readonly editTransfer: (text: string) => void;
@@ -58,6 +62,7 @@ const NO_LINK: LoginLinkState = { status: "none" };
 
 const START: Held = {
   action: IDLE,
+  alertsChange: IDLE,
   confirming: null,
   loginLink: NO_LINK,
   messages: "loading",
@@ -170,6 +175,21 @@ function linkCallsOf(options: IdentityActionsOptions, publish: Publish, held: ()
   };
 }
 
+async function alertsTurned(
+  previous: Promise<void>,
+  { options, publish }: Pick<Loading, "options" | "publish">,
+  on: boolean,
+): Promise<void> {
+  await previous;
+  publish({ alertsChange: { status: "sending" } });
+  try {
+    await options.list.calls.setOfflineAlerts(options.name, on);
+    publish({ alertsChange: IDLE });
+  } catch (error: unknown) {
+    publish({ alertsChange: { ...refusalOf(error), status: "failed" } });
+  }
+}
+
 async function messagesOf(options: IdentityActionsOptions, publish: Publish): Promise<void> {
   try {
     publish({ messages: await options.list.calls.countMessages(options.name) });
@@ -270,6 +290,9 @@ function createIdentityActions(options: IdentityActionsOptions): IdentityActions
     subscribe: add,
     subscribeToMessages: loadingOnFirst(messagesOf, { add, options, publish }),
     subscribeToSessions: selectedStore({ snapshot, subscribe: sessionsOf(options, listeners.add) }).subscribe,
+    turnOfflineAlerts: (on) => {
+      queue = alertsTurned(queue, { options, publish }, on);
+    },
   };
 }
 

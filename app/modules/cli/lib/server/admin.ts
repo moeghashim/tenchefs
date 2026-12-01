@@ -17,7 +17,7 @@ const adminExists = {
   code: "admin_exists",
   message:
     "This cookout already has an admin, so it takes no setup link. Run `cookout admin login-link <name>` to log a person in.",
-};
+} as const;
 
 function isRefusal(failure: object): failure is Refusal {
   return Predicate.hasProperty(failure, "status");
@@ -46,10 +46,7 @@ type Opened = Effect.Effect<void, Failed | StorageUnavailable, Secrets | FileSys
 function unavailable(
   redact: (text: string) => string,
 ): (failure: { readonly message: string }) => Effect.Effect<never, CommandFailed> {
-  return ({ message }) => {
-    const failure = { code: "storage_unavailable", message: redact(message) };
-    return refused(failure);
-  };
+  return ({ message }) => refused({ code: "storage_unavailable", message: redact(message) });
 }
 
 function onStore(

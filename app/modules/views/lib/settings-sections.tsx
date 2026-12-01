@@ -1,10 +1,9 @@
+import type { ComponentProps, ReactNode } from "react";
 import type { DisplayToggles, Layout } from "../../layout/index.ts";
 import { AppearanceSection } from "./appearance-section.tsx";
 import type { Composer } from "../../composer/index.ts";
 import type { IdentityName } from "../../sdk/index.ts";
 import { PageSection } from "../../design-system/layout.tsx";
-import type { ReactNode } from "react";
-import type { SessionList } from "../../board/index.ts";
 import { SessionsSection } from "./sessions-section.tsx";
 import type { SettingsSection } from "../../paths/index.ts";
 import { YouSection } from "./you-section.tsx";
@@ -15,11 +14,12 @@ const TEXT = { appearance: "Appearance", session: "Sessions", you: "Account" } a
 interface SettingsSectionsProps {
   readonly composer: Composer;
   readonly displayToggles: DisplayToggles;
+  readonly keymap: ComponentProps<typeof SessionsSection>["keymap"];
   readonly layout: Layout;
   readonly me: IdentityName;
   readonly section: SettingsSection | null;
   readonly onLogOut: () => void;
-  readonly sessionList: SessionList;
+  readonly sessionList: ComponentProps<typeof SessionsSection>["sessionList"];
 }
 
 export function SettingsSections(props: SettingsSectionsProps): ReactNode {
@@ -45,7 +45,7 @@ export function SettingsSections(props: SettingsSectionsProps): ReactNode {
         href={hrefOf({ name: "settings", section: "session" })}
         label={TEXT.session}
       >
-        <SessionsSection onLogOut={props.onLogOut} sessionList={props.sessionList} />
+        <SessionsSection keymap={props.keymap} onLogOut={props.onLogOut} sessionList={props.sessionList} />
       </PageSection>
     </>
   );

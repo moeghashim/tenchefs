@@ -31,7 +31,7 @@ const BEFORE_MOVING_OVER = [
   `INSERT INTO credential_lineage (hash, public_id, kind, identity_name, parent_hash, made_at)
    VALUES ('${triageToken}', '00000000000000aa', 'agent key', 'triage', NULL, '${now}')`,
   `UPDATE credential_lineage SET parent_hash = '${adaToken}' WHERE hash = '${adaSession}'`,
-  "UPDATE schema_version SET version = version - 1",
+  "UPDATE schema_version SET version = version - 2",
 ];
 
 it.effect(

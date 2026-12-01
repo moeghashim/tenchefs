@@ -11,8 +11,18 @@ type SessionAction =
   | { readonly status: "sending" }
   | (Refusal & { readonly status: "failed" });
 
+type SessionColumn = "session" | "kind" | "lastUsed" | "made" | "approvedBy";
+
+type SortDirection = "ascending" | "descending";
+
+interface SessionSort {
+  readonly column: SessionColumn;
+  readonly direction: SortDirection;
+}
+
 interface SessionListState {
   readonly sessions: readonly SessionView[] | null;
+  readonly sort: SessionSort;
   readonly asked: SessionAsk | null;
   readonly action: SessionAction;
 }
@@ -29,6 +39,7 @@ interface SessionList {
   readonly snapshot: () => SessionListState;
   readonly askRevoke: (session: SessionView) => void;
   readonly askLogOutEverywhere: () => void;
+  readonly sortBy: (column: SessionColumn) => void;
   readonly cancel: () => void;
   readonly confirm: () => void;
 }
@@ -36,7 +47,30 @@ interface SessionList {
 const NONE = 0;
 const IDLE: SessionAction = { status: "idle" };
 const SENDING: SessionAction = { status: "sending" };
-const FIRST: SessionListState = { action: IDLE, asked: null, sessions: null };
+const NEWEST_USED: SessionSort = { column: "lastUsed", direction: "descending" };
+const FIRST: SessionListState = { action: IDLE, asked: null, sessions: null, sort: NEWEST_USED };
+const TIMES: ReadonlySet<SessionColumn> = new Set(["lastUsed", "made"]);
+
+function firstDirectionOf(column: SessionColumn): SortDirection {
+  if (TIMES.has(column)) {
+    return "descending";
+  }
+  return "ascending";
+}
+
+function reversed(direction: SortDirection): SortDirection {
+  if (direction === "ascending") {
+    return "descending";
+  }
+  return "ascending";
+}
+
+function sortedBy(sort: SessionSort, column: SessionColumn): SessionSort {
+  if (sort.column !== column) {
+    return { column, direction: firstDirectionOf(column) };
+  }
+  return { column, direction: reversed(sort.direction) };
+}
 
 async function after(previous: Promise<void>, step: () => Promise<void>): Promise<void> {
   await previous;
@@ -125,6 +159,9 @@ function createSessionList(calls: SessionListCalls): SessionList {
     },
     confirm: queued(steps.confirm),
     snapshot: () => current,
+    sortBy: (column) => {
+      publish({ ...current, sort: sortedBy(current.sort, column) });
+    },
     subscribe: (listener) => {
       if (listeners.size === NONE) {
         queued(steps.load)();
@@ -137,4 +174,13 @@ function createSessionList(calls: SessionListCalls): SessionList {
   };
 }
 
-export { type SessionAsk, type SessionList, type SessionListCalls, type SessionListState, createSessionList };
+export {
+  type SessionAsk,
+  type SessionColumn,
+  type SessionSort,
+  type SortDirection,
+  type SessionList,
+  type SessionListCalls,
+  type SessionListState,
+  createSessionList,
+};

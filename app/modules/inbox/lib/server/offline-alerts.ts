@@ -1,7 +1,7 @@
 import type { AdminActed, SessionMade, TokensEnded } from "../../../identities/server.ts";
 import { Array as Arr, Context, DateTime, Effect, Layer, Option, Predicate, PubSub } from "effect";
 import type { Identity, IdentityName, TokenHash } from "../../../identities/index.ts";
-import { IdentityChanges, isFeeder } from "../../../identities/server.ts";
+import { IdentityChanges, offlineAlertsOn } from "../../../identities/server.ts";
 import type { InboxAlert, LoginAlert } from "../../index.ts";
 import type { OfflineAlertId, OfflineReason, Presence } from "../../../presence/index.ts";
 import type { StorageUnavailable, StoredInboxAlert, StoredLoginAlert } from "../../../storage/server.ts";
@@ -77,7 +77,9 @@ function ownerOfAgent(storage: Storage["Service"], agent: IdentityName): Effect.
 
 function ownerToAlert(storage: Storage["Service"], agent: IdentityName): Effect.Effect<Option.Option<IdentityName>> {
   return storage.findIdentityByName(agent).pipe(
-    Effect.map((found) => Option.filter(ownerOf(found), () => Predicate.isNotUndefined(found) && !isFeeder(found))),
+    Effect.map((found) =>
+      Option.filter(ownerOf(found), () => Predicate.isNotUndefined(found) && offlineAlertsOn(found)),
+    ),
     Effect.orElseSucceed(Option.none),
   );
 }
@@ -107,6 +109,24 @@ function wasBack({ publish, storage }: On, agent: IdentityName, markBack: MarkBa
     const back = yield* markBack(agent, at);
     yield* Effect.forEach(Option.toArray(owner), (named) => publish(named)(back), ONE_AT_A_TIME);
   }).pipe(Effect.ignore);
+}
+
+function clearedFor(on: On, agent: IdentityName, owner: IdentityName): Effect.Effect<void, StorageUnavailable> {
+  return Effect.gen(function* clearWhenTurnedOff() {
+    const at = yield* now;
+    const offline = yield* on.storage.markBackOnline(agent, at);
+    const unreachable = yield* on.storage.markTriggerAlertsCleared(agent, at);
+    const read = yield* Effect.forEach([...offline, ...unreachable], ({ id }) => on.storage.markAlertRead(owner, id), {
+      concurrency: 1,
+    });
+    yield* on.publish(owner)(Arr.filter(Arr.filter(read, Predicate.isNotNull), isOfflineAlert));
+  });
+}
+
+function clearedOff(on: On, agent: IdentityName): Effect.Effect<void> {
+  return Effect.flatMap(ownerOfAgent(on.storage, agent), (owner) =>
+    Effect.forEach(Option.toArray(owner), (named) => clearedFor(on, agent, named), ONE_AT_A_TIME),
+  ).pipe(Effect.ignore);
 }
 
 function markedRead({ publish, shows, storage }: On, caller: Identity, asked: string): Fails<InboxAlert> {
@@ -237,6 +257,7 @@ const offlineAlertsLayer: Layer.Layer<OfflineAlerts, never, Storage | IdentityCh
     yield* changes.onSessionMade((made) => raisedLogin(on, made));
     yield* changes.onAdminActed((acted) => raisedAdminAct(on, acted));
     yield* changes.onTokensEnded((ended) => republishedEnded(on, ended));
+    yield* changes.onOfflineAlertsOff((agent) => clearedOff(on, agent));
     return {
       backOnline: (agent) => wasBack(on, agent, storage.markBackOnline),
       changed: PubSub.subscribe(hub),

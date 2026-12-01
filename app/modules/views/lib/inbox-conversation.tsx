@@ -1,7 +1,6 @@
 import type { Reading, Unread } from "../../unread/index.ts";
 import { ChannelConversation } from "./channel-conversation.tsx";
 import type { Composer } from "../../composer/index.ts";
-import { ConversationEmpty } from "../../design-system/layout.tsx";
 import { ConversationView } from "./conversation.tsx";
 import type { InboxSelection } from "../../paths/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
@@ -9,12 +8,10 @@ import type { PanelEdgeParts } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
 import type { Scheduling } from "../../board/index.ts";
 
-const TEXT = { conversation: "Conversation", pick: "Pick a conversation" } as const;
-
 interface InboxConversationProps {
   readonly composer: Composer;
   readonly edge: PanelEdgeParts;
-  readonly selected: InboxSelection | null;
+  readonly selected: InboxSelection;
   readonly unread: Unread;
   readonly reading: Reading;
   readonly scheduling: Scheduling;
@@ -24,9 +21,6 @@ interface InboxConversationProps {
 
 export function InboxConversation(props: InboxConversationProps): ReactNode {
   const { selected } = props;
-  if (selected === null) {
-    return <ConversationEmpty label={TEXT.conversation}>{TEXT.pick}</ConversationEmpty>;
-  }
   if (selected.thread === null) {
     return (
       <ChannelConversation

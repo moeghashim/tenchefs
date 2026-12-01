@@ -149,22 +149,23 @@ it("passes a merge of v1 that keeps v1's migrations first and the branch's after
 });
 
 const CONFIG = "app/modules/config/server.ts";
-function setting(summary: string): string {
-  return `- \`COOKOUT_EXAMPLE\` (default \`false\`): ${summary}\n`;
+const SETTINGS = "docs/reference/settings.md";
+function setting(summary: string, name = "COOKOUT_EXAMPLE"): string {
+  return `### \`${name}\`\n\nDefault \`false\`. ${summary}\n\n`;
 }
 
-function readsOneSetting(readme: string): string {
+function readsOneSetting(page: string): string {
   const { dir } = deployedTwice();
   commit(
     dir,
     [CONFIG, 'export const example = env["COOKOUT_EXAMPLE"];\n'],
     [".env.example", "COOKOUT_EXAMPLE=false\n"],
-    ["README.md", `# Test\n\n## Settings\n\n${readme}`],
+    [SETTINGS, `# Settings\n\n## The server\n\n${page}`],
   );
   return dir;
 }
 
-it("passes a README that lists each setting config reads once", { timeout: 10_000 }, () => {
+it("passes a settings page with one entry for each setting config reads", { timeout: 10_000 }, () => {
   expect.hasAssertions();
 
   const dir = readsOneSetting(setting("Once."));
@@ -172,7 +173,7 @@ it("passes a README that lists each setting config reads once", { timeout: 10_00
   expect(hygiene(dir)).toStrictEqual({ status: PASSED, stderr: "" });
 });
 
-it("refuses a README that lists a setting config reads twice", { timeout: 10_000 }, () => {
+it("refuses a settings page with two entries for one setting", { timeout: 10_000 }, () => {
   expect.hasAssertions();
 
   const dir = readsOneSetting(`${setting("Once.")}${setting("Again.")}`);
@@ -180,6 +181,28 @@ it("refuses a README that lists a setting config reads twice", { timeout: 10_000
 
   expect(run.status).toBe(FAILED);
   expect(run.stderr).toContain(
-    "the README's Settings section has 2 lines for COOKOUT_EXAMPLE; keep one, so the list says each setting once.",
+    `${SETTINGS} has 2 entries for COOKOUT_EXAMPLE; keep one, so the page says each setting once.`,
   );
+});
+
+it("refuses a settings page with no entry for a setting config reads", { timeout: 10_000 }, () => {
+  expect.hasAssertions();
+
+  const dir = readsOneSetting("Nothing yet.\n");
+  const run = hygiene(dir);
+
+  expect(run.status).toBe(FAILED);
+  expect(run.stderr).toContain(
+    `config reads COOKOUT_EXAMPLE, but ${SETTINGS} has no entry for it, such as "### \`COOKOUT_EXAMPLE\`".`,
+  );
+});
+
+it("refuses a settings page with an entry for a setting config never reads", { timeout: 10_000 }, () => {
+  expect.hasAssertions();
+
+  const dir = readsOneSetting(`${setting("Once.")}${setting("Gone.", "COOKOUT_GONE")}`);
+  const run = hygiene(dir);
+
+  expect(run.status).toBe(FAILED);
+  expect(run.stderr).toContain(`${SETTINGS} has an entry for COOKOUT_GONE, but config never reads it.`);
 });

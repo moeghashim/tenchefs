@@ -3,6 +3,7 @@ import { PERSON_MENU_ICONS } from "./person-menu-icons.ts";
 import type { ReactNode } from "react";
 import { ReadIcon } from "./read-icon.tsx";
 import { ReplyIcon } from "./reply-icon.tsx";
+import { SESSION_MENU_ICONS } from "./session-menu-icons.ts";
 import { SmileIcon } from "./smile-icon.tsx";
 import { THREAD_MENU_ICONS } from "./thread-menu-icons.ts";
 import { UnreadIcon } from "./unread-icon.tsx";
@@ -16,6 +17,7 @@ const MENU_ICONS = {
   ...PERSON_MENU_ICONS,
   ...CHANNEL_MENU_ICONS,
   ...THREAD_MENU_ICONS,
+  ...SESSION_MENU_ICONS,
 } as const satisfies Readonly<Record<string, () => ReactNode>>;
 
 export type MenuIcon = keyof typeof MENU_ICONS;

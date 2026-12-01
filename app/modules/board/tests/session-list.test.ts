@@ -70,6 +70,28 @@ it("a Log out everywhere that fails keeps what was asked until Cancel", { timeou
 
   expect([afterConfirm, list.snapshot()]).toStrictEqual([
     { kind: "everywhere", willEnd },
-    { action: { status: "idle" }, asked: null, sessions: null },
+    { action: { status: "idle" }, asked: null, sessions: null, sort: { column: "lastUsed", direction: "descending" } },
+  ]);
+});
+
+it("sessions sort by Last used, newest first, until a column is chosen, and choosing it again reverses it", {
+  timeout: 2000,
+}, () => {
+  expect.hasAssertions();
+
+  const list = createSessionList(refusing());
+  const sorts = [list.snapshot().sort];
+  for (const column of ["session", "session", "made", "lastUsed", "lastUsed"] as const) {
+    list.sortBy(column);
+    sorts.push(list.snapshot().sort);
+  }
+
+  expect(sorts).toStrictEqual([
+    { column: "lastUsed", direction: "descending" },
+    { column: "session", direction: "ascending" },
+    { column: "session", direction: "descending" },
+    { column: "made", direction: "descending" },
+    { column: "lastUsed", direction: "descending" },
+    { column: "lastUsed", direction: "ascending" },
   ]);
 });

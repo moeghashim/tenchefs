@@ -1,18 +1,11 @@
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str } from "effect";
-import type {
-  BoardAgent,
-  CommandLineNeeds,
-  FakeWakeSettings,
-  StartedRunner,
-  TestCookout,
-  WakeBoard,
-} from "../../../testing/server.ts";
+import type { CommandLineNeeds, StartedRunner, TestCookout, WakeBoard } from "../../../testing/server.ts";
 import {
   boardAgent,
   commandLineServices,
-  fakeWakeCommand,
   joinWaking,
   mention,
+  registerWaking,
   repliesTo,
   runCookout,
   startRunner,
@@ -26,18 +19,8 @@ import type { Scope } from "effect";
 
 type Needs = CommandLineNeeds | TestCookout | Scope.Scope;
 
-const EXIT_SUCCESS = 0;
 const ONE_RUN = 1;
 const REGISTRATION = ".registration.json";
-
-function register(joined: BoardAgent, settings: FakeWakeSettings): Effect.Effect<void, never, Needs> {
-  return Effect.gen(function* registerWakeCommand() {
-    const wake = yield* fakeWakeCommand(settings);
-    const result = yield* runCookout({ args: ["runner", "register", "--", ...wake], env: joined.env });
-
-    expect(result).toMatchObject({ exitCode: EXIT_SUCCESS });
-  });
-}
 
 function logIn(on: WakeBoard): Effect.Effect<string, never, Path.Path> {
   return Effect.map(Path.Path, (path) => path.join(on.folder, "wake.log"));
@@ -52,7 +35,7 @@ function registeredLater(on: WakeBoard, log: string): Effect.Effect<MessageId, n
     const cormac = yield* boardAgent({ board: on, name: "cormac" });
     yield* runCookout({ args: ["join", "--as", "cormac"], env: cormac.env });
     const waiting = yield* mention({ ada: on.ada, text: "@cormac are you there?" });
-    yield* register(cormac, { ack: true, log, reply: "caught up" });
+    yield* registerWaking({ joined: cormac, name: "cormac", on, settings: { ack: true, log, reply: "caught up" } });
     return waiting;
   });
 }
@@ -103,7 +86,7 @@ it.effect("an agent registered again with another wake command is woken with the
     const log = yield* logIn(on);
     const brigid = yield* joinWaking({ name: "brigid", on, settings: { ack: true, log, reply: "old command" } });
     const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
-    yield* register(brigid, { ack: true, log, reply: "new command" });
+    yield* registerWaking({ joined: brigid, name: "brigid", on, settings: { ack: true, log, reply: "new command" } });
     const message = yield* mention({ ada: on.ada, text: "@brigid which command?" });
     const lines = yield* runner.stdoutLines(ONE_RUN);
     const replies = yield* repliesTo({ ada: on.ada, id: message });

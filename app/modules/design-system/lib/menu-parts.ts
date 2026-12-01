@@ -41,6 +41,7 @@ interface MenuChoiceLabel {
   readonly label: string;
   readonly icon: MenuIcon;
   readonly keys: Shortcut;
+  readonly destructive?: boolean;
 }
 
 type MenuChoice =

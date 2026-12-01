@@ -268,6 +268,7 @@ const migrations: readonly string[] = [
   LOGIN_ALERT_AGENT_MIGRATION,
   SETUP_LINKS_MIGRATION,
   MOVING_OVER_MIGRATION,
+  "ALTER TABLE identities ADD COLUMN offline_alerts INTEGER NOT NULL DEFAULT 1 CHECK (offline_alerts IN (0, 1));",
 ];
 
 export { migrations };

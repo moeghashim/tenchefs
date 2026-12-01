@@ -1,11 +1,12 @@
 # Deploy the cookout to Fly (app `cookout`, lhr) and the example handler (app
 # `cookout-handler-example`, lhr) when the Release workflow calls it after its gate passed on a
 # commit (`gated: true`, `ref: <sha>`; its own e2e-docker is skipped, since the gate ran it), or on a
-# workflow_dispatch on main after `pnpm e2e:docker` passes. Then it checks the deployed stream, that
-# a command call gets the handler's reply, and that the full e2e suite passes against the deployed
-# URL and leaves none of its e2e- identities there, then tags the deployed commit deploy/<short-sha>.
+# workflow_dispatch on main after `pnpm e2e:docker` passes. Then it checks only what needs the real
+# deployment: the cookout answers health, the deployed stream stays open and hears heartbeats, and a
+# command call gets the handler's reply; then it tags the deployed commit deploy/<short-sha>. It runs no
+# e2e suite against the deployed board: e2e-docker already passed on the same image (docs/adr/0168).
 # A push to main starts nothing: Release moves main with its own token, which starts no workflow.
-# A workflow_dispatch on any other branch runs the same e2e and the deployed checks without
+# A workflow_dispatch on any other branch runs the same e2e-docker and the deployed checks without
 # deploying the cookout; `restart: true` also restarts its machine first, and `handler: true`
 # deploys the example handler from that branch. If the cookout's deploy or the deployed checks fail,
 # `rollback` redeploys the image it ran before, unless the deploy migrated the store past that image's
@@ -26,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       restart:
-        description: Restart the Fly machine, then check the board outlived it
+        description: Restart the Fly machine, then check it answers health
         type: boolean
         default: false
       handler:
@@ -182,57 +183,16 @@ jobs:
       - uses: superfly/flyctl-actions/setup-flyctl@master
       - name: Restart the machine
         if: ${{ inputs.restart }}
+        run: flyctl machine restart -a cookout "$(flyctl machines list -a cookout --json | jq -r '.[0].id')"
+      - name: The cookout answers health within 60 s
         run: |
-          flyctl machine restart -a cookout "$(flyctl machines list -a cookout --json | jq -r '.[0].id')"
-          for _ in $(seq 30); do curl -fsS "$COOKOUT_URL/v1/health" && break; sleep 2; done
-      # Earlier runs deactivated their identities instead of deleting them (#172). A rerun deletes nothing new.
-      - name: Delete the e2e- identities that have no messages
-        run: scripts/e2e-identity-sweep.sh
-      - name: identity list
-        run: node app/main.ts identity list --deactivated | jq -c '[.identities[].name]' | tee "$RUNNER_TEMP/identities-before.json"
+          for _ in $(seq 30); do curl -fsS "$COOKOUT_URL/v1/health" && exit 0; sleep 2; done
+          echo "::error::$COOKOUT_URL/v1/health didn't answer within 60 s"
+          exit 1
       - name: The stream stays open for 65 s and hears heartbeats
         run: scripts/stream-check.sh 65
       - name: A call to the example handler gets its reply within 30 s
         run: scripts/handler-check.sh
-      - uses: ./.github/actions/install-chromium
-      - name: The full e2e suite passes against the deployed cookout
-        run: pnpm --filter ./packages/e2e test
-        env:
-          COOKOUT_E2E_URL: ${{ env.COOKOUT_URL }}
-          COOKOUT_E2E_ADMIN_TOKEN: ${{ env.COOKOUT_TOKEN }}
-      # Each run deletes its own channels and then its identities when it ends, passing or failing, so this runs
-      # either way. Deactivated ones are listed too, so an identity deactivated instead of deleted counts as left.
-      # Every identity the suite makes is named e2e-<run>-… (runPrefix in packages/e2e/app/modules/cookout),
-      # so only new e2e- names count: real people and agents join the deployed cookout mid-run too.
-      - name: The e2e run left none of its identities
-        if: ${{ !cancelled() }}
-        run: |
-          node app/main.ts identity list --deactivated | jq -c '[.identities[].name]' > "$RUNNER_TEMP/identities-after.json"
-          jq -e -n --slurpfile before "$RUNNER_TEMP/identities-before.json" --slurpfile after "$RUNNER_TEMP/identities-after.json" \
-            '[($after[0] - $before[0])[] | select(startswith("e2e-"))] as $left
-            | if $left == [] then true else ("e2e left these identities on the deployed cookout: \($left)\n" | halt_error) end'
-      # Each test deletes its own channels when it ends, and the suite deletes every e2e- channel after it runs.
-      - name: The e2e run left no e2e- channel
-        if: ${{ !cancelled() }}
-        run: |
-          node app/main.ts channel list | jq -e '[.channels[].name | select(startswith("e2e-"))] as $left
-            | if $left == [] then true else ("e2e left these channels on the deployed cookout: \($left)\n" | halt_error) end'
-      # A failed test leaves its error-context.md (the error and the page's ARIA snapshot) and its screenshot in
-      # packages/e2e/test-results. Kept 14 days by job and attempt; a passing run uploads nothing. Files holding a
-      # credential go first (docs/verification.md, "Read a failed e2e run's test results", #1026).
-      - name: Remove credentials from the e2e test results
-        id: secrets
-        if: failure() || cancelled()
-        run: node scripts/test-results-secrets.ts packages/e2e/test-results
-      - name: Upload the e2e test results
-        if: (failure() || cancelled()) && steps.secrets.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-test-results-deployed-attempt-${{ github.run_attempt }}
-          path: packages/e2e/test-results
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 14
 
   # A release that fails to deploy, or fails the deployed checks, can leave the board down on it (#249), so
   # redeploy the image the machine ran before, then fail the run naming both images.

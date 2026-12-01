@@ -22,4 +22,25 @@ const identityFeederCommand = Command.make(
   ),
 );
 
-export { identityFeederCommand };
+const identityOfflineAlertsCommand = Command.make(
+  "offline-alerts",
+  {
+    name: Argument.String("agent").pipe(Argument.withDescription("The agent's name.")),
+    off: Flag.Boolean("off").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Turn them off, for an agent that is expected to go offline, and clear its current one."),
+    ),
+  },
+  ({ name, off }) => {
+    if (off) {
+      return answer((client) => client.turnOffOfflineAlerts(name));
+    }
+    return answer((client) => client.turnOnOfflineAlerts(name));
+  },
+).pipe(
+  Command.withDescription(
+    "Turn an agent's offline alerts on (the default), or off with --off for one expected to go offline, such as one on a laptop (its owner only). With them off, its unexpected drops, failing trigger URL and failed wake runs raise no alert in your Inbox.",
+  ),
+);
+
+export { identityFeederCommand, identityOfflineAlertsCommand };

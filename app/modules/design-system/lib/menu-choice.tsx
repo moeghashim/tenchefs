@@ -43,7 +43,11 @@ export function MenuChoice(parts: MenuChoiceParts): ReactNode {
   }
   return (
     <RadixItem asChild disabled={choice.disabled ?? false} onSelect={handleSelect}>
-      <div aria-keyshortcuts={choice.keys.keys} className={MENU_ITEM}>
+      <div
+        aria-keyshortcuts={choice.keys.keys}
+        className={MENU_ITEM}
+        data-destructive={String(choice.destructive ?? false)}
+      >
         {createElement(MenuChoiceText, { choice })}
       </div>
     </RadixItem>

@@ -25,7 +25,7 @@ function historyReads(): HistoryReads {
       },
     }),
     settled: async () => {
-      await screen.findByText("Nothing read yet.");
+      await screen.findByRole("list", { name: "Earlier" });
       await Promise.allSettled(out);
     },
   };

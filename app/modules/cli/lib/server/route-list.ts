@@ -19,6 +19,7 @@ import {
   identitiesLayer,
   identityChangesLayer,
   identityRoutes,
+  offlineAlertsRoutes,
   openIdentityRoutes,
   transferRoutes,
 } from "../../../identities/server.ts";
@@ -72,6 +73,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...avatarRoutes,
   ...transferRoutes,
   ...feederRoutes,
+  ...offlineAlertsRoutes,
   ...deactivationRoutes,
   ...deletionRoutes,
   ...channelRoutes,

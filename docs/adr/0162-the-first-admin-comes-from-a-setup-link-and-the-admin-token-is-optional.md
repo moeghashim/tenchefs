@@ -2,7 +2,7 @@
 
 Superseded in part on 2026-11-28 by [ADR 0163](0163-people-hold-no-identity-token-and-admins-get-back-in-by-a-boot-login-link.md): `COOKOUT_ADMIN_TOKEN` and `COOKOUT_ADMIN_NAME` are ignored, with a warning at boot when either is set; the setup link and `cookout admin` stand.
 
-2026-11-27 (mattpocock/cookout#913, spec mattpocock/cookout#900). Amends [ADR 0032](0032-the-admin-token-is-a-required-setting.md), which made `COOKOUT_ADMIN_TOKEN` required, and [ADR 0130](0130-boot-applies-the-admin-token-only-when-the-setting-changes.md), which still applies when the setting is set.
+2026-11-27 (mattpocock/cookout#913, spec mattpocock/cookout#900). Amends ADR 0032, which made `COOKOUT_ADMIN_TOKEN` required, and ADR 0130, which still applies when the setting is set.
 
 ## Context
 

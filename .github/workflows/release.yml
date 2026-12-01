@@ -1,15 +1,15 @@
 name: Release
 
-# Release is the gate (#636, docs/adr/0114-release-is-the-gate-on-the-newest-green-v1-commit.md). Its
+# Release is the gate (#636, docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md). Its
 # first job picks the newest v1 commit whose Check push run is green (on v1's head, a newest Check
-# run started by workflow_dispatch counts too, docs/adr/0129), reusing that run's static checks and
+# run started by workflow_dispatch counts too, docs/adr/0172), reusing that run's static checks and
 # unit tests. On that commit it runs every browser test (6 shards, moved from Check),
 # pack smoke, the published client and the e2e suite on the Docker image. Only when all of them
 # pass does it fast-forward main to that commit, call Deploy, and run changesets: it opens or
 # updates the Version Packages pull request against v1 for any pending changesets, and whenever the
 # chosen commit's version isn't on npm yet, even with changesets pending, publishes @ai-hero/cookout
 # to npm by trusted publishing (OIDC), with provenance and no npm token
-# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0151). A failing gate job publishes nothing,
+# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0172). A failing gate job publishes nothing,
 # deploys nothing, and the verdict job names it in the run summary. `dry-run` runs the choice and
 # the gate, then only prints what it would publish and deploy.
 #
@@ -17,7 +17,7 @@ name: Release
 # ahead (scripts/lib/release-go.ts): only when the chosen commit isn't at or behind the newest
 # deploy/* tag, something user-facing changed since that tag, and no Release run started its gate
 # in the last 30 minutes. When nothing user-facing changed and main lacks the commit, it only moves
-# main to it: no gate, no deploy, no changesets (docs/adr/0123). When a gate run is the only reason, it waits until that run is 30 minutes
+# main to it: no gate, no deploy, no changesets (docs/adr/0172). When a gate run is the only reason, it waits until that run is 30 minutes
 # old, fetches v1 and decides again (#744). There is no schedule: GitHub registers a schedule only
 # from a push that isn't the workflow's token, and only Release's own token moves main, so a cron
 # here never fired. Otherwise it prints one line saying why, every other job is skipped, and the
@@ -246,7 +246,7 @@ jobs:
   # if main had commits the chosen one lacks. It also runs, with the gate skipped and no deploy or
   # changesets after it, when the chosen commit changed nothing user-facing since the newest deploy/*
   # tag: an automatic run starts from main's workflow files, so main keeps up with v1's (#753,
-  # docs/adr/0123-release-moves-main-for-a-commit-with-nothing-user-facing.md).
+  # docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md).
   promote:
     name: move main
     needs: [choose, gate]
@@ -295,6 +295,9 @@ jobs:
         with:
           ref: ${{ needs.choose.outputs.sha }}
           fetch-depth: 0
+          # changesets/action pushes changeset-release/v1 with the token it is given, through ~/.netrc,
+          # and a checkout's persisted GITHUB_TOKEN header would win over it (docs/adr/0167).
+          persist-credentials: false
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
       # commit, which may differ from the commit under test (#748, docs/adr/0122).
       - name: Local actions from the workflow's commit
@@ -319,7 +322,7 @@ jobs:
         run: npm install -g npm@^11.5.1
       # Keyed on the chosen commit's version not being on npm, not on there being no pending
       # changesets: a changeset that lands between a Version Packages merge and the run that would
-      # publish it no longer puts the publish off (#936, docs/adr/0151). It runs before the action,
+      # publish it no longer puts the publish off (#936, docs/adr/0172). It runs before the action,
       # which leaves the tree on changeset-release/v1 with the next version. `changeset publish`
       # also publishes only a version npm doesn't have yet. This step is the only publisher:
       # passing `publish:` to the action as well would publish twice.
@@ -336,7 +339,33 @@ jobs:
       # v1 like any other change, and main can always fast-forward to v1. The action resets that branch to
       # github.sha, the triggering commit, which is older than the chosen one when a newer v1 commit went
       # green first, and a step's env can't override GITHUB_SHA for an action: the version command resets
-      # it to the chosen commit before running `pnpm run version` (docs/adr/0146-release-versions-the-chosen-commit-not-the-triggering-one.md).
+      # it to the chosen commit before running `pnpm run version`.
+      # GitHub holds every run on a pull request pushed with the workflow's GITHUB_TOKEN for approval,
+      # so changesets opens and pushes Version Packages with the Release App's installation token,
+      # and only it: moving main, deploying and tagging keep the workflow's own token
+      # (docs/adr/0167-release-opens-version-packages-with-a-github-app-token.md). A missing secret
+      # fails here, naming it, and never falls back to GITHUB_TOKEN.
+      - name: Check the Release App's secrets
+        env:
+          RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+          RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in RELEASE_APP_ID RELEASE_APP_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::the repository secret $name is not set, so Release can't open the Version Packages pull request (docs/adr/0167)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      # client-id takes the App's ID as well as its client ID.
+      - name: Mint the Release App's token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
       - name: Open or update the Version Packages pull request
         uses: changesets/action@v1
         with:
@@ -345,4 +374,4 @@ jobs:
           commit: Version Packages
           branch: v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}

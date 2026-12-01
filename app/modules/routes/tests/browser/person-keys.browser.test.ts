@@ -3,6 +3,7 @@ import { adminClient, newIdentity } from "./people.ts";
 import { test as base, expect } from "@playwright/test";
 import { inPane, inProfile } from "./regions.ts";
 import { logIn, logInToChannels } from "./login.ts";
+import { knownName } from "./ready.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
 
@@ -49,6 +50,12 @@ async function postedAndOpen(page: Page, channel: string): Promise<Posted> {
 
 function authorOf(page: Page, author: string): Locator {
   return page.getByRole("feed", { exact: true, name: "Messages" }).getByRole("link", { exact: true, name: author });
+}
+
+async function knownMention(page: Page, name: string): Promise<Locator> {
+  const feed = page.getByRole("feed", { exact: true, name: "Messages" });
+  await knownName({ name, within: feed });
+  return feed.getByRole("link", { exact: true, name: `@${name}` });
 }
 
 async function boxHolds(page: Page, name: string): Promise<void> {
@@ -117,9 +124,7 @@ test("m on a focused @name puts it in the message box with the cursor after it, 
 }) => {
   await copiesRecorded(page);
   const { mentioned } = await postedAndOpen(page, unique("browser-person-keys-mention"));
-  const mention = page
-    .getByRole("feed", { exact: true, name: "Messages" })
-    .getByRole("link", { exact: true, name: `@${mentioned}` });
+  const mention = await knownMention(page, mentioned);
   await mention.focus();
   await page.keyboard.press("c");
 

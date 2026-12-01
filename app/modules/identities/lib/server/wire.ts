@@ -80,6 +80,7 @@ export const AgentIdentitySchema = Schema.Struct({
   handler: Schema.optionalKey(Schema.Literal(true)),
   kind: Schema.Literal("agent"),
   name: IdentityNameSchema,
+  offlineAlerts: Schema.optionalKey(Schema.Literal(false)),
   owner: OwnerSchema,
 });
 

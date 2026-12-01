@@ -9,7 +9,6 @@ export { NavLink } from "./nav-link.tsx";
 export { NavList } from "./nav-list.tsx";
 export { Pane } from "./pane.tsx";
 export { ListPane } from "./list-pane.tsx";
-export { ConversationEmpty } from "./conversation-empty.tsx";
 export { ConversationPanel } from "./conversation-panel.tsx";
 export type { PanelAction } from "./panel-action-button.tsx";
 export type { ShortcutLinkParts } from "./shortcut-link.tsx";

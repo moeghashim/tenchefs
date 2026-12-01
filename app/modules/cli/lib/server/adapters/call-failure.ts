@@ -1,31 +1,44 @@
-import type { AgentSessionStateFailure } from "../agent-session-state.ts";
 import type { CookoutErrorCode } from "../../../../sdk/index.ts";
-import type { LoginFailure } from "../logins.ts";
 
-type CallFailureCode =
-  | CookoutErrorCode
-  | AgentSessionStateFailure["code"]
-  | LoginFailure["code"]
-  | "harness_missing"
-  | "harness_session_missing"
-  | "already_joined"
-  | "login_missing"
-  | "token_login_gone"
-  | "wake_run_no_login"
-  | "approval_in_harness"
-  | "not_confirmed"
-  | "agent_join_request_expired"
-  | "not_joined"
-  | "not_registered"
-  | "service_command_failed"
-  | "systemd_user_bus_missing"
-  | "unsupported_platform"
-  | "wsl_systemd_off"
-  | "usage"
-  | "login_request_expired"
-  | "not_a_cookout"
-  | "timeout"
-  | "unreachable";
+const cliErrorCodes = [
+  "cli_error",
+  "agent_session_state_damaged",
+  "agent_session_state_unsafe",
+  "state_folder_missing",
+  "config_folder_missing",
+  "credentials_damaged",
+  "credentials_unsafe",
+  "harness_missing",
+  "harness_session_missing",
+  "already_joined",
+  "login_missing",
+  "token_login_gone",
+  "wake_run_no_login",
+  "approval_in_harness",
+  "not_confirmed",
+  "agent_join_request_expired",
+  "not_joined",
+  "not_registered",
+  "service_command_failed",
+  "systemd_user_bus_missing",
+  "unsupported_platform",
+  "wsl_systemd_off",
+  "usage",
+  "login_request_expired",
+  "not_a_cookout",
+  "timeout",
+  "unreachable",
+  "admin_exists",
+  "asset_store_invalid",
+  "s3_endpoint_invalid",
+  "s3_settings_missing",
+  "secrets_key_invalid",
+  "secrets_key_mismatch",
+  "interrupted",
+  "wake_command_failed",
+] as const;
+
+type CallFailureCode = CookoutErrorCode | (typeof cliErrorCodes)[number];
 
 interface CallFailure {
   readonly code: CallFailureCode;
@@ -69,6 +82,7 @@ export {
   type CallFailure,
   type CallFailureCode,
   approvalInHarness,
+  cliErrorCodes,
   loginMissing,
   notJoined,
   unknownAuth,

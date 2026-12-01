@@ -1,3 +1,4 @@
+import { SETTINGS_PAGE, configReads, settingsReferenceFindings } from "./lib/settings-reference.ts";
 import { duplicateNumbers, takenOnV1 } from "./lib/adr-numbers.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { MIGRATION_LISTS } from "./lib/migration-lists.ts";
@@ -34,14 +35,6 @@ const workspaceFile = () =>
     ? []
     : ["pnpm-workspace.yaml is missing from the repo root. Without it, pnpm in a worktree writes to another checkout."];
 
-const VARIABLE = /["'`]([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)["'`]|\benv\.([A-Z][A-Z0-9_]*)/g;
-
-const configReads = () => {
-  const files = git(["ls-files", "app/modules/config"]).filter((file) => !file.includes("/tests/"));
-  const source = files.map((file) => readFileSync(file, "utf8")).join("\n");
-  return new Set([...source.matchAll(VARIABLE)].map(([, quoted, member]) => quoted ?? member ?? ""));
-};
-
 const exampleLines = () =>
   new Set(
     readFileSync(".env.example", "utf8")
@@ -67,26 +60,14 @@ const envExample = () => {
   ];
 };
 
-const ONCE = 1;
-
-function readmeSettings(): readonly string[] {
-  if (!existsSync("README.md")) {
-    return ["README.md is missing."];
+function settingsPage(): readonly string[] {
+  if (!existsSync(SETTINGS_PAGE)) {
+    return [`${SETTINGS_PAGE} is missing.`];
   }
-  const readme = readFileSync("README.md", "utf8");
-  return [...configReads()].flatMap((name) => {
-    const lines = readme.split("\n").filter((line) => line.startsWith(`- \`${name}\` (`)).length;
-    if (lines < ONCE) {
-      return [
-        `config reads ${name}, but the README's Settings section has no line for it, such as "- \`${name}\` (default …): …".`,
-      ];
-    }
-    if (lines > ONCE) {
-      return [
-        `the README's Settings section has ${lines} lines for ${name}; keep one, so the list says each setting once.`,
-      ];
-    }
-    return [];
+  return settingsReferenceFindings({
+    page: readFileSync(SETTINGS_PAGE, "utf8"),
+    path: SETTINGS_PAGE,
+    reads: configReads(),
   });
 }
 
@@ -206,7 +187,7 @@ const failures = [
   ...gitlinks(),
   ...workspaceFile(),
   ...envExample(),
-  ...readmeSettings(),
+  ...settingsPage(),
   ...wikiCitations(),
   ...adrNumbers(),
   ...appendOnlyAdrs(),

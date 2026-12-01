@@ -1,0 +1,5 @@
+# The list as it stood before "Dropped heading" left README.md with no <a name> alias.
+README.md
+README.md#docs-canary
+README.md#dropped-heading
+README.md#planted-heading

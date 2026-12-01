@@ -153,7 +153,7 @@ it("a pull request's browser shard runs Playwright on the reached files it was g
   ]);
 });
 
-it("a tests shard on CI has a 90 s budget, and only the tests budget is 90 s (ADR 0126)", { timeout: 1000 }, () => {
+it("a tests shard on CI has a 90 s budget, and only the tests budget is 90 s", { timeout: 1000 }, () => {
   expect.hasAssertions();
 
   const shard = checkPlan({ ...ALL, inCi: true, shard: "1/6", shardArgs: ["--shard=1/6"] });

@@ -92,11 +92,11 @@ function isUnreadRow(row: string): boolean {
   return row.includes("2 new");
 }
 
-async function threadRowClicked(): Promise<string> {
+async function threadRowClicked(): Promise<HTMLElement | null> {
   const activity = await screen.findByRole("list", { name: "Activity" });
-  const empty = await inConversation().findByText("Pick a conversation");
+  const panel = screen.queryByRole("complementary", { name: "Conversation" });
   fireEvent.click(within(activity).getByRole("link", { name: /New reply in a thread you follow/u }));
-  return empty.textContent;
+  return panel;
 }
 
 interface Watching {
@@ -153,13 +153,13 @@ it("clicking a thread row shows its first message, how many replies were read, a
 
   const thread = await threadWithNews("web-conversation");
   const unmount = openWithClockStopped({ client: thread.reader, hash: "#/inbox" });
-  const empty = await threadRowClicked();
+  const panel = await threadRowClicked();
   const shown = await conversationShown();
   fireEvent.click(inConversation().getByRole("button", { name: "2 earlier replies" }));
   await inConversation().findByText("Earlier one");
 
-  expect([empty, globalThis.location.hash, shown, shownTexts()]).toStrictEqual([
-    "Pick a conversation",
+  expect([panel, globalThis.location.hash, shown, shownTexts()]).toStrictEqual([
+    null,
     thread.address,
     ["Deploy at noon?", "Unread one", "Unread two"],
     ["Deploy at noon?", "Earlier one", "Earlier two", "Unread one", "Unread two"],

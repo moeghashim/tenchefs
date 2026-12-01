@@ -163,10 +163,12 @@ function runGiven(queued: Queued) {
       if (!Arr.isReadonlyArrayNonEmpty(given)) {
         return;
       }
-      const run = Effect.ensuring(wakeRun({ items: given, place, registration }), change(doneRunning));
+      function settle(failure: Option.Option<WakeRunFailure>): Effect.Effect<void> {
+        return Option.match(failure, { onNone: () => during.ended, onSome: (failed) => during.failed(failed, given) });
+      }
+      const run = Effect.ensuring(wakeRun({ items: given, place, registration, settle }), change(doneRunning));
       yield* during.started;
-      const failure = yield* Effect.onInterrupt(run, () => during.ended);
-      yield* Option.match(failure, { onNone: () => during.ended, onSome: (failed) => during.failed(failed, given) });
+      yield* Effect.onInterrupt(run, () => during.ended);
       const unread = yield* stillUnread(asAgent, given);
       yield* change(withRetried(unread));
     });

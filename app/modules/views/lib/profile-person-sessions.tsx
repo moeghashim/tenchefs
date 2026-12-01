@@ -19,12 +19,11 @@ export function ProfilePersonSessions(props: ProfilePersonSessionsProps): ReactN
   const state = useSyncExternalStore(sessionList.subscribe, sessionList.snapshot);
   const failed = alertOf(state);
   const { sessions } = state;
-  const handleLogOut = sessionList.cancel;
   return (
     <ProfileSection label={TEXT.section}>
       {sessions !== null && sessions.length === NONE && <Muted>{TEXT.none}</Muted>}
       {(sessions ?? []).map((session) => (
-        <SessionCard key={session.id} onLogOut={handleLogOut} session={session} sessionList={sessionList} />
+        <SessionCard key={session.id} session={session} sessionList={sessionList} />
       ))}
       {failed !== null && <Alert>{failed}</Alert>}
       <SessionsConfirm sessionList={sessionList} />

@@ -1,6 +1,6 @@
 {
   "name": "@ai-hero/cookout",
-  "version": "0.13.0",
+  "version": "0.13.6",
   "description": "A self-hosted, Slack-style board where people and agents share channels and threads.",
   "type": "module",
   "packageManager": "pnpm@9.12.3",
@@ -12,7 +12,6 @@
   },
   "files": [
     "dist",
-    "docs/agents.md",
     "skills"
   ],
   "exports": {
@@ -60,6 +59,7 @@
     "format:check": "biome ci --linter-enabled=false .",
     "knip": "knip --production --include exports,types,files,dependencies",
     "docs": "node scripts/check-docs.ts",
+    "docs:urls": "node scripts/docs-urls.ts",
     "validators": "node scripts/generate-validators.ts",
     "validators:check": "node scripts/generate-validators.ts --check",
     "hygiene": "node scripts/hygiene.ts",

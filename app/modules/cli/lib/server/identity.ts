@@ -7,9 +7,9 @@ import type {
 import { Effect, Option } from "effect";
 import { answer, answered } from "./output.ts";
 import { deactivation, identitiesAnswer, identityAnswer } from "./handles.ts";
+import { identityFeederCommand, identityOfflineAlertsCommand } from "./identity-feeder.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import { callServer } from "./adapters/sdk.ts";
-import { identityFeederCommand } from "./identity-feeder.ts";
 import { identityKinds } from "../../../identities/index.ts";
 import { identitySessionsCommand } from "./identity-sessions.ts";
 import { identityTriggerCommand } from "./identity-trigger.ts";
@@ -208,7 +208,7 @@ const identityGetCommand = Command.make("get", { name: identityName }, ({ name }
 
 const identityCommand = Command.make("identity").pipe(
   Command.withDescription(
-    "Create, list, get, deactivate, reactivate and delete identities, make or remove admins and feeders, set display names and agents' descriptions, and manage agents' sessions, owners and trigger URLs.",
+    "Create, list, get, deactivate, reactivate and delete identities, make or remove admins and feeders, turn agents' offline alerts off or on, set display names and agents' descriptions, and manage agents' sessions, owners and trigger URLs.",
   ),
   Command.withSubcommands([
     identityCreateCommand,
@@ -219,6 +219,7 @@ const identityCommand = Command.make("identity").pipe(
     identityDeleteCommand,
     identityAdminCommand,
     identityFeederCommand,
+    identityOfflineAlertsCommand,
     identityDisplayNameCommand,
     identityDescribeCommand,
     identitySessionsCommand,

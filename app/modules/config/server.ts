@@ -1,6 +1,7 @@
 /**
  * Every environment variable the cookout reads, with its default. Nothing else reads the environment, and every
- * variable here has a line in `.env.example` and a line in the README's Settings section (`pnpm hygiene` checks both).
+ * variable here has a line in `.env.example` and an entry in `docs/reference/settings.md` (`pnpm hygiene` checks both,
+ * each both ways).
  */
 import { Array as Arr, Config, Record as Rec, Redacted, Schema, String as Str } from "effect";
 import { harnessVariables } from "./index.ts";

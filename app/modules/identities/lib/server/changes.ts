@@ -43,6 +43,8 @@ interface AdminActed {
 
 type AdminActedHandler = (acted: AdminActed) => Effect.Effect<void>;
 
+type OfflineAlertsOffHandler = (agent: IdentityName) => Effect.Effect<void>;
+
 const THE_COOKOUT = "the cookout";
 
 interface IdentityChangesService {
@@ -58,6 +60,8 @@ interface IdentityChangesService {
   readonly onSessionMade: (handler: SessionMadeHandler) => Effect.Effect<void, never, Scope.Scope>;
   readonly adminActed: (acted: AdminActed) => Effect.Effect<void>;
   readonly onAdminActed: (handler: AdminActedHandler) => Effect.Effect<void, never, Scope.Scope>;
+  readonly offlineAlertsOff: (agent: IdentityName) => Effect.Effect<void>;
+  readonly onOfflineAlertsOff: (handler: OfflineAlertsOffHandler) => Effect.Effect<void, never, Scope.Scope>;
 }
 
 class IdentityChanges extends Context.Service<IdentityChanges, IdentityChangesService>()(
@@ -96,6 +100,7 @@ const identityChangesLayer: Layer.Layer<IdentityChanges> = Layer.effect(
     const onReactivation = yield* Ref.make<ReadonlySet<ReactivatedHandler>>(new Set());
     const sessions = yield* handlersOf<SessionMade>();
     const acts = yield* handlersOf<AdminActed>();
+    const alertsOff = yield* handlersOf<IdentityName>();
     return {
       adminActed: acts.tell,
       changed: PubSub.subscribe(changedHub),
@@ -104,7 +109,9 @@ const identityChangesLayer: Layer.Layer<IdentityChanges> = Layer.effect(
         Effect.flatMap(Ref.get(handlers), (held) =>
           Effect.forEach([...held], (handler) => handler(ended), EACH_IN_TURN),
         ),
+      offlineAlertsOff: alertsOff.tell,
       onAdminActed: acts.add,
+      onOfflineAlertsOff: alertsOff.add,
       onReactivated: (handler) =>
         Effect.acquireRelease(
           Ref.update(onReactivation, (held) => new Set([...held, handler])),
@@ -179,6 +186,10 @@ function sessionMade(made: SessionMade): Effect.Effect<void, never, IdentityChan
   return Effect.flatMap(IdentityChanges, (changes) => changes.sessionMade(made));
 }
 
+function offlineAlertsOff(agent: IdentityName): Effect.Effect<void, never, IdentityChanges> {
+  return Effect.flatMap(IdentityChanges, (changes) => changes.offlineAlertsOff(agent));
+}
+
 function adminActed(acted: AdminActed): Effect.Effect<void, never, IdentityChanges> {
   return Effect.flatMap(IdentityChanges, (changes) => changes.adminActed(acted));
 }
@@ -236,6 +247,7 @@ export {
   credentialsEnded,
   endingsOf,
   identityChangesLayer,
+  offlineAlertsOff,
   reactivated,
   type SessionMade,
   sessionMade,

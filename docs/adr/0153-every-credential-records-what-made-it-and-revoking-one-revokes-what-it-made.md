@@ -1,6 +1,6 @@
 # Every credential records what made it, and revoking one revokes what it made
 
-Status: accepted, 2026-11-27 (mattpocock/cookout#903, spec #900). Matt's decisions are in board thread 7142: the agent asked in msg 7280, Matt accepted the words and lineage in msg 7282 ("session and agent key, and lineage sounds good. Q2 sounds good"), the agent set out what is kept and lost in msg 7283, and recorded the rest in msg 7288. Supersedes [ADR 0110](0110-rotating-a-token-ends-the-web-sessions-made-with-it.md). Amends [ADR 0047](0047-a-browser-login-issues-its-own-per-machine-credential.md) and [ADR 0103](0103-a-web-login-issues-its-own-login-credential.md).
+Status: accepted, 2026-11-27 (mattpocock/cookout#903, spec #900). Matt's decisions are in board thread 7142: the agent asked in msg 7280, Matt accepted the words and lineage in msg 7282 ("session and agent key, and lineage sounds good. Q2 sounds good"), the agent set out what is kept and lost in msg 7283, and recorded the rest in msg 7288. Supersedes ADR 0110. Amends [ADR 0047](0047-a-browser-login-issues-its-own-per-machine-credential.md) and ADR 0103.
 
 ## Context
 

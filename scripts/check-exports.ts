@@ -11,7 +11,7 @@ interface BuildEntry {
 
 const SCRIPT = "exports";
 const PUBLISHED_RULE = "published-entries-ship-no-test-code";
-const SHIPPED_FILES = ["dist", "docs/agents.md", "skills"];
+const SHIPPED_FILES = ["dist", "skills"];
 const EXIT_FAILURE = 1;
 const EXIT_SUCCESS = 0;
 const NONE = 0;

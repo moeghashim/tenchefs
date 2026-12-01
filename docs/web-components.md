@@ -53,7 +53,7 @@ Tests in `app/modules/routes/tests/` draw `CookoutApp` on real stores against a 
 
 ## A menu choice has a key
 
-Every menu choice (`MenuChoice` in [menu-parts.ts](../app/modules/design-system/lib/menu-parts.ts)) requires `keys`, a `Shortcut`, so a choice written without one is a type error and fails `pnpm check` ([ADR 0143](adr/0143-every-menu-choice-has-a-key.md)). To add one:
+Every menu choice (`MenuChoice` in [menu-parts.ts](../app/modules/design-system/lib/menu-parts.ts)) requires `keys`, a `Shortcut`, so a choice written without one is a type error and fails `pnpm check`. To add one:
 
 1. Add the action's row to `KEYS` in [keys.ts](../app/modules/keymap/lib/keys.ts): its chord, what it does and the scope it works in. A new key is Proposed until Matt approves it.
 2. Give the choice `keys: keymap.shortcutOf("<action>")`, or the matching `MessageKeys` shortcut inside a message, never a string written by hand.

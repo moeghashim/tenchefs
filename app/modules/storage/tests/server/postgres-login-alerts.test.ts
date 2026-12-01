@@ -27,7 +27,7 @@ const backAt = isoTime("2026-01-01T00:05:00.000Z");
 const HASH_LENGTH = 64;
 const SECOND = 2;
 
-const MIGRATIONS_SINCE = 8;
+const MIGRATIONS_SINCE = 9;
 
 const DOWNGRADE_POSTGRES = [
   ...UNDO_MOVING_OVER,

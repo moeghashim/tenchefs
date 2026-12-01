@@ -38,6 +38,7 @@ export function PagePanes(props: PagePanesProps): ReactNode {
     <SettingsView
       composer={stores.composer}
       displayToggles={stores.displayToggles}
+      keymap={stores.keymap}
       layout={stores.layout}
       me={props.me}
       section={route.section}

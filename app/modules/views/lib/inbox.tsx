@@ -47,7 +47,7 @@ export function InboxView(props: InboxProps): ReactNode {
         state={state}
         unread={unread}
       />
-      {state.status !== "loading" && (
+      {state.status !== "loading" && selected !== null && (
         <InboxConversation
           composer={composer}
           edge={props.edge}

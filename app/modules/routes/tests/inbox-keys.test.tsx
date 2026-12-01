@@ -1,9 +1,9 @@
 import { INBOX, focusedHref, narrowWindow, pressed, rowAddresses, threadsWithReplies } from "./inbox-keys.ts";
 import { expect, it } from "vitest";
 import { inConversation, inThread } from "./regions.ts";
+import { newIdentity } from "./identities.ts";
 import { openWithClockStopped } from "./clock.ts";
 import { screen } from "@testing-library/react";
-import { subscribedReader } from "./inbox-reader.ts";
 
 const NONE = 0;
 const THREE = 3;
@@ -85,8 +85,8 @@ it("keys held with Ctrl or Meta do nothing", { timeout: 5000 }, async () => {
 it("keys outside the map, and j with no rows, do nothing", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
-  const { reader } = await subscribedReader("web-inbox-keys-empty");
-  const unmount = openWithClockStopped({ client: reader, hash: INBOX });
+  const { client } = await newIdentity({ kind: "agent", name: "web-inbox-keys-empty-reader" });
+  const unmount = openWithClockStopped({ client, hash: INBOX });
   await screen.findByText("Nothing read yet.");
 
   expect([pressed("x"), pressed("j")]).toStrictEqual([INBOX, INBOX]);

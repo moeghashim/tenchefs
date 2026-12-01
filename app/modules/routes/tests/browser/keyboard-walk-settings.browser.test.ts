@@ -71,15 +71,21 @@ function appearanceSteps(page: Page): readonly Step[] {
   ];
 }
 
-const LINK_SESSION = -2;
+function sortHeader(page: Page, name: string): Locator {
+  return inPane(page).getByRole("table", { exact: true, name: "Sessions" }).getByRole("button", { exact: true, name });
+}
 
 function sessionSteps(page: Page): readonly Step[] {
   return [
     { focused: link(page, "Sessions"), keys: "Tab" },
     ...sectionSteps(page, "Sessions"),
-    { focused: inPane(page).getByRole("button", { exact: true, name: "Revoke" }).nth(LINK_SESSION), keys: "Tab" },
-    { focused: inPane(page).getByRole("button", { exact: true, name: "Revoke" }).last(), keys: "Tab" },
-    { focused: button(page, "Log out"), keys: "Tab" },
+    { focused: button(page, "Revoke all others"), keys: "Tab" },
+    ...["Session", "Kind", "Last used", "Made", "Approved by"].map((name) => ({
+      focused: sortHeader(page, name),
+      keys: "Tab",
+    })),
+    { focused: button(page, "Actions for Chrome on Windows"), keys: "Tab" },
+    { focused: page.getByRole("menuitem", { exact: true, name: "Log out" }), keys: "Enter" },
     {
       focused: inPane(page).getByRole("button", { exact: true, name: "💻 Approve from another device" }),
       keys: "Enter",

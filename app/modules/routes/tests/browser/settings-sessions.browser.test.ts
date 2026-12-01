@@ -11,7 +11,10 @@ import { unique } from "./names.ts";
 const test = base.extend(probeFixtures);
 
 const NARROW = { height: 800, width: 360 };
-const NO_OVERFLOW = 0;
+const APPROVE = "💻 Approve from another device";
+const NONE = 0;
+const ONE = 1;
+const FIRST_ROW = 1;
 
 interface Devices {
   readonly laptop: string;
@@ -43,10 +46,6 @@ async function devicesOf(prefix: string, baseURL: string | undefined): Promise<D
   return { laptop, phone };
 }
 
-function card(page: Page, where: string): Locator {
-  return inPane(page).getByRole("group", { exact: true, name: unique(where) });
-}
-
 function button(page: Page, name: string): Locator {
   return inPane(page).getByRole("button", { exact: true, name });
 }
@@ -55,55 +54,150 @@ function inDialog(page: Page): Locator {
   return page.getByRole("alertdialog");
 }
 
+function table(page: Page): Locator {
+  return inPane(page).getByRole("table", { exact: true, name: "Sessions" });
+}
+
+function cliLabel(prefix: string, device: string): string {
+  return `cookout CLI on ${unique(`${prefix}-${device}`)}`;
+}
+
+function rowOf(page: Page, label: string): Locator {
+  return table(page)
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { exact: true, name: label }) });
+}
+
+function header(page: Page, name: string): Locator {
+  return table(page).getByRole("columnheader", { exact: true, name });
+}
+
+function countLine(page: Page, text: string): Locator {
+  return inPane(page).getByText(text, { exact: true });
+}
+
+interface Opening {
+  readonly baseURL: string | undefined;
+  readonly prefix: string;
+}
+
 async function openSessions(page: Page, token: string): Promise<void> {
   await logIn({ page, token, url: "/#/settings/session" });
 
   await expect(inPane(page).getByRole("heading", { exact: true, level: 2, name: "Sessions" })).toBeVisible();
 }
 
-async function revokedByKeys(page: Page, phone: Locator): Promise<void> {
-  await phone.getByRole("button", { exact: true, name: "Revoke" }).focus();
+function labelsOf(page: Page, prefix: string): () => Promise<readonly string[]> {
+  const devices = new Set([cliLabel(prefix, "laptop"), cliLabel(prefix, "phone")]);
+  return async () => {
+    const labels = await table(page).getByRole("rowheader").allTextContents();
+    return labels.filter((label) => devices.has(label));
+  };
+}
+
+test("sessions are a table sorted by Last used, newest first, with this browser on top", async ({ baseURL, page }) => {
+  const { laptop } = await devicesOf("browser-sessions-default", baseURL);
+  await openSessions(page, laptop);
+
+  await expect(rowOf(page, cliLabel("browser-sessions-default", "phone"))).toBeVisible();
+  await expect(header(page, "Last used")).toHaveAttribute("aria-sort", "descending");
+  await expect(header(page, "Session")).toHaveAttribute("aria-sort", "none");
+  await expect(countLine(page, "4 sessions · newest first")).toBeVisible();
+  await expect(table(page).getByRole("row").nth(FIRST_ROW).getByText("This browser", { exact: true })).toBeVisible();
+});
+
+async function sessionsOf(page: Page, { baseURL, prefix }: Opening): Promise<void> {
+  const { laptop } = await devicesOf(prefix, baseURL);
+  await openSessions(page, laptop);
+
+  await expect(rowOf(page, cliLabel(prefix, "phone"))).toBeVisible();
+}
+
+async function sortedByKeys(page: Page, column: string): Promise<void> {
+  await button(page, column).focus();
+  await page.keyboard.press("Enter");
+}
+
+async function confirmedByKeys(page: Page): Promise<void> {
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+}
+
+test("a header click sorts by its column, and Enter on it from the keyboard reverses it", async ({ baseURL, page }) => {
+  const prefix = "browser-sessions-sort";
+  await sessionsOf(page, { baseURL, prefix });
+  await button(page, "Session").click();
+
+  await expect(header(page, "Session")).toHaveAttribute("aria-sort", "ascending");
+  await expect(countLine(page, "4 sessions · by session, A to Z")).toBeVisible();
+  await expect.poll(labelsOf(page, prefix)).toStrictEqual([cliLabel(prefix, "laptop"), cliLabel(prefix, "phone")]);
+
+  await sortedByKeys(page, "Session");
+
+  await expect(header(page, "Session")).toHaveAttribute("aria-sort", "descending");
+  await expect(header(page, "Last used")).toHaveAttribute("aria-sort", "none");
+  await expect.poll(labelsOf(page, prefix)).toStrictEqual([cliLabel(prefix, "phone"), cliLabel(prefix, "laptop")]);
+});
+
+async function menuOpenedByKeys(page: Page, prefix: string): Promise<void> {
+  await button(page, `Actions for ${cliLabel(prefix, "phone")}`).focus();
+  await page.keyboard.press("Enter");
+}
+
+test("Revoke in a session's menu, chosen by keyboard, asks first and then ends it", async ({ baseURL, page }) => {
+  const prefix = "browser-sessions-revoke";
+  await sessionsOf(page, { baseURL, prefix });
+  const phone = rowOf(page, cliLabel(prefix, "phone"));
+  await menuOpenedByKeys(page, prefix);
+
+  await expect(page.getByRole("menuitem", { exact: true, name: "Revoke" })).toBeFocused();
+
   await page.keyboard.press("Enter");
 
   await expect(inDialog(page).getByRole("button", { exact: true, name: "Cancel" })).toBeFocused();
 
-  await page.keyboard.press("Tab");
+  await confirmedByKeys(page);
 
-  await expect(inDialog(page).getByRole("button", { exact: true, name: "Revoke" })).toBeFocused();
+  await expect(phone).toHaveCount(NONE);
+  await expect(rowOf(page, cliLabel(prefix, "laptop"))).toBeVisible();
+});
 
-  await page.keyboard.press("Enter");
-}
-
-async function loggedOutEverywhereByKeys(page: Page): Promise<void> {
-  await button(page, "Log out everywhere").focus();
-  await page.keyboard.press("Enter");
+test("Delete on a session's row asks to revoke it, as its menu's Revoke does", async ({ baseURL, page }) => {
+  const prefix = "browser-sessions-delete";
+  const { laptop } = await devicesOf(prefix, baseURL);
+  await openSessions(page, laptop);
+  await button(page, `Actions for ${cliLabel(prefix, "phone")}`).focus();
+  await page.keyboard.press("Delete");
 
   await expect(
-    inDialog(page).getByText("2 sessions will end. This browser stays logged in.", { exact: true }),
+    inDialog(page).getByRole("heading", { exact: true, name: `Revoke ${unique(`${prefix}-phone`)}?` }),
+  ).toBeVisible();
+});
+
+test("Log out in this browser's menu logs it out", async ({ baseURL, page }) => {
+  const prefix = "browser-sessions-own";
+  const { laptop } = await devicesOf(prefix, baseURL);
+  await openSessions(page, laptop);
+  await table(page).getByRole("row").nth(FIRST_ROW).getByRole("button").click();
+  await page.getByRole("menuitem", { exact: true, name: "Log out" }).click();
+
+  await expect(inPane(page).getByRole("button", { exact: true, name: APPROVE })).toBeVisible();
+});
+
+test("Revoke all others asks first and leaves only this browser", async ({ baseURL, page }) => {
+  await sessionsOf(page, { baseURL, prefix: "browser-sessions-others" });
+  await button(page, "Revoke all others").click();
+
+  await expect(
+    inDialog(page).getByText("3 sessions will end. This browser stays logged in.", { exact: true }),
   ).toBeVisible();
 
-  await page.keyboard.press("Tab");
+  await inDialog(page).getByRole("button", { exact: true, name: "Revoke all others" }).click();
 
-  await expect(inDialog(page).getByRole("button", { exact: true, name: "Log out everywhere" })).toBeFocused();
-
-  await page.keyboard.press("Enter");
-}
-
-test("by keyboard alone, Revoke on another session and Log out everywhere each ask first and then end it", async ({
-  baseURL,
-  page,
-}) => {
-  const { laptop } = await devicesOf("browser-sessions-keys", baseURL);
-  await openSessions(page, laptop);
-  const phone = card(page, "browser-sessions-keys-phone");
-  await revokedByKeys(page, phone);
-
-  await expect(phone).toHaveCount(NO_OVERFLOW);
-
-  await loggedOutEverywhereByKeys(page);
-
-  await expect(card(page, "browser-sessions-keys-laptop")).toHaveCount(NO_OVERFLOW);
-  await expect(inPane(page).getByText("This browser", { exact: true })).toBeVisible();
+  await expect(countLine(page, "1 session · newest first")).toBeVisible();
+  await expect(table(page).getByRole("rowheader")).toHaveCount(ONE);
+  await expect(table(page).getByText("This browser", { exact: true })).toBeVisible();
+  await expect(button(page, "Revoke all others")).toBeDisabled();
 });
 
 async function sidewaysScroll(page: Page): Promise<number> {
@@ -113,20 +207,18 @@ async function sidewaysScroll(page: Page): Promise<number> {
   return overflow;
 }
 
-test("on a narrow screen every session, its Revoke and Log out everywhere fit, with no sideways scroll", async ({
+test("on a narrow screen the table scrolls inside its own box, and the page doesn't scroll sideways", async ({
   baseURL,
   page,
 }) => {
   await page.setViewportSize(NARROW);
-  const { laptop } = await devicesOf("browser-sessions-narrow", baseURL);
+  const prefix = "browser-sessions-narrow";
+  const { laptop } = await devicesOf(prefix, baseURL);
   await openSessions(page, laptop);
-  const phone = card(page, "browser-sessions-narrow-phone");
+  const phone = button(page, `Actions for ${cliLabel(prefix, "phone")}`);
   await phone.scrollIntoViewIfNeeded();
 
   await expect(phone).toBeInViewport({ ratio: 1 });
-
-  await button(page, "Log out everywhere").scrollIntoViewIfNeeded();
-
-  await expect(button(page, "Log out everywhere")).toBeInViewport({ ratio: 1 });
-  await expect(sidewaysScroll(page)).resolves.toBe(NO_OVERFLOW);
+  await expect(button(page, "Revoke all others")).toBeVisible();
+  await expect(sidewaysScroll(page)).resolves.toBe(NONE);
 });

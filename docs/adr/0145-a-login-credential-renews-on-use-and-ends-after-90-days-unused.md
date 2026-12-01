@@ -10,7 +10,7 @@ Spec #877 records them, each citing the thread: msg 7147 asked, msg 7159 answere
 2. **Any number of live logins** (msg 7159: "Correct that a person can have any number of live logins at once"), one per browser or machine, with no "one live" rule like an agent session token's.
 3. **90 days idle** (msg 7159: "90 days idle is correct"). A person's login ends after 90 days unused and every use renews it.
 4. **See and revoke them, on the web and in the CLI, now** (msg 7159: "Q4 is good. I think a CLI list needs to come now").
-5. **The token stays a fallback** (msg 7159: "Q5 is correct"). Pasting the Identity token on the login page stays, and rotating still ends only the logins made with the old token ([ADR 0110](0110-rotating-a-token-ends-the-web-sessions-made-with-it.md)).
+5. **The token stays a fallback** (msg 7159: "Q5 is correct"). Pasting the Identity token on the login page stays, and rotating still ends only the logins made with the old token (ADR 0110).
 
 This ADR settles decision 3. The others land in spec #877's other tickets.
 

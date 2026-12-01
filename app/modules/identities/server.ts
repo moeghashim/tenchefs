@@ -42,7 +42,7 @@ export { Caller };
  */
 export { AgentSessionSent } from "./lib/server/auth.ts";
 
-/** The hash of the Login credential the request was sent with, if it was: a web session's cookie holds one (ADR 0103). */
+/** The hash of the Login credential the request was sent with, if it was: a web session's cookie holds one (ADR 0153). */
 export { LoginCredentialSent } from "./lib/server/auth.ts";
 /**
  * The hash of the credential the request was sent with, whatever its kind (Identity token, session, agent session):
@@ -127,7 +127,7 @@ export const requireToken: Gate<
 
 /**
  * The identity routes: whoami, web login and logout, create, list, the refused token rotation, admins, a person's sessions (ADR 0153)
- * and an agent's keys (ADR 0157). They need `Caller`, which `requireToken` provides.
+ * and an agent's keys (ADR 0176). They need `Caller`, which `requireToken` provides.
  */
 export const identityRoutes: readonly Route<Caller | Storage | Secrets | IdentityChanges>[] = [
   ...callerRoutes,
@@ -162,7 +162,10 @@ export { requestOriginOf } from "./lib/server/login-support.ts";
 export { approvalRequestDetailsFields } from "./lib/server/login-wire.ts";
 
 /** Feeder routes (owner or admin), the check for a Feeder, and its refusal when it would watch, read or join (ADR 0160). */
-export { feederRefused, feederRoutes, isFeeder, refuseFeeder } from "./lib/server/feeders.ts";
+export { feederRefused, feederRoutes, refuseFeeder } from "./lib/server/feeders.ts";
+/** The agent's owner turning its offline alerts off and on (#1061), and whether an offline of it raises one. */
+export { offlineAlertsRoutes } from "./lib/server/offline-alerts.ts";
+export { offlineAlertsOn } from "./offline-alerts.ts";
 /** `PUT /v1/identities/:name/owner`, an admin transferring an agent to another human. It needs `Caller`. */
 export { transferRoutes } from "./lib/server/transfer.ts";
 

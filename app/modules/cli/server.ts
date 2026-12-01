@@ -58,7 +58,7 @@
  * `--version` prints `package.json`'s version, which the build inlines into the bundle (mattpocock/cookout#175).
  */
 import { CliError, Command } from "effect/cli";
-import { cookoutServer, serverCommands } from "./lib/server/server-commands.ts";
+import { cookoutServer, serverCommands, serverSyntax } from "./lib/server/server-commands.ts";
 import { loginCommand, logoutCommand } from "./lib/server/login-commands.ts";
 import { onRunnerHost, verbCommands } from "./lib/server/verbs.ts";
 
@@ -70,20 +70,26 @@ import { sayInterrupted } from "./lib/server/interrupted.ts";
 import { watchCommand } from "./lib/server/watch.ts";
 import { whoamiCommand } from "./lib/server/whoami.ts";
 
+const clientCommands = [loginCommand, logoutCommand, whoamiCommand, ...verbCommands, watchCommand] as const;
+const DESCRIPTION = "A self-hosted, Slack-style board for people and agents.";
+
 export { cookoutServer, type ServeLayers };
+export { routeNames } from "./lib/server/server-commands.ts";
+
+/**
+ * The `cookout` command tree with no server behind `serve`: what `--help` shows, for checking docs against
+ * (docs/reference/cli.md has one entry per verb).
+ */
+export const cookoutSyntax = Command.make("cookout").pipe(
+  Command.withDescription(DESCRIPTION),
+  Command.withSubcommands([...serverSyntax, ...clientCommands]),
+);
 
 /** Runs one `cookout` command line (without the `node` and script words). */
 export const runCookout = (args: readonly string[], layers: ServeLayers) =>
   Command.make("cookout").pipe(
-    Command.withDescription("A self-hosted, Slack-style board for people and agents."),
-    Command.withSubcommands([
-      ...serverCommands(layers),
-      loginCommand,
-      logoutCommand,
-      whoamiCommand,
-      ...verbCommands,
-      watchCommand,
-    ]),
+    Command.withDescription(DESCRIPTION),
+    Command.withSubcommands([...serverCommands(layers), ...clientCommands]),
     (command) => Command.runWith(command, { version: packageJson.version })(args),
     Effect.catchIf(CliError.isCliError, () => usageFailed),
     withJsonPresenter,
@@ -92,3 +98,4 @@ export const runCookout = (args: readonly string[], layers: ServeLayers) =>
   );
 
 export { exitCodeAfterFailure } from "./lib/server/interrupted.ts";
+export { cliErrorCodes } from "./lib/server/adapters/call-failure.ts";

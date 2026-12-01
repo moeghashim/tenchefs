@@ -1,6 +1,7 @@
 import { Array as Arr, Console, Effect, Function, Option, String as Str } from "effect";
 import { consoleLoginLink, setupLinkFor } from "../../../identities/server.ts";
 import { printLine, refused } from "./output.ts";
+import type { CallFailure } from "./adapters/call-failure.ts";
 import type { CommandFailed } from "./output.ts";
 import type { IdentityChanges } from "../../../identities/server.ts";
 import type { IdentityName } from "../../../identities/index.ts";
@@ -22,7 +23,7 @@ function storageUnavailable(
   redact: (text: string) => string,
 ): (failure: { readonly message: string }) => Effect.Effect<never, CommandFailed> {
   return ({ message }) => {
-    const unavailable = { code: "storage_unavailable", message: redact(message) };
+    const unavailable: CallFailure = { code: "storage_unavailable", message: redact(message) };
     return refused(unavailable);
   };
 }

@@ -1,11 +1,11 @@
-import type { ErrorCode, SchemaProblem } from "../../http/index.ts";
+import type { ClientErrorCode, ErrorCode, SchemaProblem } from "../../http/index.ts";
 import { isSchemaProblems } from "./generated/validators.js";
 
 declare const brand: unique symbol;
 
 type UnknownErrorCode = string & { readonly [brand]: "UnknownErrorCode" };
 
-type CookoutErrorCode = ErrorCode | "bad_response" | "url_missing" | UnknownErrorCode;
+type CookoutErrorCode = ErrorCode | Exclude<ClientErrorCode, "unreachable"> | UnknownErrorCode;
 
 interface CookoutErrorOptions {
   readonly code: CookoutErrorCode;

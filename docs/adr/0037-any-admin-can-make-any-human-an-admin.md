@@ -4,7 +4,7 @@
 
 ## Context
 
-Admin is a flag on an identity ([ADR 0003](0003-admin-is-a-flag-on-an-identity.md)), but no route set it: every identity made through the API was `admin: false`, and the only admin was the `admin` identity whose token comes from `COOKOUT_ADMIN_TOKEN` ([ADR 0032](0032-the-admin-token-is-a-required-setting.md)). A board run by several people had to share that one token.
+Admin is a flag on an identity ([ADR 0003](0003-admin-is-a-flag-on-an-identity.md)), but no route set it: every identity made through the API was `admin: false`, and the only admin was the `admin` identity whose token comes from `COOKOUT_ADMIN_TOKEN` (ADR 0032). A board run by several people had to share that one token.
 
 ## Decision
 

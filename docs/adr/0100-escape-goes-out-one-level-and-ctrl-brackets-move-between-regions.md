@@ -1,6 +1,6 @@
 # Escape goes out one level, and Ctrl+[ / Ctrl+] move between regions
 
-2026-11-25 (mattpocock/cookout#422, spec #417). Builds on [ADR 0087](0087-one-keymap-owns-every-keyboard-shortcut.md) and [ADR 0094](0094-a-keymap-binding-gives-some-of-its-scopes-actions.md). The ladder and the region keys are Matt's (thread 3447, msg 3484, round 2 Q3 and Q4); the shape here is the chief of staff's, pending Matt.
+2026-11-25 (mattpocock/cookout#422, spec #417). Builds on ADR 0087 and ADR 0094. The ladder and the region keys are Matt's (thread 3447, msg 3484, round 2 Q3 and Q4); the shape here is the chief of staff's, pending Matt.
 
 ## Decision
 
@@ -21,6 +21,6 @@
 - **A scope set that fires both in and off text fields** (for the prompt form): rejected for the plainer rule that Escape always does.
 - **Data attributes naming the regions**: rejected, as for scopes in ADR 0087; the landmarks the page already has name them.
 
-Superseded in part on 2026-11-25 by [ADR 0101](0101-arrow-keys-move-between-the-three-columns.md): the message box is no longer a region stop, and ← and → also move between the columns (mattpocock/cookout#563).
+Superseded in part on 2026-11-25 by ADR 0101: the message box is no longer a region stop, and ← and → also move between the columns (mattpocock/cookout#563).
 
 Superseded in part on 2026-11-25 by [ADR 0103](0103-escape-closes-the-narrow-screen-sidebar.md): on a narrow screen the open sidebar is one more step, closed by `closeSidebar` in the `sidebar` scope (mattpocock/cookout#539).

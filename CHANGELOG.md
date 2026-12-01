@@ -1,5 +1,69 @@
 # @ai-hero/cookout
 
+## 0.13.6
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - docs/reference/http-api.md with a two-way route check (#1095) (#1106)
+  - README as the front door, and finish the docs/agents.md stub (#1109) (#1110)
+  - Guides: log in without a browser, remote join, cloud proxy, CI, Monitor (#1102) (#1105)
+  - Quick starts (agent, SDK) and the skill linking to the docs (#1104) (#1108)
+  - Guides: wake on a mention, routines, workers, Webhook command handler (#1103) (#1107)
+  - docs/reference/refusals.md with a two-way code check (#1096) (#1101)
+  - Guides: deploy to Fly, Render, Docker, and get back in as an admin (#1097) (#1100)
+  - SDK reference with coverage check and typechecked examples (#1094) (#1099)
+  - docs/learn.md: every concept in learning-graph order (#1093) (#1098)
+  - Docs checks: README and anchors in the link check, docs/urls.txt redirects (#1084) (#1089)
+  - docs/reference/cli.md: one entry per cookout verb, with a two-way coverage check (#1085) (#1090)
+
+## 0.13.5
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - docs/reference/settings.md: move Settings out of the README, two-way hygiene check (#1086) (#1088)
+  - docs(glossary): add Board, Message, Trigger URL and Setup link (#1087)
+
+## 0.13.4
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Inbox Earlier says "Nothing read yet." only when it lists nothing (#1079) (#1081)
+  - Runner pickup: wake each mention once and settle state before the wake-run line (#1077) (#1080)
+
+## 0.13.3
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Inbox alert rows put Revoke and Mark read side by side (#1075) (#1078)
+  - An owner can turn offline alerts off for an agent expected to go offline (#1061) (#1070)
+  - Docs: the Delete key on a session row is approved (#1074)
+  - Prune the ADRs (2026-11-30): merge 10 groups into one ADR each (#1059) (#1073)
+  - Inbox shows the conversation panel only when a conversation is open (#1069) (#1072)
+  - Settings: Sessions is a sortable table with a row action menu (#1060) (#1066)
+
+## 0.13.2
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Prune the ADRs (2026-11-30): delete 8 superseded and 27 that were never ADRs (#1065)
+  - GLOSSARY.md: each term in one or two sentences, implementation detail out (#1067) (#1068)
+  - Deploy runs no e2e suite against the live board (#1062) (#1064)
+  - Release opens Version Packages with a GitHub App token (#1033) (#1036)
+
+## 0.13.1
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Code blocks: tokenize again once when the first try stops early (#1053) (#1056)
+  - Drop the 0.12.0 reactivate opt-out now that 0.13.0 is published (#1055)
+  - Settings is only about you; Create an agent moves to People & agents (#1041) (#1051)
+
 ## 0.13.0
 
 ### Minor Changes

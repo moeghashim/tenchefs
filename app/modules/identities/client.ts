@@ -40,6 +40,15 @@ export type Fed<Fields> = Fields & {
   readonly feeder?: true;
 };
 
+/**
+ * An agent identity's fields with its Offline alerts setting: present, and false, on an agent its owner expects to go
+ * offline, such as one on a laptop, whose unexpected drops then raise no offline alert (Matt, 2026-11-30, board msg
+ * 9669, #1061). Absent means on, the default.
+ */
+export type Alerted<Fields> = Fields & {
+  readonly offlineAlerts?: false;
+};
+
 /** The body of `PATCH /v1/identities/:name`. */
 export interface UpdateIdentityRequest {
   /** What the agent handles, trimmed, then 1–500 characters (400 `invalid_request` otherwise), or `null` to clear it. */
@@ -70,6 +79,18 @@ export interface FeederCalls<Answer> {
   readonly removeFeeder: (name: string) => Promise<Answer>;
 }
 
+/** Turning an agent's offline alerts off and on (#1061). `Answer` is the `IdentityResponse` both answer with. */
+export interface OfflineAlertsCalls<Answer> {
+  /**
+   * `DELETE /v1/identities/:name/offline-alerts`: the agent's owner turns its offline alerts off, so no unexpected end,
+   * failing trigger URL or failed wake run raises one, and clears its current one. A human is 403 `identity_kind`;
+   * anyone but the owner, an admin too, 403 `not_owner`.
+   */
+  readonly turnOffOfflineAlerts: (name: string) => Promise<Answer>;
+  /** `PUT /v1/identities/:name/offline-alerts`: the agent's owner turns its offline alerts back on, the default. */
+  readonly turnOnOfflineAlerts: (name: string) => Promise<Answer>;
+}
+
 /** The body of `POST /v1/identities` as an agent sends it to create an agent for its own owner: it names no kind. */
 export interface CreateAgentForOwnerRequest {
   /** A plain name, or `<owner>/<name>` with this agent's owner before the `/` (400 `name_not_owned` otherwise). */
@@ -98,7 +119,7 @@ export interface CreateAgentKeyRequest {
   readonly expiresIn?: string;
 }
 
-/** The SDK's calls for an agent's keys (ADR 0157), with the answers and the key's public `Id` they carry. */
+/** The SDK's calls for an agent's keys (ADR 0176), with the answers and the key's public `Id` they carry. */
 export interface AgentKeyCalls<Made, Listed, Revoked, Id> {
   /** `POST /v1/identities/:name/agent-keys` (the owner): makes a key, its secret shown this once. */
   readonly createAgentKey: (agent: string, key: CreateAgentKeyRequest) => Promise<Made>;

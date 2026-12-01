@@ -2,6 +2,7 @@ import { adminClient, newIdentity } from "./people.ts";
 import { test as base, expect } from "@playwright/test";
 import { inPane, sidebarLink } from "./regions.ts";
 import { logIn, sessionTokenOf } from "./login.ts";
+import type { Page } from "@playwright/test";
 import { probeFixtures } from "./probe.ts";
 import { testClient } from "../../../testing/index.ts";
 import { unique } from "./names.ts";
@@ -37,15 +38,20 @@ test("the session cookie keeps a human logged in across a reload", async ({ page
   await expect(sidebarLink({ label: `#${unique("browser-reload")}`, page })).toBeVisible();
 });
 
+async function loggedOutByMenuKeys(page: Page): Promise<void> {
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+}
+
 test("a human logs out from Settings by keyboard, lands on the login page's Approve from another device, and the old session stays ended", async ({
   page,
 }) => {
   const { token } = await newIdentity({ kind: "human", name: unique("browser-leaver") });
   await logIn({ page, token, url: "/#/settings/session" });
-  const logOut = inPane(page).getByRole("button", { exact: true, name: "Log out" });
-  await logOut.focus();
+  const actions = inPane(page).getByRole("button", { exact: true, name: "Actions for Chrome on Windows" });
+  await actions.focus();
   const sessionToken = await sessionTokenOf(page);
-  await page.keyboard.press("Enter");
+  await loggedOutByMenuKeys(page);
 
   await expect(inPane(page).getByRole("button", { exact: true, name: APPROVE })).toBeFocused();
 

@@ -180,4 +180,4 @@ function removeLogin(url: string): Effect.Effect<void, LoginFailure, Needs> {
   });
 }
 
-export { type LoginFailure, boardUrl, boardUrlOrEmpty, loginFor, removeLogin, saveLogin };
+export { boardUrl, boardUrlOrEmpty, loginFor, removeLogin, saveLogin };

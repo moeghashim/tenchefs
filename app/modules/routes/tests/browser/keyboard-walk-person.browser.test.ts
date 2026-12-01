@@ -27,7 +27,7 @@ async function personProfileOpen(page: Page): Promise<string> {
   await poster.client.createMessage({ channel: prefix, text: "Here." });
   await logIn({ page, token: me.token, url: `/#/people/${ada}` });
 
-  await expect(button(page, "Deactivate")).toBeVisible();
+  await Promise.all([expect(button(page, "Deactivate")).toBeVisible(), expect(button(page, "Revoke")).toBeVisible()]);
 
   return ada;
 }

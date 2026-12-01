@@ -1,5 +1,5 @@
 import type { CookoutClient, MessageId } from "../../sdk/index.ts";
-import { agentShown, anonymousClient } from "./identities.ts";
+import { agentShown, anonymousClient, newIdentity } from "./identities.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { rowsOf, subscribedReader } from "./inbox-reader.ts";
@@ -153,8 +153,8 @@ it("an Earlier page that can't be read says why, at first or on Load more", { ti
 it("with nothing in it, the inbox says it is all caught up and nothing is read yet", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
-  const { reader } = await subscribedReader("web-inbox-empty");
-  const unmount = openWithClockStopped({ client: reader, hash: "#/inbox" });
+  const { client } = await newIdentity({ kind: "agent", name: "web-inbox-empty-reader" });
+  const unmount = openWithClockStopped({ client, hash: "#/inbox" });
 
   await screen.findByText("Nothing read yet.");
 
@@ -171,10 +171,10 @@ it("an item read in another session after the inbox loaded stays in Activity, no
 
   const channel = "web-inbox-read-elsewhere";
   const unmount = openWithClockStopped({ client: await readElsewhere(channel), hash: "#/inbox" });
-  await screen.findByText("Nothing read yet.");
+  await screen.findByRole("list", { name: "Earlier" });
   await inPane().findByRole("link", { name: testAgentDisplayName(`${channel}-poster`) });
 
-  expect(rowsOf("Activity")).toStrictEqual([postedRow(channel, "One")]);
+  expect([rowsOf("Activity"), rowsOf("Earlier")]).toStrictEqual([[postedRow(channel, "One")], []]);
 
   unmount();
 });

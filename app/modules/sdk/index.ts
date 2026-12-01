@@ -106,7 +106,7 @@ export type CookoutClient = CallGroups &
     readonly logout: () => Promise<IdentityResponse>;
     /** `GET /v1/identities`: every identity, sorted by name; Deactivated ones only with `{ include: "deactivated" }`. */
     readonly listIdentities: (query?: ListIdentitiesQuery) => Promise<ListIdentitiesResponse>;
-    /** See `CreateIdentityRequest`. A person gets a one-time login link; an agent gets keys (ADR 0157). No token. */
+    /** See `CreateIdentityRequest`. A person gets a one-time login link; an agent gets keys (ADR 0176). No token. */
     readonly createIdentity: CreateIdentityCall;
     /** Always refused (#917): a person 409 `log_out_everywhere_instead`, an agent 409 `agent_keys_instead`. */
     readonly rotateToken: (name: string) => Promise<never>;

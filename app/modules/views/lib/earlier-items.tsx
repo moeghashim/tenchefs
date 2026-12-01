@@ -32,7 +32,7 @@ export function EarlierItems(props: EarlierItemsProps): ReactNode {
   );
   return (
     <>
-      {all.length === NONE && !props.hasMore && <FeedNote place="empty">{EMPTY}</FeedNote>}
+      {all.length === NONE && alerts.length === NONE && !props.hasMore && <FeedNote place="empty">{EMPTY}</FeedNote>}
       {entries.length > NONE && (
         <FeedList label={props.label}>
           {entries.map((entry) => (

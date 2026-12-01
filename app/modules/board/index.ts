@@ -175,8 +175,11 @@ export {
 } from "./lib/schedule-list.ts";
 export {
   type SessionAsk,
+  type SessionColumn,
   type SessionList,
   type SessionListState,
+  type SessionSort,
+  type SortDirection,
   createSessionList,
 } from "./lib/session-list.ts";
 export { cronWords } from "./lib/cron-words.ts";

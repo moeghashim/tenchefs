@@ -41,7 +41,7 @@ const BEFORE_REQUEST_ORIGINS = [
   "ALTER TABLE agent_join_requests DROP COLUMN approved_with",
   "ALTER TABLE login_requests DROP COLUMN client_ip, DROP COLUMN user_agent",
   "ALTER TABLE agent_join_requests DROP COLUMN client_ip, DROP COLUMN user_agent",
-  "UPDATE schema_version SET version = version - 12",
+  "UPDATE schema_version SET version = version - 13",
 ];
 
 const login = { createdAt: created, expiresAt, host: "ada-laptop", userCode: "WDJB-MJHT" };
@@ -98,7 +98,7 @@ const BEFORE_LOGIN_LINKS = [
   "DROP TABLE agent_keys",
   ...BEFORE_LOGIN_ALERTS,
   "DROP TABLE login_links",
-  "UPDATE schema_version SET version = version - 9",
+  "UPDATE schema_version SET version = version - 10",
 ];
 const [session, linkHash, redeemed] = [tokenHash("hash:session"), tokenHash("hash:link"), tokenHash("hash:redeemed")];
 const linkMadeAt = isoTime("2026-01-01T00:05:00.000Z");
@@ -172,7 +172,7 @@ const BEFORE_REQUEST_KINDS = [
   ...BEFORE_LOGIN_ALERTS,
   "DROP TABLE login_links",
   "ALTER TABLE login_requests DROP COLUMN kind",
-  "UPDATE schema_version SET version = version - 10",
+  "UPDATE schema_version SET version = version - 11",
 ];
 
 const requestStoredBeforeKinds = Effect.gen(function* storeRequestBeforeKinds() {
@@ -226,7 +226,7 @@ const agentSubscribedBeforeTheUpgrade = Effect.gen(function* storeAgentSubscript
       "ALTER TABLE identities DROP COLUMN feeder",
       "DROP TABLE agent_keys",
       "ALTER TABLE offline_alerts DROP COLUMN made_via",
-      "UPDATE schema_version SET version = version - 7",
+      "UPDATE schema_version SET version = version - 8",
     ],
     url,
   });

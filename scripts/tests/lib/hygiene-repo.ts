@@ -49,7 +49,12 @@ function repo(): string {
   git(dir, "config", "user.name", "Test");
   git(dir, "config", "user.email", "test@example.com");
   git(dir, "config", "commit.gpgsign", "false");
-  write(dir, ["pnpm-workspace.yaml", "packages: []\n"], ["README.md", "# Test\n"], [".env.example", ""]);
+  write(
+    dir,
+    ["pnpm-workspace.yaml", "packages: []\n"],
+    ["docs/reference/settings.md", "# Settings\n"],
+    [".env.example", ""],
+  );
   return dir;
 }
 

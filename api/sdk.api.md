@@ -69,6 +69,14 @@ type Described<Fields> = Fields & {
 type Fed<Fields> = Fields & {
   readonly feeder?: true;
 };
+/**
+ * An agent identity's fields with its Offline alerts setting: present, and false, on an agent its owner expects to go
+ * offline, such as one on a laptop, whose unexpected drops then raise no offline alert (Matt, 2026-11-30, board msg
+ * 9669, #1061). Absent means on, the default.
+ */
+type Alerted<Fields> = Fields & {
+  readonly offlineAlerts?: false;
+};
 /** The body of `PATCH /v1/identities/:name`. */
 interface UpdateIdentityRequest {
   /** What the agent handles, trimmed, then 1–500 characters (400 `invalid_request` otherwise), or `null` to clear it. */
@@ -96,6 +104,17 @@ interface FeederCalls<Answer> {
   /** `DELETE /v1/identities/:name/feeder`: the owner or an admin makes a Feeder an agent that reads its mentions again. */
   readonly removeFeeder: (name: string) => Promise<Answer>;
 }
+/** Turning an agent's offline alerts off and on (#1061). `Answer` is the `IdentityResponse` both answer with. */
+interface OfflineAlertsCalls<Answer> {
+  /**
+   * `DELETE /v1/identities/:name/offline-alerts`: the agent's owner turns its offline alerts off, so no unexpected end,
+   * failing trigger URL or failed wake run raises one, and clears its current one. A human is 403 `identity_kind`;
+   * anyone but the owner, an admin too, 403 `not_owner`.
+   */
+  readonly turnOffOfflineAlerts: (name: string) => Promise<Answer>;
+  /** `PUT /v1/identities/:name/offline-alerts`: the agent's owner turns its offline alerts back on, the default. */
+  readonly turnOnOfflineAlerts: (name: string) => Promise<Answer>;
+}
 /** The body of `POST /v1/identities` as an agent sends it to create an agent for its own owner: it names no kind. */
 interface CreateAgentForOwnerRequest {
   /** A plain name, or `<owner>/<name>` with this agent's owner before the `/` (400 `name_not_owned` otherwise). */
@@ -121,7 +140,7 @@ interface CreateAgentKeyRequest {
   readonly name: string;
   readonly expiresIn?: string;
 }
-/** The SDK's calls for an agent's keys (ADR 0157), with the answers and the key's public `Id` they carry. */
+/** The SDK's calls for an agent's keys (ADR 0176), with the answers and the key's public `Id` they carry. */
 interface AgentKeyCalls$1<Made, Listed, Revoked, Id> {
   /** `POST /v1/identities/:name/agent-keys` (the owner): makes a key, its secret shown this once. */
   readonly createAgentKey: (agent: string, key: CreateAgentKeyRequest) => Promise<Made>;
@@ -204,7 +223,7 @@ type HumanIdentity = IdentityFields & {
   readonly kind: "human";
 };
 /** A program on the board. It always has an owner: the human who created it, or the one an admin named. */
-type AgentIdentity = Fed<Described<IdentityFields>> & {
+type AgentIdentity = Alerted<Fed<Described<IdentityFields>>> & {
   readonly kind: "agent";
   readonly owner: Owner;
   /** The agent whose approval of a join created this agent (#370); never changed. Absent when a person approved. */
@@ -1428,6 +1447,13 @@ interface HealthResponse {
 declare const errorCodes: readonly ["token_missing", "token_unknown", "token_revoked", "token_expired", "outside_command_thread", "agent_as_human", "admin_only", "human_only", "identity_exists", "identity_not_found", "last_admin", "not_owner", "owner_not_human", "name_not_owned", "not_deactivated", "has_messages", "owns_agents", "avatar_too_large", "avatar_not_png", "avatar_wrong_size", "avatar_not_found", "login_request_not_found", "login_link_not_found", "setup_link_not_found", "channel_exists", "channel_not_found", "message_not_found", "reply_in_other_channel", "reaction_not_found", "nudge_not_found", "deactivation_offer_not_found", "deactivated_quiet_agent_not_found", "not_your_identity", "identity_kind", "agent_session_live", "identity_deactivated", "idle_expiry_too_long", "agent_session_required", "display_name_required", "display_name_on_existing_agent", "agent_join_request_not_found", "join_code_not_found", "not_brought_in", "agent_not_found", "agent_join_request_denied", "agent_session_revoked", "agent_session_expired", "command_exists", "handler_not_agent", "command_not_found", "rate_limited", "too_many_streams", "watch_replaced", "offline_alert_not_found", "trigger_url_invalid", "trigger_token_missing", "trigger_header_invalid", "empty_query", "unknown_identity", "unknown_channel", "invalid_date", "attachment_too_large", "too_many_attachments", "attachment_empty", "attachment_unnamed", "message_empty", "thread_moved", "thread_deleted", "attachment_not_found", "login_expired", "session_not_found", "agent_key_name_invalid", "agent_key_expiry_invalid", "agent_key_name_taken", "agent_key_not_found", "agent_key_expired", "agent_keys_instead", "log_out_everywhere_instead", "cron_invalid", "cron_too_frequent", "cron_never_runs", "time_zone_invalid", "at_in_past", "cron_or_at", "scheduled_message_not_found", "creator_deactivated", "not_found", "method_not_allowed", "invalid_path", "invalid_json", "invalid_request", "body_too_large", "foreign_host", "foreign_origin", "storage_unavailable", "internal_error"];
 /** A code a cookout server refuses with. */
 type ErrorCode = (typeof errorCodes)[number];
+/**
+ * Every code the SDK gives that no server sends: a `CookoutError`'s `bad_response` and `url_missing`, and
+ * `refusalOf`'s `unreachable`.
+ */
+declare const clientErrorCodes: readonly ["bad_response", "url_missing", "unreachable"];
+/** A code the SDK gives that no server sends. */
+type ClientErrorCode = (typeof clientErrorCodes)[number];
 /** One way a request broke a schema: what is wrong, and where (`path` from the body's top, such as `["data", "branch"]`). */
 interface SchemaProblem {
   readonly message: string;
@@ -1995,7 +2021,7 @@ interface IdentityDeletionCalls {
   readonly deleteIdentity: (name: string) => Promise<IdentityResponse>;
   readonly countMessagesBy: (name: string) => Promise<IdentityMessageCountResponse>;
 }
-type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & FeederCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
+type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & FeederCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
 type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent" ? IdentityResponse : IdentityWithLoginLinkResponse;
 type CreateIdentityCall = <Kind extends IdentityKind>(request: CreateIdentityRequest & {
   readonly kind: Kind;
@@ -2008,7 +2034,7 @@ declare const brand: unique symbol;
 type UnknownErrorCode = string & {
   readonly [brand]: "UnknownErrorCode";
 };
-type CookoutErrorCode = ErrorCode | "bad_response" | "url_missing" | UnknownErrorCode;
+type CookoutErrorCode = ErrorCode | Exclude<ClientErrorCode, "unreachable"> | UnknownErrorCode;
 interface CookoutErrorOptions {
   readonly code: CookoutErrorCode;
   readonly details?: unknown;
@@ -2056,7 +2082,7 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
   readonly logout: () => Promise<IdentityResponse>;
   /** `GET /v1/identities`: every identity, sorted by name; Deactivated ones only with `{ include: "deactivated" }`. */
   readonly listIdentities: (query?: ListIdentitiesQuery) => Promise<ListIdentitiesResponse>;
-  /** See `CreateIdentityRequest`. A person gets a one-time login link; an agent gets keys (ADR 0157). No token. */
+  /** See `CreateIdentityRequest`. A person gets a one-time login link; an agent gets keys (ADR 0176). No token. */
   readonly createIdentity: CreateIdentityCall;
   /** Always refused (#917): a person 409 `log_out_everywhere_instead`, an agent 409 `agent_keys_instead`. */
   readonly rotateToken: (name: string) => Promise<never>;

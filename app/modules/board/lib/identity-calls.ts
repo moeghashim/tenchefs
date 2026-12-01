@@ -29,6 +29,8 @@ type IdentityCallsClient = Pick<
   | "setDisplayName"
   | "setTrigger"
   | "transferAgent"
+  | "turnOffOfflineAlerts"
+  | "turnOnOfflineAlerts"
 >;
 
 const KEY_ARGUMENT = 1;
@@ -45,6 +47,7 @@ interface NewAgent {
 interface IdentityCalls {
   readonly setAdmin: (name: IdentityName, admin: boolean) => Promise<void>;
   readonly setFeeder: (name: IdentityName, feeder: boolean) => Promise<void>;
+  readonly setOfflineAlerts: (name: IdentityName, on: boolean) => Promise<void>;
   readonly setDisplayName: (name: IdentityName, text: string | null) => Promise<void>;
   readonly setDescription: (name: IdentityName, text: string | null) => Promise<void>;
   readonly setAvatar: (name: IdentityName, png: Uint8Array) => Promise<void>;
@@ -115,10 +118,17 @@ function feederCall(client: IdentityCallsClient, feeder: boolean): IdentityCalls
   return client.removeFeeder;
 }
 
+function offlineAlertsCall(client: IdentityCallsClient, on: boolean): IdentityCallsClient["turnOnOfflineAlerts"] {
+  if (on) {
+    return client.turnOnOfflineAlerts;
+  }
+  return client.turnOffOfflineAlerts;
+}
+
 function lifeCalls(
   options: IdentityCallsOptions,
   put: (identity: Identity) => void,
-): Pick<IdentityCalls, "deactivate" | "delete" | "reactivate" | "setFeeder"> {
+): Pick<IdentityCalls, "deactivate" | "delete" | "reactivate" | "setFeeder" | "setOfflineAlerts"> {
   const { client, identities, sessions } = options;
   return {
     deactivate: async (name) => {
@@ -137,6 +147,10 @@ function lifeCalls(
     },
     setFeeder: async (name, feeder) => {
       const { identity } = await feederCall(client, feeder)(name);
+      put(identity);
+    },
+    setOfflineAlerts: async (name, on) => {
+      const { identity } = await offlineAlertsCall(client, on)(name);
       put(identity);
     },
   };

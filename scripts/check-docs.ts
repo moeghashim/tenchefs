@@ -1,40 +1,31 @@
-import { dirname, join } from "node:path";
+import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
+import { crossLinkFailures, referenceGaps } from "./lib/reference-gaps.ts";
+import { exampleFailures, examplesIn } from "./lib/docs-examples.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { regionBlocksIn, regionFailures, sourceAt } from "./lib/docs-regions.ts";
+import { linkFailures } from "./lib/docs-links.ts";
 
 const walk = (dir: string, keep: (path: string) => boolean): readonly string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
+    .map((entry) => `${entry.parentPath}/${entry.name}`)
     .filter(keep);
 
 const docs = [
-  ...["AGENTS.md", "CLAUDE.md"].filter((path) => existsSync(path)),
+  ...["AGENTS.md", "CLAUDE.md", "README.md"].filter((path) => existsSync(path)),
+  ...readdirSync("packages")
+    .map((name) => `packages/${name}/README.md`)
+    .filter((path) => existsSync(path)),
   ...walk("docs", (path) => path.endsWith(".md") && !path.startsWith("docs/adr/")),
   ...walk("skills", (path) => path.endsWith(".md")),
 ];
-const source = walk("app", (path) => /\.tsx?$/u.test(path))
+const source = ["app", "packages/handler-example/app"]
+  .flatMap((dir) => walk(dir, (path) => /\.tsx?$/u.test(path)))
   .map((path) => readFileSync(path, "utf8"))
   .join("\n");
 const slug = (term: string) => term.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-");
 const glossary = existsSync("GLOSSARY.md") ? readFileSync("GLOSSARY.md", "utf8") : "";
 const terms = new Set([...glossary.matchAll(/^\*\*(.+?)\*\*:/gmu)].map((match) => slug(match[1] ?? "")));
-
-const namesNoTerm = (resolved: string, anchor: string | undefined) =>
-  anchor !== undefined && resolved.endsWith("GLOSSARY.md") && !terms.has(anchor);
-
-const resolve = (doc: string, path: string | undefined) => (path ? join(dirname(doc), path) : doc);
-
-const linkFailure = (doc: string, target: string): string | undefined => {
-  if (/^[a-z]+:/u.test(target)) {
-    return undefined;
-  }
-  const [path, anchor] = target.split("#");
-  const resolved = resolve(doc, path);
-  if (!existsSync(resolved)) {
-    return `${doc}: link to missing ${target}`;
-  }
-  return namesNoTerm(resolved, anchor) ? `${doc}: ${target} names no GLOSSARY.md term` : undefined;
-};
 
 const isSymbol = (code: string) => /^[A-Za-z_$][\w$]*$/u.test(code) && /[a-z][A-Z]|^[A-Z][a-z]/u.test(code);
 
@@ -47,22 +38,32 @@ const codeFailure = (doc: string, code: string): string | undefined => {
 
 const NAMES_LINT_RULES = "docs/lint-opt-outs.md";
 
-function codeFailures(doc: string, text: string): readonly (string | undefined)[] {
+function codeFailures(doc: string): readonly (string | undefined)[] {
   if (doc === NAMES_LINT_RULES) {
     return [];
   }
-  return [...text.matchAll(/`([^`\s]+)`/gu)].map((match) => codeFailure(doc, match[1] ?? ""));
+  return [...readFileSync(doc, "utf8").matchAll(/`([^`\s]+)`/gu)].map((match) => codeFailure(doc, match[1] ?? ""));
 }
 
-const failuresIn = (doc: string): readonly (string | undefined)[] => {
-  const text = readFileSync(doc, "utf8");
-  return [
-    ...[...text.matchAll(/\]\(([^)\s]+)\)/gu)].map((match) => linkFailure(doc, match[1] ?? "")),
-    ...codeFailures(doc, text),
-  ];
-};
+const CROSS_LINKED = /^(?:docs\/quick-starts\/|docs\/guides\/|docs\/learn\.md$|skills\/cookout\/SKILL\.md$)/u;
 
-const failures = docs.flatMap(failuresIn).filter((failure) => failure !== undefined);
+const withExamples = docs.filter((doc) => doc === "README.md" || doc.startsWith("docs/"));
+
+const failures = [
+  ...docs.flatMap((doc) => linkFailures({ doc, terms })),
+  ...docs.flatMap(codeFailures).filter((failure) => failure !== undefined),
+  ...urlFailures({
+    current: urlsIn(urlPages()),
+    listed: listedUrls(readFileSync(URL_LIST, "utf8")),
+  }),
+  ...referenceGaps(),
+  ...crossLinkFailures(docs.filter((doc) => CROSS_LINKED.test(doc))),
+  ...exampleFailures(withExamples.flatMap((doc) => examplesIn({ doc, markdown: readFileSync(doc, "utf8") }))),
+  ...regionFailures({
+    blocks: withExamples.flatMap((doc) => regionBlocksIn({ doc, markdown: readFileSync(doc, "utf8") })),
+    read: sourceAt,
+  }),
+];
 for (const failure of failures) {
   console.error(failure);
 }

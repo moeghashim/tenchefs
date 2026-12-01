@@ -1,11 +1,12 @@
 import { Array as Arr, Cause, Effect, Option } from "effect";
 import { exitCodeFor, printErrorLine } from "./output.ts";
+import type { CallFailure } from "./adapters/call-failure.ts";
 
 const STOPPED_BY_A_SIGNAL: ReadonlySet<string> = new Set(["serve", "watch"]);
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 
-const interrupted = {
+const interrupted: { readonly error: CallFailure } = {
   error: {
     code: "interrupted",
     message: "Stopped by a signal before it finished. Check whether it took effect before running it again.",

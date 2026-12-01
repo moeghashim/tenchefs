@@ -13,35 +13,65 @@ import { runCookout } from "./command-line.ts";
 
 const SUCCESS = 0;
 
-function joinWaking({
-  command,
-  name,
-  on,
-  settings,
-}: {
-  readonly command?: readonly string[] | undefined;
+interface WakingAs {
   readonly name: string;
   readonly on: WakeBoard;
   readonly settings: FakeWakeSettings;
-}): Effect.Effect<BoardAgent, never, CommandLineNeeds | TestCookout | Scope.Scope> {
-  return Effect.gen(function* joinAndRegister() {
+}
+
+interface Registering extends WakingAs {
+  readonly joined: BoardAgent;
+}
+
+function wakeCommandWithToken({
+  joined,
+  name,
+  on,
+  settings,
+}: Registering): Effect.Effect<readonly string[], never, FileSystem.FileSystem | Path.Path> {
+  return Effect.gen(function* writeTokenFile() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const joined = yield* boardAgent({ board: on, name });
     const tokenFile = path.join(on.folder, `${name}.token`);
     yield* Effect.orDie(fs.writeFileString(tokenFile, joined.agent.token));
+    return yield* fakeWakeCommand({ ...settings, tokenFile });
+  });
+}
+
+function succeeded(what: string) {
+  return ({ exitCode, stderr }: { readonly exitCode: number; readonly stderr: string }): Effect.Effect<void> => {
+    if (exitCode !== SUCCESS) {
+      return Effect.die(`${what} exited ${String(exitCode)}: ${stderr}`);
+    }
+    return Effect.void;
+  };
+}
+
+function joinWaking({
+  command,
+  ...waking
+}: WakingAs & { readonly command?: readonly string[] | undefined }): Effect.Effect<
+  BoardAgent,
+  never,
+  CommandLineNeeds | TestCookout | Scope.Scope
+> {
+  return Effect.gen(function* joinAndRegister() {
+    const joined = yield* boardAgent({ board: waking.on, name: waking.name });
     const wake = yield* Option.match(Option.fromUndefinedOr(command), {
-      onNone: () => fakeWakeCommand({ ...settings, tokenFile }),
+      onNone: () => wakeCommandWithToken({ ...waking, joined }),
       onSome: Effect.succeed,
     });
-    const { exitCode, stderr } = yield* runCookout({
-      args: ["join", "--as", name, "--wake", "--", ...wake],
-      env: joined.env,
-    });
-    if (exitCode !== SUCCESS) {
-      return yield* Effect.die(`join --wake exited ${String(exitCode)}: ${stderr}`);
-    }
+    const result = yield* runCookout({ args: ["join", "--as", waking.name, "--wake", "--", ...wake], env: joined.env });
+    yield* succeeded("join --wake")(result);
     return joined;
+  });
+}
+
+function registerWaking(registering: Registering): Effect.Effect<void, never, CommandLineNeeds | Scope.Scope> {
+  return Effect.gen(function* registerFakeWakeCommand() {
+    const wake = yield* wakeCommandWithToken(registering);
+    const result = yield* runCookout({ args: ["runner", "register", "--", ...wake], env: registering.joined.env });
+    yield* succeeded("runner register")(result);
   });
 }
 
@@ -82,4 +112,4 @@ function repliesTo({
   );
 }
 
-export { joinWaking, mention, mentions, repliesTo, startsIn };
+export { joinWaking, mention, mentions, registerWaking, repliesTo, startsIn };

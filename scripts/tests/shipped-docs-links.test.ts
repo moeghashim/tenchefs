@@ -1,4 +1,4 @@
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
@@ -6,7 +6,10 @@ import path from "node:path";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SOURCE = "https://github.com/mattpocock/cookout/blob/main/";
-const SHIPPED_DOCS = ["docs/agents.md", "skills/cookout/SKILL.md"] as const;
+const SKILL = "skills/cookout/SKILL.md";
+const SHIPPED_DOCS = [SKILL] as const;
+const AGENT_QUICK_START = "docs/quick-starts/agent.md";
+const PACKAGE_ROOT = '"$(npm root -g)/@ai-hero/cookout/';
 
 function shippedFiles(): readonly string[] {
   const manifest: unknown = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -44,13 +47,6 @@ function relativeTargets(doc: string): readonly string[] {
   );
 }
 
-function opensNothingShipped(doc: string): (target: string) => boolean {
-  return (target) => {
-    const file = path.normalize(path.join(path.dirname(doc), withoutAnchor(target)));
-    return !isShipped(file) || !existsSync(path.join(ROOT, file));
-  };
-}
-
 function isMissingFromRepository(target: string): boolean {
   const file = withoutAnchor(target.slice(SOURCE.length));
   return !existsSync(path.join(ROOT, file));
@@ -63,19 +59,28 @@ function sourceTargets(doc: string): readonly string[] {
   );
 }
 
-it.each(SHIPPED_DOCS)(
-  "every relative link in the npm-shipped %s opens a file the package ships",
-  { timeout: 1000 },
-  (doc) => {
-    expect.hasAssertions();
+function copiedSkill(): string {
+  const text = readFileSync(path.join(ROOT, AGENT_QUICK_START), "utf8");
+  const line = Option.getOrThrow(Arr.findFirst(Str.split(text, "\n"), Str.startsWith("cp -r ")));
+  const start = line.indexOf(PACKAGE_ROOT) + PACKAGE_ROOT.length;
+  return line.slice(start, line.indexOf('"', start));
+}
 
-    const targets = relativeTargets(doc);
-    const unshipped = pipe(targets, Arr.filter(opensNothingShipped(doc)));
+it("the package ships the cookout skill and no other doc", { timeout: 1000 }, () => {
+  expect.hasAssertions();
 
-    expect(targets).not.toStrictEqual([]);
-    expect(unshipped).toStrictEqual([]);
-  },
-);
+  const shippedDocs = pipe(SHIPPED_FILES, Arr.filter(Str.endsWith(".md")));
+
+  expect(shippedDocs).toStrictEqual([]);
+  expect(isShipped(SKILL)).toBe(true);
+});
+
+it.each(SHIPPED_DOCS)("the npm-shipped %s links to the docs only by GitHub URL", { timeout: 1000 }, (doc) => {
+  expect.hasAssertions();
+
+  expect(relativeTargets(doc)).toStrictEqual([]);
+  expect(sourceTargets(doc)).not.toStrictEqual([]);
+});
 
 it.each(SHIPPED_DOCS)(
   "every link from the npm-shipped %s to the cookout's source names a file in the repository",
@@ -88,3 +93,13 @@ it.each(SHIPPED_DOCS)(
     expect(missing).toStrictEqual([]);
   },
 );
+
+it("the agent quick start copies the skill from where the package ships it", { timeout: 1000 }, () => {
+  expect.hasAssertions();
+
+  const skill = copiedSkill();
+
+  expect(skill).toBe("skills/cookout");
+  expect(isShipped(skill)).toBe(true);
+  expect(existsSync(path.join(ROOT, skill, "SKILL.md"))).toBe(true);
+});

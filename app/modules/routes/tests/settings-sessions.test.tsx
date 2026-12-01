@@ -1,12 +1,15 @@
 import { anonymousClient, clientWith, newIdentity } from "./identities.ts";
+import { chosenFor, sessionLabels, sessionRow, shownIn, sortOf, sortedBySession } from "./session-table.ts";
 import { expect, it } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { inDialog, inPane, inSettings } from "./regions.ts";
 import { APPROVE } from "./approved-login.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
 import { firefoxSession } from "./browser-session.ts";
 import { openAt } from "./render.tsx";
 import { refusalOf } from "../../sdk/index.ts";
+
+const ONE = 1;
 
 interface Devices {
   readonly human: CookoutClient;
@@ -48,31 +51,30 @@ async function openSessions(token: string): Promise<() => void> {
   return close;
 }
 
-async function sessionCard(where: string): Promise<HTMLElement> {
-  const card = await inSettings().findByRole("group", { name: where });
-  return card;
-}
-
-it("settings lists your sessions with kind, made, last used and what approved each, and marks This browser", {
+it("settings lists your sessions in a table, newest used first, with kind, times and approver, and marks This browser", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
   const { browser } = await devicesOf("web-sessions-listed");
   const close = await openSessions(browser);
-  const shown = await sessionCard("web-sessions-listed-browser");
-  const laptop = await sessionCard("web-sessions-listed-laptop");
+  await sessionRow("cookout CLI on web-sessions-listed-browser");
 
   expect([
-    within(shown).getByText("This browser").textContent,
-    within(laptop).queryByText("This browser"),
-  ]).toStrictEqual(["This browser", null]);
-  expect(within(shown).getByText(/ · made /u).textContent).toMatch(
-    /^cookout CLI on web-sessions-listed-browser · made .+ · last used .+ · approved by web-sessions-listed-laptop$/u,
-  );
-  expect(within(laptop).getByText(/ · made /u).textContent).toMatch(
-    /^cookout CLI on web-sessions-listed-laptop · made .+ · last used .+$/u,
-  );
+    shownIn("cookout CLI on web-sessions-listed-browser"),
+    shownIn("cookout CLI on web-sessions-listed-laptop"),
+    inSettings().getByText(/^\d+ sessions? · /u).textContent,
+  ]).toStrictEqual([
+    {
+      cells: ["cookout CLI on web-sessions-listed-browserThis browser", "CLI", "web-sessions-listed-laptop", ""],
+      times: [expect.stringMatching(/ at /u), expect.stringMatching(/ at /u)],
+    },
+    {
+      cells: ["cookout CLI on web-sessions-listed-laptop", "CLI", "Browser", ""],
+      times: [expect.stringMatching(/ at /u), expect.stringMatching(/ at /u)],
+    },
+    "4 sessions · newest first",
+  ]);
 
   close();
 });
@@ -85,17 +87,11 @@ it("each session says what made it: the browser and OS it signed in from, or the
   const firefox = await firefoxSession("web-sessions-made-human");
   await approvedLogin(clientWith(firefox), "web-sessions-made-laptop");
   const close = await openSessions(firefox);
-  const browser = await sessionCard("Firefox on Linux");
-  const laptop = await sessionCard("web-sessions-made-laptop");
+  await sessionRow("cookout CLI on web-sessions-made-laptop");
 
-  expect([
-    within(browser).getByText(/ · made /u).textContent,
-    within(laptop).getByText(/ · made /u).textContent,
-  ]).toStrictEqual([
-    expect.stringMatching(/^Firefox on Linux · made .+ · last used .+$/u),
-    expect.stringMatching(
-      /^cookout CLI on web-sessions-made-laptop · made .+ · last used .+ · approved by Firefox on Linux$/u,
-    ),
+  expect([shownIn("Firefox on Linux").cells, shownIn("cookout CLI on web-sessions-made-laptop").cells]).toStrictEqual([
+    ["Firefox on LinuxThis browser", "Browser", "—", ""],
+    ["cookout CLI on web-sessions-made-laptop", "CLI", "Firefox on Linux", ""],
   ]);
 
   close();
@@ -106,24 +102,73 @@ it("a session made by a browser nothing is known of falls back to Browser", { ti
 
   const { token } = await newIdentity({ kind: "human", name: "web-sessions-unnamed-human" });
   const close = await openSessions(token);
-  const card = await sessionCard("web browser");
+  await sessionRow("Browser");
 
-  expect(within(card).getByText(/ · made /u).textContent).toMatch(/^Browser · made .+ · last used .+$/u);
+  expect(shownIn("Browser").cells).toStrictEqual(["BrowserThis browser", "Browser", "—", ""]);
 
   close();
 });
 
-it("revoke on another session asks first, then ends it, and the list shows it gone", { timeout: 5000 }, async () => {
+it("clicking a header sorts by it, again reverses it, and the count line names the sort", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const { browser } = await devicesOf("web-sessions-sorted");
+  const close = await openSessions(browser);
+  const once = await sortedBySession("web-sessions-sorted");
+  fireEvent.click(inSettings().getByRole("button", { name: "Session" }));
+
+  expect([once.labels, sessionLabels("web-sessions-sorted"), once.line, sortOf("Session")]).toStrictEqual([
+    [
+      "cookout CLI on web-sessions-sorted-browserThis browser",
+      "cookout CLI on web-sessions-sorted-laptop",
+      "cookout CLI on web-sessions-sorted-phone",
+    ],
+    [
+      "cookout CLI on web-sessions-sorted-phone",
+      "cookout CLI on web-sessions-sorted-laptop",
+      "cookout CLI on web-sessions-sorted-browserThis browser",
+    ],
+    "4 sessions · by session, A to Z",
+    "descending",
+  ]);
+
+  close();
+});
+
+it("clicking Made sorts by when each session was made, newest first", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const { browser } = await devicesOf("web-sessions-made-sort");
+  const close = await openSessions(browser);
+  await sessionRow("cookout CLI on web-sessions-made-sort-phone");
+  fireEvent.click(inSettings().getByRole("button", { name: "Made" }));
+
+  expect([sessionLabels("web-sessions-made-sort"), sortOf("Made")]).toStrictEqual([
+    [
+      "cookout CLI on web-sessions-made-sort-phone",
+      "cookout CLI on web-sessions-made-sort-browserThis browser",
+      "cookout CLI on web-sessions-made-sort-laptop",
+    ],
+    "descending",
+  ]);
+
+  close();
+});
+
+it("revoke in another session's menu asks first, then ends it, and the table shows it gone", {
+  timeout: 5000,
+}, async () => {
   expect.hasAssertions();
 
   const { browser, phone } = await devicesOf("web-sessions-revoke");
   const close = await openSessions(browser);
-  const ownPhone = await sessionCard("web-sessions-revoke-phone");
-  fireEvent.click(within(ownPhone).getByRole("button", { name: "Revoke" }));
+  await chosenFor({ item: "Revoke", label: "cookout CLI on web-sessions-revoke-phone" });
   const question = await inDialog().findByRole("heading", { name: "Revoke web-sessions-revoke-phone?" });
   fireEvent.click(inDialog().getByRole("button", { name: "Revoke" }));
   await waitFor(() => {
-    expect(inSettings().queryByRole("group", { name: "web-sessions-revoke-phone" })).toBeNull();
+    expect(sessionLabels("web-sessions-revoke-phone")).toStrictEqual([]);
   });
 
   expect([question.textContent, await refusalWith(phone), await refusalWith(browser)]).toStrictEqual([
@@ -135,14 +180,6 @@ it("revoke on another session asks first, then ends it, and the list shows it go
   close();
 });
 
-function groupsNamed(prefix: string): readonly (string | null)[] {
-  const names: (string | null)[] = [];
-  for (const group of screen.getAllByRole("group", { name: (name) => name.startsWith(prefix) })) {
-    names.push(group.getAttribute("aria-label"));
-  }
-  return names;
-}
-
 async function withAgentSession(prefix: string): Promise<Devices & { readonly agentSession: string }> {
   const devices = await devicesOf(prefix);
   await newIdentity({ kind: "agent", name: `${prefix}-bot`, owner: `${prefix}-human` });
@@ -150,18 +187,18 @@ async function withAgentSession(prefix: string): Promise<Devices & { readonly ag
   return { ...devices, agentSession: agentSessionToken };
 }
 
-it("log out everywhere says what will end, and after confirming only this browser is still logged in", {
+it("revoke all others says what will end, and after confirming only this browser is still logged in", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
   const { agentSession, browser, laptop, phone } = await withAgentSession("web-sessions-everywhere");
   const close = await openSessions(browser);
-  fireEvent.click(await inSettings().findByRole("button", { name: "Log out everywhere" }));
+  fireEvent.click(await inSettings().findEnabledButton("Revoke all others"));
   const body = await inDialog().findByText(/will end/u);
-  fireEvent.click(inDialog().getByRole("button", { name: "Log out everywhere" }));
+  fireEvent.click(inDialog().getByRole("button", { name: "Revoke all others" }));
   await waitFor(() => {
-    expect(inSettings().queryByRole("group", { name: "web-sessions-everywhere-laptop" })).toBeNull();
+    expect(sessionLabels("web-sessions-everywhere-")).toHaveLength(ONE);
   });
 
   expect([
@@ -170,26 +207,27 @@ it("log out everywhere says what will end, and after confirming only this browse
     await refusalWith(phone),
     await refusalWith(agentSession),
     await refusalWith(browser),
-    groupsNamed("web-sessions-everywhere-"),
+    sessionLabels("web-sessions-everywhere-"),
+    inSettings().getByRole("button", { name: "Revoke all others" }).hasAttribute("disabled"),
   ]).toStrictEqual([
     "3 sessions and 1 agent session will end. This browser stays logged in.",
     "token_unknown",
     "token_unknown",
     "agent_session_revoked",
     "accepted",
-    ["web-sessions-everywhere-browser"],
+    ["cookout CLI on web-sessions-everywhere-browserThis browser"],
+    true,
   ]);
 
   close();
 });
 
-it("revoke on this browser logs it out", { timeout: 5000 }, async () => {
+it("log out in this browser's menu logs it out", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { browser } = await devicesOf("web-sessions-own");
   const close = await openSessions(browser);
-  const own = await sessionCard("web-sessions-own-browser");
-  fireEvent.click(within(own).getByRole("button", { name: "Revoke" }));
+  await chosenFor({ item: "Log out", label: "cookout CLI on web-sessions-own-browser" });
   const approve = await inPane().findByRole("button", { name: APPROVE });
 
   expect(approve.textContent).toBe(APPROVE);
@@ -197,7 +235,7 @@ it("revoke on this browser logs it out", { timeout: 5000 }, async () => {
   close();
 });
 
-it("a Log out everywhere preview that can't be answered says why, with no dialog", { timeout: 5000 }, async () => {
+it("a Revoke all others preview that can't be answered says why, with no dialog", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { browser } = await devicesOf("web-sessions-unanswered");
@@ -209,7 +247,7 @@ it("a Log out everywhere preview that can't be answered says why, with no dialog
     },
   };
   const close = openAt({ client: refusing, hash: "#/settings/session" });
-  fireEvent.click(await inSettings().findByRole("button", { name: "Log out everywhere" }));
+  fireEvent.click(await inSettings().findEnabledButton("Revoke all others"));
   const alert = await inSettings().findByRole("alert");
 
   expect([alert.textContent, screen.queryByRole("alertdialog")]).toStrictEqual([
@@ -220,15 +258,14 @@ it("a Log out everywhere preview that can't be answered says why, with no dialog
   close();
 });
 
-it("with nothing else logged in, Log out everywhere says so", { timeout: 5000 }, async () => {
+it("with nothing else logged in, Revoke all others can't be pressed", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const { token } = await newIdentity({ kind: "human", name: "web-sessions-alone" });
   const close = await openSessions(token);
-  fireEvent.click(await inSettings().findByRole("button", { name: "Log out everywhere" }));
-  const body = await inDialog().findByText(/stays logged in/u);
+  await sessionRow("Browser");
 
-  expect(body.textContent).toBe("Nothing else is logged in. This browser stays logged in.");
+  expect(inSettings().getByRole("button", { name: "Revoke all others" }).hasAttribute("disabled")).toBe(true);
 
   close();
 });

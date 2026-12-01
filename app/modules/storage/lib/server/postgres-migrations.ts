@@ -290,6 +290,7 @@ const postgresMigrations: readonly (readonly string[])[] = [
   POSTGRES_LOGIN_ALERT_AGENT_MIGRATION,
   POSTGRES_SETUP_LINKS_MIGRATION,
   POSTGRES_MOVING_OVER_MIGRATION,
+  ["ALTER TABLE identities ADD COLUMN offline_alerts boolean NOT NULL DEFAULT TRUE"],
 ];
 
 export { postgresMigrations };

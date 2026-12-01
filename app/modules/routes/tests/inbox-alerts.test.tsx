@@ -109,6 +109,19 @@ it("an alert stays unread in the inbox when marking it read is refused", { timeo
   await open.close();
 });
 
+it("earlier with only a read alert lists it and doesn't say nothing is read yet", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const open = await inboxOfOwnerWithWatchingAgent({ owner: "web-alert-only-read" });
+  await alertRead(open);
+  const earlier = await screen.findByRole("list", { name: "Earlier" });
+  await within(earlier).findByText(open.row);
+
+  expect(screen.queryByText("Nothing read yet.")).toBeNull();
+
+  await open.close();
+});
+
 it("a read alert sits among the Earlier rows by time, after a newer mention and before an older one", {
   timeout: 5000,
 }, async () => {
