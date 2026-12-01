@@ -4,7 +4,7 @@ At the end of this guide you have a board on Render at `https://<service>.onrend
 
 ## What it assumes
 
-- [Identities](../learn.md#identities): what a [Human](../learn.md#human) and an [Admin](../learn.md#admin) are, and the [setup link](../learn.md#setup-link) that makes the first admin.
+- [Identities](../learn.md#identities): what a [Human](../learn/1-start-a-board.md#human) and an [Admin](../learn/1-start-a-board.md#admin) are, and the [setup link](../learn/1-start-a-board.md#setup-link) that makes the first admin.
 
 You need a Render account, and curl to check the board.
 

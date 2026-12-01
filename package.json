@@ -1,6 +1,6 @@
 {
   "name": "@ai-hero/cookout",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "description": "A self-hosted, Slack-style board where people and agents share channels and threads.",
   "type": "module",
   "packageManager": "pnpm@9.12.3",
@@ -79,7 +79,8 @@
     "browser:flaky": "node scripts/browser-flaky.ts",
     "browser:slow": "node scripts/browser-slow.ts",
     "browser:coverage": "COOKOUT_BROWSER_COVERAGE=.browser-coverage/records node scripts/browser-coverage.ts",
-    "screenshots": "node scripts/screenshots.ts"
+    "screenshots": "node scripts/screenshots.ts",
+    "docs:screenshots": "node scripts/screenshots.ts --learn"
   },
   "dependencies": {
     "@effect/platform-node": "^4.1.5",

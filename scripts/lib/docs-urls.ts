@@ -12,7 +12,9 @@ const HEADER = [
   "# Every page and heading anchor in README.md, docs/ (except docs/adr/, which is append-only) and skills/.",
   "# scripts/check-docs.ts fails when one leaves without a stub page or an <a name> alias, or a new one isn't here.",
   "# Add new ones with pnpm docs:urls. Remove a line only when nothing should land there any more.",
+  "# A line `<old> -> <new>` redirects a URL that left the docs to the page or anchor that now has its content.",
 ];
+const ARROW = " -> ";
 const COMMENT = "#";
 const NONE = 0;
 
@@ -43,17 +45,40 @@ function unlistedMessage(url: string): string {
   return `${URL_LIST}: ${url} is not listed; run pnpm docs:urls to add it`;
 }
 
+interface Listed {
+  readonly url: string;
+  readonly to: string | null;
+}
+
+function listedOf(line: string): Listed {
+  const [url = "", to = null] = line.split(ARROW);
+  return { to, url };
+}
+
+function listedFailure({ to, url }: Listed, now: ReadonlySet<string>): readonly string[] {
+  if (to === null && !now.has(url)) {
+    return [leftMessage(url)];
+  }
+  if (to !== null && !now.has(to)) {
+    return [`${URL_LIST}: ${url} redirects to ${to}, which isn't in the docs`];
+  }
+  return [];
+}
+
 function urlFailures({ current, listed }: Urls): readonly string[] {
   const now = new Set(current);
-  const known = new Set(listed);
+  const entries = listed.map((line) => listedOf(line));
+  const known = new Set(entries.map((entry) => entry.url));
   return [
-    ...listed.filter((url) => !now.has(url)).map((url) => leftMessage(url)),
+    ...entries.flatMap((entry) => listedFailure(entry, now)),
     ...current.filter((url) => !known.has(url)).map((url) => unlistedMessage(url)),
   ];
 }
 
 function withNewUrls({ current, listed }: Urls): string {
-  return [...HEADER, ...new Set([...listed, ...current].toSorted()), ""].join("\n");
+  const known = new Set(listed.map((line) => listedOf(line).url));
+  const added = current.filter((url) => !known.has(url));
+  return [...HEADER, ...new Set([...listed, ...added].toSorted()), ""].join("\n");
 }
 
 function markdownIn(dir: string): readonly string[] {

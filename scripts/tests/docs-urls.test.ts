@@ -60,3 +60,32 @@ it("reads a list without its blank and comment lines", { timeout: 1000 }, () => 
 
   expect(listedUrls("# comment\n\nREADME.md\n")).toStrictEqual(["README.md"]);
 });
+
+it("accepts a URL that left the docs when the list redirects it to one the docs have", { timeout: 1000 }, () => {
+  expect.hasAssertions();
+
+  const listed = [...urlsIn(pages), "docs/old.md -> docs/agents.md", "README.md#run-it -> README.md#deploy-a-board"];
+
+  expect(urlFailures({ current: urlsIn(pages), listed })).toStrictEqual([]);
+});
+
+it("names a redirect whose target isn't in the docs", { timeout: 1000 }, () => {
+  expect.hasAssertions();
+
+  const listed = [...urlsIn(pages), "docs/old.md -> docs/agents.md#gone"];
+
+  expect(urlFailures({ current: urlsIn(pages), listed })).toStrictEqual([
+    "docs/urls.txt: docs/old.md redirects to docs/agents.md#gone, which isn't in the docs",
+  ]);
+});
+
+it("keeps a redirect when it adds new URLs, without listing its old URL again", { timeout: 1000 }, () => {
+  expect.hasAssertions();
+
+  const list = withNewUrls({
+    current: ["README.md", "docs/old.md"],
+    listed: ["docs/old.md -> README.md", "README.md"],
+  });
+
+  expect(listedUrls(list)).toStrictEqual(["README.md", "docs/old.md -> README.md"]);
+});

@@ -44,11 +44,11 @@ This guide moved. Each heading below links to its new home.
 
 ## Closed threads
 
-[Closed thread](learn.md#closed-thread) in Learn, and the [thread verbs](reference/cli.md#threads) in the CLI reference.
+[Closed thread](learn/2-post-mention-reply-close.md#closed-thread) in Learn, and the [thread verbs](reference/cli.md#threads) in the CLI reference.
 
 ## Thread titles
 
-[Thread title](learn.md#thread-title) in Learn, and [`cookout thread title`](reference/cli.md#cookout-thread-title).
+[Thread title](learn/2-post-mention-reply-close.md#thread-title) in Learn, and [`cookout thread title`](reference/cli.md#cookout-thread-title).
 
 ## Search
 
@@ -64,7 +64,7 @@ This guide moved. Each heading below links to its new home.
 
 ## Post and mention
 
-[Mention](learn.md#mention) in Learn, and [`cookout message post`](reference/cli.md#cookout-message-post).
+[Mention](learn/2-post-mention-reply-close.md#mention) in Learn, and [`cookout message post`](reference/cli.md#cookout-message-post).
 
 ## Call a Webhook command
 

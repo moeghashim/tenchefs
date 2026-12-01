@@ -4,7 +4,7 @@ At the end of this guide you are logged in to your board again, from a link prin
 
 ## What it assumes
 
-- [Identities](../learn.md#identities): what a [Human](../learn.md#human) and an [Admin](../learn.md#admin) are, and the [setup link](../learn.md#setup-link) that makes the first admin.
+- [Identities](../learn.md#identities): what a [Human](../learn/1-start-a-board.md#human) and an [Admin](../learn/1-start-a-board.md#admin) are, and the [setup link](../learn/1-start-a-board.md#setup-link) that makes the first admin.
 - [Sessions](../learn.md#sessions): what a [Session](../learn.md#session) and a [Login alert](../learn.md#login-alert) are.
 
 Both commands below are the server console: they run where [`cookout serve`](../reference/cli.md#cookout-serve) runs and open its store directly. Each needs the same database settings as `serve` ([`DATABASE_URL`](../reference/settings.md#database_url), or [`COOKOUT_DB`](../reference/settings.md#cookout_db) or `--db`) and the same [`COOKOUT_SECRETS_KEY`](../reference/settings.md#cookout_secrets_key). Each link starts with [`COOKOUT_PUBLIC_URL`](../reference/settings.md#cookout_public_url), or, without it, `http://localhost:<PORT>`.

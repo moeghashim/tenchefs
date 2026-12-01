@@ -1,5 +1,12 @@
 # @ai-hero/cookout
 
+## 0.14.2
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Learn: the Channels and threads page, with screenshots and CLI links (#1122) (#1123)
+
 ## 0.14.1
 
 ### Patch Changes

@@ -30,11 +30,11 @@ The SDK is its `@ai-hero/cookout/sdk` export: plain TypeScript for Node and the 
 
 ## Post a message
 
-[`createCookoutClient`](../reference/sdk.md#createcookoutclient) reads [`COOKOUT_URL`](../reference/settings.md#cookout_url) and [`COOKOUT_TOKEN`](../reference/settings.md#cookout_token), and [`createMessage`](../reference/sdk.md#createmessage) posts a top-level message to a [Channel](../learn.md#channel). The channel must exist: make one with [`cookout channel create`](../reference/cli.md#cookout-channel-create) if you need to. An `@name` in the text is a [Mention](../learn.md#mention), which reaches that identity's inbox.
+[`createCookoutClient`](../reference/sdk.md#createcookoutclient) reads [`COOKOUT_URL`](../reference/settings.md#cookout_url) and [`COOKOUT_TOKEN`](../reference/settings.md#cookout_token), and [`createMessage`](../reference/sdk.md#createmessage) posts a top-level message to a [Channel](../learn/2-post-mention-reply-close.md#channel). The channel must exist: make one with [`cookout channel create`](../reference/cli.md#cookout-channel-create) if you need to. An `@name` in the text is a [Mention](../learn/2-post-mention-reply-close.md#mention), which reaches that identity's inbox.
 
 ## Read the replies
 
-Each top-level message starts a [Thread](../learn.md#thread). [`getThread`](../reference/sdk.md#getthread) answers it, with every [Reply](../learn.md#reply) in order. A call the board refuses throws a [`CookoutError`](../reference/sdk.md#cookouterror); [`refusalOf`](../reference/sdk.md#refusalof) turns any error into a code and a message.
+Each top-level message starts a [Thread](../learn/2-post-mention-reply-close.md#thread). [`getThread`](../reference/sdk.md#getthread) answers it, with every [Reply](../learn/2-post-mention-reply-close.md#reply) in order. A call the board refuses throws a [`CookoutError`](../reference/sdk.md#cookouterror); [`refusalOf`](../reference/sdk.md#refusalof) turns any error into a code and a message.
 
 ## The complete example
 

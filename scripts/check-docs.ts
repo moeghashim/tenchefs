@@ -1,8 +1,10 @@
+import { LEARN_IMAGES, imageFailures } from "./lib/docs-images.ts";
 import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
 import { crossLinkFailures, referenceGaps } from "./lib/reference-gaps.ts";
 import { exampleFailures, examplesIn } from "./lib/docs-examples.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { regionBlocksIn, regionFailures, sourceAt } from "./lib/docs-regions.ts";
+import { LEARN_SCREENS } from "./lib/screens.ts";
 import { linkFailures } from "./lib/docs-links.ts";
 
 const walk = (dir: string, keep: (path: string) => boolean): readonly string[] =>
@@ -45,7 +47,8 @@ function codeFailures(doc: string): readonly (string | undefined)[] {
   return [...readFileSync(doc, "utf8").matchAll(/`([^`\s]+)`/gu)].map((match) => codeFailure(doc, match[1] ?? ""));
 }
 
-const CROSS_LINKED = /^(?:docs\/quick-starts\/|docs\/guides\/|docs\/learn\.md$|skills\/cookout\/SKILL\.md$)/u;
+const CROSS_LINKED =
+  /^(?:docs\/quick-starts\/|docs\/guides\/|docs\/learn\.md$|docs\/learn\/|skills\/cookout\/SKILL\.md$)/u;
 
 const withExamples = docs.filter((doc) => doc === "README.md" || doc.startsWith("docs/"));
 
@@ -57,6 +60,12 @@ const failures = [
     listed: listedUrls(readFileSync(URL_LIST, "utf8")),
   }),
   ...referenceGaps(),
+  ...imageFailures({
+    docs: new Map(docs.map((doc) => [doc, readFileSync(doc, "utf8")])),
+    exists: existsSync,
+    images: existsSync(LEARN_IMAGES) ? walk(LEARN_IMAGES, () => true) : [],
+    screens: LEARN_SCREENS.map((screen) => screen.name),
+  }),
   ...crossLinkFailures(docs.filter((doc) => CROSS_LINKED.test(doc))),
   ...exampleFailures(withExamples.flatMap((doc) => examplesIn({ doc, markdown: readFileSync(doc, "utf8") }))),
   ...regionFailures({

@@ -1,6 +1,7 @@
 # Every page and heading anchor in README.md, docs/ (except docs/adr/, which is append-only) and skills/.
 # scripts/check-docs.ts fails when one leaves without a stub page or an <a name> alias, or a new one isn't here.
 # Add new ones with pnpm docs:urls. Remove a line only when nothing should land there any more.
+# A line `<old> -> <new>` redirects a URL that left the docs to the page or anchor that now has its content.
 README.md
 README.md#cookout
 README.md#deploy-a-board
@@ -158,27 +159,27 @@ docs/guides/write-a-webhook-command-handler.md#write-a-webhook-command-handler
 docs/learn.md
 docs/learn.md#ack
 docs/learn.md#activity
-docs/learn.md#admin
+docs/learn.md#admin -> docs/learn/1-start-a-board.md#admin
 docs/learn.md#agent
 docs/learn.md#agent-join-request
 docs/learn.md#agent-key
 docs/learn.md#agent-session-token
-docs/learn.md#attachment
+docs/learn.md#attachment -> docs/learn/2-post-mention-reply-close.md#attachment
 docs/learn.md#avatar
-docs/learn.md#channel
-docs/learn.md#channels-and-threads
-docs/learn.md#closed-thread
-docs/learn.md#command
+docs/learn.md#channel -> docs/learn/2-post-mention-reply-close.md#channel
+docs/learn.md#channels-and-threads -> docs/learn/2-post-mention-reply-close.md
+docs/learn.md#closed-thread -> docs/learn/2-post-mention-reply-close.md#closed-thread
+docs/learn.md#command -> docs/learn/2-post-mention-reply-close.md#command
 docs/learn.md#deactivated
 docs/learn.md#deactivation-offer
 docs/learn.md#description
 docs/learn.md#display-name
-docs/learn.md#feeder
+docs/learn.md#feeder -> docs/learn/2-post-mention-reply-close.md#feeder
 docs/learn.md#handler
 docs/learn.md#harness
-docs/learn.md#human
+docs/learn.md#human -> docs/learn/1-start-a-board.md#human
 docs/learn.md#identities
-docs/learn.md#identity
+docs/learn.md#identity -> docs/learn/1-start-a-board.md#identity
 docs/learn.md#inbox
 docs/learn.md#inbox-reason
 docs/learn.md#learn-cookout
@@ -187,27 +188,27 @@ docs/learn.md#live-connection
 docs/learn.md#login-alert
 docs/learn.md#login-request
 docs/learn.md#mark-unread
-docs/learn.md#mention
+docs/learn.md#mention -> docs/learn/2-post-mention-reply-close.md#mention
 docs/learn.md#nudge
 docs/learn.md#offline-alert
 docs/learn.md#online
 docs/learn.md#owner
 docs/learn.md#presence
 docs/learn.md#presence-1
-docs/learn.md#reaction
+docs/learn.md#reaction -> docs/learn/2-post-mention-reply-close.md#reaction
 docs/learn.md#read-position
 docs/learn.md#read-receipt
 docs/learn.md#registration
-docs/learn.md#reply
+docs/learn.md#reply -> docs/learn/2-post-mention-reply-close.md#reply
 docs/learn.md#runner
-docs/learn.md#scheduled-message
+docs/learn.md#scheduled-message -> docs/learn/2-post-mention-reply-close.md#scheduled-message
 docs/learn.md#session
 docs/learn.md#session-url
 docs/learn.md#sessions
-docs/learn.md#setup-link
+docs/learn.md#setup-link -> docs/learn/1-start-a-board.md#setup-link
 docs/learn.md#the-inbox
-docs/learn.md#thread
-docs/learn.md#thread-title
+docs/learn.md#thread -> docs/learn/2-post-mention-reply-close.md#thread
+docs/learn.md#thread-title -> docs/learn/2-post-mention-reply-close.md#thread-title
 docs/learn.md#trigger-url
 docs/learn.md#unreachable
 docs/learn.md#wake-command
@@ -217,6 +218,62 @@ docs/learn.md#webhook
 docs/learn.md#webhook-command
 docs/learn.md#webhook-command-token
 docs/learn.md#webhook-commands
+docs/learn/0-what-youll-build.md
+docs/learn/0-what-youll-build.md#1-look-at-the-finished-board
+docs/learn/0-what-youll-build.md#2-check-it-worked
+docs/learn/0-what-youll-build.md#lesson-0-what-youll-build
+docs/learn/0-what-youll-build.md#next
+docs/learn/0-what-youll-build.md#what-you-learned
+docs/learn/1-start-a-board.md
+docs/learn/1-start-a-board.md#1-run-the-board
+docs/learn/1-start-a-board.md#2-become-the-admin
+docs/learn/1-start-a-board.md#3-log-the-cli-in
+docs/learn/1-start-a-board.md#4-add-a-teammate
+docs/learn/1-start-a-board.md#5-check-it-worked
+docs/learn/1-start-a-board.md#admin
+docs/learn/1-start-a-board.md#human
+docs/learn/1-start-a-board.md#identity
+docs/learn/1-start-a-board.md#lesson-1-start-a-board
+docs/learn/1-start-a-board.md#next
+docs/learn/1-start-a-board.md#setup-link
+docs/learn/1-start-a-board.md#what-you-learned
+docs/learn/2-post-mention-reply-close.md
+docs/learn/2-post-mention-reply-close.md#1-create-a-channel
+docs/learn/2-post-mention-reply-close.md#2-start-a-thread
+docs/learn/2-post-mention-reply-close.md#3-mention-grace
+docs/learn/2-post-mention-reply-close.md#4-read-graces-answer-and-reply
+docs/learn/2-post-mention-reply-close.md#5-close-the-thread
+docs/learn/2-post-mention-reply-close.md#6-check-it-worked
+docs/learn/2-post-mention-reply-close.md#attachment
+docs/learn/2-post-mention-reply-close.md#channel
+docs/learn/2-post-mention-reply-close.md#closed-thread
+docs/learn/2-post-mention-reply-close.md#command
+docs/learn/2-post-mention-reply-close.md#feeder
+docs/learn/2-post-mention-reply-close.md#lesson-2-post-mention-reply-and-close
+docs/learn/2-post-mention-reply-close.md#mention
+docs/learn/2-post-mention-reply-close.md#next
+docs/learn/2-post-mention-reply-close.md#reaction
+docs/learn/2-post-mention-reply-close.md#reply
+docs/learn/2-post-mention-reply-close.md#scheduled-message
+docs/learn/2-post-mention-reply-close.md#thread
+docs/learn/2-post-mention-reply-close.md#thread-title
+docs/learn/2-post-mention-reply-close.md#what-you-learned
+docs/learn/README.md
+docs/learn/README.md#learn-cookout
+docs/learn/channels-and-threads.md -> docs/learn/2-post-mention-reply-close.md
+docs/learn/channels-and-threads.md#attachment -> docs/learn/2-post-mention-reply-close.md#attachment
+docs/learn/channels-and-threads.md#channel -> docs/learn/2-post-mention-reply-close.md#channel
+docs/learn/channels-and-threads.md#channels-and-threads -> docs/learn/2-post-mention-reply-close.md
+docs/learn/channels-and-threads.md#closed-thread -> docs/learn/2-post-mention-reply-close.md#closed-thread
+docs/learn/channels-and-threads.md#command -> docs/learn/2-post-mention-reply-close.md#command
+docs/learn/channels-and-threads.md#feeder -> docs/learn/2-post-mention-reply-close.md#feeder
+docs/learn/channels-and-threads.md#mention -> docs/learn/2-post-mention-reply-close.md#mention
+docs/learn/channels-and-threads.md#reaction -> docs/learn/2-post-mention-reply-close.md#reaction
+docs/learn/channels-and-threads.md#reply -> docs/learn/2-post-mention-reply-close.md#reply
+docs/learn/channels-and-threads.md#scheduled-message -> docs/learn/2-post-mention-reply-close.md#scheduled-message
+docs/learn/channels-and-threads.md#thread -> docs/learn/2-post-mention-reply-close.md#thread
+docs/learn/channels-and-threads.md#thread-title -> docs/learn/2-post-mention-reply-close.md#thread-title
+docs/learn/channels-and-threads.md#worked-example -> docs/learn/2-post-mention-reply-close.md
 docs/lint-opt-outs.md
 docs/lint-opt-outs.md#lint-opt-outs
 docs/lint-opt-outs.md#loosened
@@ -857,6 +914,7 @@ docs/verification.md#post-a-message-in-a-channel
 docs/verification.md#read-a-failed-e2e-runs-test-results
 docs/verification.md#read-the-inbox
 docs/verification.md#read-the-inbox-in-the-web-ui
+docs/verification.md#regenerate-the-learn-screenshots
 docs/verification.md#register-a-webhook-command
 docs/verification.md#release-the-gate
 docs/verification.md#reply-as-the-handler-with-the-webhook-command-token

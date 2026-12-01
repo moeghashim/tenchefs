@@ -56,4 +56,5 @@ export async function setScreenPresences(presences: Presences): Promise<void> {
   await postScreenAttachments(presences);
 }
 export { attachScreenFiles } from "./screen-attachments.ts";
+export { shootScreen } from "./screen-shoot.ts";
 export { titleScreenThread } from "./screen-title.ts";

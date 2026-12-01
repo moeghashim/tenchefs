@@ -1,8 +1,9 @@
 import type { Shot, Theme, ThemePass } from "../lib/screenshots.ts";
 import { expect, it } from "vitest";
-import { screenshotOptions, takeScreenshots } from "../lib/screenshots.ts";
+import { screenshotOptions, shotFile, takeScreenshots } from "../lib/screenshots.ts";
 
 const SCREENS = screenshotOptions([]).screens;
+const LEARN_SCREENS = screenshotOptions(["--learn"]).screens;
 const SEEDED_UNREAD = 1;
 const READ = 0;
 const THROUGH_STOP = 1;
@@ -201,10 +202,10 @@ it("with no flags it takes every screen into no named folder", { timeout: 2000 }
 it("an unknown screen or flag, or a flag with no value, is refused", { timeout: 2000 }, () => {
   expect.hasAssertions();
   expect(() => screenshotOptions(["--only", "nope"])).toThrow(
-    `Unknown screen nope: pick from ${STANDARD_SCREENS.join(", ")}.`,
+    `Unknown screen nope: pick from ${[...STANDARD_SCREENS, ...LEARN_SCREENS.map((screen) => screen.name)].join(", ")}.`,
   );
   expect(() => screenshotOptions(["--theme", "dark"])).toThrow(
-    "Unknown flag --theme: use --only <screen> or --out <dir>.",
+    "Unknown flag --theme: use --only <screen>, --out <dir> or --learn.",
   );
   expect(() => screenshotOptions(["--out"])).toThrow("--out needs a value.");
 });
@@ -223,5 +224,25 @@ it("with no days-later screen picked, the clock never moves", { timeout: 2000 },
     "seed dark",
     "thread-dark: 1 unread",
     "stop dark",
+  ]);
+});
+
+it("names a Learn shot's file after its screen alone, and a standard shot's after its screen and theme", {
+  timeout: 2000,
+}, () => {
+  expect.hasAssertions();
+
+  const { screens } = screenshotOptions(["--only", "learn-2-channel", "--only", "inbox"]);
+
+  expect(screens.map((screen) => shotFile({ screen, theme: "light" }))).toStrictEqual([
+    "inbox-light.png",
+    "learn-2-channel.png",
+  ]);
+});
+
+it("--only finds a Learn screen by name as well", { timeout: 2000 }, () => {
+  expect.hasAssertions();
+  expect(screenshotOptions(["--only", "learn-2-thread"]).screens.map((screen) => screen.name)).toStrictEqual([
+    "learn-2-thread",
   ]);
 });

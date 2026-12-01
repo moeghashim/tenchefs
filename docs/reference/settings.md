@@ -10,7 +10,7 @@ Every setting is an environment variable, read by `app/modules/config/server.ts`
 
 ## The server
 
-Concepts: [Admin](../learn.md#admin), [Attachment](../learn.md#attachment), [Webhook command](../learn.md#webhook-command), [Trigger URL](../learn.md#trigger-url), [Presence](../learn.md#presence), [Agent session token](../learn.md#agent-session-token).
+Concepts: [Admin](../learn/1-start-a-board.md#admin), [Attachment](../learn/2-post-mention-reply-close.md#attachment), [Webhook command](../learn.md#webhook-command), [Trigger URL](../learn.md#trigger-url), [Presence](../learn.md#presence), [Agent session token](../learn.md#agent-session-token).
 
 These are read by `cookout serve`.
 
@@ -302,7 +302,7 @@ The runner sets it to `1` in every wake run; there the CLI never sends the perso
 
 ## Ignored settings
 
-Concepts: [Admin](../learn.md#admin), [Setup link](../learn.md#setup-link).
+Concepts: [Admin](../learn/1-start-a-board.md#admin), [Setup link](../learn/1-start-a-board.md#setup-link).
 
 Set and non-empty, either one makes `cookout serve` print one warning line on stderr and start anyway: "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored" (`app/modules/cli/lib/server/serve-boot.ts`). Unset them.
 

@@ -1,113 +1,25 @@
-import type { Browser, BrowserContext, Page } from "@playwright/test";
-import type { Screen, Shot, Theme, ThemePass } from "./lib/screenshots.ts";
-import { attachScreenFiles, setScreenPresences, titleScreenThread } from "./lib/screen-triggers.ts";
-import { field, list, parseJson, text } from "./lib/json.ts";
+import type { Board, DevCookout } from "./lib/seeded-board.ts";
+import type { Browser, Page } from "@playwright/test";
+import { DROPPED_AGENT, seededBoard, startDevCookout } from "./lib/seeded-board.ts";
+import type { Scenario, Screen, Shot, Theme, ThemePass } from "./lib/screenshots.ts";
+import { attachScreenFiles, setScreenPresences, shootScreen, titleScreenThread } from "./lib/screen-triggers.ts";
 import { hillsPng, moveClockForward } from "../app/modules/testing/index.ts";
+import { lessonPages, loggedIn } from "./lib/screen-logins.ts";
 import { mkdirSync, mkdtempSync } from "node:fs";
-import { screenshotOptions, takeScreenshots, withOlderHistory } from "./lib/screenshots.ts";
-import type { DevCookout } from "./lib/dev-cookout.ts";
+import { screenshotOptions, shotFile, takeScreenshots, withOlderHistory } from "./lib/screenshots.ts";
+import type { NewPage } from "./lib/screen-logins.ts";
 import { chromium } from "@playwright/test";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { startDevCookout } from "./lib/dev-cookout.ts";
 import { tmpdir } from "node:os";
-
-interface Board {
-  readonly closed: readonly number[];
-  readonly titled: unknown;
-  readonly dropped: string;
-  readonly owner: string;
-  readonly token: string;
-  readonly server: DevCookout;
-}
 
 type Login = "admin" | "member";
 
 const ARGUMENTS_FROM = 2;
 const EXIT_FAILURE = 1;
-const EXIT_SUCCESS = 0;
 const NONE = 0;
-const MAX_BUFFER = 67_108_864;
 const RENDER_MS = 15_000;
 const WIDE = { height: 800, width: 1280 };
 const NARROW = { height: 900, width: 600 };
-const LOGGED_IN_AS = "grace";
-const DROPPED_AGENT = "triage-agent";
-const TRIGGER_OWNER = "ada";
-const CLOSED_IN_DEPLOYS = ["deployed", "rollbackCall"] as const;
-
-function withEnv(variables: Readonly<Record<string, string>>, args: readonly string[]): string[] {
-  return [...Object.entries(variables).map(([name, value]: readonly [string, string]) => `${name}=${value}`), ...args];
-}
-
-function tokenOf(identities: readonly unknown[], name: string): string {
-  const found = identities.find((entry) => field(field(entry, "identity"), "name") === name);
-  const token = text(field(found, "token"));
-  if (typeof token !== "string") {
-    throw new TypeError(`pnpm seed printed no token for ${name}`);
-  }
-  return token;
-}
-
-function seed(server: DevCookout): Board {
-  const run = spawnSync(
-    "env",
-    withEnv({ COOKOUT_ALLOW_HUMAN: "1", COOKOUT_TOKEN: server.adminSession, COOKOUT_URL: server.url }, [
-      process.execPath,
-      "app/dev.ts",
-      "seed",
-    ]),
-    { encoding: "utf8", maxBuffer: MAX_BUFFER },
-  );
-  if (run.status !== EXIT_SUCCESS) {
-    throw new Error(`pnpm seed failed:\n${run.stdout}${run.stderr}`);
-  }
-  const seeded = parseJson(run.stdout);
-  const identities = list(field(seeded, "identities")) ?? [];
-  const closed = CLOSED_IN_DEPLOYS.map((name) => field(field(seeded, "messages"), name));
-  const tokens = {
-    dropped: tokenOf(identities, DROPPED_AGENT),
-    owner: tokenOf(identities, TRIGGER_OWNER),
-    token: tokenOf(identities, LOGGED_IN_AS),
-  };
-  return { closed: closed.filter((id) => typeof id === "number"), titled: field(seeded, "thread"), ...tokens, server };
-}
-
-function closeThreads({ closed, server, token }: Board): void {
-  for (const id of closed) {
-    const run = spawnSync(
-      "env",
-      withEnv({ COOKOUT_ALLOW_HUMAN: "1", COOKOUT_TOKEN: token, COOKOUT_URL: server.url }, [
-        process.execPath,
-        "app/main.ts",
-        "thread",
-        "close",
-        String(id),
-      ]),
-      { encoding: "utf8", maxBuffer: MAX_BUFFER },
-    );
-    if (run.status !== EXIT_SUCCESS) {
-      throw new Error(`cookout thread close ${String(id)} failed:\n${run.stdout}${run.stderr}`);
-    }
-  }
-}
-
-async function loggedIn(browser: Browser, { server, token }: Board, theme: Theme): Promise<BrowserContext> {
-  const url = server.webUrl;
-  const context = await browser.newContext({
-    baseURL: url,
-    storageState: {
-      cookies: [],
-      origins: [{ localStorage: [{ name: "cookout-theme", value: theme }], origin: url }],
-    },
-  });
-  const page = await context.newPage();
-  await page.request.post("/v1/session", { headers: { authorization: `Bearer ${token}` } });
-  await page.goto("/");
-  await page.getByRole("list", { name: "Channels" }).waitFor({ timeout: RENDER_MS });
-  await page.close();
-  return context;
-}
 
 function viewportOf(shot: Shot): typeof WIDE {
   if (shot.screen.narrow === true) {
@@ -182,7 +94,7 @@ async function screenshot(page: Page, shot: Shot, out: string): Promise<void> {
   const errors = errorsOn(page);
   try {
     await render(page, shot);
-    await page.screenshot({ path: path.join(out, `${shot.screen.name}-${shot.theme}.png`) });
+    await shootScreen({ file: path.join(out, shotFile(shot)), page, screen: shot.screen, timeout: RENDER_MS });
   } finally {
     await page.close();
   }
@@ -198,8 +110,6 @@ function loginOf(shot: Shot): Login {
   return "member";
 }
 
-type NewPage = (shot: Shot) => Promise<Page>;
-
 function shooter(newPage: NewPage, out: string): (shot: Shot) => Promise<void> {
   return async (shot) => {
     await screenshot(await newPage(shot), shot, out);
@@ -214,12 +124,12 @@ function boardFor(board: Board, login: Login): Board {
 }
 
 async function loggedInBoth(browser: Browser, board: Board, theme: Theme): Promise<NewPage> {
-  const admin = await loggedIn(browser, boardFor(board, "admin"), theme);
-  const member = await loggedIn(browser, board, theme);
+  const admin = await loggedIn({ browser, theme, ...boardFor(board, "admin") });
+  const member = await loggedIn({ browser, theme, ...board });
   return async (shot) => {
     const login = loginOf(shot);
     if (typeof shot.screen.daysLater === "number") {
-      const fresh = await loggedIn(browser, boardFor(board, login), theme);
+      const fresh = await loggedIn({ browser, theme, ...boardFor(board, login) });
       const page = await fresh.newPage();
       return page;
     }
@@ -239,8 +149,7 @@ function report(failures: readonly string[], out: string): void {
 }
 
 async function prepared(server: DevCookout): Promise<Board> {
-  const board = seed(server);
-  closeThreads(board);
+  const board = seededBoard(server);
   const { adminSession, url } = server;
   await titleScreenThread({ thread: board.titled, token: board.token, url });
   await setScreenPresences({
@@ -260,11 +169,27 @@ function clockMover(clockUrl: string): ThemePass["moveClock"] {
   };
 }
 
-function freshBoards(browser: Browser, out: string): (theme: Theme) => Promise<ThemePass> {
-  return async (theme) => {
+interface Pages {
+  readonly browser: Browser;
+  readonly scenario: Scenario;
+  readonly server: DevCookout;
+  readonly theme: Theme;
+}
+
+async function pagesFor({ browser, scenario, server, theme }: Pages): Promise<NewPage> {
+  if (scenario === "seed") {
+    const newPage = await loggedInBoth(browser, await prepared(server), theme);
+    return newPage;
+  }
+  const newPage = await lessonPages({ browser, lesson: scenario, server, theme });
+  return newPage;
+}
+
+function freshBoards(browser: Browser, out: string): (theme: Theme, scenario: Scenario) => Promise<ThemePass> {
+  return async (theme, scenario) => {
     const server = await startDevCookout({ env: { COOKOUT_PRESENCE_GRACE_SECONDS: "1" } });
     try {
-      const newPage = await loggedInBoth(browser, await prepared(server), theme);
+      const newPage = await pagesFor({ browser, scenario, server, theme });
       return { moveClock: clockMover(server.clockUrl), shoot: shooter(newPage, out), stop: server.stop };
     } catch (error) {
       await server.stop();

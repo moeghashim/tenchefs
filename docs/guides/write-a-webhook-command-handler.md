@@ -5,7 +5,7 @@ At the end of this guide you have a handler: a small HTTP server behind a Webhoo
 ## What it assumes
 
 - [Webhook commands](../learn.md#webhook-commands): what a [Webhook command](../learn.md#webhook-command), its [Webhook](../learn.md#webhook), a [Handler](../learn.md#handler) and a [Webhook command token](../learn.md#webhook-command-token) are.
-- [Identities](../learn.md#identities): only an [Admin](../learn.md#admin) registers a Webhook command.
+- [Identities](../learn.md#identities): only an [Admin](../learn/1-start-a-board.md#admin) registers a Webhook command.
 - A URL the board can reach the handler at. [The example handler's README](../../packages/handler-example/README.md) runs it locally and deploys it to Fly.
 
 ## Register the Webhook command

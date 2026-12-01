@@ -96,3 +96,21 @@ it("names each entry with no learn.md link of its own or in its section's intro"
     `${cli.file}: entry \`Identity\` links to no docs/learn.md heading`,
   ]);
 });
+
+it("passes an entry that links to a heading on a Learn page under docs/learn/", { timeout: 1000 }, () => {
+  expect.hasAssertions();
+
+  const markdown = [
+    "# CLI",
+    "## Messages",
+    "### `cookout thread close`",
+    "Closes. Concept: [Closed thread](../learn/channels-and-threads.md#closed-thread).",
+    "### `cookout serve`",
+    "Serves. Concept: [Learn](../learn/README.md).",
+  ].join("\n\n");
+  const names = ["cookout thread close", "cookout serve"];
+
+  expect(learnLinkFailures({ mentioned: true, names, reference: { file: cli.file, markdown } })).toStrictEqual([
+    `${cli.file}: entry \`cookout serve\` links to no docs/learn.md heading`,
+  ]);
+});
