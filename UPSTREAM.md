@@ -44,5 +44,8 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   commits). Re-enable or replace them when tenchefs has its own deploy and package name
   (`fly.toml`, `package.json`). A workflow new in a pull from upstream starts active: read it, and
   disable it the same way if it acts on cookout's accounts or pushes to our branches.
+- `render.yaml` differs from upstream in one setting: `autoDeployTrigger: "checksPass"`. Our board on Render
+  redeploys each new `main` commit once its GitHub checks pass, so it always runs the newest tenchefs.
+  On a merge conflict there, keep ours.
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
