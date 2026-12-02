@@ -197,3 +197,5 @@ export function readCookoutConnection(env: Environment = processEnvironment()): 
   }
   return { ...urlIn(env), token, ...harnessIn(env) };
 }
+
+export { processEnvironment };

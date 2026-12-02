@@ -1,5 +1,6 @@
 import { knownLanguage } from "./code-languages.ts";
 import { mentionPattern } from "../../messages/index.ts";
+import { splitStepKeys } from "./step-key-links.ts";
 
 const AT_SIGN = 1;
 const HASH_SIGN = 1;
@@ -107,7 +108,12 @@ function channelPieces(text: string, channels: readonly string[]): readonly Mark
 
 function splitChannels(text: string, shown: MentionsShown): readonly MarkdownNode[] {
   const channels = linkedChannels(shown);
-  return channelPieces(text, channels);
+  return channelPieces(text, channels).flatMap((piece): readonly MarkdownNode[] => {
+    if (piece.type === "text") {
+      return splitStepKeys({ inLink: shown.inLink === true, text: piece.value ?? "" });
+    }
+    return [piece];
+  });
 }
 
 function splitMentions(text: string, shown: MentionsShown): readonly MarkdownNode[] {
