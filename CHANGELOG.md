@@ -1,5 +1,13 @@
 # @ai-hero/cookout
 
+## 0.14.3
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Inbox: a row marked read stays in place while the Inbox is open (#1128) (#1129)
+  - Learn as a course: the index and lessons 0–2 (#1124) (#1126)
+
 ## 0.14.2
 
 ### Patch Changes

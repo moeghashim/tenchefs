@@ -7,7 +7,7 @@ import type { InboxRows } from "./use-inbox-rows.ts";
 import type { InboxSelection } from "../../paths/index.ts";
 import type { ReactNode } from "react";
 import type { Unread } from "../../unread/index.ts";
-import { heldKey } from "./use-inbox-rows.ts";
+import { heldKeys } from "./use-inbox-rows.ts";
 import { useSyncExternalStore } from "react";
 
 const TITLE = "Earlier";
@@ -36,7 +36,7 @@ export function InboxEarlier(props: InboxEarlierProps): ReactNode {
       <EarlierItems
         alerts={unread.alerts}
         hasMore={state.hasMore}
-        hidden={heldKey(props.rows)}
+        hidden={heldKeys(props.rows)}
         items={state.items}
         label={TITLE}
         me={props.me}

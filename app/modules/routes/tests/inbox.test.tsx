@@ -104,7 +104,9 @@ it("the inbox lists unread items for you, then activity, newest first, each with
   unmount();
 });
 
-it("a live mention appears under For you, and reading it moves it to Earlier", { timeout: 5000 }, async () => {
+it("a live mention appears under For you, and reading it leaves it there, read, while the Inbox is open", {
+  timeout: 5000,
+}, async () => {
   expect.hasAssertions();
 
   const channel = "web-inbox-live";
@@ -119,8 +121,9 @@ it("a live mention appears under For you, and reading it moves it to Earlier", {
 
   await readAndComeBack(String(row.getAttribute("href")));
 
-  expect([rowsOf("Earlier"), screen.getByText("You're all caught up.").tagName]).toStrictEqual([
+  expect([rowsOf("For you"), rowsOf("Earlier"), screen.getByText("You're all caught up.").tagName]).toStrictEqual([
     [`#/inbox/${channel} Mentioned you${agentShown(`${channel}-poster`)}posted in#${channel}just now${message.text}`],
+    [],
     "P",
   ]);
 

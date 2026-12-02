@@ -30,9 +30,9 @@ export function InboxSection(props: InboxSectionProps): ReactNode {
   const { me, selected } = props;
   const { held } = props.rows;
   const rows = props.rows.rows.filter((row) => row.forYou === props.forYou);
-  const count = rows.length + props.besides;
+  const count = rows.filter((row) => !held.includes(row)).length + props.besides;
   return (
-    count > NONE && (
+    rows.length + props.besides > NONE && (
       <>
         <FeedHeading count={countOf(count)} title={props.title} />
         <FeedList label={props.title}>
@@ -44,7 +44,7 @@ export function InboxSection(props: InboxSectionProps): ReactNode {
               me={me}
               row={row}
               current={isSelected({ row, selected })}
-              unread={row !== held}
+              unread={!held.includes(row)}
             />
           ))}
         </FeedList>

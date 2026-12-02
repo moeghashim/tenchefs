@@ -104,6 +104,8 @@ import type {
 import type { ChannelName, MessageId } from "../sdk/index.ts";
 import type { NewLine, WithNewLines } from "./lib/new-lines.ts";
 import { inboxMovesBack, inboxNewLine } from "../board/index.ts";
+import type { ReadInPlace } from "./lib/read-in-place.ts";
+import { createReadInPlace } from "./lib/read-in-place.ts";
 import { inboxStoresOf } from "./lib/inbox-stores.ts";
 import { withNewLines } from "./lib/new-lines.ts";
 
@@ -148,6 +150,12 @@ export interface Unread {
    * is selected again. An external store of its own.
    */
   readonly selection: WithNewLines<object>["selection"];
+  /**
+   * The Inbox rows marked read here, by a row's Mark read or by opening one, while the Inbox stays open: each kept as
+   * it was shown, so the Inbox draws it read in its place rather than moving it to Earlier, and the reader's scroll
+   * and focus stay put (#1128). It starts afresh when the Inbox is opened again. An external store of its own.
+   */
+  readonly readInPlace: ReadInPlace;
   /** Every Deactivation offer of the caller's, open or cleared, newest first, and answering Keep: a store of its own. */
   readonly deactivationOffers: DeactivationOffers;
   /** Every Inbox entry of the caller's about a deactivated quiet agent, read or not, newest first, and marking one read. */
@@ -188,6 +196,7 @@ export function createUnread(options: UnreadOptions): Unread {
     menu: stores.menu,
     movesBack: (channel, thread) => inboxMovesBack({ channel, state: boardStore.snapshot(), thread }),
     nudges: stores.nudges,
+    readInPlace: createReadInPlace(),
     snapshot: stores.inbox.snapshot,
     subscribe: stores.inbox.subscribe,
   });

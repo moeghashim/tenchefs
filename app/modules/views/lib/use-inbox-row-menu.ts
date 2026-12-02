@@ -8,7 +8,7 @@ import { useMemo } from "react";
 const TEXT = { label: "Inbox row actions", markRead: "Mark read", markUnread: "Mark unread", open: "Open in channel" };
 
 interface InboxRowActions {
-  readonly ack: (id: MessageId) => void;
+  readonly markRead: (row: InboxRow) => void;
   readonly markUnread: (id: MessageId) => void;
   readonly shortcutOf: Keymap["shortcutOf"];
 }
@@ -48,7 +48,7 @@ function readChoice({ actions, row, unread }: ReadChoiceOf): MenuChoice {
       keys: actions.shortcutOf("markRowRead"),
       label: TEXT.markRead,
       onSelect: () => {
-        actions.ack(row.latest.message.id);
+        actions.markRead(row);
       },
     };
   }

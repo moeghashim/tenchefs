@@ -17,7 +17,7 @@ interface EarlierItemsProps {
   readonly hasMore: boolean;
   readonly label: string;
   readonly me: string;
-  readonly hidden: string | null;
+  readonly hidden: readonly string[];
   readonly selected: InboxSelection | null;
 }
 
@@ -27,7 +27,7 @@ export function EarlierItems(props: EarlierItemsProps): ReactNode {
   const alerts = useMemo(() => readAlertsOf(alertsState), [alertsState]);
   const all = useMemo(() => rowsOf({ items, me }), [items, me]);
   const entries = useMemo(
-    () => earlierEntries({ alerts, rows: all.filter((row) => row.key !== hidden) }),
+    () => earlierEntries({ alerts, rows: all.filter((row) => !hidden.includes(row.key)) }),
     [alerts, all, hidden],
   );
   return (

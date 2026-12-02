@@ -12,6 +12,7 @@ const ICON_FIRST = ':scope > svg[aria-hidden="true"]:first-child';
 const MENU = "Inbox row actions";
 const READ_AFTER = 2000;
 const NONE = 0;
+const ONE = 1;
 const TWO = 2;
 const LAST = -1;
 
@@ -151,7 +152,9 @@ it("open in channel leads to a reply in its thread, and to a top-level message i
   close();
 });
 
-it("mark read on a row that isn't selected reads it and takes it out of its section", { timeout: 8000 }, async () => {
+it("mark read on a row that isn't selected reads it and leaves it in its section, read", {
+  timeout: 8000,
+}, async () => {
   expect.hasAssertions();
 
   const thread = await threadToRead("web-inbox-row-menu-read");
@@ -163,7 +166,9 @@ it("mark read on a row that isn't selected reads it and takes it out of its sect
   const read = await readAtLast(thread);
 
   await waitFor(() => {
-    expect([read, rowsAt({ label: "Activity", thread })]).toStrictEqual([NONE, []]);
+    const rows = rowsAt({ label: "Activity", thread });
+
+    expect([read, rows.length, rows.filter((row) => row.includes("2 new"))]).toStrictEqual([NONE, ONE, []]);
   });
 
   await opened.close();

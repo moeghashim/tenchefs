@@ -138,12 +138,9 @@ async function selectedAndRead({ advance, thread }: Watching): Promise<readonly 
   return rowsAt("Activity", thread.address);
 }
 
-async function otherSelected(thread: NewsThread): Promise<void> {
+async function otherSelected(): Promise<void> {
   fireEvent.click(inPane().getByRole("link", { name: /Pizza/u }));
   await inConversation().findByText("Lunch?");
-  await waitFor(() => {
-    expect(rowsAt("Activity", thread.address)).toHaveLength(NONE);
-  });
 }
 
 it("clicking a thread row shows its first message, how many replies were read, and the unread ones in full", {
@@ -204,7 +201,7 @@ it("a reply posted by someone else appears live in the open conversation", { tim
   await close();
 });
 
-it("the selected row stays in its section, muted, once read, and moves to Earlier when another row is selected", {
+it("the selected row stays in its section, muted, once read, and stays there when another row is selected", {
   timeout: 8000,
 }, async () => {
   expect.hasAssertions();
@@ -212,11 +209,12 @@ it("the selected row stays in its section, muted, once read, and moves to Earlie
   const watching = await watchedAt("web-conversation-held", () => "#/inbox");
   const { close, thread } = watching;
   await secondThread(thread);
-  const held = await selectedAndRead(watching);
-  await otherSelected(thread);
+  await selectedAndRead(watching);
+  await otherSelected();
+  const held = rowsAt("Activity", thread.address);
 
   expect([held.length, held.filter((row) => isUnreadRow(row)), rowsAt("Earlier", thread.address).length]).toStrictEqual(
-    [ONE, [], ONE],
+    [ONE, [], NONE],
   );
 
   await close();
