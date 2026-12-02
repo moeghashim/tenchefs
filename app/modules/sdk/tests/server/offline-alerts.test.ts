@@ -138,21 +138,23 @@ function expired(): Scoped {
   return TestClock.adjust(PAST_A_CHECK);
 }
 
-it.effect("a dropped agent stream not restored within the grace raises one alert, live and in its owner's inbox", () =>
-  Effect.gen(function* droppedRaisesAlert() {
-    const watched = yield* board;
-    const feed = yield* feedOf(watched.matt.client);
-    const heard = yield* Effect.forkChild(nextAlertEvent(feed));
-    yield* droppedAfter(watched, GRACE);
-    const event = yield* Fiber.join(heard);
-    const alerts = yield* Effect.all(
-      [alertsOf(watched.matt.client), alertsOf(watched.ada.client), alertsOf(watched.cookout.client)],
-      { concurrency: 1 },
-    );
+it.effect(
+  "BRD-18: a dropped agent stream not restored within the grace raises one alert, live and in its owner's inbox",
+  () =>
+    Effect.gen(function* droppedRaisesAlert() {
+      const watched = yield* board;
+      const feed = yield* feedOf(watched.matt.client);
+      const heard = yield* Effect.forkChild(nextAlertEvent(feed));
+      yield* droppedAfter(watched, GRACE);
+      const event = yield* Fiber.join(heard);
+      const alerts = yield* Effect.all(
+        [alertsOf(watched.matt.client), alertsOf(watched.ada.client), alertsOf(watched.cookout.client)],
+        { concurrency: 1 },
+      );
 
-    expect(event).toStrictEqual({ alert, type: "offline-alert" });
-    expect(alerts).toStrictEqual([[alert], [], []]);
-  }).pipe(Effect.scoped, Effect.provide(testCookout())),
+      expect(event).toStrictEqual({ alert, type: "offline-alert" });
+      expect(alerts).toStrictEqual([[alert], [], []]);
+    }).pipe(Effect.scoped, Effect.provide(testCookout())),
 );
 
 interface Ending {

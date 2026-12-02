@@ -112,17 +112,19 @@ function presenceAfter(client: CookoutClient, name: string, wait: Wait): Effect.
   return Effect.andThen(TestClock.adjust(wait), presenceOf(client, name));
 }
 
-it.effect("an identity with an open stream reads as online, connected by watch, and offline before it opens one", () =>
-  Effect.gen(function* onlineWhileOpen() {
-    const cookout = yield* TestCookout;
-    const ann = yield* human(cookout, "ann");
-    const before = yield* presenceOf(cookout.client, "ann");
-    yield* open(ann.client);
-    const after = yield* presenceOf(cookout.client, "ann");
+it.effect(
+  "BRD-18: an identity with an open stream reads as online, connected by watch, and offline before it opens one",
+  () =>
+    Effect.gen(function* onlineWhileOpen() {
+      const cookout = yield* TestCookout;
+      const ann = yield* human(cookout, "ann");
+      const before = yield* presenceOf(cookout.client, "ann");
+      yield* open(ann.client);
+      const after = yield* presenceOf(cookout.client, "ann");
 
-    expect(before).toStrictEqual({ identity: "ann", online: false });
-    expect(after).toStrictEqual({ connection: { via: "watch" }, identity: "ann", online: true });
-  }).pipe(Effect.provide(testCookout())),
+      expect(before).toStrictEqual({ identity: "ann", online: false });
+      expect(after).toStrictEqual({ connection: { via: "watch" }, identity: "ann", online: true });
+    }).pipe(Effect.provide(testCookout())),
 );
 
 it.effect("the watch stream of an agent joined with a host reports that host", () =>
