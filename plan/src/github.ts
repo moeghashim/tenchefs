@@ -222,4 +222,4 @@ function readComments(number: number): Effect.Effect<readonly Post[], GithubFail
 }
 
 export type { GithubFailed, Issues };
-export { REPO, readComments, readIssues };
+export { REPO, readComments, readIssues, readJson };
