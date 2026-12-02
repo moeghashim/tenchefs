@@ -16,6 +16,22 @@ const THREAD = /^#\/thread\/(?<id>\d+)$/u;
 
 const CLOSED = "#/plan";
 
+type Tab = "kanban" | "progress" | "services";
+
+const SERVICES = "#/services";
+
+const PROGRESS = "#/progress";
+
+function tabOf(hash: string): Tab {
+  if (hash === SERVICES) {
+    return "services";
+  }
+  if (hash === PROGRESS) {
+    return "progress";
+  }
+  return "kanban";
+}
+
 function selectionOf(hash: string): Selection {
   if (ISSUE.test(hash)) {
     return { kind: "issue", number: Number(Str.replace(ISSUE, "$<number>")(hash)) };
@@ -50,5 +66,5 @@ function useHash(): string {
   return useSyncExternalStore(subscribe, currentHash);
 }
 
-export type { Selection };
-export { CLOSED, issueHref, selectionOf, threadHref, useHash };
+export type { Selection, Tab };
+export { CLOSED, PROGRESS, SERVICES, issueHref, selectionOf, tabOf, threadHref, useHash };
