@@ -52,10 +52,19 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
 - The plan page (`/assets/plan.html`: a kanban of the tensquads-platform GitHub issues and the board
   threads waiting on you) lives entirely in `plan/`, which upstream doesn't have. It reads the board
-  through cookout's SDK (`app/modules/sdk`), its HTTP client and design-system CSS, and GitHub's public
-  API, and uses none of cookout's UI components. The only cookout file it touches is one line in the
-  `Dockerfile` build stage, after `RUN pnpm build`, that runs `vite build --config plan/vite.config.ts`
-  into `dist/web/assets`. On a merge conflict there, keep upstream's change and re-add that line.
+  through cookout's SDK (`app/modules/sdk`), its HTTP client and GitHub's public API, and draws itself
+  with cookout's design-system components (sidebar, panes, side panel), so it looks like the board.
+  Clicking a card opens it in a side panel on the same page (`#/issue/N`, `#/thread/N`). It touches
+  these cookout files, each a small addition; on a merge conflict in any of them, keep upstream's change
+  and re-add ours:
+  - `Dockerfile`: one line in the build stage, after `RUN pnpm build`, that runs
+    `vite build --config plan/vite.config.ts` into `dist/web/assets`.
+  - `app/modules/views/lib/sidebar-links.tsx`: the "Plan" link (`/assets/plan.html#/plan`) under Views,
+    after People & agents, and its `plan` text.
+  - `app/modules/design-system/lib/parts.ts` and `nav-anchor.tsx`: the `"plan"` nav icon (the type, the
+    svg in `ICONS` and the entry in `FONTS`).
+  - `app/modules/views/lib/column-keys.ts`: `isBoardLink`, which leaves → alone on a sidebar link to
+    another page (otherwise its unknown hash reads as the Inbox).
 - `plan/` is linted by cookout's own rules (the pre-commit hook lints every file). After a pull, run
   `node scripts/lint-ratchet.ts $(git ls-files plan)`, `node_modules/.bin/tsc -p plan/tsconfig.json --noEmit`
   and the Vite build above: a new lint rule or an SDK change can need a fix in `plan/` (never in
