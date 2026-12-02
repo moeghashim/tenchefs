@@ -1,70 +1,73 @@
 import type { MessageId } from "../../app/modules/sdk/index.ts";
 import { String as Str } from "effect";
 import { isMessageId } from "../../app/modules/messages/index.ts";
-import { useSyncExternalStore } from "react";
 
 type Selection =
   | { readonly kind: "issue"; readonly number: number }
   | { readonly kind: "thread"; readonly id: MessageId }
   | { readonly kind: "none" };
 
+type Tab = "kanban" | "progress" | "services";
+
+interface PlanRoute {
+  readonly name: "plan";
+  readonly tab: Tab;
+  readonly selected: Selection;
+}
+
 const NONE: Selection = { kind: "none" };
 
-const ISSUE = /^#\/issue\/(?<number>\d+)$/u;
+const PLAN = /^#\/plan(?:\/(?<rest>.*))?$/u;
 
-const THREAD = /^#\/thread\/(?<id>\d+)$/u;
+const ISSUE = /^issue\/(?<number>\d+)$/u;
+
+const THREAD = /^thread\/(?<id>\d+)$/u;
 
 const CLOSED = "#/plan";
 
-type Tab = "kanban" | "progress" | "services";
+const SERVICES = "#/plan/services";
 
-const SERVICES = "#/services";
+const PROGRESS = "#/plan/progress";
 
-const PROGRESS = "#/progress";
+const TABS: Readonly<Record<string, Tab | undefined>> = { progress: "progress", services: "services" };
 
-function tabOf(hash: string): Tab {
-  if (hash === SERVICES) {
-    return "services";
+function selectionOf(rest: string): Selection {
+  if (ISSUE.test(rest)) {
+    return { kind: "issue", number: Number(Str.replace(ISSUE, "$<number>")(rest)) };
   }
-  if (hash === PROGRESS) {
-    return "progress";
-  }
-  return "kanban";
-}
-
-function selectionOf(hash: string): Selection {
-  if (ISSUE.test(hash)) {
-    return { kind: "issue", number: Number(Str.replace(ISSUE, "$<number>")(hash)) };
-  }
-  const id = Number(Str.replace(THREAD, "$<id>")(hash));
-  if (THREAD.test(hash) && isMessageId(id)) {
+  const id = Number(Str.replace(THREAD, "$<id>")(rest));
+  if (THREAD.test(rest) && isMessageId(id)) {
     return { id, kind: "thread" };
   }
   return NONE;
 }
 
 function issueHref(number: number): string {
-  return `#/issue/${String(number)}`;
+  return `${CLOSED}/issue/${String(number)}`;
 }
 
 function threadHref(id: MessageId): string {
-  return `#/thread/${String(id)}`;
+  return `${CLOSED}/thread/${String(id)}`;
 }
 
-function subscribe(listener: () => void): () => void {
-  globalThis.addEventListener("hashchange", listener);
-  return () => {
-    globalThis.removeEventListener("hashchange", listener);
-  };
+function openHref(selection: Selection): string {
+  if (selection.kind === "issue") {
+    return issueHref(selection.number);
+  }
+  if (selection.kind === "thread") {
+    return threadHref(selection.id);
+  }
+  return CLOSED;
 }
 
-function currentHash(): string {
-  return globalThis.location.hash;
+function planMatch(hash: string): PlanRoute | false {
+  if (!PLAN.test(hash)) {
+    return false;
+  }
+  const rest = Str.replace(PLAN, "$<rest>")(hash);
+  const tab = TABS[rest] ?? "kanban";
+  return { name: "plan", selected: selectionOf(rest), tab };
 }
 
-function useHash(): string {
-  return useSyncExternalStore(subscribe, currentHash);
-}
-
-export type { Selection, Tab };
-export { CLOSED, PROGRESS, SERVICES, issueHref, selectionOf, tabOf, threadHref, useHash };
+export type { PlanRoute, Selection, Tab };
+export { CLOSED, PROGRESS, SERVICES, issueHref, openHref, planMatch, threadHref };

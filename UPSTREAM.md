@@ -50,26 +50,30 @@ merges only replay what changed since. To take a single fix instead: `git cherry
 - The web UI's display name is `"ten chefs"`, set in one constant (`PRODUCT_NAME` in `app/modules/brand/index.ts`) and in `index.html`. On a merge conflict there, keep ours.
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
-- The plan page (`/assets/plan.html`: a kanban of the tensquads-platform GitHub issues and the board
-  threads waiting on you) lives entirely in `plan/`, which upstream doesn't have. It reads the board
-  through cookout's SDK (`app/modules/sdk`), its HTTP client and GitHub's public API, and draws itself
-  with cookout's design-system components (sidebar, panes, side panel), so it looks like the board.
-  Clicking a card opens it in a side panel on the same page (`#/issue/N`, `#/thread/N`). It touches
-  these cookout files, each a small addition; on a merge conflict in any of them, keep upstream's change
-  and re-add ours:
-  - `Dockerfile`: one line in the build stage, after `RUN pnpm build`, that runs
-    `vite build --config plan/vite.config.ts` into `dist/web/assets`.
-  - `app/modules/views/lib/sidebar-links.tsx`: the "Plan" link (`/assets/plan.html#/plan`) under Views,
-    after People & agents, and its `plan` text.
+- The plan section (`#/plan`, with tabs `#/plan/services` and `#/plan/progress`) is a view inside the
+  board app, like Inbox or People, so switching to it doesn't reload the page. Its code lives entirely
+  in `plan/`, which upstream doesn't have: a kanban of the tensquads-platform GitHub issues and the
+  board threads waiting on you, the services we run on, and the progress of `docs/PRD.md`. It reads the
+  board through cookout's SDK, its HTTP client and GitHub's public API, and draws itself with cookout's
+  design-system panes. Clicking a card opens it in a side panel (`#/plan/issue/N`, `#/plan/thread/N`).
+  It touches these cookout files, each a small addition; on a merge conflict in any of them, keep
+  upstream's change and re-add ours:
+  - `app/modules/paths/index.ts`: imports `PlanRoute` and `planMatch` from `plan/src/selection.ts`,
+    adds `PlanRoute` to the `Route` union, `"plan"` to `UNLINKED`, and `planMatch` last in `matchers`.
+  - `app/modules/routes/lib/route-panes.tsx`: imports `PlanPanes` from `plan/src/ui/plan-panes.tsx` and
+    renders it when `route.name === "plan"`.
+  - `app/modules/page-title/index.ts`: `plan: "Plan"` in `FIXED`.
+  - `app/modules/views/lib/sidebar-links.tsx`: the "Plan" link (`#/plan`, active on the plan route)
+    under Views, after People & agents, and its `plan` text.
   - `app/modules/design-system/lib/parts.ts` and `nav-anchor.tsx`: the `"plan"` nav icon (the type, the
     svg in `ICONS` and the entry in `FONTS`).
-  - `app/modules/views/lib/column-keys.ts`: `isBoardLink`, which leaves → alone on a sidebar link to
-    another page (otherwise its unknown hash reads as the Inbox).
+  - `app/modules/routes/tests/plan.test.tsx` (ours, new): opens `#/plan` and checks the Plan link is
+    current.
 - `plan/` is linted by cookout's own rules (the pre-commit hook lints every file). After a pull, run
   `node scripts/lint-ratchet.ts $(git ls-files plan)`, `node_modules/.bin/tsc -p plan/tsconfig.json --noEmit`
-  and the Vite build above: a new lint rule or an SDK change can need a fix in `plan/` (never in
+  and `pnpm build` (the board's build includes `plan/`): a new lint rule or an SDK change can need a fix in `plan/` (never in
   cookout's files).
-- For the plan page, the board's CSP `connect-src` also allows `https://api.github.com` (read-only
+- For the plan section, the board's CSP `connect-src` also allows `https://api.github.com` (read-only
   calls, no credentials), in `app/modules/http/lib/server/wire.ts` and its test
   `app/modules/sdk/tests/server/web-guards.test.ts`. On a conflict in either list, keep upstream's list
   and re-add `https://api.github.com` to `connect-src`.

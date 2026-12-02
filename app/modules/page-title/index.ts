@@ -25,6 +25,7 @@ const FIXED: Readonly<Record<Exclude<Route["name"], "channel" | "profile" | "sch
   "login-link": "Log in",
   missing: "Nothing here",
   people: "People",
+  plan: "Plan",
   settings: "Settings",
   "setup-link": "Set up",
 };

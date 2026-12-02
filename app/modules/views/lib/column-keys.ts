@@ -101,16 +101,8 @@ interface Link {
   readonly newest: () => unknown;
 }
 
-function isBoardLink(target: unknown): target is HTMLAnchorElement {
-  return (
-    target instanceof HTMLAnchorElement &&
-    target.matches(SIDEBAR_LINK) &&
-    target.pathname === globalThis.location.pathname
-  );
-}
-
 function linkOf(target: unknown): Link | null {
-  if (!isBoardLink(target)) {
+  if (!(target instanceof HTMLAnchorElement) || !target.matches(SIDEBAR_LINK)) {
     return null;
   }
   const { route } = locationOf(target.hash);

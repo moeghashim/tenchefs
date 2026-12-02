@@ -19,7 +19,7 @@ const TEXT = {
   views: "Views",
 } as const;
 
-const PLAN = "/assets/plan.html#/plan";
+const PLAN = "#/plan";
 
 interface SidebarLinksProps {
   readonly creation: ChannelCreation;
@@ -46,7 +46,7 @@ export function SidebarLinks(props: SidebarLinksProps): ReactNode {
           label={TEXT.people}
           marked={false}
         />
-        <NavLink active={false} href={PLAN} icon="plan" label={TEXT.plan} marked={false} />
+        <NavLink active={route.name === "plan"} href={PLAN} icon="plan" label={TEXT.plan} marked={false} />
       </NavList>
       <NavHeading label={TEXT.channels}>
         <NewChannelButton creation={props.creation} />

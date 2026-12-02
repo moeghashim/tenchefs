@@ -5,7 +5,8 @@ import { PagePanes } from "./page-panes.tsx";
 import { PeoplePanes } from "./people-panes.tsx";
 import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
-import { SchedulesPanes } from "./schedules-panes.tsx";
+import { SectionPanes } from "./section-panes.tsx";
+import type { SectionRoute } from "./section-panes.tsx";
 import type { Stores } from "./stores.ts";
 
 const TEXT = { missing: "No page has this address.", nothing: "Nothing here" } as const;
@@ -34,6 +35,10 @@ function isChannel(route: Route): route is ChannelRoute {
   return route.name === "channel" || route.name === "thread";
 }
 
+function isSection(route: Route): route is SectionRoute {
+  return route.name === "plan" || route.name === "schedules";
+}
+
 export function RoutePanes(props: RoutePanesProps): ReactNode {
   const { route, stores } = props;
   if (isPage(route)) {
@@ -50,8 +55,8 @@ export function RoutePanes(props: RoutePanesProps): ReactNode {
       />
     );
   }
-  if (route.name === "schedules") {
-    return <SchedulesPanes route={route} stores={stores} />;
+  if (isSection(route)) {
+    return <SectionPanes route={route} stores={stores} />;
   }
   if (isChannel(route)) {
     return (

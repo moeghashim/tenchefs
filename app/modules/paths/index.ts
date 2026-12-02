@@ -40,11 +40,13 @@ import { settingsHref, settingsMatch } from "./lib/settings-route.ts";
 import { threadHref, threadMatch } from "./lib/thread-route.ts";
 import type { InboxSelection } from "./lib/thread-selection.ts";
 import type { PeopleRoute } from "./lib/people-route.ts";
+import type { PlanRoute } from "../../../plan/src/selection.ts";
 import type { SchedulesRoute } from "./lib/schedules-route.ts";
 import type { SettingsRoute } from "./lib/settings-route.ts";
 import type { ThreadRoute } from "./lib/thread-route.ts";
 import { isChannelName } from "../channels/index.ts";
 import { isIdentityName } from "../identities/index.ts";
+import { planMatch } from "../../../plan/src/selection.ts";
 
 type Route =
   | { readonly name: "login" }
@@ -54,6 +56,7 @@ type Route =
   | { readonly name: "channel"; readonly channel: ChannelName }
   | ThreadRoute
   | SchedulesRoute
+  | PlanRoute
   | { readonly name: "approve" }
   | { readonly name: "login-link"; readonly secret: string }
   | { readonly name: "setup-link"; readonly secret: string }
@@ -82,7 +85,14 @@ const WITH_PROFILE = /^.*\?profile=(?<profile>[^/?]*(?:\/[^/?]*)?)$/u;
 const APPROVE = /^#\/approve(?:-join)?(?:\/[^/]*)?$/u;
 const LOGIN_LINK = /^#\/login-link\/(?<secret>[^/?]+)$/u;
 const SETUP_LINK = /^#\/setup-link\/(?<secret>[^/?]+)$/u;
-const UNLINKED: ReadonlySet<Route["name"]> = new Set(["approve", "login", "login-link", "missing", "setup-link"]);
+const UNLINKED: ReadonlySet<Route["name"]> = new Set([
+  "approve",
+  "login",
+  "login-link",
+  "missing",
+  "plan",
+  "setup-link",
+]);
 const MISSING: Route = { name: "missing" };
 
 function channelRoute(channel: string): Route {
@@ -139,6 +149,7 @@ const matchers: readonly Matcher[] = [
   (hash) => CHANNEL.test(hash) && channelRoute(hash.replace(CHANNEL, "$<channel>")),
   threadMatch,
   schedulesMatch,
+  planMatch,
 ];
 
 function channelHref(route: Extract<Route, { readonly name: "channel" | "thread" }>): string {

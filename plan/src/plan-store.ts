@@ -1,8 +1,9 @@
+import { Array as Arr, Effect, Layer, ManagedRuntime, Option, Schedule, pipe } from "effect";
 import type { Detail, PlanView } from "./plan-view.ts";
-import { Effect, Layer, ManagedRuntime, Schedule } from "effect";
 import { NO_DETAIL, firstView, readPlan } from "./plan-view.ts";
 import type { CookoutClient } from "../../app/modules/sdk/index.ts";
 import type { Selection } from "./selection.ts";
+import { createCookoutClient } from "../../app/modules/sdk/index.ts";
 import { readComments } from "./github.ts";
 import { readThread } from "./board.ts";
 
@@ -40,6 +41,20 @@ function loadingDetail(selection: Selection): Detail {
   return NO_DETAIL;
 }
 
+function keyOf(selection: Selection): string {
+  if (selection.kind === "issue") {
+    return `issue-${String(selection.number)}`;
+  }
+  if (selection.kind === "thread") {
+    return `thread-${String(selection.id)}`;
+  }
+  return "none";
+}
+
+function sameSelection(left: Selection, right: Selection): boolean {
+  return keyOf(left) === keyOf(right);
+}
+
 function createPlanStore(client: CookoutClient): PlanStore {
   const runtime = ManagedRuntime.make(Layer.empty);
   const listeners = new Set<() => void>();
@@ -58,6 +73,9 @@ function createPlanStore(client: CookoutClient): PlanStore {
   });
   return {
     open: (selection) => {
+      if (sameSelection(wanted, selection)) {
+        return;
+      }
       wanted = selection;
       change({ detail: loadingDetail(selection) });
       const detail = detailReading(client, selection);
@@ -81,5 +99,17 @@ function createPlanStore(client: CookoutClient): PlanStore {
   };
 }
 
+const shared: PlanStore[] = [];
+
+function madePlanStore(): PlanStore {
+  const store = createPlanStore(createCookoutClient({ env: {}, url: globalThis.location.origin }));
+  shared.push(store);
+  return store;
+}
+
+function sharedPlanStore(): PlanStore {
+  return pipe(Arr.head(shared), Option.getOrElse(madePlanStore));
+}
+
 export type { PlanStore };
-export { createPlanStore };
+export { sharedPlanStore };
