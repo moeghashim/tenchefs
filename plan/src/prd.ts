@@ -163,4 +163,4 @@ function readProgress(): Effect.Effect<readonly LayerProgress[], GithubFailed> {
 }
 
 export type { LayerProgress, Part, Requirement };
-export { PRD_PATH, layersOf, readProgress };
+export { PRD_PATH, readProgress };

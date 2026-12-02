@@ -104,5 +104,5 @@ const ENVIRONMENTS: readonly Environment[] = [
   },
 ];
 
-export type { Environment, Service, ServiceState };
+export type { Environment, Service };
 export { ENVIRONMENTS };

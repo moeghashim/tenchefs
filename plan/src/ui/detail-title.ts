@@ -53,5 +53,4 @@ function titleOf(source: TitleSource): Titling {
   return NO_TITLING;
 }
 
-export type { Titling };
 export { titleOf };

@@ -17,6 +17,7 @@
         "app/**/*.{ts,tsx}!",
         "!app/modules/*/tests/**!",
         "!app/modules/testing/**!",
+        "plan/src/**/*.{ts,tsx}!",
         "scripts/**/*.{ts,mjs}!",
         "!scripts/tests/**!"
       ],

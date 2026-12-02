@@ -34,5 +34,5 @@ function filled(cards: readonly Card[]): readonly Filled[] {
   );
 }
 
-export type { ColumnSpec, Filled };
+export type { ColumnSpec };
 export { filled };

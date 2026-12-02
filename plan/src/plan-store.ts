@@ -111,5 +111,4 @@ function sharedPlanStore(): PlanStore {
   return pipe(Arr.head(shared), Option.getOrElse(madePlanStore));
 }
 
-export type { PlanStore };
 export { sharedPlanStore };
