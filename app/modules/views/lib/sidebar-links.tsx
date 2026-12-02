@@ -15,8 +15,11 @@ import { useSidebarCounts } from "./use-unread-levels.ts";
 const TEXT = {
   channels: "Channels",
   people: "People & agents",
+  plan: "Plan",
   views: "Views",
 } as const;
+
+const PLAN = "/assets/plan.html#/plan";
 
 interface SidebarLinksProps {
   readonly creation: ChannelCreation;
@@ -43,6 +46,7 @@ export function SidebarLinks(props: SidebarLinksProps): ReactNode {
           label={TEXT.people}
           marked={false}
         />
+        <NavLink active={false} href={PLAN} icon="plan" label={TEXT.plan} marked={false} />
       </NavList>
       <NavHeading label={TEXT.channels}>
         <NewChannelButton creation={props.creation} />
