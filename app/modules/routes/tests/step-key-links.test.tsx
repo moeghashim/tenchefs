@@ -76,14 +76,14 @@ it("a step key such as petra#4 in a message renders as a link to that bot's home
   await close();
 });
 
-it("a step key in inline code, an explicit link, or a repo#issue reference stays plain text (BRD-15)", {
+it("a step key in inline code, an explicit link, a repo#issue reference, or a name that is not a bot stays plain text (BRD-15)", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
   await postedIn({
     channel: "stepkey-guards",
-    text: "Ignore `petra#4`, moeghashim/tensquads-platform#12, #4, and keep [petra#4](https://example.com).",
+    text: "Ignore `petra#4`, moeghashim/tensquads-platform#12, tenchefs#10, ticket#3, #4, and keep [petra#4](https://example.com).",
   });
   const close = await opened("stepkey-guards");
 

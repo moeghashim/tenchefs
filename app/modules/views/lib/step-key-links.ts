@@ -10,7 +10,8 @@ interface StepKeyInput {
   readonly inLink: boolean;
 }
 
-const STEP_KEY = /(?<![\w@#&/-])[a-z][a-z0-9-]{0,79}#\d+(?![\w-])/gu;
+const STEP_KEY_NAMES = ["petra", "machu"] as const;
+const STEP_KEY = new RegExp(String.raw`(?<![\w@#&/-])(?:${STEP_KEY_NAMES.join("|")})#\d+(?![\w-])`, "gu");
 const START = 0;
 
 function textNode(value: string): StepKeyNode {
