@@ -111,11 +111,12 @@ function matchedNumbers(pattern: Readonly<RegExp>, text: string): readonly numbe
   }
   return numbers;
 }
-function threadText(thread: BoardThread): string {
-  if (typeof thread.title === "string") {
-    return `${thread.title}\n${thread.text}`;
+function threadHeading(thread: BoardThread): string {
+  if (typeof thread.title === "string" && thread.title.trim() !== "") {
+    return thread.title;
   }
-  return thread.text;
+  const [firstLine = ""] = thread.text.split("\n");
+  return firstLine;
 }
 function repoPatterns(repo: string | undefined): readonly RegExp[] {
   if (typeof repo !== "string" || repo === "") {
@@ -128,7 +129,7 @@ function repoPatterns(repo: string | undefined): readonly RegExp[] {
   ];
 }
 function issueNumbersInThread(thread: BoardThread, repo?: string): ReadonlySet<number> {
-  const combined = threadText(thread);
+  const combined = threadHeading(thread);
   const found = new Set<number>();
   for (const pattern of [STANDALONE_ISSUE, TICKET_BRANCH, ...repoPatterns(repo)]) {
     for (const issueNumber of matchedNumbers(pattern, combined)) {

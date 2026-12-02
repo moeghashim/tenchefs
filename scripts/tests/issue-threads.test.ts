@@ -221,6 +221,39 @@ it("for BRD-16, fails when an issue in work has more than one open board thread"
   });
 });
 
+it("for BRD-16, links a thread to an issue by its title, not by issues named in its body", {
+  timeout: 1000,
+}, async () => {
+  expect.hasAssertions();
+
+  const issues = [
+    { assignees: ["moeghashim"], hasOpenPullRequest: false, labels: [], number: ISSUE_ONE, title: "One thread" },
+    { assignees: ["moeghashim"], hasOpenPullRequest: false, labels: [], number: ISSUE_TWO, title: "Second task" },
+  ];
+  const threads = [
+    {
+      channel: "build-board",
+      closed: false,
+      text: "## Goal\nBuild this issue after issue #12. It comes before #13.",
+      threadNumber: THREAD_ONE,
+      title: "#11 One thread for each issue",
+    },
+    { channel: "build-board", closed: false, text: "#12 Second task\nSee #11.", threadNumber: THREAD_TWO },
+  ];
+
+  const result = await runIssueThreadCheck({
+    readIssues: () => issues,
+    readThreads: () => threads,
+    repo: REPO,
+  });
+
+  expect(result).toStrictEqual({
+    checkedIssues: [ISSUE_ONE, ISSUE_TWO],
+    ok: true,
+    violations: [],
+  });
+});
+
 it("for BRD-16, reads open issues and linked pull requests from a fake GitHub API without tokens", {
   timeout: 1000,
 }, async () => {
