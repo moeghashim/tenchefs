@@ -75,5 +75,5 @@ function readThread({ client, id }: ThreadRead): Effect.Effect<Thread, BoardFail
   }));
 }
 
-export type { BoardFailed, Thread };
+export type { Thread };
 export { readChannels, readThread, readWaiting };

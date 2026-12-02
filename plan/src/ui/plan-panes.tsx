@@ -1,26 +1,24 @@
-import { selectionOf, tabOf, useHash } from "../selection.ts";
-import { useEffect, useMemo } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { DetailPanel } from "./detail-panel.tsx";
 import { KanbanPane } from "./kanban-pane.tsx";
-import type { PlanStore } from "../plan-store.ts";
-import type { PlanView } from "../plan-view.ts";
+import type { PlanRoute } from "../selection.ts";
 import { ProgressPane } from "./progress-pane.tsx";
 import type { ReactNode } from "react";
 import { ServicesPane } from "./services-pane.tsx";
+import { openHref } from "../selection.ts";
+import { sharedPlanStore } from "../plan-store.ts";
 
 interface PlanPanesProps {
-  readonly store: PlanStore;
-  readonly view: PlanView;
+  readonly route: PlanRoute;
 }
 
 export function PlanPanes(props: PlanPanesProps): ReactNode {
-  const { store, view } = props;
-  const hash = useHash();
-  const selection = useMemo(() => selectionOf(hash), [hash]);
+  const { selected, tab } = props.route;
+  const store = sharedPlanStore();
+  const view = useSyncExternalStore(store.subscribe, store.view);
   useEffect(() => {
-    store.open(selection);
-  }, [selection, store]);
-  const tab = tabOf(hash);
+    store.open(selected);
+  }, [selected, store]);
   if (tab === "services") {
     return <ServicesPane />;
   }
@@ -29,7 +27,7 @@ export function PlanPanes(props: PlanPanesProps): ReactNode {
   }
   return (
     <>
-      <KanbanPane open={hash} view={view} />
+      <KanbanPane open={openHref(selected)} view={view} />
       <DetailPanel detail={view.detail} facts={view.facts} waiting={view.waiting} />
     </>
   );
