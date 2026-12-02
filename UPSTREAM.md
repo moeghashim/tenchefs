@@ -60,3 +60,7 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   `node scripts/lint-ratchet.ts $(git ls-files plan)`, `node_modules/.bin/tsc -p plan/tsconfig.json --noEmit`
   and the Vite build above: a new lint rule or an SDK change can need a fix in `plan/` (never in
   cookout's files).
+- For the plan page, the board's CSP `connect-src` also allows `https://api.github.com` (read-only
+  calls, no credentials), in `app/modules/http/lib/server/wire.ts` and its test
+  `app/modules/sdk/tests/server/web-guards.test.ts`. On a conflict in either list, keep upstream's list
+  and re-add `https://api.github.com` to `connect-src`.
