@@ -1753,14 +1753,9 @@ interface PostMessageRequest {
 /**
  * The query of a channel page. A channel lists its threads by recent activity: the newest activity first, where a
  * thread's activity is its newest reply, or when it was posted if it has none, with ties broken by message ID. With no
- * `before` or `cursor`, the page is the most recently active threads.
+ * `cursor`, the page is the most recently active threads.
  */
 interface ListMessagesQuery {
-  /**
-   * Instead of the activity order: only the threads posted before this message ID, the newest last, such as the one
-   * thread posted just before another with `limit: 1`. The page's `cursor` is then `null`.
-   */
-  readonly before?: number;
   /** Where the page goes on from: the `cursor` of the page before. */
   readonly cursor?: string;
   /** 1–200 messages. Default 50. */
@@ -2111,11 +2106,10 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
   readonly listSubscribedChannels: () => Promise<ListChannelsResponse>;
   /** `GET /v1/channels/:name`. A missing channel is 404 `channel_not_found`. */
   readonly getChannel: (name: string) => Promise<ChannelResponse>;
-  /**
-   * `DELETE /v1/channels/:name`, admin only: deletes the channel and everything in it, and answers it. A missing
-   * channel is 404 `channel_not_found`. The name can be created again, as a new, empty channel.
-   */
+  /** `DELETE /v1/channels/:name`, admin only: hides it and all in it, keeping its name taken. Else 404. */
   readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
+  /** `POST /v1/channels/:name/restore`, admin only: brings a deleted channel back as it was. Else 404. */
+  readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
   /**
    * `POST /v1/messages`: a top-level message, or a reply with `replyTo` (a reply to a reply joins the parent's thread).
    * A missing channel or message is 404; replying in another channel is 400 `reply_in_other_channel`. With `close`,

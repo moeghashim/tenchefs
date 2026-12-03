@@ -1,31 +1,31 @@
-import { Array as Arr, Effect, Order, Schema } from "effect";
+import { Array as Arr, Effect, Order, Predicate, Schema } from "effect";
 import type { Channel, ChannelName } from "../../../channels/index.ts";
-import type { AttachmentId } from "../../../attachments/index.ts";
 import type { IdentityName } from "../../../identities/index.ts";
+import type { IsoTime } from "../../../time/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import type { MemoryState } from "./memory-state.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
-import { isAttachmentId } from "../../../attachments/index.ts";
 import { isChannelName } from "../../../channels/index.ts";
 import { unreadable } from "./errors.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 
 interface ChannelsSection {
-  readonly createChannel: (channel: Channel, creator?: IdentityName) => Fails<"created" | "name_taken">;
+  readonly createChannel: (channel: Channel, creator?: IdentityName) => Fails<CreateOutcome>;
   readonly listChannels: () => Fails<readonly Channel[]>;
   readonly findChannel: (name: ChannelName) => Fails<Channel | undefined>;
-  readonly deleteChannel: (name: ChannelName) => Fails<DeletedChannel | undefined>;
+  readonly deleteChannel: (name: ChannelName, at: IsoTime) => Fails<Channel | undefined>;
+  readonly restoreChannel: (name: ChannelName) => Fails<Channel | undefined>;
 }
 
-interface DeletedChannel {
-  readonly channel: Channel;
-  readonly attachments: readonly AttachmentId[];
-}
+type CreateOutcome = "created" | "name_taken" | "name_deleted";
 
-interface MemoryChannelsSection extends Omit<ChannelsSection, "deleteChannel"> {
-  readonly forgetChannel: (name: ChannelName) => void;
+type Which = "live" | "deleted";
+
+interface MemoryChannelsSection extends Omit<ChannelsSection, "deleteChannel" | "restoreChannel"> {
+  readonly findDeletedChannel: (name: ChannelName) => Fails<Channel | undefined>;
+  readonly markDeleted: (name: ChannelName, deleted: boolean) => void;
 }
 
 const CHANNEL_COLUMNS = "name, description, created_at";
@@ -40,25 +40,70 @@ const ChannelRow = Schema.Struct({
 
 type ChannelRowType = typeof ChannelRow.Type;
 
+function moveChannel(name: ChannelName, from: Map<ChannelName, Channel>, to: Map<ChannelName, Channel>): void {
+  const channel = from.get(name);
+  if (Predicate.isUndefined(channel)) {
+    return;
+  }
+  from.delete(name);
+  to.set(name, channel);
+}
+
 function memoryChannels(state: MemoryState): MemoryChannelsSection {
-  const channels = new Map<ChannelName, Channel>();
+  const channels: Record<Which, Map<ChannelName, Channel>> = { deleted: new Map(), live: new Map() };
   function open<Value>(work: () => Value): Fails<Value> {
     return Effect.andThen(state.ensureOpen, Effect.sync(work));
   }
-  function create(channel: Channel): "created" | "name_taken" {
-    if (channels.has(channel.name)) {
+  function create(channel: Channel): CreateOutcome {
+    if (channels.deleted.has(channel.name)) {
+      return "name_deleted";
+    }
+    if (channels.live.has(channel.name)) {
       return "name_taken";
     }
-    channels.set(channel.name, channel);
+    channels.live.set(channel.name, channel);
     return "created";
   }
   return {
     createChannel: (channel) => open(() => create(channel)),
-    findChannel: (name) => open(() => channels.get(name)),
-    forgetChannel: (name) => {
-      channels.delete(name);
+    findChannel: (name) => open(() => channels.live.get(name)),
+    findDeletedChannel: (name) => open(() => channels.deleted.get(name)),
+    listChannels: () => open(() => Arr.sort([...channels.live.values()], byName)),
+    markDeleted: (name, isDeleted) => {
+      if (isDeleted) {
+        moveChannel(name, channels.live, channels.deleted);
+        return;
+      }
+      moveChannel(name, channels.deleted, channels.live);
     },
-    listChannels: () => open(() => Arr.sort(channels.values(), byName)),
+  };
+}
+
+interface ChannelDeleteParts extends Pick<MemoryChannelsSection, "findChannel" | "findDeletedChannel" | "markDeleted"> {
+  readonly dropDeliveries: (channel: ChannelName) => void;
+  readonly hideChannel: (channel: ChannelName) => Fails<void>;
+  readonly showChannel: (channel: ChannelName) => Fails<void>;
+}
+
+function memoryChannelDeletes(parts: ChannelDeleteParts): Pick<ChannelsSection, "deleteChannel" | "restoreChannel"> {
+  return {
+    deleteChannel: (name) =>
+      Effect.tap(parts.findChannel(name), (found) => {
+        if (Predicate.isUndefined(found)) {
+          return Effect.void;
+        }
+        parts.markDeleted(name, true);
+        parts.dropDeliveries(name);
+        return parts.hideChannel(name);
+      }),
+    restoreChannel: (name) =>
+      Effect.tap(parts.findDeletedChannel(name), (found) => {
+        if (Predicate.isUndefined(found)) {
+          return Effect.void;
+        }
+        parts.markDeleted(name, false);
+        return parts.showChannel(name);
+      }),
   };
 }
 
@@ -87,93 +132,104 @@ function insert(db: SqlDatabase, channel: Channel): Fails<void> {
   return db.run("INSERT INTO channels (name, created_at) VALUES (?, ?)", channel.name, channel.createdAt);
 }
 
-const IN_CHANNEL = "SELECT id FROM messages WHERE channel = ?";
+const HIDE_MESSAGES = `UPDATE messages SET deleted_at = ?1, channel_deleted_at = ?1
+  WHERE channel = ?2 AND deleted_at IS NULL`;
 
-const ATTACHMENTS_IN_CHANNEL = `SELECT id FROM attachments WHERE message_id IN (${IN_CHANNEL})
-  ORDER BY message_id, position`;
+const SHOW_MESSAGES = `UPDATE messages SET deleted_at = NULL, channel_deleted_at = NULL
+  WHERE channel = ? AND channel_deleted_at IS NOT NULL`;
 
-const AttachmentIdRow = Schema.Struct({ id: Schema.String.pipe(Schema.refine(isAttachmentId)) });
+const NameRow = Schema.Struct({ deleted_at: Schema.NullOr(Schema.String) });
 
-const CHANNEL_DELETES: readonly string[] = [
-  `DELETE FROM message_mentions WHERE message_id IN (${IN_CHANNEL})`,
-  `DELETE FROM read_receipts WHERE message_id IN (${IN_CHANNEL})`,
-  `DELETE FROM reactions WHERE message_id IN (${IN_CHANNEL})`,
-  `DELETE FROM attachments WHERE message_id IN (${IN_CHANNEL})`,
-  `DELETE FROM follows WHERE thread_id IN (${IN_CHANNEL})`,
-  `DELETE FROM thread_read_positions WHERE thread_id IN (${IN_CHANNEL})`,
-  `DELETE FROM command_tokens WHERE thread_id IN (${IN_CHANNEL})`,
-  "DELETE FROM deliveries WHERE channel = ?",
-  "DELETE FROM subscriptions WHERE channel = ?",
-  "DELETE FROM channel_read_positions WHERE channel = ?",
-  "DELETE FROM scheduled_messages WHERE channel = ?",
-  "DELETE FROM messages WHERE channel = ? AND reply_to IS NOT NULL",
-  "DELETE FROM messages WHERE channel = ?",
-  "DELETE FROM channels WHERE name = ?",
-];
+function nameOutcome({ deleted_at: deletedAt }: typeof NameRow.Type): CreateOutcome {
+  if (deletedAt === null) {
+    return "name_taken";
+  }
+  return "name_deleted";
+}
 
-function toAttachmentId(row: unknown): Fails<AttachmentId> {
-  return Schema.decodeUnknownEffect(AttachmentIdRow)(row).pipe(
-    Effect.mapBoth({ onFailure: unreadable, onSuccess: ({ id }) => id }),
+function takenBy(row: unknown): Fails<CreateOutcome> {
+  if (Predicate.isUndefined(row)) {
+    return Effect.succeed("created");
+  }
+  return Schema.decodeUnknownEffect(NameRow)(row).pipe(
+    Effect.mapBoth({ onFailure: unreadable, onSuccess: nameOutcome }),
   );
 }
 
-function attachmentsIn(db: SqlDatabase, name: ChannelName): Fails<readonly AttachmentId[]> {
-  return db
-    .all(ATTACHMENTS_IN_CHANNEL, name)
-    .pipe(Effect.flatMap((rows) => Effect.forEach(rows, toAttachmentId, { concurrency: 1 })));
+const WHICH: Record<Which, string> = { deleted: "deleted_at IS NOT NULL", live: "deleted_at IS NULL" };
+
+function findIn(db: SqlDatabase, name: ChannelName, which: Which): Fails<Channel | undefined> {
+  return db.get(`SELECT ${CHANNEL_COLUMNS} FROM channels WHERE name = ? AND ${WHICH[which]}`, name).pipe(
+    Effect.flatMap((row) => {
+      if (typeof row === "object" && row !== null) {
+        return toChannel(row);
+      }
+      return Effect.undefined;
+    }),
+  );
+}
+
+function deleteIn(db: SqlDatabase, name: ChannelName, at: IsoTime): Fails<Channel | undefined> {
+  return db.transaction(
+    Effect.gen(function* deleteChannel() {
+      const found = yield* findIn(db, name, "live");
+      if (typeof found === "object") {
+        yield* db.run("UPDATE channels SET deleted_at = ? WHERE name = ?", at, name);
+        yield* db.run(HIDE_MESSAGES, at, name);
+        yield* db.run("DELETE FROM deliveries WHERE channel = ?", name);
+      }
+      return found;
+    }),
+  );
+}
+
+function restoreIn(db: SqlDatabase, name: ChannelName): Fails<Channel | undefined> {
+  return db.transaction(
+    Effect.gen(function* restoreChannel() {
+      const found = yield* findIn(db, name, "deleted");
+      if (typeof found === "object") {
+        yield* db.run(SHOW_MESSAGES, name);
+        yield* db.run("UPDATE channels SET deleted_at = NULL WHERE name = ?", name);
+      }
+      return found;
+    }),
+  );
 }
 
 function sqlChannels(db: SqlDatabase): ChannelsSection {
-  function find(name: ChannelName): Fails<Channel | undefined> {
-    return db.get(`SELECT ${CHANNEL_COLUMNS} FROM channels WHERE name = ?`, name).pipe(
-      Effect.flatMap((row) => {
-        if (typeof row === "object" && row !== null) {
-          return toChannel(row);
-        }
-        return Effect.undefined;
-      }),
-    );
-  }
   return {
     createChannel: (channel, creator) =>
       db.transaction(
         Effect.gen(function* createChannel() {
-          const existing = yield* find(channel.name);
-          if (typeof existing === "object") {
-            return "name_taken" as const;
+          const taken = yield* Effect.flatMap(
+            db.get("SELECT deleted_at FROM channels WHERE name = ?", channel.name),
+            takenBy,
+          );
+          if (taken !== "created") {
+            return taken;
           }
           yield* insert(db, channel);
           if (typeof creator === "string") {
             yield* db.run("INSERT INTO subscriptions (identity_name, channel) VALUES (?, ?)", creator, channel.name);
           }
-          return "created" as const;
+          return taken;
         }),
       ),
-    deleteChannel: (name) =>
-      db.transaction(
-        Effect.gen(function* deleteChannel() {
-          const found = yield* find(name);
-          if (typeof found !== "object") {
-            return found;
-          }
-          const attachments = yield* attachmentsIn(db, name);
-          yield* Effect.forEach(CHANNEL_DELETES, (sql) => db.run(sql, name), { concurrency: 1, discard: true });
-          return { attachments, channel: found };
-        }),
-      ),
-    findChannel: find,
+    deleteChannel: (name, at) => deleteIn(db, name, at),
+    findChannel: (name) => findIn(db, name, "live"),
     listChannels: () =>
       db
-        .all(`SELECT ${CHANNEL_COLUMNS} FROM channels ORDER BY name`)
+        .all(`SELECT ${CHANNEL_COLUMNS} FROM channels WHERE deleted_at IS NULL ORDER BY name`)
         .pipe(Effect.flatMap((rows) => Effect.forEach(rows, (row) => toChannel(row), { concurrency: 1 }))),
+    restoreChannel: (name) => restoreIn(db, name),
   };
 }
 
 export {
   CHANNEL_COLUMNS,
   type ChannelsSection,
-  type DeletedChannel,
   type MemoryChannelsSection,
+  memoryChannelDeletes,
   memoryChannels,
   sqlChannels,
   toChannel,

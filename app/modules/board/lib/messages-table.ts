@@ -1,4 +1,3 @@
-import type { BeforeState, PageState, ThreadLoaded, ThreadState } from "./message-states.ts";
 import type {
   ChannelName,
   CookoutEvent,
@@ -10,6 +9,7 @@ import type {
   SearchResult,
   TopLevelMessage,
 } from "../../sdk/index.ts";
+import type { PageState, ThreadLoaded, ThreadState } from "./message-states.ts";
 import { LOADING } from "./message-states.ts";
 import { closedAs } from "./thread-closing.ts";
 import { titledAs } from "./thread-titling.ts";
@@ -22,7 +22,6 @@ interface MessagesHeld {
   readonly receipts: ReadonlyMap<MessageId, readonly ReadReceipt[]>;
   readonly pages: ReadonlyMap<ChannelName, PageState>;
   readonly threads: ReadonlyMap<string, ThreadState>;
-  readonly before: ReadonlyMap<string, BeforeState>;
   readonly threadsClosed: ReadonlyMap<MessageId, boolean>;
 }
 
@@ -50,7 +49,6 @@ interface HeldEvent {
 const NONE = 0;
 
 const NOTHING_HELD: MessagesHeld = {
-  before: new Map(),
   pages: new Map(),
   receipts: new Map(),
   table: new Map(),

@@ -4,7 +4,7 @@ import { ConversationPanel, ScrollArea } from "../../design-system/layout.tsx";
 import type { MessageMenu, Reader, Selection } from "../../unread/index.ts";
 import type { PanelAction, PanelEdgeParts, ShortcutLinkParts } from "../../design-system/layout.tsx";
 import type { Scheduling, ThreadMessagesState } from "../../board/index.ts";
-import { ChannelConversationBody } from "./channel-conversation-body.tsx";
+import { ChannelPostStreams } from "./channel-post-streams.tsx";
 import type { Composer } from "./use-channel-reply.ts";
 import { ReadNote } from "./read-note.tsx";
 import { ReplyFooter } from "./reply-footer.tsx";
@@ -22,7 +22,6 @@ interface ChannelConversationPanelProps {
   readonly selection: Selection;
   readonly channel: ChannelName;
   readonly edge: PanelEdgeParts;
-  readonly first: TopLevelMessage;
   readonly newest: TopLevelMessage;
   readonly posts: readonly TopLevelMessage[];
   readonly me: string;
@@ -66,7 +65,7 @@ export function ChannelConversationPanel(props: ChannelConversationPanelProps): 
     >
       <ReadNote reader={reader} />
       <ScrollArea count={posts.length} label={TEXT.messages}>
-        <ChannelConversationBody
+        <ChannelPostStreams
           me={props.me}
           menu={props.menu}
           post={reply.post}
@@ -74,7 +73,6 @@ export function ChannelConversationPanel(props: ChannelConversationPanelProps): 
           replies={repliesOf(reply.state).replies}
           reply={reply.onReply}
           replyReceipts={repliesOf(reply.state).receipts}
-          state={reply.before}
         />
       </ScrollArea>
       <ReplyFooter

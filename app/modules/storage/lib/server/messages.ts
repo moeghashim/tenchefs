@@ -70,9 +70,10 @@ interface ActivityCursor {
   readonly id: MessageId;
 }
 
-type ChannelPageRequest =
-  | { readonly before: MessageId; readonly limit: number }
-  | { readonly after?: ActivityCursor; readonly limit: number };
+interface ChannelPageRequest {
+  readonly after?: ActivityCursor;
+  readonly limit: number;
+}
 
 interface ReplyTarget {
   readonly channel: ChannelName;

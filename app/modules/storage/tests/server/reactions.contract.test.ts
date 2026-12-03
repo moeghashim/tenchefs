@@ -201,7 +201,7 @@ it.effect.each(storageLayers)(
       ]);
       yield* storage.deleteIdentity(nameOf("bob"));
       const afterIdentity = yield* storage.listReactions([message.id, elsewhere.id]);
-      yield* storage.deleteChannel(channelName("other"));
+      yield* storage.deleteChannel(channelName("other"), fixtureTime);
       const afterChannel = yield* storage.listReactions([message.id, elsewhere.id]);
 
       expect({ afterChannel, afterIdentity }).toMatchObject({

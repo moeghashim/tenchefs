@@ -159,7 +159,7 @@ it("a message's attachments show in the Inbox conversation", { timeout: 5000 }, 
     client: reader,
     hash: "#/inbox/web-attachments-inbox",
     open: openWithClockStopped,
-    waitingOn: ["inbox", "listMessages"],
+    waitingOn: ["inbox"],
   });
   await inConversation().findByRole("list", { name: "Attachments" });
 

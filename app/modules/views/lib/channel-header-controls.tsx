@@ -1,3 +1,5 @@
+import { ChannelDeleteButton } from "./channel-delete-button.tsx";
+import { ChannelDeleteConfirm } from "./channel-delete-confirm.tsx";
 import type { ChannelName } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import { ScheduleCountLink } from "./schedule-count-link.tsx";
@@ -15,6 +17,8 @@ export function ChannelHeaderControls(props: ChannelHeaderControlsProps): ReactN
     <>
       {subscribed.status === "loaded" && <SubscriptionToggle channel={props.channel} state={subscribed} />}
       <ScheduleCountLink channel={props.channel} />
+      <ChannelDeleteButton channel={props.channel} />
+      <ChannelDeleteConfirm />
     </>
   );
 }

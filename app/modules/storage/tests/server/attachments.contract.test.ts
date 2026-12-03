@@ -3,6 +3,7 @@ import type { Attachment, AttachmentId } from "../../../attachments/index.ts";
 import {
   appendTo,
   channelFixture as channel,
+  fixtureTime,
   newMessageFixture as newMessage,
   openStore,
   storageLayers,
@@ -20,6 +21,7 @@ function attachmentId(raw: string): AttachmentId {
 }
 
 const MISSING = attachmentId("missing");
+const ONE = { concurrency: 1 } as const;
 
 const photo: Attachment = {
   contentType: "image/png",
@@ -65,19 +67,28 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): deleting a channel deletes its messages' attachment records and answers their IDs",
+  "storage contract ($adapter): deleting a channel hides its messages' attachments, and a restore brings them back",
   ({ layer }) =>
     Effect.gen(function* attachmentsDeleted() {
       const { storage } = yield* openStore(layer);
-      yield* storage.createChannel(channel("grill"));
-      yield* storage.createChannel(channel("lounge"));
+      yield* Effect.all([storage.createChannel(channel("grill")), storage.createChannel(channel("lounge"))], ONE);
       const parent = yield* appendTo(storage)({ ...newMessage("grill", "files"), attachments: [photo] });
-      yield* appendTo(storage)({ ...newMessage("grill", "reply", { replyTo: parent.id }), attachments: [notes] });
-      yield* appendTo(storage)({ ...newMessage("lounge", "kept"), attachments: [kept] });
-      const deleted = yield* storage.deleteChannel(channel("grill").name);
-      const found = yield* Effect.forEach([photo.id, notes.id, kept.id], storage.findAttachment, { concurrency: 1 });
+      yield* Effect.all(
+        [
+          appendTo(storage)({ ...newMessage("grill", "reply", { replyTo: parent.id }), attachments: [notes] }),
+          appendTo(storage)({ ...newMessage("lounge", "kept"), attachments: [kept] }),
+        ],
+        ONE,
+      );
+      const find = Effect.forEach([photo.id, notes.id, kept.id], storage.findAttachment, ONE);
+      const deleted = yield* storage.deleteChannel(channel("grill").name, fixtureTime);
+      const hidden = yield* Effect.tap(find, () => storage.restoreChannel(channel("grill").name));
+      const restored = yield* find;
 
-      expect(deleted).toStrictEqual({ attachments: [photo.id, notes.id], channel: channel("grill") });
-      expect(Arr.map(found, (one) => one ?? "gone")).toStrictEqual(["gone", "gone", kept]);
+      expect({ deleted, hidden: Arr.map(hidden, (one) => one ?? "hidden"), restored }).toStrictEqual({
+        deleted: channel("grill"),
+        hidden: ["hidden", "hidden", kept],
+        restored: [photo, notes, kept],
+      });
     }),
 );

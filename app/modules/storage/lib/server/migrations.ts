@@ -269,6 +269,8 @@ const migrations: readonly string[] = [
   SETUP_LINKS_MIGRATION,
   MOVING_OVER_MIGRATION,
   "ALTER TABLE identities ADD COLUMN offline_alerts INTEGER NOT NULL DEFAULT 1 CHECK (offline_alerts IN (0, 1));",
+  `ALTER TABLE channels ADD COLUMN deleted_at TEXT;
+   ALTER TABLE messages ADD COLUMN channel_deleted_at TEXT;`,
 ];
 
 export { migrations };

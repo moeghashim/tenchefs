@@ -3,8 +3,6 @@ import { Array as Arr, Order, Predicate } from "effect";
 import type { IsoTime } from "../../../time/index.ts";
 import type { TopLevelMessage } from "../../../messages/index.ts";
 
-type ActivityPageRequest = Exclude<ChannelPageRequest, { readonly before: unknown }>;
-
 const AFTER = 1;
 
 function activityOf(message: TopLevelMessage): IsoTime {
@@ -22,13 +20,13 @@ const newestActivityFirst: Order.Order<ActivityCursor> = Order.flip(
   ),
 );
 
-function isPast({ after }: ActivityPageRequest): (message: TopLevelMessage) => boolean {
+function isPast({ after }: ChannelPageRequest): (message: TopLevelMessage) => boolean {
   return (message) => Predicate.isUndefined(after) || newestActivityFirst(keyOf(message), after) === AFTER;
 }
 
 interface ActivityPaging {
   readonly threads: readonly TopLevelMessage[];
-  readonly page: ActivityPageRequest;
+  readonly page: ChannelPageRequest;
 }
 
 function activityPage({ page, threads }: ActivityPaging): StoredPage {
@@ -36,4 +34,4 @@ function activityPage({ page, threads }: ActivityPaging): StoredPage {
   return { hasMore: past.length > page.limit, messages: Arr.reverse(Arr.take(past, page.limit)) };
 }
 
-export { type ActivityPageRequest, activityPage };
+export { activityPage };

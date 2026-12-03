@@ -37,7 +37,6 @@ interface MemoryWebhookCommandTokensOptions {
 }
 
 type MemoryWebhookCommandTokensSection = WebhookCommandTokensSection & {
-  readonly dropWebhookCommandTokens: (threadIds: ReadonlySet<MessageId>) => void;
   readonly dropWebhookCommandTokensOf: (handler: IdentityName) => void;
 };
 
@@ -68,13 +67,6 @@ function memoryWebhookCommandTokens({
       open(() => {
         tokens.set(stored.hash, { ...stored });
       }),
-    dropWebhookCommandTokens: (threadIds) => {
-      for (const [hash, stored] of tokens) {
-        if (threadIds.has(stored.threadId)) {
-          tokens.delete(hash);
-        }
-      }
-    },
     dropWebhookCommandTokensOf: (handler) => {
       for (const [hash, stored] of tokens) {
         if (stored.handler === handler) {

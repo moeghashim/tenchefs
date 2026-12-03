@@ -55,7 +55,7 @@ const LIST_ALL = `SELECT ${COLUMNS} FROM scheduled_messages WHERE deleted_at IS 
 const LIST_CHANNEL = `SELECT ${COLUMNS} FROM scheduled_messages WHERE deleted_at IS NULL AND channel = ? ORDER BY id`;
 const SAVE = `UPDATE scheduled_messages SET text = ?, cron = ?, run_at = ?, time_zone = ?, status = ?, paused_because = ?, runs_from = ?, last_run_due = ?,
   last_run_outcome = ?, last_run_message = ?, updated_at = ? WHERE id = ?`;
-const CHANNEL_EXISTS = "SELECT 1 AS found FROM channels WHERE name = ?";
+const CHANNEL_EXISTS = "SELECT 1 AS found FROM channels WHERE name = ? AND deleted_at IS NULL";
 const MARK_DELETED = "UPDATE scheduled_messages SET deleted_at = ? WHERE id = ?";
 
 const MessageIdColumn = Schema.Int.pipe(Schema.refine(isMessageId));

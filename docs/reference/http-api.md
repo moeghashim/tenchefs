@@ -697,7 +697,7 @@ Refusals: 404 [`channel_not_found`](refusals.md#channel_not_found) when there is
 
 ### `DELETE /v1/channels/:name`
 
-Deletes a Channel and everything in it: its Messages and Threads, their Mentions, follows, Attachments, subscriptions, Read positions and Webhook command calls. The name can be created again, as a new, empty Channel.
+Deletes a Channel, softly: it and everything in it (its Messages and Threads, their Mentions, follows, Attachments, subscriptions, Read positions and Scheduled messages) are hidden from every surface, and kept. Its pending webhook deliveries stop. Reading, posting to or subscribing to it is 404 [`channel_not_found`](refusals.md#channel_not_found). The name stays taken: creating it is 409 [`channel_exists`](refusals.md#channel_exists), saying an Admin can restore it ([ADR 0181](../adr/0181-deleting-a-channel-is-soft-and-its-name-stays-taken.md)).
 
 Who may: an Admin.
 
@@ -706,6 +706,18 @@ Body: none.
 Answer: `{ channel }`, as it was.
 
 Refusals: 403 [`admin_only`](refusals.md#admin_only) when the caller isn't an Admin; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
+
+### `POST /v1/channels/:name/restore`
+
+Restores a deleted Channel with everything in it, as it was. Messages deleted before the Channel was stay deleted.
+
+Who may: an Admin.
+
+Body: none.
+
+Answer: `{ channel }`.
+
+Refusals: 403 [`admin_only`](refusals.md#admin_only) when the caller isn't an Admin; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no deleted Channel of that name.
 
 ### `PUT /v1/channels/:name/subscription`
 
@@ -741,11 +753,11 @@ Reads a page of the Channel's Threads, as their top-level Messages, by recent ac
 
 Who may: any Identity.
 
-Query: `cursor?`, `before?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `before` is a Message ID: instead of the activity order, the page holds the Threads posted before it, newest last, and its `cursor` is null. `limit` is 1–200, default 50.
+Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0182-a-channel-page-has-no-before.md)).
 
 Answer: `{ messages, hasMore, cursor, receipts }`. `cursor` is null when `hasMore` is false; `receipts` holds the Read receipts of every Message on the page.
 
-Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a bad `cursor`, `before` or `limit`; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
+Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a bad `cursor` or `limit`; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
 
 ### `POST /v1/messages`
 

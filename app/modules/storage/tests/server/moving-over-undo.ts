@@ -1,4 +1,6 @@
 const UNDO_MOVING_OVER: readonly string[] = [
+  "ALTER TABLE messages DROP COLUMN channel_deleted_at",
+  "ALTER TABLE channels DROP COLUMN deleted_at",
   "ALTER TABLE identities DROP COLUMN offline_alerts",
   "DROP TABLE admins_awaiting_login_links",
   `CREATE TABLE admin_setting (

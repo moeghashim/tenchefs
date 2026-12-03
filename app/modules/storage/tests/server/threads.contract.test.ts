@@ -1,5 +1,3 @@
-import { Array as Arr, Effect, Option, pipe } from "effect";
-import type { Message, MessageId } from "../../../messages/index.ts";
 import {
   appendTo,
   channelFixture as channel,
@@ -10,24 +8,12 @@ import {
   storageLayers,
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
+import { Effect } from "effect";
 
 const MISSING = 999_999;
 const FIRST = 1;
-const PAGE = 2;
 const LARGE_PAGE = 10;
-const FOURTH = 3;
-const SECOND = 1;
-const THIRD = 2;
 const unavailable = { _tag: "StorageUnavailable" };
-
-interface PageBefore {
-  readonly before: MessageId;
-  readonly limit: number;
-}
-
-function pageBefore(posted: readonly Message[], index: number): PageBefore {
-  return { before: Option.getOrThrow(Arr.get(posted, index)).id, limit: PAGE };
-}
 
 it.effect.each(storageLayers)("storage contract ($adapter): a thread is found from any message in it", ({ layer }) =>
   Effect.gen(function* threadFromAny() {
@@ -114,28 +100,6 @@ it.effect.each(storageLayers)(
         ],
       });
     }),
-);
-
-it.effect.each(storageLayers)("storage contract ($adapter): a channel page goes back from a message ID", ({ layer }) =>
-  Effect.gen(function* pageBack() {
-    const { storage } = yield* openStore(layer);
-    yield* storage.createChannel(channel("grill"));
-    const posted = yield* pipe(
-      ["m0", "m1", "m2", "m3", "m4"],
-      Effect.forEach((text) => appendTo(storage)(newMessage("grill", text)), { concurrency: 1 }),
-    );
-    const pages = yield* pipe(
-      [{ limit: PAGE }, ...Arr.map([FOURTH, SECOND, THIRD], (index) => pageBefore(posted, index))] as const,
-      Effect.forEach((request) => storage.listChannelMessages(nameOf("grill"), request), { concurrency: 1 }),
-    );
-
-    expect(pages).toMatchObject([
-      { hasMore: true, messages: [{ text: "m3" }, { text: "m4" }] },
-      { hasMore: true, messages: [{ text: "m1" }, { text: "m2" }] },
-      { hasMore: false, messages: [{ text: "m0" }] },
-      { hasMore: false, messages: [{ text: "m0" }, { text: "m1" }] },
-    ]);
-  }),
 );
 
 it.effect.each(storageLayers)("storage contract ($adapter): the page of a missing channel is undefined", ({ layer }) =>

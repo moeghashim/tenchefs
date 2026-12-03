@@ -17,10 +17,13 @@ type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const MessageIdColumn = Schema.Int.pipe(Schema.refine(isMessageId));
 
+const DELETED_CHANNELS = "SELECT name FROM channels WHERE deleted_at IS NOT NULL";
+
 const READ_POSITIONS = `SELECT channel, NULL AS thread_id, message_id FROM channel_read_positions
-    WHERE identity_name = ?1
+    WHERE identity_name = ?1 AND channel NOT IN (${DELETED_CHANNELS})
   UNION ALL SELECT messages.channel, t.thread_id, t.message_id
     FROM thread_read_positions AS t JOIN messages ON messages.id = t.thread_id WHERE t.identity_name = ?1
+      AND messages.channel NOT IN (${DELETED_CHANNELS})
   ORDER BY channel, thread_id NULLS FIRST`;
 
 const ReadPositionRow = Schema.Struct({

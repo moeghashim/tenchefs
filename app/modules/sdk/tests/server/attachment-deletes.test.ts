@@ -44,44 +44,25 @@ function postedInLounge(ann: TestIdentity): Effect.Effect<readonly Attachment["i
   });
 }
 
-it.effect("deleting a channel deletes its attachments: each asset URL gives 404 and the disk holds no bytes", () =>
-  Effect.gen(function* channelDeleteTakesBytes() {
-    const cookout = yield* TestCookout;
-    const { ann, ids } = yield* postedInGrill(cookout);
-    const keptIds = yield* postedInLounge(ann);
-    const before = yield* cookout.heldAssets([...ids, ...keptIds]);
-    yield* answer(() => cookout.client.deleteChannel("grill"));
-    const served = yield* Effect.forEach(ids, (id) => refusal(() => ann.client.getAttachment(id)), ONE_AT_A_TIME);
-    const after = yield* cookout.heldAssets([...ids, ...keptIds]);
+it.effect(
+  "deleting a channel keeps its attachments' bytes but serves none (404), and a restore serves them again",
+  () =>
+    Effect.gen(function* channelDeleteKeepsBytes() {
+      const cookout = yield* TestCookout;
+      const { ann, ids } = yield* postedInGrill(cookout);
+      const keptIds = yield* postedInLounge(ann);
+      yield* answer(() => cookout.client.deleteChannel("grill"));
+      const served = yield* Effect.forEach(ids, (id) => refusal(() => ann.client.getAttachment(id)), ONE_AT_A_TIME);
+      const held = yield* cookout.heldAssets([...ids, ...keptIds]);
+      const restored = yield* Effect.andThen(
+        answer(() => cookout.client.restoreChannel("grill")),
+        Effect.forEach(ids, (id) => answer(() => ann.client.getAttachment(id)), ONE_AT_A_TIME),
+      );
 
-    expect(before).toStrictEqual([...ids, ...keptIds]);
-    expect(served).toMatchObject([gone, gone, gone]);
-    expect(after).toStrictEqual(keptIds);
-  }).pipe(Effect.provide(testCookout({ storage: "sqlite" }))),
-);
-
-it.effect("when the asset store can't remove the bytes, the failure is logged and the channel delete stands", () =>
-  Effect.gen(function* removalFails() {
-    const cookout = yield* TestCookout;
-    const { ann, ids } = yield* postedInGrill(cookout);
-    const deleted = yield* answer(() => cookout.client.deleteChannel("grill"));
-    const after = yield* Effect.all(
-      {
-        channel: refusal(() => ann.client.getChannel("grill")),
-        served: Effect.forEach(ids, (id) => refusal(() => ann.client.getAttachment(id)), ONE_AT_A_TIME),
-      },
-      ONE_AT_A_TIME,
-    );
-    const logs = yield* cookout.logs;
-
-    expect(deleted).toMatchObject({ channel: { name: "grill" } });
-    expect(after).toMatchObject({
-      channel: { code: "channel_not_found", status: NOT_FOUND },
-      served: [gone, gone, gone],
-    });
-    expect(logs).toContainEqual({
-      level: "ERROR",
-      message: `The bytes of 3 attachments of the deleted channel grill couldn't be removed from the asset store (${Arr.join(ids, ", ")}): The test made this asset store fail to remove.`,
-    });
-  }).pipe(Effect.provide(testCookout({ assets: "failing-removes" }))),
+      expect({ held, restored: restored.length, served }).toMatchObject({
+        held: [...ids, ...keptIds],
+        restored: ids.length,
+        served: [gone, gone, gone],
+      });
+    }).pipe(Effect.provide(testCookout({ storage: "sqlite" }))),
 );

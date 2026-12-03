@@ -39,19 +39,6 @@ interface ThreadLoaded {
 
 type ThreadState = { readonly status: "loading" } | Failure | ThreadLoaded;
 
-type BeforeState =
-  | { readonly status: "loading" }
-  | { readonly status: "loaded"; readonly id: MessageId | null }
-  | Failure;
-
 const LOADING = { status: "loading" } as const;
 
-export {
-  type BeforeState,
-  LOADING,
-  type PageLoaded,
-  type PageState,
-  type ReadState,
-  type ThreadLoaded,
-  type ThreadState,
-};
+export { LOADING, type PageLoaded, type PageState, type ReadState, type ThreadLoaded, type ThreadState };

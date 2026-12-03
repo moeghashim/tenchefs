@@ -1,5 +1,17 @@
 # @ai-hero/cookout
 
+## 0.16.0
+
+### Minor Changes
+
+- 758f4a3: **Breaking:** a channel page no longer takes `before`. `ListMessagesQuery.before` is removed from the SDK's `listMessages`, and `GET /v1/channels/:name/messages` ignores a `before` parameter, like any unknown one, so the page is the most recently active threads; page on with `cursor`. The Inbox history's `before` and search's `before:` filter are unchanged.
+
+## 0.15.0
+
+### Minor Changes
+
+- 8854d21: Deleting a channel is now soft. `cookout channel delete` (and `DELETE /v1/channels/:name`) hides the channel and everything in it from every surface but keeps it all, and its name stays taken: creating it again is refused with `channel_exists`. An admin brings it back, as it was, with the new `cookout channel restore <name>` (`POST /v1/channels/:name/restore`, `client.restoreChannel(name)`).
+
 ## 0.14.3
 
 ### Patch Changes

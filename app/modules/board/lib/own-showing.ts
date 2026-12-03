@@ -27,7 +27,6 @@ type OwnShown = "channels" | "webhookCommands" | "schedules" | "subscriptions";
 interface OwnShowing {
   readonly channelPages: ChannelPageCalls;
   readonly threads: ThreadCalls;
-  readonly subscribeShowingBefore: (place: ThreadPlace) => Subscribe;
   readonly calls: BoardCalls;
   readonly dismissNotice: () => void;
 }
@@ -41,6 +40,7 @@ interface OwnState {
   readonly messages: MessagesHeld;
   readonly closingRefusal: ClosingRefusal | null;
   readonly messageDeleting: ReturnType<BoardCalls["deleting"]>;
+  readonly channelDeleting: ReturnType<BoardCalls["channelDeleting"]>;
   readonly titleAsked: MessageId | null;
 }
 
@@ -95,7 +95,6 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
       subscribeShowing: (name) => followedBy(following, () => pages.show(name)),
     },
     dismissNotice: own.dismissNotice,
-    subscribeShowingBefore: (place) => followedBy(following, () => messages.showBefore(place)),
     threads: {
       ack: threads.ack,
       call: threads.call,
@@ -112,6 +111,7 @@ function createOwn(options: OwnOptions): Own {
     parts,
     showing: (following) => showingOf(parts, following),
     state: () => ({
+      channelDeleting: parts.calls.channelDeleting(),
       channels: parts.channels.state(),
       closingRefusal: parts.calls.closingRefusal(),
       messageDeleting: parts.calls.deleting(),

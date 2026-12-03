@@ -248,13 +248,7 @@ function channelPageIn({ channel, messages, page }: ChannelPaging): StoredPage {
     messages,
     (message): message is TopLevelMessage => message.kind === "top-level" && message.channel === channel,
   );
-  if (!("before" in page)) {
-    return activityPage({ page, threads: Arr.map(threads, (parent) => current({ messages, parent })) });
-  }
-  const { before } = page;
-  const older = Arr.filter(threads, (message) => message.id < before);
-  const shown = Arr.takeRight(older, page.limit);
-  return { hasMore: older.length > shown.length, messages: Arr.map(shown, (parent) => current({ messages, parent })) };
+  return activityPage({ page, threads: Arr.map(threads, (parent) => current({ messages, parent })) });
 }
 
 export { type MemoryThreads, channelPageIn, current, findMessage, memoryThreads, repliesTo, threadChangedBy };

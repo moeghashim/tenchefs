@@ -18,7 +18,7 @@ const PAGE_OF_TWO = 2;
 const deleting = { deletedAt: isoTime("2026-01-05T00:00:00.000Z"), deletedBy: identityName("ada") };
 
 type Store = Storage["Service"];
-type ActivityCursor = NonNullable<Exclude<ChannelPageRequest, { readonly before: unknown }>["after"]>;
+type ActivityCursor = NonNullable<ChannelPageRequest["after"]>;
 
 interface FourThreads {
   readonly first: Message;
@@ -93,18 +93,6 @@ it.effect.each(storageLayers)(
         { hasMore: true, texts: ["b", "a"] },
         { hasMore: false, texts: ["c", "d"] },
       ]);
-    }),
-);
-
-it.effect.each(storageLayers)(
-  "storage contract ($adapter): before reads the threads posted just before a message ID, oldest first",
-  ({ layer }) =>
-    Effect.gen(function* pageBefore() {
-      const { storage } = yield* openStore(layer);
-      const { fourth } = yield* fourThreads(storage);
-      const page = yield* pageOf(storage, { before: fourth.id, limit: PAGE_OF_TWO });
-
-      expect(page).toMatchObject({ hasMore: true, texts: ["b", "c"] });
     }),
 );
 

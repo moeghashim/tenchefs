@@ -5,7 +5,6 @@ import {
   channelPage,
   closingRefusal,
   deletedSchedules,
-  messageBeforeOf,
   scheduleListOf,
   selectedStore,
   subscribedChannels,
@@ -25,13 +24,11 @@ function storesOf(store: BoardStore, parent: TopLevelMessage): readonly External
   const read = store.snapshot;
   const page = channelPage(parent.channel);
   const thread = threadOf(place);
-  const before = messageBeforeOf(place);
   const schedules = scheduleListOf(parent.channel);
   return [
     selectedStore({ snapshot: () => channelList(read()), subscribe: store.subscribeShowing("channels") }),
     selectedStore({ snapshot: () => page(read()), subscribe: store.channelPages.subscribeShowing(parent.channel) }),
     selectedStore({ snapshot: () => thread(read()), subscribe: store.threads.subscribeShowing(place) }),
-    selectedStore({ snapshot: () => before(read()), subscribe: store.subscribeShowingBefore(place) }),
     selectedStore({ snapshot: () => webhookCommandList(read()), subscribe: store.subscribeShowing("webhookCommands") }),
     selectedStore({ snapshot: () => subscribedChannels(read()), subscribe: store.subscribeShowing("subscriptions") }),
     selectedStore({ snapshot: () => schedules(read()), subscribe: store.subscribeShowing("schedules") }),

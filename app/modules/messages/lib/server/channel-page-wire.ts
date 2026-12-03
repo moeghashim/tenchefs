@@ -26,7 +26,6 @@ const ActivityCursorFromString = Schema.String.pipe(
 );
 
 const ChannelPageQuerySchema = Schema.Struct({
-  before: ListMessagesQuerySchema.fields.before,
   cursor: Schema.optionalKey(ActivityCursorFromString),
   limit: ListMessagesQuerySchema.fields.limit,
 });

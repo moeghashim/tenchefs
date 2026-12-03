@@ -10,9 +10,8 @@ import {
   opened,
   postedIn,
   repliedTo,
-  shown,
 } from "./held-store.ts";
-import { channelPage, createBoardStore, messageBeforeOf, threadOf } from "../index.ts";
+import { channelPage, createBoardStore, threadOf } from "../index.ts";
 import { expect, it, vi } from "vitest";
 import { createLive } from "../../live/index.ts";
 import { handLive } from "../../testing/web.ts";
@@ -195,30 +194,6 @@ it("a change asked of a channel page nobody has read leaves the store as it was"
   store.channelPages.editCallData(channel, "{}");
 
   expect([store.snapshot().messages, channelPage(channel)(store.snapshot()).status]).toStrictEqual([before, "loading"]);
-});
-
-it("link down then up reads again the message before each shown place, and not one nobody shows", {
-  timeout: 5000,
-}, async () => {
-  expect.hasAssertions();
-
-  const [kept, dropped] = await Promise.all([postedIn("store-before-kept"), postedIn("store-before-dropped")]);
-  const { client, reads } = countingReads();
-  const { hand, store } = opened({ client });
-  shown(store.subscribeShowingBefore(kept)(vi.fn<() => void>()));
-  const hide = store.subscribeShowingBefore(dropped)(vi.fn<() => void>());
-  await vi.waitFor(() => {
-    expect([
-      messageBeforeOf(kept)(store.snapshot()).status,
-      messageBeforeOf(dropped)(store.snapshot()).status,
-    ]).toStrictEqual(["loaded", "loaded"]);
-  });
-  hide();
-  bounce(hand);
-
-  await vi.waitFor(() => {
-    expect(reads).toStrictEqual([kept.channel, dropped.channel, kept.channel]);
-  });
 });
 
 it("an ID the stream reuses for a reply leaves its channel page and its thread panel", { timeout: 5000 }, async () => {

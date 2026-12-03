@@ -291,6 +291,10 @@ const postgresMigrations: readonly (readonly string[])[] = [
   POSTGRES_SETUP_LINKS_MIGRATION,
   POSTGRES_MOVING_OVER_MIGRATION,
   ["ALTER TABLE identities ADD COLUMN offline_alerts boolean NOT NULL DEFAULT TRUE"],
+  [
+    'ALTER TABLE channels ADD COLUMN deleted_at text COLLATE "C"',
+    'ALTER TABLE messages ADD COLUMN channel_deleted_at text COLLATE "C"',
+  ],
 ];
 
 export { postgresMigrations };

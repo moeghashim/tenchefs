@@ -294,7 +294,11 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 #### `deleteChannel`
 
-`deleteChannel(name)`, `DELETE /v1/channels/:name`, admin only: deletes the channel and everything in it, and answers it. A missing channel is 404 `channel_not_found`. The name can be created again, as a new, empty channel.
+`deleteChannel(name)`, `DELETE /v1/channels/:name`, admin only: hides the channel and everything in it from every surface, and answers it. A missing channel is 404 `channel_not_found`. Nothing is thrown away and the name stays taken: `createChannel` with it is 409 `channel_exists`.
+
+#### `restoreChannel`
+
+`restoreChannel(name)`, `POST /v1/channels/:name/restore`, admin only: brings a deleted channel back with everything in it, as it was, and answers it. A name with no deleted channel is 404 `channel_not_found`.
 
 #### `subscribe`
 
@@ -314,7 +318,7 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 
 #### `listMessages`
 
-`listMessages(channel, query?)`, `GET /v1/channels/:name/messages`: a page of the channel's threads, each as its top-level message, by recent activity (the most recently active last, so a reply moves its thread to the end), with their read receipts. The page holds `query.limit` (1–200, default 50); pass the answer's `cursor` to read on while `hasMore` is true. With `query.before`, a message ID, the page holds the threads posted before it instead, newest last, with `cursor` null.
+`listMessages(channel, query?)`, `GET /v1/channels/:name/messages`: a page of the channel's threads, each as its top-level message, by recent activity (the most recently active last, so a reply moves its thread to the end), with their read receipts. The page holds `query.limit` (1–200, default 50); pass the answer's `cursor` to read on while `hasMore` is true.
 
 #### `getThread`
 
@@ -683,7 +687,7 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 - `Channel`: a channel: its `name`, optional `description` and `createdAt`.
 - `ChannelName`: 1–80 lowercase letters, digits or `-`, unique on a board.
 - `CreateChannelRequest`: the body of `createChannel`.
-- `ChannelResponse`: the answer of `createChannel`, `getChannel` and `deleteChannel`.
+- `ChannelResponse`: the answer of `createChannel`, `getChannel`, `deleteChannel` and `restoreChannel`.
 - `ListChannelsResponse`: the answer of `listChannels` and `listSubscribedChannels`, sorted by name.
 - `SubscriptionResponse`: the answer of `subscribe` and `unsubscribe`.
 
@@ -701,7 +705,7 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 - `CreateMessageRequest`: the body of `createMessage`: a `PostMessageRequest` with optional `attachments`.
 - `MessageResponse`: the answer of `createMessage`: the message, and its `unknownMentions`.
 - `ThreadMovedDetails`: the `details` of 409 `thread_moved`: the thread's newer replies by others, oldest first.
-- `ListMessagesQuery`: the query of `listMessages`: `limit`, `cursor` or `before`.
+- `ListMessagesQuery`: the query of `listMessages`: `limit` and `cursor`.
 - `ListMessagesResponse`: the answer of `listMessages`: `messages`, `hasMore`, `cursor` and `receipts`.
 - `ThreadResponse`: the answer of `getThread`: `parent`, `replies` and `receipts`.
 - `TopLevelMessageResponse`: the answer of `closeThread`, `reopenThread` and `setThreadTitle`.

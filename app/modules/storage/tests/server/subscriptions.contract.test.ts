@@ -3,6 +3,7 @@ import type { Storage, StorageUnavailable } from "../../../storage/server.ts";
 import {
   channelFixture as channel,
   channelName,
+  fixtureTime,
   identityFixture as identity,
   identityName as nameOf,
   openStore,
@@ -66,19 +67,24 @@ it.effect.each(storageLayers)(
     }),
 );
 
-it.effect.each(storageLayers)("storage contract ($adapter): a deleted channel is no longer subscribed", ({ layer }) =>
-  Effect.gen(function* deletedChannel() {
-    const { storage } = yield* openStore(layer);
-    yield* setUp(storage);
-    yield* storage.subscribeChannel(nameOf("ann"), channelName("ops"));
-    yield* storage.subscribeChannel(nameOf("ann"), channelName("lounge"));
-    yield* storage.deleteChannel(channelName("ops"));
-    yield* storage.createChannel(channel("ops"));
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a deleted channel isn't listed as subscribed, and a restore brings the subscription back",
+  ({ layer }) =>
+    Effect.gen(function* deletedChannel() {
+      const { storage } = yield* openStore(layer);
+      yield* setUp(storage);
+      yield* storage.subscribeChannel(nameOf("ann"), channelName("ops"));
+      yield* storage.subscribeChannel(nameOf("ann"), channelName("lounge"));
+      yield* storage.deleteChannel(channelName("ops"), fixtureTime);
+      const deleted = yield* storage.listSubscribedChannels(nameOf("ann"));
+      yield* storage.restoreChannel(channelName("ops"));
+      const restored = yield* storage.listSubscribedChannels(nameOf("ann"));
 
-    const subscribed = yield* storage.listSubscribedChannels(nameOf("ann"));
-
-    expect(subscribed).toStrictEqual([channel("lounge")]);
-  }),
+      expect([deleted, restored]).toStrictEqual([
+        [channel("lounge")],
+        [channel("lounge"), channel("ops", { description: "Ops talk" })],
+      ]);
+    }),
 );
 
 it.effect.each(storageLayers)(

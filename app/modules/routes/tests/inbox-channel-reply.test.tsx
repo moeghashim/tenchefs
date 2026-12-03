@@ -70,7 +70,7 @@ it("in a channel conversation, the box replies to the newest post's author, and 
   const { answered, close: unmount } = await conversationOpened({
     client: posts.reader,
     hash: `#/inbox/${posts.channel}`,
-    waitingOn: ["listMessages", "getThread"],
+    waitingOn: ["getThread"],
   });
   const box = await sent({ answered, label: "Reply to @web-inbox-channel-reply-bob", text: "Nice" });
   await inConversation().findByRole("feed", { name: "Replies to the post" });
@@ -96,7 +96,7 @@ it("reply on an older post in a channel conversation retargets the box to that p
   const { answered, close: unmount } = await conversationOpened({
     client: posts.reader,
     hash: `#/inbox/${posts.channel}`,
-    waitingOn: ["listMessages", "getThread"],
+    waitingOn: ["getThread"],
   });
   fireEvent.contextMenu(await messageSaying("Deploy at noon?"));
   await chose("Reply");

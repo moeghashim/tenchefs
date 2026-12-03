@@ -47,7 +47,7 @@ interface MemoryWebhookCommandsOptions {
 
 interface MemoryWebhookCommandsSection
   extends WebhookCommandsSection,
-    Pick<MemoryWebhookCommandTokensSection, "dropWebhookCommandTokens" | "dropWebhookCommandTokensOf">,
+    Pick<MemoryWebhookCommandTokensSection, "dropWebhookCommandTokensOf">,
     Pick<MemoryDeliveriesSection, "dropDeliveries"> {
   readonly dropWebhookCommandsOf: (handler: IdentityName) => void;
 }

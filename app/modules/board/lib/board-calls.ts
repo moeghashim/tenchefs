@@ -1,4 +1,3 @@
-import type { Answered, DeletingClient, MessageDeleting } from "./message-deleting.ts";
 import type { AskedFrom, SubscriptionChange, SubscriptionsClient } from "./subscriptions-slice.ts";
 import type {
   Channel,
@@ -7,7 +6,6 @@ import type {
   CookoutEvent,
   CreateChannelRequest,
   IsoTime,
-  Message,
   MessageId,
   SearchRequest,
   SubscriptionResponse,
@@ -20,20 +18,21 @@ import type {
   ScheduledMessage,
   ScheduledMessageId,
 } from "../../scheduled-messages/index.ts";
+import type { DeleteCalls, DeletesClient } from "./board-deletes.ts";
 import type { SetTitle, TitleAsking, TitlingClient } from "./thread-titling.ts";
 import { createTitleAsking, titleRefusal } from "./thread-titling.ts";
 import type { SearchAnswer } from "../../search/web.ts";
 import type { SessionListCalls } from "./session-list.ts";
 import type { SessionsClient } from "./session-calls.ts";
+import { createDeletes } from "./board-deletes.ts";
 import { createMessageAcks } from "./message-acks.ts";
-import { createMessageDeleting } from "./message-deleting.ts";
 import { createThreadClosing } from "./thread-closing.ts";
 import { refusedAs } from "./subscriptions-slice.ts";
 import { sessionCalls } from "./session-calls.ts";
 
 type CallsClient = ClosingClient &
   SessionsClient &
-  DeletingClient &
+  DeletesClient &
   TitlingClient &
   SubscriptionsClient &
   Pick<
@@ -51,17 +50,13 @@ type CallsClient = ClosingClient &
 
 type ScheduleChange = "pause" | "resume" | "remove";
 
-interface BoardCalls extends SessionListCalls, TitleAsking {
+interface BoardCalls extends SessionListCalls, TitleAsking, DeleteCalls {
   readonly createChannel: (request: CreateChannelRequest) => Promise<Channel>;
   readonly setSubscribed: (channel: ChannelName, subscribed: boolean, from: AskedFrom) => void;
   readonly close: (messageId: MessageId) => void;
   readonly reopen: (messageId: MessageId) => void;
   readonly closingRefusal: () => ClosingRefusal | null;
   readonly setTitle: SetTitle;
-  readonly askDelete: (message: Message) => void;
-  readonly cancelDelete: () => void;
-  readonly deleteMessage: (messageId: MessageId, answered: Answered) => void;
-  readonly deleting: () => MessageDeleting;
   readonly ack: (id: MessageId) => void;
   readonly search: (request: SearchRequest) => Promise<SearchAnswer>;
   readonly createScheduledMessage: (request: CreateScheduledMessageRequest) => Promise<ScheduledMessage>;
@@ -178,20 +173,12 @@ function createBoardCalls(options: CallsOptions): BoardCalls {
     client,
     refused: options.changed,
   });
-  const deleting = createMessageDeleting({
-    changed: options.changed,
-    client,
-    deleted: (message) => {
-      heard({ message, type: "message-deleted" });
-    },
-  });
   return {
     ...scheduleCalls(options),
+    ...createDeletes(options),
     ...titleCalls(options),
     ...sessionCalls(client),
     ack: createMessageAcks(client),
-    askDelete: deleting.askDelete,
-    cancelDelete: deleting.cancelDelete,
     close: closing.close,
     closingRefusal: closing.refusal,
     createChannel: async (request) => {
@@ -200,8 +187,6 @@ function createBoardCalls(options: CallsOptions): BoardCalls {
       heard({ subscription: { channel: channel.name, subscribed: true }, type: "subscription" });
       return channel;
     },
-    deleteMessage: deleting.deleteMessage,
-    deleting: deleting.deleting,
     previewScheduledMessage: async (query) => {
       const { nextRuns } = await client.previewScheduledMessage(query);
       return nextRuns;

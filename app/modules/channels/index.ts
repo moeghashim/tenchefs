@@ -53,8 +53,11 @@ export interface ListChannelsResponse {
 /** `GET /v1/channels` lists channels; `POST /v1/channels` creates one, for any identity. */
 export const channelsPath = "/v1/channels";
 
-/** `GET /v1/channels/:name`: one channel. */
+/** `GET /v1/channels/:name`: one channel. `DELETE` deletes it, softly, for an admin. */
 export const channelPath = "/v1/channels/:name";
+
+/** `POST /v1/channels/:name/restore`: brings a deleted channel back, for an admin. */
+export const channelRestorePath = "/v1/channels/:name/restore";
 
 /** The codes the channel routes refuse with: a name in use (409) and a missing channel (404). */
 export const channelErrorCodes = ["channel_exists", "channel_not_found"] as const;

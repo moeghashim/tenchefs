@@ -3,6 +3,7 @@ import type { Storage, StorageUnavailable } from "../../../storage/server.ts";
 import {
   appendTo,
   channelFixture as channel,
+  fixtureTime,
   identityName,
   isoTime,
   messageId,
@@ -17,7 +18,6 @@ const GRILL = channel("grill").name;
 const PAGE = { limit: 10 } as const;
 const MISSING = 999_999;
 const ONE = 1;
-const NONE = 0;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const deleting = { deletedAt: isoTime("2026-01-05T00:00:00.000Z"), deletedBy: identityName("ada") };
 
@@ -138,16 +138,16 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): deleting a channel removes its deleted messages too, so they no longer count",
+  "storage contract ($adapter): a deleted channel keeps its messages, deleted ones too, so they still count",
   ({ layer }) =>
     Effect.gen(function* deleteChannel() {
       const { storage } = yield* openStore(layer);
       const { first } = yield* threadOfThree(storage);
       yield* storage.deleteMessage(first.id, deleting);
-      yield* storage.deleteChannel(GRILL);
+      yield* storage.deleteChannel(GRILL, fixtureTime);
       const count = yield* storage.countMessagesBy(identityName("bob"));
 
-      expect(count).toBe(NONE);
+      expect(count).toBe(ONE);
     }),
 );
 

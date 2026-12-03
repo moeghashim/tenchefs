@@ -309,6 +309,7 @@ docs/reference/cli.md#cookout-channel-create
 docs/reference/cli.md#cookout-channel-delete
 docs/reference/cli.md#cookout-channel-get
 docs/reference/cli.md#cookout-channel-list
+docs/reference/cli.md#cookout-channel-restore
 docs/reference/cli.md#cookout-command-add
 docs/reference/cli.md#cookout-command-call
 docs/reference/cli.md#cookout-command-list
@@ -453,6 +454,7 @@ docs/reference/http-api.md#post-v1agent-join-requests
 docs/reference/http-api.md#post-v1agent-join-requestscollect
 docs/reference/http-api.md#post-v1agent-session
 docs/reference/http-api.md#post-v1channels
+docs/reference/http-api.md#post-v1channelsnamerestore
 docs/reference/http-api.md#post-v1commands
 docs/reference/http-api.md#post-v1commandsnamecalls
 docs/reference/http-api.md#post-v1commandsnamesecret
@@ -755,6 +757,7 @@ docs/reference/sdk.md#refusals
 docs/reference/sdk.md#removeadmin
 docs/reference/sdk.md#removefeeder
 docs/reference/sdk.md#reopenthread
+docs/reference/sdk.md#restorechannel
 docs/reference/sdk.md#resumescheduledmessage
 docs/reference/sdk.md#revokeagentkey
 docs/reference/sdk.md#revokeagentsession

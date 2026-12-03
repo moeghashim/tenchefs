@@ -3,6 +3,7 @@ import type { Storage, StorageUnavailable, StoredScheduledMessage } from "../../
 import {
   channelFixture as channel,
   channelName,
+  fixtureTime,
   identityFixture,
   identityName,
   isoTime,
@@ -204,7 +205,7 @@ it.effect.each(storageLayers)(
       const other = yield* storage.createScheduledMessage({ ...WEEKDAYS, channel: channelName("other") });
       yield* storage.deactivateIdentity(ADA);
       const paused = yield* storage.findScheduledMessage(schedule.id);
-      yield* storage.deleteChannel(channelName("other"));
+      yield* storage.deleteChannel(channelName("other"), fixtureTime);
       const listed = yield* storage.listScheduledMessages();
 
       expect(other).toBeDefined();

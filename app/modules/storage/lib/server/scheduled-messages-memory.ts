@@ -130,16 +130,6 @@ function withSchedules(keeping: Keeping, board: MemoryBoard): StorageService {
       Effect.tap(board.deactivateIdentity(name), ({ status }) =>
         Effect.when(changing(keeping, pausingOf(name)), Effect.succeed(status === "deactivated")),
       ),
-    deleteChannel: (name) =>
-      Effect.tap(board.deleteChannel(name), (channel) =>
-        Effect.when(
-          changing(
-            keeping,
-            dropping((schedule) => schedule.channel === name),
-          ),
-          Effect.succeed(Predicate.isNotUndefined(channel)),
-        ),
-      ),
     deleteIdentity: (name) =>
       Effect.tap(board.deleteIdentity(name), ({ status }) =>
         Effect.when(

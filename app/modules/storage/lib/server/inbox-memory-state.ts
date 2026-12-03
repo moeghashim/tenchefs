@@ -2,7 +2,6 @@ import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "ef
 import type { Message, MessageId, Reaction, ReadReceipt, Reply, TopLevelMessage } from "../../../messages/index.ts";
 import type { NewReaction, ReactionKey, ReactionsSection } from "./reactions.ts";
 import { counted, threadIdOf } from "./messages.ts";
-import type { ChannelName } from "../../../channels/index.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { InboxReason } from "../../../inbox/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
@@ -30,27 +29,6 @@ const EMPTY_INBOX: MemoryInbox = {
   receipts: [],
   subscriptions: new Set(),
 };
-
-interface ForgettingChannel {
-  readonly inbox: MemoryInbox;
-  readonly channel: ChannelName;
-  readonly ids: ReadonlySet<MessageId>;
-}
-
-function withoutChannel({ channel, ids, inbox }: ForgettingChannel): MemoryInbox {
-  const gone = [` channel ${channel}`, ...Arr.flatMap([...ids], (id) => [` thread ${id}`, ` message ${id}`])];
-  function kept(key: string): boolean {
-    return !Arr.some(gone, (scope) => Str.endsWith(scope)(key));
-  }
-  return {
-    follows: new Set(Arr.filter([...inbox.follows], kept)),
-    mentions: new Set(Arr.filter([...inbox.mentions], kept)),
-    positions: new Map(Arr.filter([...inbox.positions], ([key]: readonly [string, MessageId]) => kept(key))),
-    reactions: Arr.filter(inbox.reactions, (reaction) => !ids.has(reaction.messageId)),
-    receipts: Arr.filter(inbox.receipts, (receipt) => !ids.has(receipt.messageId)),
-    subscriptions: new Set(Arr.filter([...inbox.subscriptions], kept)),
-  };
-}
 
 interface ForgettingIdentity {
   readonly inbox: MemoryInbox;
@@ -226,13 +204,4 @@ function memoryReactions({ changeInbox, read }: MemoryReactionsAccess): Reaction
   };
 }
 
-export {
-  EMPTY_INBOX,
-  liveIdsIn,
-  type MemoryInbox,
-  memoryReactions,
-  reactionHistoryFor,
-  shownItem,
-  withoutChannel,
-  withoutIdentity,
-};
+export { EMPTY_INBOX, liveIdsIn, type MemoryInbox, memoryReactions, reactionHistoryFor, shownItem, withoutIdentity };

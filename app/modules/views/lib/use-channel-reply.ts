@@ -1,24 +1,22 @@
 import type { ChannelName, Message, TopLevelMessage } from "../../sdk/index.ts";
-import type { MessageBeforeState, ThreadMessagesState } from "../../board/index.ts";
-import { threadRead, useBoardStore, useMessageBefore, useShownThread } from "./use-board.ts";
+import { threadRead, useBoardStore, useShownThread } from "./use-board.ts";
 import { useCallback, useSyncExternalStore } from "react";
 import type { Composer } from "./thread-draft.ts";
 import type { Draft } from "../../composer/index.ts";
 import type { Selection } from "../../unread/index.ts";
+import type { ThreadMessagesState } from "../../board/index.ts";
 import { threadDraft } from "./thread-draft.ts";
 
 interface ChannelReplyOf {
   readonly composer: Composer;
   readonly channel: ChannelName;
   readonly selection: Selection;
-  readonly first: TopLevelMessage;
   readonly newest: TopLevelMessage;
   readonly me: string;
   readonly replied: () => void;
 }
 
 interface ChannelReply {
-  readonly before: MessageBeforeState;
   readonly post: Message;
   readonly state: ThreadMessagesState;
   readonly draft: Draft;
@@ -27,15 +25,7 @@ interface ChannelReply {
   readonly replied: () => void;
 }
 
-export function useChannelReply({
-  channel,
-  composer,
-  first,
-  me,
-  newest,
-  replied,
-  selection,
-}: ChannelReplyOf): ChannelReply {
+export function useChannelReply({ channel, composer, me, newest, replied, selection }: ChannelReplyOf): ChannelReply {
   const { replyPost } = useSyncExternalStore(selection.subscribe, selection.snapshot);
   const post = replyPost ?? newest;
   const store = useBoardStore();
@@ -50,7 +40,6 @@ export function useChannelReply({
     [channel, composer, me, selection, store],
   );
   return {
-    before: useMessageBefore({ channel, id: first.id }),
     draft,
     field: `Reply to @${post.author.name}`,
     onReply,

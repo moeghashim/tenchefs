@@ -2,14 +2,12 @@ import { Array as Arr, Effect, Predicate } from "effect";
 import type { ChannelPageRequest, MessagesSection, StoredPage } from "./messages.ts";
 import type { Message, TopLevelMessage } from "../../../messages/index.ts";
 import { messageColumns, toMessage } from "./message-rows-sqlite.ts";
-import type { ActivityPageRequest } from "./thread-activity.ts";
 import type { ChannelName } from "../../../channels/index.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import { channelExists } from "./messages-sqlite.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
-type BeforePageRequest = Extract<ChannelPageRequest, { readonly before: unknown }>;
 
 interface Paging<Page> {
   readonly db: SqlDatabase;
@@ -42,7 +40,7 @@ function isTopLevel(message: Message): message is TopLevelMessage {
   return message.kind === "top-level";
 }
 
-function startOf({ after }: ActivityPageRequest): readonly [string, number] {
+function startOf({ after }: ChannelPageRequest): readonly [string, number] {
   if (Predicate.isUndefined(after)) {
     return NEWEST_ACTIVITY;
   }
@@ -56,26 +54,10 @@ function pageOfRows(rows: readonly unknown[], limit: number): Fails<StoredPage> 
   });
 }
 
-function activityPageOf({ channel, db, page }: Paging<ActivityPageRequest>): Fails<StoredPage> {
+function activityPageOf({ channel, db, page }: Paging<ChannelPageRequest>): Fails<StoredPage> {
   return db
     .all(activitySql(db), channel, ...startOf(page), page.limit + ONE_MORE)
     .pipe(Effect.flatMap((rows) => pageOfRows(rows, page.limit)));
-}
-
-function beforePageOf({ channel, db, page }: Paging<BeforePageRequest>): Fails<StoredPage> {
-  const sql = `SELECT ${messageColumns(db)} FROM messages
-    WHERE channel = ? AND reply_to IS NULL AND deleted_at IS NULL AND id < ? ORDER BY id DESC LIMIT ?`;
-  return db
-    .all(sql, channel, page.before, page.limit + ONE_MORE)
-    .pipe(Effect.flatMap((rows) => pageOfRows(rows, page.limit)));
-}
-
-function pageOf(paging: Paging<ChannelPageRequest>): Fails<StoredPage> {
-  const { page } = paging;
-  if ("before" in page) {
-    return beforePageOf({ ...paging, page });
-  }
-  return activityPageOf({ ...paging, page });
 }
 
 function sqlChannelPages(db: SqlDatabase): Pick<MessagesSection, "listChannelMessages"> {
@@ -83,7 +65,7 @@ function sqlChannelPages(db: SqlDatabase): Pick<MessagesSection, "listChannelMes
     listChannelMessages: (channel, page) =>
       Effect.flatMap(channelExists({ channel, db }), (exists) => {
         if (exists) {
-          return pageOf({ channel, db, page });
+          return activityPageOf({ channel, db, page });
         }
         return Effect.undefined;
       }),

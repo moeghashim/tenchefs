@@ -1,4 +1,4 @@
-import type { Message, MessageId, ReadReceipt, Reply, TopLevelMessage } from "../../sdk/index.ts";
+import type { Message, ReadReceipt, Reply, TopLevelMessage } from "../../sdk/index.ts";
 import type { MessageMenu } from "../../unread/index.ts";
 import { PostReplies } from "./post-replies.tsx";
 import { PostStream } from "./post-stream.tsx";
@@ -8,11 +8,10 @@ import { useMemo } from "react";
 
 const TEXT = { later: "Later posts", posts: "Posts" } as const;
 const NONE = 0;
+const NO_RECEIPTS: readonly ReadReceipt[] = [];
 
 interface ChannelPostStreamsProps {
-  readonly before: TopLevelMessage | null;
   readonly posts: readonly TopLevelMessage[];
-  readonly receipts: readonly ReadReceipt[];
   readonly post: Message;
   readonly replies: readonly Reply[];
   readonly replyReceipts: readonly ReadReceipt[];
@@ -21,26 +20,10 @@ interface ChannelPostStreamsProps {
   readonly reply: ReplyAction;
 }
 
-function shownOf(before: TopLevelMessage | null, posts: readonly TopLevelMessage[]): readonly TopLevelMessage[] {
-  if (before === null) {
-    return posts;
-  }
-  return [before, ...posts];
-}
-
-function idOf(message: TopLevelMessage | null): MessageId | null {
-  if (message === null) {
-    return null;
-  }
-  return message.id;
-}
-
 export function ChannelPostStreams(props: ChannelPostStreamsProps): ReactNode {
-  const { before, me, menu, post, receipts } = props;
-  const shown = useMemo(() => shownOf(before, props.posts), [before, props.posts]);
-  const readPosition = idOf(before);
-  const upTo = useMemo(() => shown.filter((message) => message.id <= post.id), [shown, post]);
-  const later = useMemo(() => shown.filter((message) => message.id > post.id), [shown, post]);
+  const { me, menu, post, posts } = props;
+  const upTo = useMemo(() => posts.filter((message) => message.id <= post.id), [posts, post]);
+  const later = useMemo(() => posts.filter((message) => message.id > post.id), [posts, post]);
   return (
     <>
       <PostStream
@@ -49,8 +32,8 @@ export function ChannelPostStreams(props: ChannelPostStreamsProps): ReactNode {
         me={me}
         menu={menu}
         messages={upTo}
-        readPosition={readPosition}
-        receipts={receipts}
+        readPosition={null}
+        receipts={NO_RECEIPTS}
         reply={props.reply}
       />
       {props.replies.length > NONE && (
@@ -63,8 +46,8 @@ export function ChannelPostStreams(props: ChannelPostStreamsProps): ReactNode {
           me={me}
           menu={menu}
           messages={later}
-          readPosition={readPosition}
-          receipts={receipts}
+          readPosition={null}
+          receipts={NO_RECEIPTS}
           reply={props.reply}
         />
       )}

@@ -264,9 +264,9 @@ Concept: [Setup link](../learn/1-start-a-board.md#setup-link).
 
 Status 409.
 
-`POST /v1/channels` named a channel that already exists.
+`POST /v1/channels` named a channel that already exists, or one that was deleted: a deleted channel's name stays taken.
 
-Choose another name, or post in the existing channel.
+Choose another name, or post in the existing channel. For a deleted one, an admin can bring it back with `cookout channel restore <name>`.
 
 Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 

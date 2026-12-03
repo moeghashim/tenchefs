@@ -92,14 +92,14 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): deleting a channel forgets its messages' read receipts",
+  "storage contract ($adapter): deleting a channel hides its messages' read receipts",
   ({ layer }) =>
     Effect.gen(function* deleteForgets() {
       const storage = yield* storeWithPeople(layer);
       const mention = yield* appendTo(storage)(newMessage("grill", "@bob look", { ...ANN, mentions: ["bob"] }));
       yield* storage.ackMessage(nameOf("bob"), mention.id, fixtureTime);
 
-      yield* storage.deleteChannel(channelName("grill"));
+      yield* storage.deleteChannel(channelName("grill"), fixtureTime);
       const kept = yield* storage.listReadReceipts([mention.id]);
 
       expect(kept).toStrictEqual([]);

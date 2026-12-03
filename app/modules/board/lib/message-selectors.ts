@@ -4,7 +4,6 @@ import type { PageLoaded, ReadState, ThreadLoaded } from "./message-states.ts";
 import type { CallState } from "./webhook-command-call.ts";
 import type { MessagesHeld } from "./messages-table.ts";
 import type { ThreadPlace } from "./threads-part.ts";
-import { beforeKey } from "./messages-part.ts";
 import { heldTopLevel } from "./messages-table.ts";
 import { inActivityOrder } from "./thread-order.ts";
 import { threadKey } from "./threads-part.ts";
@@ -33,11 +32,6 @@ interface ThreadMessagesLoaded {
 }
 
 type ThreadMessagesState = { readonly status: "loading" } | Failure | ThreadMessagesLoaded;
-
-type MessageBeforeState =
-  | { readonly status: "loading" }
-  | { readonly status: "loaded"; readonly message: TopLevelMessage | null; readonly receipts: readonly ReadReceipt[] }
-  | Failure;
 
 function sameItems<Item>(one: readonly Item[], other: readonly Item[]): boolean {
   return one.length === other.length && one.every((item, index) => item === other[index]);
@@ -133,44 +127,4 @@ function threadMessages(place: ThreadPlace): (held: MessagesHeld) => ThreadMessa
   };
 }
 
-interface Placed {
-  readonly held: MessagesHeld;
-  readonly id: MessageId | null;
-}
-
-function heldBefore({ held, id }: Placed): TopLevelMessage | null {
-  if (id === null) {
-    return null;
-  }
-  return heldTopLevel({ held, id });
-}
-
-function receiptsOfHeld(held: MessagesHeld, message: TopLevelMessage | null): readonly ReadReceipt[] {
-  if (message === null) {
-    return [];
-  }
-  return held.receipts.get(message.id) ?? [];
-}
-
-function messageBefore(place: ThreadPlace): (held: MessagesHeld) => MessageBeforeState {
-  const key = beforeKey(place);
-  const answer = kept<MessageBeforeState>();
-  return (held) => {
-    const before = held.before.get(key) ?? LOADING;
-    if (before.status !== "loaded") {
-      return before;
-    }
-    const message = heldBefore({ held, id: before.id });
-    const receipts = receiptsOfHeld(held, message);
-    return answer([before, message, ...receipts], () => ({ message, receipts, status: "loaded" }));
-  };
-}
-
-export {
-  type ChannelMessagesState,
-  type MessageBeforeState,
-  type ThreadMessagesState,
-  channelMessages,
-  messageBefore,
-  threadMessages,
-};
+export { type ChannelMessagesState, type ThreadMessagesState, channelMessages, threadMessages };

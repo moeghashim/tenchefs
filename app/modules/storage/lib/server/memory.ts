@@ -1,9 +1,9 @@
 import { Effect, Predicate, Ref } from "effect";
+import { memoryChannelDeletes, memoryChannels } from "./channels.ts";
 import { memoryIdentityLifecycle, memoryIdentitySections } from "./identity-sections.ts";
 import type { MemoryBoard } from "./service.ts";
 import type { Scope } from "effect";
 import { memoryAgentSessionSections } from "./agent-join-requests-memory.ts";
-import { memoryChannels } from "./channels.ts";
 import { memoryHealth } from "./health.ts";
 import { memoryMessages } from "./messages-memory.ts";
 import { memoryWebhookCommandCalls } from "./command-calls.ts";
@@ -38,19 +38,18 @@ function memorySealedSecrets(): Pick<MemoryBoard, "sealSecrets"> {
 export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> = Effect.map(
   openMemoryState,
   (state) => {
-    const { forgetChannel: dropChannel, ...channels } = memoryChannels(state);
+    const { findDeletedChannel, markDeleted, ...channels } = memoryChannels(state);
     const { findIdentity, placeHandler, removeIdentity, ...identities } = memoryIdentitySections(state);
     const { dropAgentSessionsOf, revokeAgentSessionsOf, ...agentSessions } = memoryAgentSessionSections({
       findIdentity,
       state,
     });
-    const { forgetChannel, forgetIdentity, ...messages } = memoryMessages({ channels, identities, state });
-    const { dropWebhookCommandTokens, dropWebhookCommandTokensOf, dropWebhookCommandsOf, dropDeliveries, ...commands } =
-      memoryWebhookCommands({
-        findIdentity,
-        placeHandler,
-        state,
-      });
+    const { forgetIdentity, hideChannel, showChannel, ...messages } = memoryMessages({ channels, identities, state });
+    const { dropWebhookCommandTokensOf, dropWebhookCommandsOf, dropDeliveries, ...commands } = memoryWebhookCommands({
+      findIdentity,
+      placeHandler,
+      state,
+    });
     return {
       ...memoryHealth(state),
       ...memorySealedSecrets(),
@@ -71,18 +70,14 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
         revokeAgentSessionsOf,
       }),
       createChannel: subscribingCreator(channels.createChannel, messages.subscribeChannel),
-      deleteChannel: (name) =>
-        Effect.gen(function* deleteChannel() {
-          const found = yield* channels.findChannel(name);
-          if (Predicate.isUndefined(found)) {
-            return found;
-          }
-          dropChannel(name);
-          const { attachments, messageIds } = yield* forgetChannel(name);
-          dropWebhookCommandTokens(messageIds);
-          dropDeliveries(name);
-          return { attachments, channel: found };
-        }),
+      ...memoryChannelDeletes({
+        dropDeliveries,
+        findChannel: channels.findChannel,
+        findDeletedChannel,
+        hideChannel,
+        markDeleted,
+        showChannel,
+      }),
     };
   },
 );

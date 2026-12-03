@@ -52,6 +52,34 @@ test("at 600 px wide, selecting a thread row shows only its conversation, and th
   await expect(page).toHaveURL(/#\/inbox$/u);
 });
 
+async function newPostAfterReadOne(channel: string): Promise<Person> {
+  await adminClient().createChannel({ name: channel });
+  const poster = await newIdentity({ kind: "agent", name: `${channel}-poster` });
+  const reader = await newIdentity({ kind: "human", name: `${channel}-reader` });
+  await reader.client.subscribe(channel);
+  const { message: old } = await poster.client.createMessage({ channel, text: "Yesterday's unrelated post" });
+  await reader.client.ack(old.id);
+  await poster.client.createMessage({ channel, text: "A new top-level post" });
+  return reader;
+}
+
+test("a new post opened from the Inbox shows only itself, not the read post before it", async ({ page }) => {
+  const channel = unique("browser-inbox-only-new");
+  const reader = await newPostAfterReadOne(channel);
+  await logInToChannels({ page, token: reader.token });
+  await page.goto("/#/inbox");
+  await inPane(page)
+    .getByRole("list", { exact: true, name: "Activity" })
+    .getByRole("link")
+    .filter({ has: page.getByText(`New in #${channel}`, { exact: true }) })
+    .click();
+
+  await expect(inConversation(page).getByRole("feed", { exact: true, name: "Posts" }).getByRole("article")).toHaveText([
+    /A new top-level post/u,
+  ]);
+  await expect(inConversation(page).getByText("Yesterday's unrelated post", { exact: true })).toBeHidden();
+});
+
 async function postFromElsewhere(browser: Browser, poster: Person, channel: string): Promise<void> {
   const context = await browser.newContext();
   const page = await context.newPage();

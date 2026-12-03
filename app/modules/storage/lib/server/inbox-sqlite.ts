@@ -226,17 +226,20 @@ function changeFollow(db: SqlDatabase, reader: MessageReader, sql: string) {
 function changeSubscription(db: SqlDatabase, sql: string): InboxSection["subscribeChannel"] {
   return (identity, channel) =>
     db.transaction(
-      Effect.flatMap(db.get("SELECT 1 AS found FROM channels WHERE name = ?", channel), (row) => {
-        if (!isFoundRow(row)) {
-          return Effect.succeed(false);
-        }
-        return Effect.as(db.run(sql, identity, channel), true);
-      }),
+      Effect.flatMap(
+        db.get("SELECT 1 AS found FROM channels WHERE name = ? AND deleted_at IS NULL", channel),
+        (row) => {
+          if (!isFoundRow(row)) {
+            return Effect.succeed(false);
+          }
+          return Effect.as(db.run(sql, identity, channel), true);
+        },
+      ),
     );
 }
 
 const SUBSCRIBED_CHANNELS = `SELECT ${CHANNEL_COLUMNS} FROM channels
-  WHERE name IN (SELECT channel FROM subscriptions WHERE identity_name = ?) ORDER BY name`;
+  WHERE deleted_at IS NULL AND name IN (SELECT channel FROM subscriptions WHERE identity_name = ?) ORDER BY name`;
 
 function sqlInbox({ db, reader }: InboxOn): InboxSection {
   return {

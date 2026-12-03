@@ -214,6 +214,21 @@ function deleteWith(on: ScheduledMessagesOn): ScheduledMessagesSection["deleteSc
     );
 }
 
+function inLiveChannel(
+  on: ScheduledMessagesOn,
+  found: StoredScheduledMessage | undefined,
+): Fails<StoredScheduledMessage | undefined> {
+  if (Predicate.isUndefined(found)) {
+    return Effect.undefined;
+  }
+  return Effect.flatMap(on.records.channelExists(found.channel), (live): Fails<StoredScheduledMessage | undefined> => {
+    if (live) {
+      return Effect.succeed(found);
+    }
+    return Effect.undefined;
+  });
+}
+
 function scheduledMessagesOn(on: ScheduledMessagesOn): ScheduledMessagesSection {
   return {
     createScheduledMessage: (schedule) =>
@@ -227,8 +242,11 @@ function scheduledMessagesOn(on: ScheduledMessagesOn): ScheduledMessagesSection 
       ),
     deleteScheduledMessage: deleteWith(on),
     editScheduledMessage: (id, edit, at) => changeWith(on, editedTo(edit))(id, at),
-    findScheduledMessage: on.records.find,
-    listScheduledMessages: on.records.list,
+    findScheduledMessage: (id) => Effect.flatMap(on.records.find(id), (found) => inLiveChannel(on, found)),
+    listScheduledMessages: (channel) =>
+      Effect.flatMap(on.records.list(channel), (schedules) =>
+        Effect.filter(schedules, (schedule) => on.records.channelExists(schedule.channel), { concurrency: 1 }),
+      ),
     pauseScheduledMessage: changeWith(on, paused),
     resumeScheduledMessage: changeWith(on, resumed),
     runScheduledMessage: runWith(on),

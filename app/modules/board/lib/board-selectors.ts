@@ -1,8 +1,9 @@
-import type { ChannelMessagesState, MessageBeforeState, ThreadMessagesState } from "./message-selectors.ts";
+import type { ChannelMessagesState, ThreadMessagesState } from "./message-selectors.ts";
 import type { ChannelName, MessageId, ScheduledMessageId } from "../../sdk/index.ts";
 import type { ChannelsState, WebhookCommandsState } from "./listed-slices.ts";
-import { channelMessages, messageBefore, threadMessages } from "./message-selectors.ts";
+import { channelMessages, threadMessages } from "./message-selectors.ts";
 import type { BoardState } from "./board-store.ts";
+import type { ChannelDeleting } from "./channel-deleting.ts";
 import type { ClosingRefusal } from "./thread-closing.ts";
 import type { ListedSchedules } from "./schedules-slice.ts";
 import type { MessageDeleting } from "./message-deleting.ts";
@@ -55,6 +56,10 @@ function messageDeleting(state: BoardState): MessageDeleting {
   return state.messageDeleting;
 }
 
+function channelDeleting(state: BoardState): ChannelDeleting {
+  return state.channelDeleting;
+}
+
 function titleAsked(state: BoardState): MessageId | null {
   return state.titleAsked;
 }
@@ -69,19 +74,14 @@ function threadOf(place: ThreadPlace): (state: BoardState) => ThreadMessagesStat
   return (state) => select(state.messages);
 }
 
-function messageBeforeOf(place: ThreadPlace): (state: BoardState) => MessageBeforeState {
-  const select = messageBefore(place);
-  return (state) => select(state.messages);
-}
-
 export {
+  channelDeleting,
   channelList,
   channelPage,
   closingRefusal,
   webhookCommandList,
   deletedChannelNotice,
   deletedSchedules,
-  messageBeforeOf,
   messageDeleting,
   scheduleListOf,
   subscribedChannels,

@@ -32,7 +32,7 @@ interface BackingOptions {
   readonly storage?: StorageKind;
   readonly secrets?: "test" | "live";
   readonly triggers?: "receiver" | "scripted";
-  readonly assets?: "failing-removes" | "first-remove-fails";
+  readonly assets?: "first-remove-fails";
 }
 
 type Stores = Storage | AssetStore;
@@ -63,14 +63,6 @@ function storageOf(kind: StorageKind | undefined): StorageFactory {
   return sharedStore(sharedLayers[kind ?? "memory"]);
 }
 
-const failingRemoves: Layer.Layer<AssetStore, never, AssetStore> = Layer.effect(
-  AssetStore,
-  Effect.map(AssetStore, (assets) => ({
-    ...assets,
-    remove: () => Effect.fail(StorageUnavailable.make({ message: "The test made this asset store fail to remove." })),
-  })),
-);
-
 const firstRemoveFails: Layer.Layer<AssetStore, never, AssetStore> = Layer.effect(
   AssetStore,
   Effect.gen(function* failFirstRemove() {
@@ -93,9 +85,6 @@ const firstRemoveFails: Layer.Layer<AssetStore, never, AssetStore> = Layer.effec
 );
 
 function withAssets(stores: Layer.Layer<Stores>, assets: BackingOptions["assets"]): Layer.Layer<Stores> {
-  if (assets === "failing-removes") {
-    return Layer.merge(stores, Layer.provide(failingRemoves, stores));
-  }
   if (assets === "first-remove-fails") {
     return Layer.merge(stores, Layer.provide(firstRemoveFails, stores));
   }

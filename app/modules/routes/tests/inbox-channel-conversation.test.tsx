@@ -40,14 +40,6 @@ async function channelRowClicked(channel: string): Promise<void> {
   await inConversation().findByText("New two");
 }
 
-async function firstPostsNew(channel: string): Promise<NewsChannel> {
-  const { poster, reader } = await subscribedReader(channel);
-  const news = { channel, poster, reader };
-  await posted(news, "New one");
-  await posted(news, "New two");
-  return news;
-}
-
 async function mentionedElsewhere(channel: string): Promise<NewsChannel> {
   await adminClient().createChannel({ name: channel });
   const poster = await newIdentity({ kind: "agent", name: `${channel}-poster` });
@@ -62,14 +54,14 @@ async function openLive(news: NewsChannel): Promise<() => Promise<void>> {
   const { live, stream } = watched(news.reader);
   const unmount = openWithClockStopped({ client: news.reader, hash: `#/inbox/${news.channel}`, live });
   const events: EventStream = await stream;
-  await inConversation().findByText("Old post");
+  await inConversation().findByText("New two");
   return async () => {
     unmount();
     await events.close();
   };
 }
 
-it("selecting a channel row shows its new posts and the one message before them", {
+it("selecting a channel row shows only its new posts, not the read one before them", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
@@ -77,27 +69,8 @@ it("selecting a channel row shows its new posts and the one message before them"
   const news = await channelWithNews("web-channel-conversation");
   const unmount = openWithClockStopped({ client: news.reader, hash: "#/inbox" });
   await channelRowClicked(news.channel);
-  await inConversation().findByText("Old post");
 
-  expect([globalThis.location.hash, shownTexts()]).toStrictEqual([
-    `#/inbox/${news.channel}`,
-    ["Old post", "New one", "New two"],
-  ]);
-
-  unmount();
-});
-
-it("a channel whose first message is new shows no message before it", { timeout: 5000 }, async () => {
-  expect.hasAssertions();
-
-  const { channel, reader } = await firstPostsNew("web-channel-conversation-first");
-  const unmount = openWithClockStopped({ client: reader, hash: `#/inbox/${channel}` });
-  await inConversation().findByText("New two");
-
-  expect([shownTexts(), within(inConversation().element()).queryAllByRole("progressbar")]).toStrictEqual([
-    ["New one", "New two"],
-    [],
-  ]);
+  expect([globalThis.location.hash, shownTexts()]).toStrictEqual([`#/inbox/${news.channel}`, ["New one", "New two"]]);
 
   unmount();
 });
@@ -112,14 +85,14 @@ it("a post arriving live joins the open channel conversation and its row", { tim
   const row = await inPane().findByRole("link", { name: /Arrived live/u });
 
   expect([shownTexts(), row.getAttribute("href")]).toStrictEqual([
-    ["Old post", "New one", "New two", "Arrived live"],
+    ["New one", "New two", "Arrived live"],
     `#/inbox/${news.channel}`,
   ]);
 
   await close();
 });
 
-it("a mention in a channel the reader doesn't subscribe to gets a row, and its conversation shows it after the message before", {
+it("a mention in a channel the reader doesn't subscribe to gets a row, and its conversation shows only it", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
@@ -128,9 +101,9 @@ it("a mention in a channel the reader doesn't subscribe to gets a row, and its c
   const unmount = openWithClockStopped({ client: reader, hash: "#/inbox" });
   const forYou = await screen.findByRole("list", { name: "For you" });
   fireEvent.click(within(forYou).getByRole("link", { name: /^Mentioned you/u }));
-  await inConversation().findByText("Old post");
+  await inConversation().findByText(/Mentioning you/u);
 
-  expect([globalThis.location.hash, shownTexts()]).toStrictEqual([`#/inbox/${channel}`, ["Old post"]]);
+  expect([globalThis.location.hash, shownTexts()]).toStrictEqual([`#/inbox/${channel}`, []]);
   expect(within(inConversation().element()).getByText(/Mentioning you/u).textContent).toMatch(/^Mentioning you/u);
 
   unmount();

@@ -118,13 +118,13 @@ function messageCalls(server: ClientConnection): MessageCalls {
       const thread = await send(server, { isExpected: isThreadResponse, method: "GET", params, path: threadPath });
       return thread;
     },
-    listMessages: async (channel, { before, cursor, limit } = {}) => {
+    listMessages: async (channel, { cursor, limit } = {}) => {
       const page = await send(server, {
         isExpected: isListMessagesResponse,
         method: "GET",
         params: { name: channel },
         path: channelMessagesPath,
-        query: { before, cursor, limit },
+        query: { cursor, limit },
       });
       return page;
     },

@@ -48,7 +48,9 @@ function find(db: SqlDatabase, id: MessageId): Fails<Message | undefined> {
 }
 
 function channelExists({ channel, db }: { readonly channel: ChannelName; readonly db: SqlDatabase }): Fails<boolean> {
-  return db.get("SELECT 1 AS found FROM channels WHERE name = ?", channel).pipe(Effect.map(isFoundRow));
+  return db
+    .get("SELECT 1 AS found FROM channels WHERE name = ? AND deleted_at IS NULL", channel)
+    .pipe(Effect.map(isFoundRow));
 }
 
 function placementOf(db: SqlDatabase, { channel, replyTo }: NewMessage): Fails<Placement> {

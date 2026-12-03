@@ -188,14 +188,9 @@ export interface PostMessageRequest {
 /**
  * The query of a channel page. A channel lists its threads by recent activity: the newest activity first, where a
  * thread's activity is its newest reply, or when it was posted if it has none, with ties broken by message ID. With no
- * `before` or `cursor`, the page is the most recently active threads.
+ * `cursor`, the page is the most recently active threads.
  */
 export interface ListMessagesQuery {
-  /**
-   * Instead of the activity order: only the threads posted before this message ID, the newest last, such as the one
-   * thread posted just before another with `limit: 1`. The page's `cursor` is then `null`.
-   */
-  readonly before?: number;
   /** Where the page goes on from: the `cursor` of the page before. */
   readonly cursor?: string;
   /** 1–200 messages. Default 50. */

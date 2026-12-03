@@ -6,7 +6,6 @@ import type {
   ChannelsState,
   ClosingRefusal,
   ListedSchedules,
-  MessageBeforeState,
   Outgoing,
   SubscriptionsState,
   ThreadClosing,
@@ -20,7 +19,6 @@ import {
   closingRefusal,
   deletedChannelNotice,
   deletedSchedules,
-  messageBeforeOf,
   scheduleListOf,
   searchResultsOf,
   subscribedChannels,
@@ -208,15 +206,6 @@ function useReply({ place: { channel, id }, replied }: Replying): (outgoing: Out
   );
 }
 
-function useMessageBefore({ channel, id }: ThreadPlace): MessageBeforeState {
-  const store = useBoardStore();
-  const read = useMemo(
-    () => readOf(store, store.subscribeShowingBefore({ channel, id }), messageBeforeOf({ channel, id })),
-    [channel, id, store],
-  );
-  return useRead(read);
-}
-
 export {
   BoardStoreContext,
   type Read,
@@ -231,7 +220,6 @@ export {
   useWebhookCommands,
   useDeletedChannelNotice,
   useDeletedSchedules,
-  useMessageBefore,
   useReply,
   useSearchResults,
   useShownThread,

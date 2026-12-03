@@ -1,5 +1,5 @@
 import type { ChannelResponse, CreateChannelRequest, ListChannelsResponse } from "../../channels/index.ts";
-import { channelPath, channelsPath } from "../../channels/index.ts";
+import { channelPath, channelRestorePath, channelsPath } from "../../channels/index.ts";
 import { getJson, send } from "./request.ts";
 import { isChannelResponse, isListChannelsResponse } from "./generated/validators.js";
 import type { ClientConnection } from "./request.ts";
@@ -12,6 +12,7 @@ interface ChannelCalls {
   readonly listSubscribedChannels: () => Promise<ListChannelsResponse>;
   readonly getChannel: (name: string) => Promise<ChannelResponse>;
   readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
+  readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
 }
 
 function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessageCalls {
@@ -51,6 +52,15 @@ function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessage
         query: { subscribed: "true" },
       });
       return listed;
+    },
+    restoreChannel: async (name) => {
+      const restored = await send(server, {
+        isExpected: isChannelResponse,
+        method: "POST",
+        params: { name },
+        path: channelRestorePath,
+      });
+      return restored;
     },
   };
 }

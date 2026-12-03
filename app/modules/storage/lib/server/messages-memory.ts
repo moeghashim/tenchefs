@@ -8,10 +8,9 @@ import type {
   ReplyTarget,
   StoredThread,
 } from "./messages.ts";
-import { Array as Arr, Effect, Option, Predicate, Ref, pipe } from "effect";
+import { Array as Arr, Effect, Option, Order, Predicate, Ref, pipe } from "effect";
 import type { Author, Message, MessageId, TopLevelMessage } from "../../../messages/index.ts";
-import type { DeletedChannel, MemoryChannelsSection } from "./channels.ts";
-import { EMPTY_INBOX, memoryReactions, withoutChannel, withoutIdentity } from "./inbox-memory-state.ts";
+import { EMPTY_INBOX, memoryReactions, withoutIdentity } from "./inbox-memory-state.ts";
 import { afterAppend, memoryInbox } from "./inbox-memory.ts";
 import {
   asMessageId,
@@ -25,6 +24,7 @@ import {
 } from "./messages.ts";
 import { channelPageIn, current, findMessage, memoryThreads, repliesTo, threadChangedBy } from "./threads-memory.ts";
 import type { IdentitiesSection } from "./identities.ts";
+import type { MemoryChannelsSection } from "./channels.ts";
 import type { MemoryInbox } from "./inbox-memory-state.ts";
 import type { MemoryInboxSection } from "./inbox-memory.ts";
 import type { MemoryState } from "./memory-state.ts";
@@ -35,6 +35,7 @@ import { isMessageId } from "../../../messages/index.ts";
 
 interface MemoryMessages extends MemoryThreads {
   readonly deleted: readonly DeletedMessage[];
+  readonly hidden: readonly Message[];
   readonly last: number;
   readonly latestAt: Option.Option<NewMessage["createdAt"]>;
   readonly inbox: MemoryInbox;
@@ -53,6 +54,7 @@ type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 type ChannelName = NewMessage["channel"];
 
 const NEXT = 1;
+const byId: Order.Order<Message> = Order.mapInput(Order.Number, (message: Message) => message.id);
 interface DeletedMessage {
   readonly message: Message;
   readonly deleting: Deleting;
@@ -60,6 +62,7 @@ interface DeletedMessage {
 
 const EMPTY: MemoryMessages = {
   deleted: [],
+  hidden: [],
   inbox: EMPTY_INBOX,
   last: 0,
   latestAt: Option.none(),
@@ -68,8 +71,8 @@ const EMPTY: MemoryMessages = {
 };
 const CHANNEL_NOT_FOUND = { status: "channel_not_found" } as const;
 
-function everyMessageOf({ deleted, messages }: MemoryMessages): readonly Message[] {
-  return [...messages, ...Arr.map(deleted, ({ message }) => message)];
+function everyMessageOf({ deleted, hidden, messages }: MemoryMessages): readonly Message[] {
+  return [...messages, ...hidden, ...Arr.map(deleted, ({ message }) => message)];
 }
 
 function targetOf(data: MemoryMessages, found: Message): ReplyTarget {
@@ -182,16 +185,12 @@ function lookupsIn(readBoard: <Value>(work: (data: MemoryMessages) => Value) => 
 type MemoryMessagesSection = MessagesSection &
   MemoryInboxSection &
   ReturnType<typeof memoryReactions> & {
-    readonly forgetChannel: (channel: ChannelName) => Fails<ForgottenChannel>;
+    readonly hideChannel: (channel: ChannelName) => Fails<void>;
+    readonly showChannel: (channel: ChannelName) => Fails<void>;
     readonly forgetIdentity: (identity: Author["name"]) => Fails<void>;
     readonly countMessagesBy: (identity: Author["name"]) => Fails<number>;
     readonly markMessagesOf: (schedule: ScheduledMessageId) => Fails<void>;
   };
-
-interface ForgottenChannel {
-  readonly messageIds: ReadonlySet<MessageId>;
-  readonly attachments: DeletedChannel["attachments"];
-}
 
 function markedDeleted(schedule: ScheduledMessageId): (message: Message) => Message {
   return (message) => {
@@ -209,16 +208,29 @@ function withScheduleDeleted(schedule: ScheduledMessageId) {
   ];
 }
 
-function withoutMessagesIn(data: MemoryMessages, channel: ChannelName): readonly [ForgottenChannel, MemoryMessages] {
-  const gone = Arr.filter(everyMessageOf(data), (message) => message.channel === channel);
-  const kept = Arr.filter(data.messages, (message) => message.channel !== channel);
-  const deleted = Arr.filter(data.deleted, ({ message }) => message.channel !== channel);
-  const ids = new Set(Arr.map(gone, (message) => message.id));
-  const attachments = Arr.flatMap(gone, (message) => Arr.map(message.attachments ?? [], ({ id }) => id));
-  return [
-    { attachments, messageIds: ids },
-    { ...data, deleted, inbox: withoutChannel({ channel, ids, inbox: data.inbox }), messages: kept },
-  ];
+function withChannelHidden(channel: ChannelName) {
+  return (data: MemoryMessages): readonly [true, MemoryMessages] => {
+    const hiding = Arr.filter(data.messages, (message) => message.channel === channel);
+    const messages = Arr.filter(data.messages, (message) => message.channel !== channel);
+    return [true, { ...data, hidden: [...data.hidden, ...hiding], messages }];
+  };
+}
+
+function withChannelShown(channel: ChannelName) {
+  return (data: MemoryMessages): readonly [true, MemoryMessages] => {
+    const showing = Arr.filter(data.hidden, (message) => message.channel === channel);
+    const hidden = Arr.filter(data.hidden, (message) => message.channel !== channel);
+    return [true, { ...data, hidden, messages: Arr.sort([...data.messages, ...showing], byId) }];
+  };
+}
+
+type Changing = <Value>(work: (data: MemoryMessages) => readonly [Value, MemoryMessages]) => Fails<Value>;
+
+function channelVisibility(change: Changing): Pick<MemoryMessagesSection, "hideChannel" | "showChannel"> {
+  return {
+    hideChannel: (channel) => Effect.asVoid(change(withChannelHidden(channel))),
+    showChannel: (channel) => Effect.asVoid(change(withChannelShown(channel))),
+  };
 }
 
 function namesAuthor(identity: Author["name"]): (message: Message) => boolean {
@@ -267,7 +279,7 @@ function memoryMessages({ channels, identities, state }: MemoryMessagesOptions):
     countMessagesBy: (identity) => readBoard((data) => Arr.filter(everyMessageOf(data), namesAuthor(identity)).length),
     deleteMessage: (id, deleting) => change((data) => withDeleted(data, { deleting, id })),
     ...lookupsIn(readBoard),
-    forgetChannel: (channel) => change((data) => withoutMessagesIn(data, channel)),
+    ...channelVisibility(change),
     forgetIdentity: (identity) =>
       Effect.asVoid(change((data) => [true, { ...data, inbox: withoutIdentity({ identity, inbox: data.inbox }) }])),
     getThread: (id) => read((messages) => threadIn(messages, id)),

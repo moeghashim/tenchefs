@@ -250,17 +250,6 @@ it.effect("a paused schedule doesn't catch up its missed runs, and deleting one 
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("deleting a channel deletes its schedules", () =>
-  Effect.gen(function* channelDeleted() {
-    const { ada, cookout } = yield* board;
-    yield* schedule(ada, DAILY_NINE);
-    yield* answer(() => cookout.client.deleteChannel("grill"));
-    const { scheduledMessages } = yield* answer(() => ada.client.listScheduledMessages());
-
-    expect(scheduledMessages).toStrictEqual([]);
-  }).pipe(Effect.provide(testCookout())),
-);
-
 function clientAt(url: string, who: TestIdentity): CookoutClient {
   return createCookoutClient({ env: {}, token: who.token, url });
 }

@@ -35,6 +35,7 @@
  * The board's own slices: `channels`, the channel list (`channelList`), read with `GET /v1/channels`, joined by each
  * `channel` event and left by each `channel-deleted` (if the page is on that channel, it goes to the Inbox with the
  * name as `deletedChannelNotice` until `dismissNotice`); a message in a channel the list doesn't have reads it again.
+ * `calls.askDeleteChannel`, `cancelDeleteChannel` and `deleteChannel` work as a message's delete, for a channel (`channelDeleting`).
  * `webhookCommands` (`webhookCommandList`), every registered Webhook command, changed by `command` events; `subscriptions`
  * (`subscribedChannels`), the channels the logged-in identity subscribes to, sorted, changed by `subscription` events
  * and left by `channel-deleted`, with `calls.setSubscribed` keeping the server's refusal, with the channel and the control it was asked `from`;
@@ -62,8 +63,7 @@
  * `threads.subscribeShowing(place)` shows a thread (`threadOf(place)`): read when first shown and again when
  * opened again or on a link back, acking nothing; the views' readers, on the read rule, call `threads.ack` (#1024). A reply heard live joins every loaded thread it belongs to and
  * counts on its held top-level message, once. `threads.reply` posts a reply, reads the thread again and only then
- * calls `posted`. `subscribeShowingBefore(place)` reads the one top-level message just before another
- * (`messageBeforeOf(place)`), for the Inbox's channel conversation. Every `message`, `read-receipt` and `thread` event
+ * calls `posted`. Every `message`, `read-receipt` and `thread` event
  * is applied once to the table, so every view of a message agrees; a read puts what it brings with every event heard
  * meanwhile applied again, so the event wins. `calls.close` and `calls.reopen` close or reopen a thread, one at a time
  * in the order asked, applying the answer as a `thread` event, or keeping the refusal (`closingRefusal`) until the next;
@@ -154,6 +154,7 @@ export { sameSnapshot, selectedStore } from "./lib/selected.ts";
 export type { BoardCalls, MessageDeletes, ThreadClosing } from "./lib/board-calls.ts";
 export type { ClosingRefusal } from "./lib/thread-closing.ts";
 export type { DeleteOutcome, MessageDeleting } from "./lib/message-deleting.ts";
+export type { ChannelDeleting } from "./lib/channel-deleting.ts";
 export type { ListedSchedules } from "./lib/schedules-slice.ts";
 export {
   type ChannelCreation,
@@ -183,7 +184,7 @@ export {
   createSessionList,
 } from "./lib/session-list.ts";
 export { cronWords } from "./lib/cron-words.ts";
-export type { ChannelMessagesState, MessageBeforeState, ThreadMessagesState } from "./lib/message-selectors.ts";
+export type { ChannelMessagesState, ThreadMessagesState } from "./lib/message-selectors.ts";
 export type { CallRequest, CallState } from "./lib/webhook-command-call.ts";
 export type { SchemaProblem } from "../sdk/index.ts";
 export type { PostState } from "./lib/failure.ts";
@@ -242,13 +243,13 @@ export {
 export { type InboxRow, rowKey, rowsOf } from "./lib/inbox-rows.ts";
 export { calledTrigger } from "./lib/triggers-slice.ts";
 export {
+  channelDeleting,
   channelList,
   channelPage,
   closingRefusal,
   webhookCommandList,
   deletedChannelNotice,
   deletedSchedules,
-  messageBeforeOf,
   messageDeleting,
   scheduleListOf,
   subscribedChannels,

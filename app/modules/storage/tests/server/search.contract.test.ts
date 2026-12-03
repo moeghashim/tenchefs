@@ -5,6 +5,7 @@ import {
   appendTo,
   channelFixture as channel,
   channelName,
+  fixtureTime,
   identityFixture,
   identityName,
   isoTime,
@@ -174,7 +175,7 @@ it.effect.each(storageLayers)(
       const before = yield* ids("freeze");
       const gone = yield* postIn("deploys", "freeze deploys");
       const found = yield* ids("freeze");
-      const after = yield* Effect.andThen(storage.deleteChannel(channelName("deploys")), ids("freeze"));
+      const after = yield* Effect.andThen(storage.deleteChannel(channelName("deploys"), fixtureTime), ids("freeze"));
 
       expect([before, found, after]).toStrictEqual([[kept.id], [gone.id, kept.id], [kept.id]]);
     }),

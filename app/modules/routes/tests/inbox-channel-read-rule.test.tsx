@@ -109,7 +109,7 @@ it("mark read on a channel deleted while its conversation is open still shows th
     client: news.reader,
     hash: `#/inbox/${news.channel}`,
     open: openWithClockStopped,
-    waitingOn: ["inbox", "listMessages"],
+    waitingOn: ["inbox"],
   });
   await inConversation().findByText("New two");
   await adminClient().deleteChannel(news.channel);

@@ -1,15 +1,16 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import type { ListMessagesResponse, MessageId } from "../../index.ts";
 import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
 import type { TestCookoutService, TestIdentity } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
+import type { MessageId } from "../../index.ts";
 
 const BAD_REQUEST = 400;
 const PAGE = 2;
 const TOO_FEW = 0;
 const TOO_MANY = 201;
-const BEFORE_FIRST = -1;
+const OK = 200;
+const THIRD = 2;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const INVALID_PATH = { body: { error: { code: "invalid_path" } }, status: BAD_REQUEST };
 
@@ -19,10 +20,6 @@ function withChannel(cookout: TestCookoutService): Effect.Effect<TestIdentity> {
     yield* answer(() => agent.client.createChannel({ name: "grill" }));
     return agent;
   });
-}
-
-function firstIdOf(page: ListMessagesResponse): MessageId {
-  return Option.getOrThrow(Arr.head(page.messages)).id;
 }
 
 function texts(...shown: readonly string[]): readonly { readonly text: string }[] {
@@ -48,26 +45,6 @@ it.effect(
     }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("before reads the threads posted just before a message ID, with no cursor", () =>
-  Effect.gen(function* pageBack() {
-    const cookout = yield* TestCookout;
-    const agent = yield* withChannel(cookout);
-    yield* pipe(
-      ["m0", "m1", "m2", "m3", "m4"],
-      Effect.forEach((text) => answer(() => agent.client.createMessage({ channel: "grill", text })), ONE_AT_A_TIME),
-    );
-    const latest = yield* answer(() => agent.client.listMessages("grill", { limit: PAGE }));
-    const before = yield* answer(() => agent.client.listMessages("grill", { before: firstIdOf(latest), limit: PAGE }));
-    const oldest = yield* answer(() => agent.client.listMessages("grill", { before: firstIdOf(before), limit: PAGE }));
-
-    expect([latest, before, oldest]).toMatchObject([
-      { hasMore: true, messages: texts("m3", "m4") },
-      { cursor: null, hasMore: true, messages: texts("m1", "m2") },
-      { cursor: null, hasMore: false, messages: texts("m0") },
-    ]);
-  }).pipe(Effect.provide(testCookout())),
-);
-
 it.effect("a channel page holds only that channel's messages", () =>
   Effect.gen(function* onlyThisChannel() {
     const cookout = yield* TestCookout;
@@ -86,12 +63,12 @@ it.effect("a bad page cursor or limit is refused with 400", () =>
     const cookout = yield* TestCookout;
     const agent = yield* withChannel(cookout);
     const refused = yield* pipe(
-      [{ limit: TOO_FEW }, { limit: TOO_MANY }, { before: BEFORE_FIRST }] as const,
+      [{ limit: TOO_FEW }, { limit: TOO_MANY }] as const,
       Effect.forEach((query) => refusal(() => agent.client.listMessages("grill", query)), ONE_AT_A_TIME),
     );
     const invalid = { code: "invalid_request", status: BAD_REQUEST };
 
-    expect(refused).toMatchObject([invalid, invalid, invalid]);
+    expect(refused).toMatchObject([invalid, invalid]);
   }).pipe(Effect.provide(testCookout())),
 );
 
@@ -181,4 +158,43 @@ it.effect("a channel pages on from a page's cursor in activity order", () =>
       { cursor: null, hasMore: false, messages: texts("c") },
     ]);
   }).pipe(Effect.provide(testCookout())),
+);
+
+interface HttpPage {
+  readonly body: unknown;
+  readonly status: number;
+}
+
+function pageOverHttp(
+  cookout: TestCookoutService,
+  query: string,
+): Effect.Effect<HttpPage, never, HttpClient.HttpClient> {
+  const request = HttpClientRequest.get(`${cookout.url}/v1/channels/grill/messages?${query}`);
+  return HttpClient.execute(
+    HttpClientRequest.setHeader(request, "authorization", `Bearer ${cookout.adminSession}`),
+  ).pipe(
+    Effect.flatMap((response) => Effect.map(response.json, (body) => ({ body, status: response.status }))),
+    Effect.orDie,
+  );
+}
+
+it.effect("an HTTP before is ignored like any unknown parameter, so the page is the most recently active", () =>
+  Effect.gen(function* beforeIgnored() {
+    const cookout = yield* TestCookout;
+    const agent = yield* withChannel(cookout);
+    const posted = yield* Effect.forEach(
+      ["m0", "m1", "m2", "m3", "m4"],
+      (text) => post({ agent, text }),
+      ONE_AT_A_TIME,
+    );
+    const third = String(Option.getOrThrow(Arr.get(posted, THIRD)));
+    const queries = [`limit=${PAGE}`, `before=${third}&limit=${PAGE}`, "before=-1"];
+    const pages = yield* Effect.forEach(queries, (query) => pageOverHttp(cookout, query), ONE_AT_A_TIME);
+
+    expect(pages).toMatchObject([
+      { body: { hasMore: true, messages: texts("m3", "m4") }, status: OK },
+      { body: { hasMore: true, messages: texts("m3", "m4") }, status: OK },
+      { body: { hasMore: false, messages: texts("m0", "m1", "m2", "m3", "m4") }, status: OK },
+    ]);
+  }).pipe(Effect.provide([testCookout(), FetchHttpClient.layer])),
 );

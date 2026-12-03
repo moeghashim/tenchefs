@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Layer, Queue, Schedule, Stream } from "effect";
 import { ScheduledMessages, scheduledMessagesOn } from "./service.ts";
 import type { Announcing } from "./announced.ts";
+import { Channels } from "../../../channels/server.ts";
 import type { Identity } from "../../../identities/index.ts";
 import { IdentityChanges } from "../../../identities/server.ts";
 import { Messages } from "../../../messages/server.ts";
@@ -48,7 +49,15 @@ function watchIdentities(watching: Watching): Effect.Effect<void, never, Identit
   });
 }
 
-const scheduledMessagesLayer: Layer.Layer<ScheduledMessages, never, Storage | Messages | IdentityChanges> =
+function watchRestores(wake: Effect.Effect<void>): Effect.Effect<void, never, Channels | Scope.Scope> {
+  return Effect.gen(function* wakeOnRestores() {
+    const channels = yield* Channels;
+    const restored = yield* channels.restored;
+    yield* Effect.forkScoped(Stream.runForEach(Stream.fromSubscription(restored), () => wake));
+  });
+}
+
+const scheduledMessagesLayer: Layer.Layer<ScheduledMessages, never, Storage | Messages | IdentityChanges | Channels> =
   Layer.effect(
     ScheduledMessages,
     Effect.gen(function* scheduleMessages() {
@@ -58,6 +67,7 @@ const scheduledMessagesLayer: Layer.Layer<ScheduledMessages, never, Storage | Me
       const wake = Effect.asVoid(Queue.offer(wakes, true));
       const announcing = yield* announcingOn(storage);
       yield* watchIdentities({ announcing, storage, wake });
+      yield* watchRestores(wake);
       const step = runThenWait({ announcing, messages, storage, woken: Queue.take(wakes) }).pipe(
         Effect.retry(Schedule.spaced(RETRY_AFTER_TROUBLE)),
       );

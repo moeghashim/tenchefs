@@ -14,10 +14,7 @@ type ChannelPage = (
   query: ChannelPageQuery,
 ) => Effect.Effect<ListMessagesResponse, Refusal | StorageUnavailable>;
 
-function pageRequest({ before, cursor, limit = pageSize.default }: ChannelPageQuery): ChannelPageRequest {
-  if (Predicate.isNotUndefined(before)) {
-    return { before, limit };
-  }
+function pageRequest({ cursor, limit = pageSize.default }: ChannelPageQuery): ChannelPageRequest {
   if (Predicate.isNotUndefined(cursor)) {
     return { after: cursor, limit };
   }
@@ -28,9 +25,9 @@ function cursorText({ createdAt, id, latestReplyAt }: TopLevelMessage): string {
   return activityCursorText({ activityAt: latestReplyAt ?? createdAt, id });
 }
 
-function cursorOf(page: ChannelPageRequest, { hasMore, messages }: StoredPage): string | null {
+function cursorOf({ hasMore, messages }: StoredPage): string | null {
   const first = Arr.head(messages);
-  if (!hasMore || Option.isNone(first) || "before" in page) {
+  if (!hasMore || Option.isNone(first)) {
     return null;
   }
   return cursorText(first.value);
@@ -42,13 +39,12 @@ function pageWith(storage: Storage["Service"]): ChannelPage {
       if (!isChannelName(channel)) {
         return yield* Effect.fail(channelNotFound(channel));
       }
-      const request = pageRequest(query);
-      const page = yield* storage.listChannelMessages(channel, request);
+      const page = yield* storage.listChannelMessages(channel, pageRequest(query));
       if (Predicate.isUndefined(page)) {
         return yield* Effect.fail(channelNotFound(channel));
       }
       const shown = yield* shownPage({ shown: page, storage });
-      return { ...shown, cursor: cursorOf(request, page) };
+      return { ...shown, cursor: cursorOf(page) };
     });
 }
 

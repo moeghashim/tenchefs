@@ -61,13 +61,23 @@ const channelDeleteCommand = Command.make("delete", { name: Argument.String("nam
   answer((client) => client.deleteChannel(name)),
 ).pipe(
   Command.withDescription(
-    "Delete a channel and everything in it (admin only). Its name can be created again, as a new, empty channel.",
+    "Delete a channel (admin only). It is hidden with everything in it, its name stays taken, and channel restore brings it back.",
   ),
 );
 
+const channelRestoreCommand = Command.make("restore", { name: Argument.String("name") }, ({ name }) =>
+  answer((client) => client.restoreChannel(name)),
+).pipe(Command.withDescription("Bring a deleted channel back with everything in it, as it was (admin only)."));
+
 const channelCommand = Command.make("channel").pipe(
-  Command.withDescription("Create, list, get and delete channels."),
-  Command.withSubcommands([channelCreateCommand, channelListCommand, channelGetCommand, channelDeleteCommand]),
+  Command.withDescription("Create, list, get, delete and restore channels."),
+  Command.withSubcommands([
+    channelCreateCommand,
+    channelListCommand,
+    channelGetCommand,
+    channelDeleteCommand,
+    channelRestoreCommand,
+  ]),
 );
 
 const threadCommand = threadCommandFor(messageIdArgument);

@@ -764,7 +764,7 @@ Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 ### `cookout channel delete`
 
-Delete a channel and everything in it (admin only). Its name can be created again, as a new, empty channel.
+Delete a channel (admin only). It is hidden with everything in it: from the channel list, search, every Inbox, unread counts and watch, and its schedules don't fire. Reading, posting to or subscribing to it is refused with `channel_not_found`. Nothing is thrown away, and its name stays taken: creating it again is refused with `channel_exists`, and `cookout channel restore` brings it back.
 
 ```sh
 cookout channel delete [flags] <name>
@@ -777,6 +777,24 @@ Arguments:
 Output: prints `{ channel }`, the channel as it was before it was deleted.
 
 Refusals: `admin_only` when you are not an admin; `channel_not_found` when no channel has that name.
+
+Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
+
+### `cookout channel restore`
+
+Bring a deleted channel back with everything in it, as it was (admin only): its messages, threads, replies, mentions, attachments, subscriptions and schedules. Messages deleted before the channel was stay deleted.
+
+```sh
+cookout channel restore [flags] <name>
+```
+
+Arguments:
+
+- `<name>`:
+
+Output: prints `{ channel }`, the restored channel.
+
+Refusals: `admin_only` when you are not an admin; `channel_not_found` when no deleted channel has that name.
 
 Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
