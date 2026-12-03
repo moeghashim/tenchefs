@@ -12,7 +12,7 @@ export function HeaderName(parts: HeaderNameParts): ReactNode {
   return (
     <PersonMenu inline name={parts.name} profileHref={parts.nameHref}>
       <IdentityCard name={parts.name}>
-        <a className="text-sm font-semibold hover:underline" href={parts.nameHref}>
+        <a className="truncate text-sm font-semibold hover:underline" href={parts.nameHref}>
           {parts.displayName ?? parts.name}
         </a>
       </IdentityCard>

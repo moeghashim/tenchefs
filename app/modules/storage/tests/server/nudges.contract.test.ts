@@ -200,3 +200,88 @@ it.effect.each(storageLayers)(
       expect([none, raised, due]).toStrictEqual([null, [], isoTime("2026-01-15T00:00:00.000Z")]);
     }),
 );
+
+function snoozeAt(
+  storage: Storage["Service"],
+  at: NewMessage["createdAt"],
+  id: NudgeId,
+): Effect.Effect<unknown, StorageUnavailable> {
+  const millis = DateTime.toEpochMillis(DateTime.makeUnsafe(at));
+  return Effect.andThen(TestClock.setTime(millis), storage.snoozeNudge(ADA, id));
+}
+
+function quietAfterSnooze<Failure, Needs>(
+  layer: Layer.Layer<Storage, Failure, Needs>,
+): Effect.Effect<Grill & { readonly quiet: Message; readonly id: NudgeId }, Failure | StorageUnavailable, Needs> {
+  return Effect.gen(function* snoozeOnSaturday() {
+    const opened = yield* grill(layer);
+    const quiet = yield* opened.post(MONDAY, "quiet");
+    const id = yield* Effect.map(opened.storage.raiseDueNudges(FRIDAY, nudgeIntervals), (raised) =>
+      idAt(raised, OLDEST),
+    );
+    yield* snoozeAt(opened.storage, SATURDAY, id);
+    return { ...opened, id, quiet };
+  });
+}
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a snooze reads the nudge and only its recipient can snooze it",
+  ({ layer }) =>
+    Effect.gen(function* snoozeReads() {
+      const { post, storage } = yield* grill(layer);
+      yield* post(MONDAY, "quiet");
+      const id = yield* Effect.map(storage.raiseDueNudges(FRIDAY, nudgeIntervals), (raised) => idAt(raised, OLDEST));
+      const notBobs = yield* storage.snoozeNudge(BOB, id);
+      const snoozed = yield* storage.snoozeNudge(ADA, id);
+      const unread = yield* storage.listNudges(ADA, "unread");
+
+      expect([notBobs, unread]).toStrictEqual([null, []]);
+      expect(snoozed).toMatchObject({ id, read: true });
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): after a snooze no nudge is due for 3 days, then a first, and the second 7 days after",
+  ({ layer }) =>
+    Effect.gen(function* snoozeRestarts() {
+      const { quiet, storage } = yield* quietAfterSnooze(layer);
+      const firstDue = yield* storage.nextNudgeDue(nudgeIntervals);
+      const early = yield* storage.raiseDueNudges(isoTime("2026-01-12T23:59:59.000Z"), nudgeIntervals);
+      const first = yield* storage.raiseDueNudges(isoTime("2026-01-13T00:00:00.000Z"), nudgeIntervals);
+      const secondDue = yield* storage.nextNudgeDue(nudgeIntervals);
+
+      expect([firstDue, early, secondDue]).toStrictEqual([
+        isoTime("2026-01-13T00:00:00.000Z"),
+        [],
+        isoTime("2026-01-20T00:00:00.000Z"),
+      ]);
+      expect(first).toMatchObject([{ kind: "first", parent: { id: quiet.id }, recipient: ADA }]);
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a reply after a snooze restarts the quiet spell from the reply",
+  ({ layer }) =>
+    Effect.gen(function* replyAfterSnooze() {
+      const { quiet, reply, storage } = yield* quietAfterSnooze(layer);
+      yield* reply(isoTime("2026-01-11T00:00:00.000Z"), quiet.id);
+      const due = yield* storage.nextNudgeDue(nudgeIntervals);
+
+      expect(due).toBe(isoTime("2026-01-14T00:00:00.000Z"));
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a snooze of a closed thread's nudge answers nothing",
+  ({ layer }) =>
+    Effect.gen(function* snoozeClosed() {
+      const { post, storage } = yield* grill(layer);
+      const closed = yield* post(MONDAY, "closed");
+      const id = yield* Effect.map(storage.raiseDueNudges(FRIDAY, nudgeIntervals), (raised) => idAt(raised, OLDEST));
+      yield* storage.closeThread(closed.id, { closedAt: SATURDAY, closedBy: ADA });
+
+      const snoozed = yield* storage.snoozeNudge(ADA, id);
+
+      expect(snoozed).toBeNull();
+    }),
+);

@@ -62,6 +62,7 @@ interface InboxService {
   readonly ackAll: (caller: Identity, request: AckAllRequest) => Fails<AckAllResponse>;
   readonly markAlertRead: (caller: Identity, asked: string) => Fails<OfflineAlertResponse>;
   readonly markNudgeRead: (caller: Identity, asked: string) => Fails<NudgeResponse>;
+  readonly snoozeNudge: (caller: Identity, asked: string) => Fails<NudgeResponse>;
   readonly keepDeactivationOffer: (caller: Identity, asked: string) => Fails<DeactivationOfferResponse>;
   readonly markDeactivatedQuietAgentRead: (caller: Identity, asked: string) => Fails<DeactivatedQuietAgentResponse>;
   readonly readPositions: (caller: Identity) => Fails<ReadPositionsResponse>;
@@ -111,6 +112,10 @@ function inboxOn(on: InboxOn): InboxService {
     nudgesRead: nudgesRead.subscribe,
     readPositions: (caller) =>
       Effect.map(storage.listReadPositions(caller.name), (readPositions) => ({ readPositions })),
+    snoozeNudge: (caller, asked) =>
+      Effect.tap(listing.snoozeNudge(caller, asked), ({ nudge }) =>
+        nudgesRead.publish({ nudgeIds: [nudge.id], recipient: caller.name }),
+      ),
     subscribe: subscription({ change: storage.subscribeChannel, hub: subscriptions, subscribed: true }),
     subscriptionChanged: subscriptions.subscribe,
     unfollow: following({ change: storage.unfollowThread, isFollowing: false }),

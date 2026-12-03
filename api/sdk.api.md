@@ -1056,6 +1056,13 @@ interface NudgeCalls {
    * new message, and with `ackAll({ nudgesUpTo })`.
    */
   readonly markNudgeRead: (nudgeId: NudgeId) => Promise<NudgeResponse>;
+  /**
+   * `POST /v1/inbox/nudges/:id/snooze`: Snoozes one of the caller's Nudges and answers it, read. The thread's quiet
+   * spell restarts now, as activity would, so its next nudge is a first one, 3 days on, and a reply restarts it as
+   * usual. Another identity's nudge, one that doesn't exist, or one whose thread is closed or deleted, is 404
+   * `nudge_not_found`.
+   */
+  readonly snoozeNudge: (nudgeId: NudgeId) => Promise<NudgeResponse>;
 }
 /** The SDK's calls on a Deactivation offer and an entry about a deactivated quiet agent. */
 interface DeactivationOfferCalls {
@@ -2055,12 +2062,12 @@ export type CookoutClientOptions = {
    * needed for the health check.
    */
   readonly token?: string;
-  /** Where `COOKOUT_URL`, `COOKOUT_TOKEN` and `COOKOUT_SESSION` are read from. Default: the process's environment (none in a browser). */
+  /** Where `COOKOUT_URL`, `COOKOUT_TOKEN` and `COOKOUT_SESSION` come from. Default: process environment, none in a browser. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** The harness running this process, such as `claude-code`, sent on every request: a human's token with it is refused with 403 `agent_as_human`, and messages posted record it. Default: with a token from `COOKOUT_TOKEN` or `COOKOUT_SESSION`, the tool `env` shows (`CLAUDECODE=1` for Claude Code, or the tool an `AI_AGENT` value names), unless `COOKOUT_ALLOW_HUMAN=1`. */
   readonly harness?: string;
 };
-export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "keepDeactivationOffer" | "markDeactivatedQuietAgentRead" | "markNudgeRead" | "markOfflineAlertRead"> & {
+export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "keepDeactivationOffer" | "markDeactivatedQuietAgentRead" | "markNudgeRead" | "markOfflineAlertRead" | "snoozeNudge"> & {
   /** `GET /v1/health`. Resolves when the server and its storage are usable. */
   readonly health: () => Promise<HealthResponse>;
   /** `GET /v1/whoami`: the identity behind this client's token. */

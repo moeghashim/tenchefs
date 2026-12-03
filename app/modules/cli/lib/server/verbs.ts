@@ -1,5 +1,5 @@
 import { Argument, Command, Flag } from "effect/cli";
-import { agentKeyCommand, avatarCommand, identityCommand, keepCommand } from "./identity.ts";
+import { agentKeyCommand, avatarCommand, identityCommand, keepCommand, nudgeCommand } from "./identity.ts";
 import { approveJoinCommand, denyJoinCommand, joinCommand, leaveCommand, runnerCommand } from "./join-command.ts";
 import {
   beforeFlag,
@@ -163,6 +163,7 @@ export const verbCommands = [
   inboxCommand,
   ackCommand,
   keepCommand,
+  nudgeCommand,
   unreadCommand,
   reactCommand,
   unreactCommand,

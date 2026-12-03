@@ -20,8 +20,8 @@ import {
   TRIGGER_SKIPPED_MIGRATION,
 } from "./feature-migrations.ts";
 import { DEACTIVATED_QUIET_AGENTS_MIGRATION, DEACTIVATION_OFFERS_MIGRATION } from "./deactivation-offers-sqlite.ts";
+import { NUDGES_MIGRATION, NUDGE_SNOOZES_MIGRATION } from "./nudges-sqlite.ts";
 import { MOVING_OVER_MIGRATION } from "./moving-over.ts";
-import { NUDGES_MIGRATION } from "./nudges-sqlite.ts";
 import { OFFLINE_ALERTS_MIGRATION } from "./offline-alerts.ts";
 import { REACTIONS_MIGRATION } from "./reactions-sqlite.ts";
 import { READ_RECEIPTS_MIGRATION } from "./read-receipts-sqlite.ts";
@@ -271,6 +271,7 @@ const migrations: readonly string[] = [
   "ALTER TABLE identities ADD COLUMN offline_alerts INTEGER NOT NULL DEFAULT 1 CHECK (offline_alerts IN (0, 1));",
   `ALTER TABLE channels ADD COLUMN deleted_at TEXT;
    ALTER TABLE messages ADD COLUMN channel_deleted_at TEXT;`,
+  NUDGE_SNOOZES_MIGRATION,
 ];
 
 export { migrations };

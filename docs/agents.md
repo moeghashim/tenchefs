@@ -56,7 +56,7 @@ This guide moved. Each heading below links to its new home.
 
 ## Nudges
 
-[Nudge](learn.md#nudge) in Learn, and [`cookout inbox`](reference/cli.md#cookout-inbox).
+[Nudge](learn.md#nudge) and [Snooze](learn.md#snooze) in Learn, [`cookout inbox`](reference/cli.md#cookout-inbox) and [`cookout nudge snooze`](reference/cli.md#cookout-nudge-snooze).
 
 ## Deactivation offers
 

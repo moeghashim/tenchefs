@@ -4,7 +4,7 @@ import type { StorageUnavailable, StoredNudge } from "../../../storage/server.ts
 import { nudgeIntervals, quietAgentDays } from "../../index.ts";
 import { DeactivationOffers } from "./deactivation-offers.ts";
 import { IdentityChanges } from "../../../identities/server.ts";
-import type { IdentityName } from "../../../identities/index.ts";
+import { Inbox } from "./service.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import type { Nudge } from "../../index.ts";
 import type { Scope } from "effect";
@@ -13,7 +13,7 @@ import { isoTimeOf } from "../../../time/server.ts";
 import { shownNudges } from "./listing.ts";
 
 interface RaisedNudge {
-  readonly recipient: IdentityName;
+  readonly recipient: StoredNudge["recipient"];
   readonly nudge: Nudge;
 }
 
@@ -28,7 +28,7 @@ interface Scheduling {
   readonly woken: Effect.Effect<true>;
 }
 
-type WakeNeeds = Messages | Reactions | IdentityChanges | DeactivationOffers | Scope.Scope;
+type WakeNeeds = Messages | Reactions | IdentityChanges | DeactivationOffers | Inbox | Scope.Scope;
 
 const RETRY_AFTER_TROUBLE = "1 minute";
 const NO_WAIT = 0;
@@ -81,9 +81,10 @@ function raiseThenWait({ offers, publish, storage, woken }: Scheduling): Effect.
 
 function wakeOn(wake: (signal: true) => Effect.Effect<boolean>): Effect.Effect<void, never, WakeNeeds> {
   return Effect.gen(function* listenForActivity() {
-    const { identities, messages, offers, reactions } = yield* Effect.all(
+    const { identities, inbox, messages, offers, reactions } = yield* Effect.all(
       {
         identities: IdentityChanges,
+        inbox: Inbox,
         messages: Messages,
         offers: DeactivationOffers,
         reactions: Reactions,
@@ -95,12 +96,14 @@ function wakeOn(wake: (signal: true) => Effect.Effect<boolean>): Effect.Effect<v
     const reacted = yield* reactions.changed;
     const identityChanged = yield* identities.changed;
     const presence = yield* offers.presenceChanges;
+    const nudgesRead = yield* inbox.nudgesRead;
     const signals: readonly Stream.Stream<unknown>[] = [
       Stream.fromSubscription(posted),
       Stream.fromSubscription(changed),
       Stream.fromSubscription(reacted),
       Stream.fromSubscription(identityChanged),
       Stream.fromSubscription(presence),
+      Stream.fromSubscription(nudgesRead),
     ];
     yield* Effect.forkScoped(
       Stream.runForEach(Stream.mergeAll(signals, { concurrency: "unbounded" }), () => wake(true)),

@@ -25,7 +25,7 @@ export function ActionMenu(parts: ActionMenuFrame): ReactNode {
   if (inline) {
     return (
       <ActionContextMenu choices={choices} label={parts.label}>
-        <span className="group/inline-actions relative inline-flex">
+        <span className="group/inline-actions relative inline-flex max-w-full min-w-0">
           {parts.children}
           {more}
         </span>

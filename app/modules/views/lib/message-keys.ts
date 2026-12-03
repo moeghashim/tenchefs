@@ -2,6 +2,7 @@ import type { Act, Action, Keymap } from "../../keymap/index.ts";
 import type { MenuChoice } from "../../design-system/messages.tsx";
 import type { MessageActions } from "./message-actions.ts";
 import { THREAD_PANEL } from "./thread-panel.ts";
+import { leavesPanel } from "./panel-left.ts";
 
 const MESSAGE = "article";
 const PANEL = `aside[aria-label="${THREAD_PANEL.thread}"]`;
@@ -201,14 +202,8 @@ function focusedOnChannelMessage(): boolean {
   return true;
 }
 
-const MESSAGE_OR_ITS_LINK = `${MESSAGE}, ${MESSAGE} a[href]`;
-
-function inPanel(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.matches(MESSAGE_OR_ITS_LINK) && target.closest(PANEL) !== null;
-}
-
 function backToChannel({ target }: KeyboardEvent): boolean {
-  return inPanel(target) && focusedOnChannelMessage();
+  return leavesPanel({ panel: PANEL, target }) && focusedOnChannelMessage();
 }
 
 function threadPanel(): Element | null {

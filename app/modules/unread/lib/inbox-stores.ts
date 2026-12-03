@@ -59,6 +59,7 @@ type NudgesState = NudgesShown;
 interface Nudges extends Shown<NudgesState> {
   readonly markRead: (id: NudgeId) => void;
   readonly close: (nudge: Nudge) => void;
+  readonly snooze: (id: NudgeId) => void;
 }
 
 type DeactivationOffersState = OffersShown;
@@ -123,6 +124,7 @@ function noticeStores(
         calls.closeNudged(parent.id);
       },
       markRead: calls.markNudgeRead,
+      snooze: calls.snoozeNudge,
     },
   };
 }

@@ -1,7 +1,7 @@
 /**
  * The inbox on the backend: the `Inbox` service over `Storage`, and the
  * routes that read the caller's inbox, a page of its inbox history and its read positions, ack a message or the whole
- * inbox, mark a message unread or a Nudge read, follow and unfollow a
+ * inbox, mark a message unread or a Nudge read, Snooze a Nudge, follow and unfollow a
  * thread, answer Keep on a Deactivation offer, mark an entry about a deactivated quiet agent read, and subscribe to
  * and unsubscribe from a channel. Each read position an ack moves is also
  * published to an in-process hub, which `acked` subscribes to, for live
@@ -38,6 +38,7 @@ import {
   inboxPath,
   markUnreadPath,
   nudgeReadPath,
+  nudgeSnoozePath,
   offlineAlertReadPath,
   readPositionsPath,
   subscriptionPath,
@@ -146,18 +147,20 @@ const alertReadRoute: Route<Needs> = {
   path: offlineAlertReadPath,
 };
 
-const nudgeReadRoute: Route<Needs> = {
-  handle: (params) =>
-    Effect.gen(function* nudgeReadRouteHandler() {
-      const caller = yield* Caller;
-      const inbox = yield* Inbox;
-      const answer = yield* inbox.markNudgeRead(caller, String(params["id"]));
-      return yield* HttpServerResponse.schemaJson(NudgeResponseSchema)(answer);
-    }),
-  method: "POST",
-  path: nudgeReadPath,
-  segments: { id: (segment) => DIGITS.test(segment) },
-};
+function nudgeRoute(path: string, change: "markNudgeRead" | "snoozeNudge"): Route<Needs> {
+  return {
+    handle: (params) =>
+      Effect.gen(function* nudgeRouteHandler() {
+        const caller = yield* Caller;
+        const inbox = yield* Inbox;
+        const answer = yield* inbox[change](caller, String(params["id"]));
+        return yield* HttpServerResponse.schemaJson(NudgeResponseSchema)(answer);
+      }),
+    method: "POST",
+    path,
+    segments: { id: (segment) => DIGITS.test(segment) },
+  };
+}
 
 const keepRoute: Route<Needs> = {
   handle: (params) =>
@@ -221,7 +224,7 @@ export { OfflineAlerts, offlineAlertsLayer } from "./lib/server/offline-alerts.t
 
 /**
  * The nudge scheduler: one fiber in its Layer's scope that raises every Nudge as it falls due, from storage, and
- * `raised`, which hears each one. A new message, a close or a reopen wakes it to look again.
+ * `raised`, which hears each one. A new message, a close, a reopen or a nudge read or snoozed wakes it to look again.
  */
 export { Nudges, nudgesLayer } from "./lib/server/nudge-scheduler.ts";
 
@@ -263,7 +266,8 @@ export const inboxRoutes: readonly Route<Needs>[] = [
   ackAllRoute,
   markUnreadRoute,
   alertReadRoute,
-  nudgeReadRoute,
+  nudgeRoute(nudgeReadPath, "markNudgeRead"),
+  nudgeRoute(nudgeSnoozePath, "snoozeNudge"),
   keepRoute,
   deactivatedQuietAgentReadRoute,
   followRoute("PUT", "follow"),

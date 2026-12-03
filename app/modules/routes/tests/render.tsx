@@ -36,6 +36,7 @@ type AppClient = BoardStoreClient &
     | "markDeactivatedQuietAgentRead"
     | "markNudgeRead"
     | "markOfflineAlertRead"
+    | "snoozeNudge"
     | "markUnread"
     | "listAgentSessions"
     | "reactivateIdentity"

@@ -1,5 +1,20 @@
 # @ai-hero/cookout
 
+## 0.17.0
+
+### Minor Changes
+
+- 4b01fb3: Snooze a nudge to put it off for another 3 days: the nudge turns read and its thread's quiet spell starts again, so the next nudge is a first one 3 days on. In the web UI's Snooze button, `POST /v1/inbox/nudges/:id/snooze`, the SDK's `snoozeNudge(id)` and `cookout nudge snooze <id>`.
+
+## 0.16.1
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Message header option C: a container query gives narrow columns a two-line header (#1149) (#1154)
+  - ← leaves the thread panel from anywhere in it (#1131) (#1135)
+  - Delete channel modal: say it can be restored, not "can't be undone" (#1138) (#1139)
+
 ## 0.16.0
 
 ### Minor Changes

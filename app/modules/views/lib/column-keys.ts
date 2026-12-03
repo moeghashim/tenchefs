@@ -1,4 +1,5 @@
 import type { Act } from "../../keymap/index.ts";
+import { leavesPanel } from "./panel-left.ts";
 import { locationOf } from "../../paths/index.ts";
 
 const SIDEBAR_LINK = 'nav[aria-label="Sidebar"] a[href]';
@@ -11,7 +12,6 @@ const SELECTED_ROW = `${ROW}[aria-current="page"]`;
 const BOX = 'textarea[name="text"]';
 const PANEL = "aside";
 const CONVERSATION = 'aside[aria-label="Conversation"]';
-const MESSAGE_OR_ITS_LINK = `${MESSAGE}, ${MESSAGE} a[href]`;
 const LAST = -1;
 
 type ColumnAction = "backToRow" | "intoMessageBox" | "intoMessages" | "toSidebar";
@@ -87,12 +87,8 @@ function chosenRow(): unknown {
   return rowOutsidePanel(SELECTED_ROW) ?? rowOutsidePanel(ROW);
 }
 
-function inConversation(target: unknown): boolean {
-  return target instanceof HTMLElement && target.matches(MESSAGE_OR_ITS_LINK) && target.closest(CONVERSATION) !== null;
-}
-
 function backToRow({ target }: KeyboardEvent): boolean {
-  return inConversation(target) && focusedOn(chosenRow());
+  return leavesPanel({ panel: CONVERSATION, target }) && focusedOn(chosenRow());
 }
 
 interface Link {

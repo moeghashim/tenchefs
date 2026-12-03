@@ -108,6 +108,7 @@ test("join requests and nudges are answered by keys alone, focus moving to the n
       ["Enter", button(dismissed, "Approve")],
       ["Enter", button(later, "Close")],
       ["Enter", button(earlier, "Close")],
+      ["Tab", button(earlier, "Snooze")],
       ["Tab", button(earlier, "Mark read")],
       ["Enter", markAll(page)],
     ],

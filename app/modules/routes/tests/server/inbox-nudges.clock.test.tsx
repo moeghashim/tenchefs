@@ -169,6 +169,22 @@ it.effect("Mark read in a nudge row moves it to Earlier and drops the count", ()
   }).pipe(Effect.scoped, Effect.provide(testCookout())),
 );
 
+it.effect("Snooze in a nudge row moves it to Earlier and drops the count", () =>
+  Effect.gen(function* snooze() {
+    const { ada } = yield* nudgedLive;
+    clickInForYou("Snooze");
+    yield* caughtUp;
+    const { nudges } = yield* answer(() => ada.client.inbox());
+
+    expect([forYouRows(), inboxCounts(), earlierNudges(), nudges]).toStrictEqual([
+      [],
+      [],
+      [expect.stringContaining(NUDGE)],
+      [],
+    ]);
+  }).pipe(Effect.scoped, Effect.provide(testCookout())),
+);
+
 it.effect("Mark all as read marks the nudge read with the rest, moving it to Earlier", () =>
   Effect.gen(function* markAll() {
     const { ada } = yield* nudgedLive;

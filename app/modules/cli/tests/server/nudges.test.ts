@@ -1,5 +1,5 @@
+import { Array as Arr, Effect, Fiber, Layer } from "effect";
 import type { CommandLineNeeds, TestCookoutService, TestIdentity } from "../../../testing/server.ts";
-import { Effect, Fiber, Layer } from "effect";
 import {
   TestCookout,
   answer,
@@ -114,5 +114,33 @@ it.effect("cookout watch --until-mention exits 0 at start-up when an unread nudg
     const result = yield* runCookout({ args: ["watch", "--until-mention"], env });
 
     expect(result).toMatchObject({ exitCode: EXIT_SUCCESS, stdout: "1 unread, run cookout inbox" });
+  }).pipe(Effect.provide(services)),
+);
+
+it.effect("cookout nudge snooze reads the caller's nudge and prints it, and exits non-zero for another's", () =>
+  Effect.gen(function* snoozeNudge() {
+    const { bob, cookout, env, thread } = yield* bobStartsAThread;
+    yield* lastQuietSecond;
+    const ada = yield* cookout.createIdentity("ada");
+    const { nudges } = yield* answer(() => bob.client.inbox());
+    const args = ["nudge", "snooze", ...Arr.map(nudges, ({ id }) => `${id}`)];
+    const notAdas = yield* runCookout({ args, env: { ...env, COOKOUT_TOKEN: ada.token } });
+    const snoozed = yield* runCookout({ args, env });
+
+    expect(notAdas).toMatchObject({ exitCode: 1, stderrJson: { error: { code: "nudge_not_found" } } });
+    expect(snoozed).toMatchObject({
+      exitCode: EXIT_SUCCESS,
+      stdoutJson: { nudge: { kind: "first", parent: { id: thread.id }, read: true } },
+    });
+  }).pipe(Effect.provide(services)),
+);
+
+it.effect("cookout nudge snooze refuses an argument that is not a nudge ID as usage, naming it", () =>
+  Effect.gen(function* snoozeNotAnId() {
+    const { env } = yield* bobStartsAThread;
+    const refused = yield* runCookout({ args: ["nudge", "snooze", "0"], env });
+
+    expect(refused).toMatchObject({ exitCode: 1, stderrJson: { error: { code: "usage" } } });
+    expect(refused.stderr).toContain("0 is not a nudge ID.");
   }).pipe(Effect.provide(services)),
 );

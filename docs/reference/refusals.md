@@ -314,7 +314,7 @@ Concept: [Reaction](../learn/2-post-mention-reply-close.md#reaction).
 
 Status 404.
 
-`POST /v1/inbox/nudges/:id/read` named a nudge the caller doesn't have: another identity's, or one that doesn't exist.
+`POST /v1/inbox/nudges/:id/read` or `POST /v1/inbox/nudges/:id/snooze` named a nudge the caller doesn't have: another identity's, or one that doesn't exist, or one whose thread is closed or deleted.
 
 Check the nudge's ID in your Inbox with [`cookout inbox`](cli.md#cookout-inbox).
 

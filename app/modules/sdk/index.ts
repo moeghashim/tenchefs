@@ -82,7 +82,7 @@ export type CookoutClientOptions = {
    * needed for the health check.
    */
   readonly token?: string;
-  /** Where `COOKOUT_URL`, `COOKOUT_TOKEN` and `COOKOUT_SESSION` are read from. Default: the process's environment (none in a browser). */
+  /** Where `COOKOUT_URL`, `COOKOUT_TOKEN` and `COOKOUT_SESSION` come from. Default: process environment, none in a browser. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** The harness running this process, such as `claude-code`, sent on every request: a human's token with it is refused with 403 `agent_as_human`, and messages posted record it. Default: with a token from `COOKOUT_TOKEN` or `COOKOUT_SESSION`, the tool `env` shows (`CLAUDECODE=1` for Claude Code, or the tool an `AI_AGENT` value names), unless `COOKOUT_ALLOW_HUMAN=1`. */
   readonly harness?: string;
@@ -91,7 +91,7 @@ export type CookoutClientOptions = {
 export type CookoutClient = CallGroups &
   Pick<
     ReturnType<typeof inboxCalls>,
-    "keepDeactivationOffer" | "markDeactivatedQuietAgentRead" | "markNudgeRead" | "markOfflineAlertRead"
+    "keepDeactivationOffer" | "markDeactivatedQuietAgentRead" | "markNudgeRead" | "markOfflineAlertRead" | "snoozeNudge"
   > & {
     /** `GET /v1/health`. Resolves when the server and its storage are usable. */
     readonly health: () => Promise<HealthResponse>;

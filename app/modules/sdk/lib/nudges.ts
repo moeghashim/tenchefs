@@ -1,5 +1,10 @@
 import type { DeactivationOfferCalls, NudgeCalls } from "../../inbox/client.ts";
-import { deactivatedQuietAgentReadPath, deactivationOfferKeepPath, nudgeReadPath } from "../../inbox/index.ts";
+import {
+  deactivatedQuietAgentReadPath,
+  deactivationOfferKeepPath,
+  nudgeReadPath,
+  nudgeSnoozePath,
+} from "../../inbox/index.ts";
 import {
   isDeactivatedQuietAgentResponse,
   isDeactivationOfferResponse,
@@ -14,6 +19,16 @@ function nudgeCalls(server: ClientConnection): NudgeCalls {
       const params = { id: String(nudgeId) };
       const read = await send(server, { isExpected: isNudgeResponse, method: "POST", params, path: nudgeReadPath });
       return read;
+    },
+    snoozeNudge: async (nudgeId) => {
+      const params = { id: String(nudgeId) };
+      const snoozed = await send(server, {
+        isExpected: isNudgeResponse,
+        method: "POST",
+        params,
+        path: nudgeSnoozePath,
+      });
+      return snoozed;
     },
   };
 }

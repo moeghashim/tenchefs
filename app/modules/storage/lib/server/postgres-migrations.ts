@@ -12,6 +12,7 @@ import {
   POSTGRES_LOGIN_EXPIRY_MIGRATION,
   POSTGRES_LOGIN_LINKS_MIGRATION,
   POSTGRES_LOGIN_REQUEST_KINDS_MIGRATION,
+  POSTGRES_NUDGE_SNOOZES_MIGRATION,
   POSTGRES_REQUEST_ORIGINS_MIGRATION,
   POSTGRES_SEARCH_MIGRATION,
   POSTGRES_SECRETS_KEY_MIGRATION,
@@ -23,7 +24,7 @@ import { POSTGRES_MOVING_OVER_MIGRATION } from "./moving-over.ts";
 import { POSTGRES_SCHEDULED_MESSAGES_MIGRATION } from "./scheduled-messages-sqlite.ts";
 import { POSTGRES_SETUP_LINKS_MIGRATION } from "./setup-links.ts";
 
-const postgresMigrations: readonly (readonly string[])[] = [
+export const postgresMigrations: readonly (readonly string[])[] = [
   [
     `CREATE TABLE message_id_sequence (
        only_row integer PRIMARY KEY CHECK (only_row = 1),
@@ -295,6 +296,5 @@ const postgresMigrations: readonly (readonly string[])[] = [
     'ALTER TABLE channels ADD COLUMN deleted_at text COLLATE "C"',
     'ALTER TABLE messages ADD COLUMN channel_deleted_at text COLLATE "C"',
   ],
+  POSTGRES_NUDGE_SNOOZES_MIGRATION,
 ];
-
-export { postgresMigrations };

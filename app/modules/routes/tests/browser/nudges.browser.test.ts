@@ -76,3 +76,18 @@ test("closing a thread takes its read nudge out of Earlier, live", async ({ ownC
 
   await expect(earlier).toBeHidden();
 });
+
+test("Snooze on a nudge row takes it out of For you and into Earlier", async ({ ownCookout, page }) => {
+  const started = await threadStarted(ownCookout, unique("browser-nudges-snoozed"));
+  await ownCookout.daysPass(QUIET_DAYS);
+  await logInWithStream({ page, token: started.starter.token, url: "/#/inbox" });
+  const forYou = inPane(page).getByRole("list", { exact: true, name: "For you" });
+  const row = forYou.getByRole("listitem").filter({ has: page.getByText(NUDGE, { exact: true }) });
+
+  await row.getByRole("button", { exact: true, name: "Snooze" }).click();
+
+  await expect(forYou.getByText(NUDGE, { exact: true })).toBeHidden();
+  await expect(
+    inPane(page).getByRole("list", { exact: true, name: "Earlier nudges" }).getByText(NUDGE, { exact: true }),
+  ).toBeVisible();
+});

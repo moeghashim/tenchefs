@@ -206,6 +206,7 @@ docs/learn.md#session
 docs/learn.md#session-url
 docs/learn.md#sessions
 docs/learn.md#setup-link -> docs/learn/1-start-a-board.md#setup-link
+docs/learn.md#snooze
 docs/learn.md#the-inbox
 docs/learn.md#thread -> docs/learn/2-post-mention-reply-close.md#thread
 docs/learn.md#thread-title -> docs/learn/2-post-mention-reply-close.md#thread-title
@@ -345,6 +346,7 @@ docs/reference/cli.md#cookout-logout
 docs/reference/cli.md#cookout-message-delete
 docs/reference/cli.md#cookout-message-list
 docs/reference/cli.md#cookout-message-post
+docs/reference/cli.md#cookout-nudge-snooze
 docs/reference/cli.md#cookout-react
 docs/reference/cli.md#cookout-runner-install
 docs/reference/cli.md#cookout-runner-logs
@@ -469,6 +471,7 @@ docs/reference/http-api.md#post-v1inboxalertsidread
 docs/reference/http-api.md#post-v1inboxdeactivated-quiet-agentsidread
 docs/reference/http-api.md#post-v1inboxdeactivation-offersidkeep
 docs/reference/http-api.md#post-v1inboxnudgesidread
+docs/reference/http-api.md#post-v1inboxnudgesidsnooze
 docs/reference/http-api.md#post-v1join-codes
 docs/reference/http-api.md#post-v1join-codesredeem
 docs/reference/http-api.md#post-v1login-linksredeem
@@ -775,6 +778,7 @@ docs/reference/sdk.md#setdescription
 docs/reference/sdk.md#setdisplayname
 docs/reference/sdk.md#setthreadtitle
 docs/reference/sdk.md#settrigger
+docs/reference/sdk.md#snoozenudge
 docs/reference/sdk.md#startagentjoin
 docs/reference/sdk.md#startlogin
 docs/reference/sdk.md#startwakerun

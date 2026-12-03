@@ -1,6 +1,7 @@
 import { Array as Arr, DateTime, Effect, Option, Ref } from "effect";
 import type { NudgeRecord, NudgeRecords, NudgeSources, NudgesSection } from "./nudges.ts";
 import type { IdentityName } from "../../../identities/index.ts";
+import type { IsoTime } from "../../../time/index.ts";
 import type { MemoryState } from "./memory-state.ts";
 import type { MessageId } from "../../../messages/index.ts";
 import type { NudgeId } from "../../../inbox/index.ts";
@@ -13,6 +14,7 @@ import { openMemoryState } from "./memory-state.ts";
 interface Kept {
   readonly last: number;
   readonly records: readonly NudgeRecord[];
+  readonly snoozes: ReadonlyMap<MessageId, IsoTime>;
 }
 
 interface Marking {
@@ -21,7 +23,7 @@ interface Marking {
 }
 
 const NEXT = 1;
-const EMPTY: Kept = { last: 0, records: [] };
+const EMPTY: Kept = { last: 0, records: [], snoozes: new Map() };
 
 function asNudgeId(value: number): NudgeId {
   return Option.getOrThrow(Option.liftPredicate(value, isNudgeId));
@@ -44,7 +46,7 @@ function markedIn(data: Kept, { ids, recipient }: Marking): Kept {
 
 function inserted(data: Kept, record: Omit<NudgeRecord, "id" | "read">): readonly [NudgeRecord, Kept] {
   const stored: NudgeRecord = { ...record, id: asNudgeId(data.last + NEXT), read: false };
-  return [stored, { last: data.last + NEXT, records: [...data.records, stored] }];
+  return [stored, { ...data, last: data.last + NEXT, records: [...data.records, stored] }];
 }
 
 function memoryRecords(state: MemoryState): Effect.Effect<NudgeRecords> {
@@ -69,6 +71,12 @@ function memoryRecords(state: MemoryState): Effect.Effect<NudgeRecords> {
         ),
       ofRecipient: (recipient) => read((data) => Arr.filter(data.records, (record) => record.recipient === recipient)),
       since: Effect.as(state.ensureOpen, since),
+      snooze: (thread, at) =>
+        Effect.andThen(
+          state.ensureOpen,
+          Ref.update(kept, (data) => ({ ...data, snoozes: new Map([...data.snoozes, [thread, at]]) })),
+        ),
+      snoozes: read((data) => data.snoozes),
     };
   });
 }

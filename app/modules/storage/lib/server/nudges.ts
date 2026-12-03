@@ -34,6 +34,8 @@ interface NudgeRecords {
   readonly latestPerThread: Effect.Effect<readonly NudgeRecord[], StorageUnavailable>;
   readonly ofRecipient: (recipient: IdentityName) => Fails<readonly NudgeRecord[]>;
   readonly markRead: (recipient: IdentityName, ids: readonly NudgeId[]) => Fails<void>;
+  readonly snooze: (thread: MessageId, at: IsoTime) => Fails<void>;
+  readonly snoozes: Effect.Effect<ReadonlyMap<MessageId, IsoTime>, StorageUnavailable>;
 }
 
 interface NudgesSection {
@@ -42,6 +44,7 @@ interface NudgesSection {
   readonly listNudges: (recipient: IdentityName, which: "unread" | "all") => Fails<readonly StoredNudge[]>;
   readonly markNudgeRead: (recipient: IdentityName, id: NudgeId) => Fails<StoredNudge | null>;
   readonly markNudgesReadUpTo: (recipient: IdentityName, upTo: NudgeId) => Fails<readonly NudgeId[]>;
+  readonly snoozeNudge: (recipient: IdentityName, id: NudgeId) => Fails<StoredNudge | null>;
 }
 
 type NudgeSources = Pick<MessagesSection, "getThread" | "listOpenThreads"> &
@@ -66,6 +69,7 @@ interface Dating {
   readonly intervals: NudgeIntervals;
   readonly latest: ReadonlyMap<MessageId, NudgeRecord>;
   readonly since: IsoTime;
+  readonly snoozes: ReadonlyMap<MessageId, IsoTime>;
 }
 
 interface Raising {
@@ -90,9 +94,16 @@ function later(at: IsoTime, days: number): IsoTime {
   return isoTimeOf(DateTime.addDuration(DateTime.makeUnsafe(at), Duration.days(days)));
 }
 
-function dueOf({ intervals, latest, since }: Dating): (thread: OpenThread) => readonly Due[] {
+function quietSince(thread: OpenThread, snoozedAt: IsoTime | undefined): IsoTime {
+  if (Predicate.isUndefined(snoozedAt) || snoozedAt < thread.lastActivityAt) {
+    return thread.lastActivityAt;
+  }
+  return snoozedAt;
+}
+
+function dueOf({ intervals, latest, since, snoozes }: Dating): (thread: OpenThread) => readonly Due[] {
   return (thread) => {
-    const { lastActivityAt } = thread;
+    const lastActivityAt = quietSince(thread, snoozes.get(thread.message.id));
     const newest = latest.get(thread.message.id);
     if (lastActivityAt < since) {
       return [];
@@ -115,9 +126,10 @@ function dueNudges({ messages, records }: NudgesOn, intervals: NudgeIntervals): 
   return Effect.gen(function* listDueNudges() {
     const since = yield* records.since;
     const latest = yield* records.latestPerThread;
+    const snoozes = yield* records.snoozes;
     const threads = yield* everyOpenThread(messages);
     const byThread = new Map(Arr.map(latest, (record) => [record.thread, record] as const));
-    return Arr.sort(Arr.flatMap(threads, dueOf({ intervals, latest: byThread, since })), byAt);
+    return Arr.sort(Arr.flatMap(threads, dueOf({ intervals, latest: byThread, since, snoozes })), byAt);
   });
 }
 
@@ -202,15 +214,33 @@ function listed(on: NudgesOn, recipient: IdentityName): Fails<readonly StoredNud
   });
 }
 
-function markOne(on: NudgesOn, recipient: IdentityName, id: NudgeId): Fails<StoredNudge | null> {
+interface Marking {
+  readonly id: NudgeId;
+  readonly recipient: IdentityName;
+  readonly snoozing: boolean;
+}
+
+function snoozed(on: NudgesOn, shown: StoredNudge, snoozing: boolean): Fails<void> {
+  if (!snoozing) {
+    return Effect.void;
+  }
+  return Effect.flatMap(DateTime.now, (now) => on.records.snooze(shown.parent.id, isoTimeOf(now)));
+}
+
+function markOne(on: NudgesOn, { id, recipient, snoozing }: Marking): Fails<StoredNudge | null> {
   return Effect.gen(function* markNudgeRead() {
     const owned = yield* on.records.ofRecipient(recipient);
     if (!Arr.some(owned, (record) => record.id === id)) {
       return null;
     }
-    yield* on.records.markRead(recipient, [id]);
     const all = yield* listed(on, recipient);
-    return Option.getOrNull(Arr.findFirst(all, (nudge) => nudge.id === id));
+    yield* on.records.markRead(recipient, [id]);
+    const shown = Arr.findFirst(all, (nudge) => nudge.id === id);
+    if (Option.isNone(shown)) {
+      return null;
+    }
+    yield* snoozed(on, shown.value, snoozing);
+    return { ...shown.value, read: true };
   });
 }
 
@@ -236,11 +266,12 @@ function nudgesOn(on: NudgesOn): NudgesSection {
   return {
     listNudges: (recipient, which) =>
       Effect.map(listed(on, recipient), (all) => Arr.filter(all, (nudge) => which === "all" || !nudge.read)),
-    markNudgeRead: (recipient, id) => markOne(on, recipient, id),
+    markNudgeRead: (recipient, id) => markOne(on, { id, recipient, snoozing: false }),
     markNudgesReadUpTo: (recipient, upTo) => markUpTo(on, recipient, upTo),
     nextNudgeDue: (intervals) =>
       Effect.map(dueNudges(on, intervals), (due) => Option.getOrNull(Option.map(Arr.head(due), ({ at }) => at))),
     raiseDueNudges: (now, intervals) => on.atomically(raiseDue(on, now, intervals)),
+    snoozeNudge: (recipient, id) => markOne(on, { id, recipient, snoozing: true }),
   };
 }
 

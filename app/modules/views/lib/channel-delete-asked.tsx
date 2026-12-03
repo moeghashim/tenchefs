@@ -22,7 +22,7 @@ export function ChannelDeleteAsked(props: ChannelDeleteAskedProps): ReactNode {
   return (
     page.status === "loaded" && (
       <ConfirmDialog
-        body={bodyOf(page)}
+        body={bodyOf({ channel: asked, page })}
         confirm={CHANNEL_DELETE_TEXT.confirm}
         destructive
         error={refusalWords(deleting)}

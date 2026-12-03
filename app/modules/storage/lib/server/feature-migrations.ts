@@ -11,6 +11,7 @@ export {
 } from "./attachments.ts";
 export { AGENT_KEYS_MIGRATION, POSTGRES_AGENT_KEYS_MIGRATION } from "./agent-keys-migrations.ts";
 export { CALL_TIMES_MIGRATION, POSTGRES_CALL_TIMES_MIGRATION } from "./deliveries.ts";
+export { POSTGRES_NUDGE_SNOOZES_MIGRATION } from "./nudges-sqlite.ts";
 export {
   CREDENTIAL_LINEAGE_MIGRATION,
   POSTGRES_CREDENTIAL_LINEAGE_MIGRATION,

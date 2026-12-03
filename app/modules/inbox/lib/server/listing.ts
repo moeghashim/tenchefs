@@ -9,6 +9,7 @@ import type {
   InboxItem,
   InboxResponse,
   Nudge,
+  NudgeId,
   NudgeResponse,
 } from "../../index.ts";
 import type { Storage, StorageUnavailable, StoredNudge } from "../../../storage/server.ts";
@@ -71,6 +72,7 @@ interface ListingCalls {
   readonly reactionItemFor: (caller: Identity, id: MessageId) => Fails<readonly InboxItem[]>;
   readonly reactionItems: (caller: Identity) => Fails<readonly InboxItem[]>;
   readonly markNudgeRead: (caller: Identity, asked: string) => Fails<NudgeResponse>;
+  readonly snoozeNudge: (caller: Identity, asked: string) => Fails<NudgeResponse>;
   readonly agentJoinRequestsAfterChange: JoinRequestCalls["agentJoinRequestsAfterChange"];
 }
 
@@ -201,17 +203,27 @@ function inboxOf(asking: Listing & Asking & Pick<JoinRequestCalls, "agentJoinReq
   });
 }
 
-function markedNudge({ caller, storage }: Asking, asked: string): Fails<StoredNudge | null> {
+type Mark = (storage: Store, caller: Identity, id: NudgeId) => Fails<StoredNudge | null>;
+
+function readOne(storage: Store, caller: Identity, id: NudgeId): Fails<StoredNudge | null> {
+  return storage.markNudgeRead(caller.name, id);
+}
+
+function snoozeOne(storage: Store, caller: Identity, id: NudgeId): Fails<StoredNudge | null> {
+  return storage.snoozeNudge(caller.name, id);
+}
+
+function markedNudge({ caller, storage }: Asking, asked: string, mark: Mark): Fails<StoredNudge | null> {
   const id = Number(asked);
   if (!isNudgeId(id)) {
     return Effect.succeed(null);
   }
-  return storage.markNudgeRead(caller.name, id);
+  return mark(storage, caller, id);
 }
 
-function markNudgeRead({ caller, storage }: Asking, asked: string): Fails<NudgeResponse> {
+function markNudge({ caller, storage }: Asking, asked: string, mark: Mark): Fails<NudgeResponse> {
   return Effect.gen(function* markRead() {
-    const marked = yield* markedNudge({ caller, storage }, asked);
+    const marked = yield* markedNudge({ caller, storage }, asked, mark);
     const [nudge] = yield* shownNudges({ storage, stored: Arr.fromNullishOr(marked) });
     if (Predicate.isUndefined(nudge)) {
       return yield* Effect.fail(nudgeNotFound(asked));
@@ -233,11 +245,12 @@ function listingOn(listing: Listing): ListingCalls {
       ),
     itemsAfter: (caller, id) =>
       Effect.flatMap(storage.listInboxAfter(caller.name, id), (stored) => withChannels(storage, stored)),
-    markNudgeRead: (caller, asked) => markNudgeRead({ caller, storage }, asked),
+    markNudgeRead: (caller, asked) => markNudge({ caller, storage }, asked, readOne),
     reactionItemFor: (caller, id) =>
       Effect.flatMap(reactionItemFor({ author: caller.name, id, storage }), (stored) => withChannels(storage, stored)),
     reactionItems: (caller) =>
       Effect.flatMap(reactionItems({ author: caller.name, storage }), (stored) => withChannels(storage, stored)),
+    snoozeNudge: (caller, asked) => markNudge({ caller, storage }, asked, snoozeOne),
   };
 }
 

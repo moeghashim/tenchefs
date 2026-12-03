@@ -1105,6 +1105,20 @@ Answer: `{ nudge }`, with `read: true`.
 
 Refusals: 404 [`nudge_not_found`](refusals.md#nudge_not_found) for another identity's Nudge or one that doesn't exist.
 
+### `POST /v1/inbox/nudges/:id/snooze`
+
+Snoozes one of the caller's Nudges: marks it read and restarts its thread's quiet spell from now, as activity would, so the thread's next nudge is a first one, 3 days on.
+
+Who may: the identity the Nudge is for.
+
+Body: none.
+
+Answer: `{ nudge }`, with `read: true`.
+
+Refusals: 404 [`nudge_not_found`](refusals.md#nudge_not_found) for another identity's Nudge, one that doesn't exist, or one whose thread is closed or deleted.
+
+Concept: [Snooze](../learn.md#snooze).
+
 ### `POST /v1/inbox/deactivation-offers/:id/keep`
 
 Answers Keep on a Deactivation offer, clearing it for everyone it went to.

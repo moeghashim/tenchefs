@@ -97,8 +97,7 @@ export const openRoutes: readonly Route<OpenNeeds>[] = [
 export const domainLayers = Layer.mergeAll(
   identitiesLayer,
   displayNamesLayer,
-  inboxLayer,
-  nudgesLayer,
+  Layer.provideMerge(nudgesLayer, inboxLayer),
   webhookCommandsLayer,
   limitsLayer,
   addressLimitLayer,

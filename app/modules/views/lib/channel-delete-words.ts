@@ -10,8 +10,11 @@ const CHANNEL_DELETE_TEXT = {
   ask: "Delete channel",
   confirm: "Delete channel",
   failed: "Couldn't delete it.",
-  undone: "This can't be undone.",
 } as const;
+
+function restorableOf(channel: ChannelName): string {
+  return `#${channel} and its threads are hidden from everyone, and an admin can restore it with cookout channel restore ${channel}.`;
+}
 
 function titleOf(channel: ChannelName): string {
   return `Delete #${channel}?`;
@@ -24,12 +27,18 @@ function threadsOf(count: number): string {
   return `${String(count)} threads`;
 }
 
-function bodyOf(page: LoadedPage): string {
+interface Deleted {
+  readonly channel: ChannelName;
+  readonly page: LoadedPage;
+}
+
+function bodyOf(deleted: Deleted): string {
+  const { channel, page } = deleted;
   const count = page.messages.filter((message) => !page.deleted.has(message.id)).length;
   if (page.hasMore) {
-    return `It has more than ${threadsOf(count)}, and they're all deleted with it. ${CHANNEL_DELETE_TEXT.undone}`;
+    return `It has more than ${threadsOf(count)}, and they're all deleted with it. ${restorableOf(channel)}`;
   }
-  return `It has ${threadsOf(count)}, and they're deleted with it. ${CHANNEL_DELETE_TEXT.undone}`;
+  return `It has ${threadsOf(count)}, and they're deleted with it. ${restorableOf(channel)}`;
 }
 
 function refusalWords(deleting: ChannelDeleting): string | null {

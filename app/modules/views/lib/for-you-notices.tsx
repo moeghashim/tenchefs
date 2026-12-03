@@ -8,7 +8,7 @@ import { UnreadDeactivatedQuietAgents } from "./unread-deactivated-quiet-agents.
 import { UnreadNudgeRow } from "./unread-nudge-row.tsx";
 
 interface NoticeActions {
-  readonly nudges: Pick<Nudges, "close" | "markRead">;
+  readonly nudges: Pick<Nudges, "close" | "markRead" | "snooze">;
   readonly deactivationOffers: Pick<DeactivationOffers, "keep">;
   readonly deactivatedQuietAgents: Pick<DeactivatedQuietAgents, "markRead">;
   readonly identities: Pick<Identities, "actions">;

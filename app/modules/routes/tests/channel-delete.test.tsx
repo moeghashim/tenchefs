@@ -64,7 +64,10 @@ it("an admin deletes a channel from its header through the confirmation, and the
     pageSize: EVERY_THREAD,
     person: "web-gone-admin",
   });
-  await asked("web-gone", "It has 2 threads, and they're deleted with it. This can't be undone.");
+  await asked(
+    "web-gone",
+    "It has 2 threads, and they're deleted with it. #web-gone and its threads are hidden from everyone, and an admin can restore it with cookout channel restore web-gone.",
+  );
   fireEvent.click(inDialog().getByRole("button", { name: DELETE }));
   await answered("deleteChannel");
   await waitFor(() => {
@@ -85,7 +88,10 @@ it("a refused channel delete says why in the confirmation and deletes nothing", 
     pageSize: ONE_A_PAGE,
     person: "web-gone-demoted",
   });
-  await asked("web-gone-refused", "It has more than 1 thread, and they're all deleted with it. This can't be undone.");
+  await asked(
+    "web-gone-refused",
+    "It has more than 1 thread, and they're all deleted with it. #web-gone-refused and its threads are hidden from everyone, and an admin can restore it with cookout channel restore web-gone-refused.",
+  );
   await adminClient().removeAdmin(person);
   fireEvent.click(inDialog().getByRole("button", { name: DELETE }));
   await answered("deleteChannel");

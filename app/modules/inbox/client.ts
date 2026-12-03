@@ -31,6 +31,13 @@ export interface NudgeCalls {
    * new message, and with `ackAll({ nudgesUpTo })`.
    */
   readonly markNudgeRead: (nudgeId: NudgeId) => Promise<NudgeResponse>;
+  /**
+   * `POST /v1/inbox/nudges/:id/snooze`: Snoozes one of the caller's Nudges and answers it, read. The thread's quiet
+   * spell restarts now, as activity would, so its next nudge is a first one, 3 days on, and a reply restarts it as
+   * usual. Another identity's nudge, one that doesn't exist, or one whose thread is closed or deleted, is 404
+   * `nudge_not_found`.
+   */
+  readonly snoozeNudge: (nudgeId: NudgeId) => Promise<NudgeResponse>;
 }
 
 /** The SDK's calls on a Deactivation offer and an entry about a deactivated quiet agent. */

@@ -38,6 +38,7 @@ type InboxCallsClient = InboxClient &
     | "markOfflineAlertRead"
     | "markUnread"
     | "revokeSession"
+    | "snoozeNudge"
   >;
 
 interface Calling {
@@ -52,6 +53,7 @@ interface NoticeCalls {
   readonly markAlertRead: (id: OfflineAlertId) => void;
   readonly markNudgeRead: (id: NudgeId) => void;
   readonly closeNudged: (thread: MessageId) => void;
+  readonly snoozeNudge: (id: NudgeId) => void;
   readonly keep: (id: DeactivationOfferId) => void;
   readonly markQuietAgentRead: (id: DeactivatedQuietAgentId) => void;
   readonly revokeLoginSession: (session: PublicId) => void;
@@ -79,7 +81,11 @@ function queued(): Queue {
   };
 }
 
-function nudgeCalls({ apply, client, held }: Calling): Pick<NoticeCalls, "closeNudged" | "markNudgeRead"> {
+function nudgeCalls({
+  apply,
+  client,
+  held,
+}: Calling): Pick<NoticeCalls, "closeNudged" | "markNudgeRead" | "snoozeNudge"> {
   const after = queued();
   return {
     closeNudged: (thread) => {
@@ -92,6 +98,12 @@ function nudgeCalls({ apply, client, held }: Calling): Pick<NoticeCalls, "closeN
     markNudgeRead: (id) => {
       after(async () => {
         const { nudge } = await client.markNudgeRead(id);
+        apply({ nudgeIds: [nudge.id], type: "nudge-read" });
+      });
+    },
+    snoozeNudge: (id) => {
+      after(async () => {
+        const { nudge } = await client.snoozeNudge(id);
         apply({ nudgeIds: [nudge.id], type: "nudge-read" });
       });
     },

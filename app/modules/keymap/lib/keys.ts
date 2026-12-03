@@ -161,7 +161,12 @@ const KEYS = [
   { action: "replyToMessage", chord: "Enter", does: "Reply in its thread", scope: "message" },
   { action: "replyToMessage", chord: "r", does: "Reply in its thread", scope: "message" },
   { action: "openThread", chord: "t", does: "Open its thread at its top message", scope: "message" },
-  { action: "backToChannel", chord: "ArrowLeft", does: "Back to the thread's channel message", scope: "message" },
+  {
+    action: "backToChannel",
+    chord: "ArrowLeft",
+    does: "Back to the thread's channel message, from anywhere in the thread panel",
+    scope: "message",
+  },
   { action: "markUnread", chord: "Alt+Enter", does: "Mark it and everything after it unread", scope: "message" },
   { action: "copyMessageLink", chord: "l", does: "Copy its link", scope: "message" },
   { action: "copyMessageText", chord: "c", does: "Copy its text, as Markdown", scope: "message" },
@@ -183,7 +188,7 @@ const KEYS = [
   {
     action: "backToRow",
     chord: "ArrowLeft",
-    does: "Back to its row, from the Inbox's conversation",
+    does: "Back to its row, from anywhere in the Inbox's conversation",
     scope: "message",
   },
   { action: "intoMessageBox", chord: "ArrowDown", does: "Message box, from the newest message", scope: "message" },

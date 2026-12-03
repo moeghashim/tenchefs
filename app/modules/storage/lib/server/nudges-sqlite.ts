@@ -5,6 +5,7 @@ import { IsoTimeSchema, isoTimeOf } from "../../../time/server.ts";
 import type { NudgeRecord, NudgeRecords, NudgeSources, NudgesSection } from "./nudges.ts";
 import { isNudgeId, nudgeKinds } from "../../../inbox/index.ts";
 import type { IsoTime } from "../../../time/index.ts";
+import type { MessageId } from "../../../messages/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import { isIdentityName } from "../../../identities/index.ts";
 import { isMessageId } from "../../../messages/index.ts";
@@ -32,6 +33,18 @@ const NUDGES_MIGRATION = `CREATE TABLE nudges (
      since TEXT NOT NULL
    ) STRICT;`;
 
+const NUDGE_SNOOZES_MIGRATION = `CREATE TABLE nudge_snoozes (
+     thread INTEGER PRIMARY KEY REFERENCES messages (id) ON DELETE CASCADE,
+     snoozed_at TEXT NOT NULL
+   ) STRICT;`;
+
+const POSTGRES_NUDGE_SNOOZES_MIGRATION: readonly string[] = [
+  `CREATE TABLE nudge_snoozes (
+     thread bigint PRIMARY KEY REFERENCES messages (id) ON DELETE CASCADE,
+     snoozed_at text COLLATE "C" NOT NULL
+   )`,
+];
+
 const COLUMNS = "id, thread, recipient, kind, raised_at, read";
 
 const IdentityNameColumn = Schema.String.pipe(Schema.refine(isIdentityName));
@@ -46,6 +59,11 @@ const NudgeRow = Schema.Struct({
 });
 
 const SinceRow = Schema.Struct({ since: IsoTimeSchema });
+
+const SnoozeRow = Schema.Struct({
+  snoozed_at: IsoTimeSchema,
+  thread: Schema.Int.pipe(Schema.refine(isMessageId)),
+});
 
 function nudgeRow(row: unknown): Fails<NudgeRecord> {
   return Schema.decodeUnknownEffect(NudgeRow)(row).pipe(
@@ -85,6 +103,23 @@ function markReadSql(dialect: SqlDatabase["dialect"]): string {
 }
 
 const MARK_READ: DialectForms<string> = { postgres: markReadSql("postgres"), sqlite: markReadSql("sqlite") };
+const SNOOZE = `INSERT INTO nudge_snoozes (thread, snoozed_at) VALUES (?, ?)
+   ON CONFLICT (thread) DO UPDATE SET snoozed_at = excluded.snoozed_at`;
+const SNOOZES = "SELECT thread, snoozed_at FROM nudge_snoozes";
+
+function snoozeRow(row: unknown): Fails<readonly [MessageId, IsoTime]> {
+  return Schema.decodeUnknownEffect(SnoozeRow)(row).pipe(
+    Effect.mapBoth({ onFailure: unreadable, onSuccess: ({ snoozed_at, thread }) => [thread, snoozed_at] as const }),
+  );
+}
+
+function snoozeRows(rows: readonly unknown[]): Fails<ReadonlyMap<MessageId, IsoTime>> {
+  return Effect.map(
+    Effect.forEach(rows, snoozeRow, ONE_AT_A_TIME),
+    (decoded: readonly (readonly [MessageId, IsoTime])[]) => new Map(decoded),
+  );
+}
+
 const OF_RECIPIENT = `SELECT ${COLUMNS} FROM nudges WHERE recipient = ? ORDER BY id`;
 
 function decodeSince(row: unknown): Fails<IsoTime> {
@@ -110,6 +145,8 @@ function sqlRecords(db: SqlDatabase, since: IsoTime): NudgeRecords {
       Effect.forEach(ids, (id) => db.run(MARK_READ[db.dialect], recipient, id), { concurrency: 1, discard: true }),
     ofRecipient: (recipient) => Effect.flatMap(db.all(OF_RECIPIENT, recipient), nudgeRows),
     since: Effect.succeed(since),
+    snooze: (thread, at) => Effect.asVoid(db.run(SNOOZE, thread, at)),
+    snoozes: Effect.flatMap(db.all(SNOOZES), snoozeRows),
   };
 }
 
@@ -124,4 +161,4 @@ function sqlNudges({ db, sources }: SqlSources): Fails<NudgesSection> {
   );
 }
 
-export { NUDGES_MIGRATION, sqlNudges };
+export { NUDGES_MIGRATION, NUDGE_SNOOZES_MIGRATION, POSTGRES_NUDGE_SNOOZES_MIGRATION, sqlNudges };

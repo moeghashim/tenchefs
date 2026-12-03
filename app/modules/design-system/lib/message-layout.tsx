@@ -18,7 +18,7 @@ export function MessageLayout(parts: MessageLayoutParts): ReactNode {
         )}
         {!parts.grouped && <Avatar agent={parts.agent} name={parts.name} presence={parts.presence} />}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="@container flex min-w-0 flex-1 flex-col gap-1">
         {!parts.grouped && (
           <MessageHeader
             agent={parts.agent}

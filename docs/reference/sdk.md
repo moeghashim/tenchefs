@@ -404,6 +404,10 @@ Concepts: [Inbox](../learn.md#inbox), [Ack](../learn.md#ack), [Read position](..
 
 `markNudgeRead(nudgeId)`, `POST /v1/inbox/nudges/:id/read`: marks one of the caller's Nudges read and answers it. Another identity's nudge, or one that doesn't exist, is 404 `nudge_not_found`. A nudge also turns read when its thread is closed or gets a new message.
 
+#### `snoozeNudge`
+
+`snoozeNudge(nudgeId)`, `POST /v1/inbox/nudges/:id/snooze`: [Snooze](../../GLOSSARY.md#snooze). Marks one of the caller's Nudges read and restarts its thread's quiet spell from now, so the next nudge is a first one, 3 days on; a reply restarts it as usual. Another identity's nudge, one that doesn't exist, or one whose thread is closed or deleted, is 404 `nudge_not_found`.
+
 #### `markOfflineAlertRead`
 
 `markOfflineAlertRead(id)`, `POST /v1/inbox/alerts/:id/read`: marks the caller's offline alert or Login alert read, so it leaves the inbox and stays in its history. One the caller has none of is 404 `offline_alert_not_found`.
