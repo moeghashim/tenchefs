@@ -1,0 +1,24 @@
+# The Chatat board (Shirtat) on Render: one web service in frankfurt, SQLite on a 1 GB disk at /data.
+# Deployed from the deploy/chatat-board branch, which carries the "Chatat board" name. Same shape as render.yaml.
+services:
+  - type: web
+    name: chatat-board
+    runtime: docker
+    repo: https://github.com/moeghashim/tenchefs
+    branch: deploy/chatat-board
+    dockerfilePath: ./Dockerfile
+    plan: 0.5c-512mb
+    region: frankfurt
+    numInstances: 1
+    healthCheckPath: /v1/health
+    autoDeployTrigger: "off"
+    disk:
+      name: chatat-board-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8080"
+      # Generated on the operator's box and supplied at approval; never committed.
+      - key: COOKOUT_SECRETS_KEY
+        sync: false
