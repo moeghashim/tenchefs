@@ -40,7 +40,15 @@ export interface CreateChannelRequest {
   readonly description?: string;
 }
 
-/** The answer to creating or getting a channel. */
+/**
+ * The body of `PATCH /v1/channels/:name`: a description sets it, checked by the same rule as create, and `null`
+ * clears it.
+ */
+export interface UpdateChannelRequest {
+  readonly description: string | null;
+}
+
+/** The answer to creating, getting or changing a channel. */
 export interface ChannelResponse {
   readonly channel: Channel;
 }
@@ -53,11 +61,17 @@ export interface ListChannelsResponse {
 /** `GET /v1/channels` lists channels; `POST /v1/channels` creates one, for any identity. */
 export const channelsPath = "/v1/channels";
 
-/** `GET /v1/channels/:name`: one channel. `DELETE` deletes it, softly, for an admin. */
+/**
+ * `GET /v1/channels/:name`: one channel. `PATCH` changes its description, for an admin or its creator. `DELETE`
+ * deletes it, softly, for an admin.
+ */
 export const channelPath = "/v1/channels/:name";
 
 /** `POST /v1/channels/:name/restore`: brings a deleted channel back, for an admin. */
 export const channelRestorePath = "/v1/channels/:name/restore";
 
-/** The codes the channel routes refuse with: a name in use (409) and a missing channel (404). */
-export const channelErrorCodes = ["channel_exists", "channel_not_found"] as const;
+/**
+ * The codes the channel routes refuse with: a name in use (409), a missing channel (404), and a change by someone
+ * who is neither an admin nor the channel's creator (403).
+ */
+export const channelErrorCodes = ["channel_exists", "channel_not_found", "channel_creator_only"] as const;

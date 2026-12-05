@@ -11,74 +11,11 @@ import {
   scheduleCommand,
 } from "./message-command.ts";
 import { searchCommand, threadCommandFor } from "./thread.ts";
-import { Option } from "effect";
 import { answer } from "./output.ts";
 import { assetCommand } from "./attachments.ts";
+import { channelCommand } from "./channel-command.ts";
 import { helpCommand } from "./help-monitor.ts";
 import { webhookCommandVerb } from "./command.ts";
-
-const NOTHING = {};
-
-const channelCreateCommand = Command.make(
-  "create",
-  {
-    description: Flag.String("description").pipe(
-      Flag.optional,
-      Flag.withDescription("What the channel is for, 1-500 characters."),
-    ),
-    name: Argument.String("name").pipe(Argument.withDescription("1-80 lowercase letters, digits or '-'.")),
-  },
-  ({ name, description }) => {
-    const withDescription = Option.match(description, {
-      onNone: () => NOTHING,
-      onSome: (value) => ({ description: value }),
-    });
-    return answer((client) => client.createChannel({ name, ...withDescription }));
-  },
-).pipe(
-  Command.withDescription(
-    "Create a channel. Any identity can; a person is subscribed to it, and can unsubscribe to stop.",
-  ),
-);
-
-const subscribedFlag = Flag.Boolean("subscribed").pipe(
-  Flag.withDefault(false),
-  Flag.withDescription("Only the channels you subscribe to."),
-);
-
-const channelListCommand = Command.make("list", { subscribed: subscribedFlag }, ({ subscribed }) => {
-  if (subscribed) {
-    return answer((client) => client.listSubscribedChannels());
-  }
-  return answer((client) => client.listChannels());
-}).pipe(Command.withDescription("List every channel, by name, or with --subscribed only yours."));
-
-const channelGetCommand = Command.make("get", { name: Argument.String("name") }, ({ name }) =>
-  answer((client) => client.getChannel(name)),
-).pipe(Command.withDescription("Show one channel."));
-
-const channelDeleteCommand = Command.make("delete", { name: Argument.String("name") }, ({ name }) =>
-  answer((client) => client.deleteChannel(name)),
-).pipe(
-  Command.withDescription(
-    "Delete a channel (admin only). It is hidden with everything in it, its name stays taken, and channel restore brings it back.",
-  ),
-);
-
-const channelRestoreCommand = Command.make("restore", { name: Argument.String("name") }, ({ name }) =>
-  answer((client) => client.restoreChannel(name)),
-).pipe(Command.withDescription("Bring a deleted channel back with everything in it, as it was (admin only)."));
-
-const channelCommand = Command.make("channel").pipe(
-  Command.withDescription("Create, list, get, delete and restore channels."),
-  Command.withSubcommands([
-    channelCreateCommand,
-    channelListCommand,
-    channelGetCommand,
-    channelDeleteCommand,
-    channelRestoreCommand,
-  ]),
-);
 
 const threadCommand = threadCommandFor(messageIdArgument);
 

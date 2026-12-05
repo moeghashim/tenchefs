@@ -292,6 +292,10 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 `getChannel(name)`, `GET /v1/channels/:name`. A missing channel is 404 `channel_not_found`.
 
+#### `updateChannel`
+
+`updateChannel(name, { description })`, `PATCH /v1/channels/:name`, for an admin or the channel's creator: a description sets it (1–500 characters, as on create) and `null` clears it, and it answers the changed channel. Anyone else is 403 `channel_creator_only`; a missing or deleted channel is 404 `channel_not_found`.
+
 #### `deleteChannel`
 
 `deleteChannel(name)`, `DELETE /v1/channels/:name`, admin only: hides the channel and everything in it from every surface, and answers it. A missing channel is 404 `channel_not_found`. Nothing is thrown away and the name stays taken: `createChannel` with it is 409 `channel_exists`.
@@ -691,7 +695,8 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 - `Channel`: a channel: its `name`, optional `description` and `createdAt`.
 - `ChannelName`: 1–80 lowercase letters, digits or `-`, unique on a board.
 - `CreateChannelRequest`: the body of `createChannel`.
-- `ChannelResponse`: the answer of `createChannel`, `getChannel`, `deleteChannel` and `restoreChannel`.
+- `UpdateChannelRequest`: the body of `updateChannel`, `{ description }`, where `null` clears it.
+- `ChannelResponse`: the answer of `createChannel`, `getChannel`, `updateChannel`, `deleteChannel` and `restoreChannel`.
 - `ListChannelsResponse`: the answer of `listChannels` and `listSubscribedChannels`, sorted by name.
 - `SubscriptionResponse`: the answer of `subscribe` and `unsubscribe`.
 

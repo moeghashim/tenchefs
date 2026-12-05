@@ -695,6 +695,18 @@ Answer: `{ channel }`.
 
 Refusals: 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
 
+### `PATCH /v1/channels/:name`
+
+Changes a Channel's description: a string sets it, by the same rule as create (1–500 characters), and `null` clears it. Every all-channels live stream sends the changed Channel as a `channel` event.
+
+Who may: an Admin, or the Identity that created the Channel. A Channel created before its creator was recorded can be changed only by an Admin.
+
+Body: `{ description: string | null }`.
+
+Answer: `{ channel }`, as changed.
+
+Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a description that breaks the rule; 403 [`channel_creator_only`](refusals.md#channel_creator_only) when the caller is neither an Admin nor the Channel's creator; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name, or it is deleted.
+
 ### `DELETE /v1/channels/:name`
 
 Deletes a Channel, softly: it and everything in it (its Messages and Threads, their Mentions, follows, Attachments, subscriptions, Read positions and Scheduled messages) are hidden from every surface, and kept. Its pending webhook deliveries stop. Reading, posting to or subscribing to it is 404 [`channel_not_found`](refusals.md#channel_not_found). The name stays taken: creating it is 409 [`channel_exists`](refusals.md#channel_exists), saying an Admin can restore it ([ADR 0181](../adr/0181-deleting-a-channel-is-soft-and-its-name-stays-taken.md)).

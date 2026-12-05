@@ -20,9 +20,8 @@ import {
   POSTGRES_TRIGGER_HEADERS_MIGRATION,
   POSTGRES_TRIGGER_SKIPPED_MIGRATION,
 } from "./feature-migrations.ts";
-import { POSTGRES_MOVING_OVER_MIGRATION } from "./moving-over.ts";
+import { POSTGRES_MOVING_OVER_MIGRATION, POSTGRES_SETUP_LINKS_MIGRATION } from "./section-migrations.ts";
 import { POSTGRES_SCHEDULED_MESSAGES_MIGRATION } from "./scheduled-messages-sqlite.ts";
-import { POSTGRES_SETUP_LINKS_MIGRATION } from "./setup-links.ts";
 
 export const postgresMigrations: readonly (readonly string[])[] = [
   [
@@ -297,4 +296,5 @@ export const postgresMigrations: readonly (readonly string[])[] = [
     'ALTER TABLE messages ADD COLUMN channel_deleted_at text COLLATE "C"',
   ],
   POSTGRES_NUDGE_SNOOZES_MIGRATION,
+  ['ALTER TABLE channels ADD COLUMN created_by text COLLATE "C" REFERENCES identities (name) ON DELETE SET NULL'],
 ];

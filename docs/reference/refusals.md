@@ -274,9 +274,19 @@ Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 Status 404.
 
-No channel has the name. It answers `GET` and `DELETE /v1/channels/:name`, `GET /v1/channels/:name/messages`, the channel's subscription, `POST /v1/messages`, a Webhook command call, and the Scheduled message routes that name a channel.
+No channel has the name. It answers `GET`, `PATCH` and `DELETE /v1/channels/:name`, `GET /v1/channels/:name/messages`, the channel's subscription, `POST /v1/messages`, a Webhook command call, and the Scheduled message routes that name a channel.
 
 Check the name with [`cookout channel list`](cli.md#cookout-channel-list).
+
+Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
+
+### `channel_creator_only`
+
+Status 403.
+
+`PATCH /v1/channels/:name` was sent by an identity that is neither an admin nor the channel's creator. A channel created before creators were recorded can be changed only by an admin.
+
+Ask an admin, or the identity that created the channel, to change it.
 
 Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 

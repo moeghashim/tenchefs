@@ -311,6 +311,7 @@ docs/reference/cli.md#cookout-channel-delete
 docs/reference/cli.md#cookout-channel-get
 docs/reference/cli.md#cookout-channel-list
 docs/reference/cli.md#cookout-channel-restore
+docs/reference/cli.md#cookout-channel-update
 docs/reference/cli.md#cookout-command-add
 docs/reference/cli.md#cookout-command-call
 docs/reference/cli.md#cookout-command-list
@@ -449,6 +450,7 @@ docs/reference/http-api.md#identities
 docs/reference/http-api.md#inbox
 docs/reference/http-api.md#live-connections-and-presence
 docs/reference/http-api.md#messages-and-threads
+docs/reference/http-api.md#patch-v1channelsname
 docs/reference/http-api.md#patch-v1identitiesname
 docs/reference/http-api.md#patch-v1scheduled-messagesid
 docs/reference/http-api.md#post-v1ack
@@ -550,6 +552,7 @@ docs/reference/refusals.md#avatar_too_large
 docs/reference/refusals.md#avatar_wrong_size
 docs/reference/refusals.md#bad_response
 docs/reference/refusals.md#body_too_large
+docs/reference/refusals.md#channel_creator_only
 docs/reference/refusals.md#channel_exists
 docs/reference/refusals.md#channel_not_found
 docs/reference/refusals.md#cli_error
@@ -798,6 +801,7 @@ docs/reference/sdk.md#unfollow
 docs/reference/sdk.md#unknownerrorcode
 docs/reference/sdk.md#unreact
 docs/reference/sdk.md#unsubscribe
+docs/reference/sdk.md#updatechannel
 docs/reference/sdk.md#watch
 docs/reference/sdk.md#watchoptions
 docs/reference/sdk.md#webhook-commands

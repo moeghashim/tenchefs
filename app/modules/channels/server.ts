@@ -1,7 +1,8 @@
 /**
  * Channels on the backend: the `Channels` service over `Storage`, and the
- * routes that create, list, get, delete and restore channels. Any identity can create a
- * channel, which subscribes it if it is a person; only an admin can delete or restore one. A delete is soft: the
+ * routes that create, list, get, change, delete and restore channels. Any identity can create a
+ * channel, which subscribes it if it is a person; only an admin or its creator can change its description; only an
+ * admin can delete or restore one. A delete is soft: the
  * channel is hidden with everything in it, its name stays taken, and a restore brings it back as it was. The routes
  * sit behind the server's token gate.
  */
@@ -12,17 +13,18 @@ import {
   CreateChannelRequestSchema,
   ListChannelsQuerySchema,
   ListChannelsResponseSchema,
+  UpdateChannelRequestSchema,
+  stampedChannel,
 } from "./lib/server/wire.ts";
 import { Context, DateTime, Effect, Layer, PubSub } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import { channelExists, deletedChannelName, describing, missingChannel } from "./lib/server/rules.ts";
 import { channelPath, channelRestorePath, channelsPath, isChannelName } from "./index.ts";
-import type { IsoTime } from "../time/index.ts";
 import type { Refusal } from "../http/index.ts";
 import type { Route } from "../http/server.ts";
 import type { Scope } from "effect";
 import { Storage } from "../storage/server.ts";
 import type { StorageUnavailable } from "../storage/server.ts";
-import { echoed } from "../http/index.ts";
 import { isoTimeOf } from "../time/server.ts";
 
 type NewChannel = typeof CreateChannelRequestSchema.Type;
@@ -32,38 +34,14 @@ interface CreatedChannel {
   readonly creator: Caller["Service"]["name"];
 }
 
-const CONFLICT = 409;
 const CREATED = 201;
-const NOT_FOUND = 404;
 const PATH_BASE = "http://cookout.invalid";
-
-function channelExists(name: string): Refusal {
-  return { code: "channel_exists", message: `The channel ${name} already exists.`, status: CONFLICT };
-}
-
-function deletedChannelName(name: string): Refusal {
-  return {
-    code: "channel_exists",
-    message: `The channel ${name} was deleted, and its name stays taken. An admin can bring it back with cookout channel restore ${name}.`,
-    status: CONFLICT,
-  };
-}
-
-function missingChannel(name: string): Refusal {
-  return { code: "channel_not_found", message: `There is no channel named ${echoed(name)}.`, status: NOT_FOUND };
-}
-
-function stamped(fields: NewChannel, createdAt: IsoTime): Channel {
-  if (typeof fields.description === "string") {
-    return { createdAt, description: fields.description, name: fields.name };
-  }
-  return { createdAt, name: fields.name };
-}
 
 interface Publishers {
   readonly created: (created: CreatedChannel) => Effect.Effect<boolean>;
   readonly deleted: (channel: Channel) => Effect.Effect<boolean>;
   readonly restored: (channel: Channel) => Effect.Effect<boolean>;
+  readonly updated: (channel: Channel) => Effect.Effect<boolean>;
 }
 
 interface ChannelsNeeds {
@@ -74,16 +52,13 @@ interface ChannelsNeeds {
 type Stored = ReturnType<Storage["Service"]["createChannel"]>;
 
 function stored(storage: Storage["Service"], channel: Channel, creator: Caller["Service"]): Stored {
-  if (creator.kind === "human") {
-    return storage.createChannel(channel, creator.name);
-  }
-  return storage.createChannel(channel);
+  return storage.createChannel(channel, creator.name, creator.kind === "human");
 }
 
-function changing(
+function changing<Failure>(
   name: string,
-  change: (name: ChannelName) => Effect.Effect<Channel | undefined, StorageUnavailable>,
-): Effect.Effect<Channel, Refusal | StorageUnavailable> {
+  change: (name: ChannelName) => Effect.Effect<Channel | undefined, Failure>,
+): Effect.Effect<Channel, Refusal | Failure> {
   if (!isChannelName(name)) {
     return Effect.fail(missingChannel(name));
   }
@@ -94,12 +69,15 @@ function changing(
   );
 }
 
-function channelsOn({ publish, storage }: ChannelsNeeds): Omit<ChannelsService, "created" | "deleted" | "restored"> {
+function channelsOn({
+  publish,
+  storage,
+}: ChannelsNeeds): Omit<ChannelsService, "created" | "deleted" | "restored" | "updated"> {
   return {
     create: (creator, fields) =>
       Effect.gen(function* createChannel() {
         const now = yield* DateTime.now;
-        const channel = stamped(fields, isoTimeOf(now));
+        const channel = stampedChannel({ ...fields, createdAt: isoTimeOf(now) });
         const outcome = yield* stored(storage, channel, creator);
         if (outcome === "name_taken") {
           return yield* Effect.fail(channelExists(channel.name));
@@ -128,6 +106,8 @@ function channelsOn({ publish, storage }: ChannelsNeeds): Omit<ChannelsService, 
         Effect.flatMap(DateTime.now, (now) => storage.deleteChannel(channel, isoTimeOf(now))),
       ).pipe(Effect.tap(publish.deleted)),
     restore: (name) => changing(name, storage.restoreChannel).pipe(Effect.tap(publish.restored)),
+    update: (editor, name, { description }) =>
+      changing(name, describing({ description, editor, storage })).pipe(Effect.tap(publish.updated)),
   };
 }
 
@@ -175,6 +155,18 @@ export interface ChannelsService {
   readonly restore: (name: string) => Effect.Effect<Channel, Refusal | StorageUnavailable>;
   /** Every channel restored from now on, for as long as the scope lasts: the live stream sends each as a `channel` event. */
   readonly restored: Effect.Effect<PubSub.Subscription<Channel>, never, Scope.Scope>;
+  /**
+   * Sets the description of the channel named `name`, or clears it for `null`, when `editor` is an admin or the
+   * channel's creator. Refuses with 404 `channel_not_found` when there is no channel by that name, and else with 403
+   * `channel_creator_only` for anyone else. Answers the changed channel.
+   */
+  readonly update: (
+    editor: Caller["Service"],
+    name: string,
+    change: typeof UpdateChannelRequestSchema.Type,
+  ) => Effect.Effect<Channel, Refusal | StorageUnavailable>;
+  /** Every channel changed from now on, for as long as the scope lasts: the live stream sends each as a `channel` event. */
+  readonly updated: Effect.Effect<PubSub.Subscription<Channel>, never, Scope.Scope>;
 }
 
 export class Channels extends Context.Service<Channels, ChannelsService>()(
@@ -189,16 +181,19 @@ export const channelsLayer: Layer.Layer<Channels, never, Storage> = Layer.effect
     const createdHub = yield* PubSub.unbounded<CreatedChannel>();
     const deletedHub = yield* PubSub.unbounded<Channel>();
     const restoredHub = yield* PubSub.unbounded<Channel>();
+    const updatedHub = yield* PubSub.unbounded<Channel>();
     const publish: Publishers = {
       created: (created) => PubSub.publish(createdHub, created),
       deleted: (channel) => PubSub.publish(deletedHub, channel),
       restored: (channel) => PubSub.publish(restoredHub, channel),
+      updated: (channel) => PubSub.publish(updatedHub, channel),
     };
     return {
       ...channelsOn({ publish, storage }),
       created: PubSub.subscribe(createdHub),
       deleted: PubSub.subscribe(deletedHub),
       restored: PubSub.subscribe(restoredHub),
+      updated: PubSub.subscribe(updatedHub),
     };
   }),
 );
@@ -247,6 +242,18 @@ export const channelRoutes: readonly Route<Caller | Channels>[] = [
         return yield* HttpServerResponse.schemaJson(ChannelResponseSchema)({ channel });
       }),
     method: "GET",
+    path: channelPath,
+  },
+  {
+    handle: (params) =>
+      Effect.gen(function* updateChannelRoute() {
+        const change = yield* HttpServerRequest.schemaBodyJson(UpdateChannelRequestSchema, { errors: "all" });
+        const caller = yield* Caller;
+        const channels = yield* Channels;
+        const channel = yield* channels.update(caller, String(params["name"]), change);
+        return yield* HttpServerResponse.schemaJson(ChannelResponseSchema)({ channel });
+      }),
+    method: "PATCH",
     path: channelPath,
   },
   {

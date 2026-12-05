@@ -1,27 +1,15 @@
-import type { ChannelResponse, CreateChannelRequest, ListChannelsResponse } from "../../channels/index.ts";
 import { channelPath, channelRestorePath, channelsPath } from "../../channels/index.ts";
 import { getJson, send } from "./request.ts";
 import { isChannelResponse, isListChannelsResponse } from "./generated/validators.js";
+import type { ChannelCalls } from "../../channels/client.ts";
 import type { ClientConnection } from "./request.ts";
 import type { ScheduledMessageCalls } from "../../scheduled-messages/client.ts";
 import { scheduledMessageCalls } from "./scheduled-messages.ts";
 
-interface ChannelCalls {
-  readonly createChannel: (request: CreateChannelRequest) => Promise<ChannelResponse>;
-  readonly listChannels: () => Promise<ListChannelsResponse>;
-  readonly listSubscribedChannels: () => Promise<ListChannelsResponse>;
-  readonly getChannel: (name: string) => Promise<ChannelResponse>;
-  readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
-  readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
-}
+type ChangeCalls = Pick<ChannelCalls, "deleteChannel" | "restoreChannel" | "updateChannel">;
 
-function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessageCalls {
+function channelChangeCalls(server: ClientConnection): ChangeCalls {
   return {
-    ...scheduledMessageCalls(server),
-    createChannel: async (body) => {
-      const created = await send(server, { body, isExpected: isChannelResponse, method: "POST", path: channelsPath });
-      return created;
-    },
     deleteChannel: async (name) => {
       const deleted = await send(server, {
         isExpected: isChannelResponse,
@@ -30,6 +18,36 @@ function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessage
         path: channelPath,
       });
       return deleted;
+    },
+    restoreChannel: async (name) => {
+      const restored = await send(server, {
+        isExpected: isChannelResponse,
+        method: "POST",
+        params: { name },
+        path: channelRestorePath,
+      });
+      return restored;
+    },
+    updateChannel: async (name, body) => {
+      const updated = await send(server, {
+        body,
+        isExpected: isChannelResponse,
+        method: "PATCH",
+        params: { name },
+        path: channelPath,
+      });
+      return updated;
+    },
+  };
+}
+
+function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessageCalls {
+  return {
+    ...scheduledMessageCalls(server),
+    ...channelChangeCalls(server),
+    createChannel: async (body) => {
+      const created = await send(server, { body, isExpected: isChannelResponse, method: "POST", path: channelsPath });
+      return created;
     },
     getChannel: async (name) => {
       const found = await send(server, {
@@ -53,15 +71,6 @@ function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessage
       });
       return listed;
     },
-    restoreChannel: async (name) => {
-      const restored = await send(server, {
-        isExpected: isChannelResponse,
-        method: "POST",
-        params: { name },
-        path: channelRestorePath,
-      });
-      return restored;
-    },
   };
 }
 
@@ -71,5 +80,6 @@ export type {
   ChannelResponse,
   CreateChannelRequest,
   ListChannelsResponse,
+  UpdateChannelRequest,
 } from "../../channels/index.ts";
 export { channelCalls };

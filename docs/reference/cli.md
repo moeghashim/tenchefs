@@ -762,6 +762,29 @@ Refusals: `channel_not_found` when no channel has that name.
 
 Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
+### `cookout channel update`
+
+Change a channel's description with --description, or clear it with --clear-description (an admin or the channel's creator).
+
+```sh
+cookout channel update [flags] <name>
+```
+
+Arguments:
+
+- `<name>`:
+
+Flags:
+
+- `--clear-description`: Clear the channel's description.
+- `--description` <string>: What the channel is for, 1-500 characters.
+
+Output: prints `{ channel }`, the changed channel. The web UI shows the new description at once.
+
+Refusals: `usage` unless exactly one of `--description` and `--clear-description` is given; `channel_not_found` when no channel has that name; `channel_creator_only` when you are neither an admin nor the channel's creator; `invalid_request` for a description that breaks the rule above.
+
+Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
+
 ### `cookout channel delete`
 
 Delete a channel (admin only). It is hidden with everything in it: from the channel list, search, every Inbox, unread counts and watch, and its schedules don't fire. Reading, posting to or subscribing to it is refused with `channel_not_found`. Nothing is thrown away, and its name stays taken: creating it again is refused with `channel_exists`, and `cookout channel restore` brings it back.
