@@ -24,7 +24,6 @@ export function ProgressPane(props: ProgressPaneProps): ReactNode {
           view.progress,
           Arr.map((layer) => <ProgressLayer key={layer.number} layer={layer} />),
         )}
-        <p className="text-xs text-muted-foreground">{TEXT.progressNote}</p>
       </div>
     </Pane>
   );

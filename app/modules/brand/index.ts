@@ -3,4 +3,4 @@
  */
 
 /** The board's display name shown in page titles, the sidebar and setup screens. */
-export const PRODUCT_NAME = "Chatat board";
+export const PRODUCT_NAME = "Shirtat board";

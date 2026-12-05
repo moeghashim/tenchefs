@@ -191,15 +191,9 @@ function readJson(path: string): Effect.Effect<unknown, GithubFailed> {
   });
 }
 
+// Shirtat board: no issue source is hooked up, so the Kanban shows only the board's own waiting threads.
 function readIssues(): Effect.Effect<Issues, GithubFailed> {
-  return Effect.gen(function* readingIssues() {
-    const json = yield* readJson(`/repos/${REPO}/issues`);
-    if (!isItems(json)) {
-      return yield* Effect.fail<GithubFailed>("github-failed");
-    }
-    const now = yield* Clock.currentTimeMillis;
-    return issuesFrom(json, now);
-  });
+  return Effect.succeed({ cards: [], facts: {} });
 }
 
 function postOf(comment: Comment): Post {

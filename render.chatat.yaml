@@ -1,5 +1,5 @@
-# The Chatat board (Shirtat) on Render: one web service in frankfurt, SQLite on a 1 GB disk at /data.
-# Deployed from the deploy/chatat-board branch, which carries the "Chatat board" name. Same shape as render.yaml.
+# The Shirtat board on Render: one web service in frankfurt, SQLite on a 1 GB disk at /data.
+# Deployed from the deploy/chatat-board branch, which carries the "Shirtat board" name. Same shape as render.yaml.
 services:
   - type: web
     name: chatat-board

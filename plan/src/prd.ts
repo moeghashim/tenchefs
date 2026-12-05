@@ -152,14 +152,9 @@ function textOf(content: string): string {
   );
 }
 
+// Shirtat board: no requirements file is hooked up, so Progress is empty.
 function readProgress(): Effect.Effect<readonly LayerProgress[], GithubFailed> {
-  return Effect.gen(function* readingProgress() {
-    const json = yield* readJson(`/repos/${REPO}/contents/${PRD_PATH}`);
-    if (!isContents(json)) {
-      return yield* Effect.fail<GithubFailed>("github-failed");
-    }
-    return layersOf(textOf(json.content));
-  });
+  return Effect.succeed([]);
 }
 
 export type { LayerProgress, Part, Requirement };
