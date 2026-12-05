@@ -9,7 +9,8 @@
  * SQLite or Postgres store and return the query plan of each statement it ran. It runs `cookout`
  * command lines in the test's own process, `serve` included, with their
  * output captured, and runs the `cookout` binary as a process only where a
- * test is about the process itself, since each spawn costs a cold start;
+ * test is about the process itself, since each spawn costs a cold start. That process, and the fake wake command's,
+ * is a bundle the `server` project's global setup builds from the current source once per test run ([ADR 0185](../../../docs/adr/0185-spawn-based-cli-tests-run-a-cli-bundled-once-per-test-run.md));
  * `watchCookout` and `watchCookoutBinary` read a long-running command's
  * stdout line by line, and `signalWatchBinary` sends a started `cookout watch` process SIGTERM and times, on the
  * live clock, how long it takes to exit.

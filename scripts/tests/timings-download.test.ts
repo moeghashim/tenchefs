@@ -211,7 +211,7 @@ it("a CI shard whose recorded run was re-run reads the newest of each artifact n
     downloaded,
   ]).toStrictEqual([
     {
-      args: ["--outputFile.blob=.vitest/blob/blob-1-1.json", `${CWD}/a.test.ts`],
+      args: ["--outputFile.blob=.vitest/blob/blob-1-1.json", "--project=!whole-repo", `${CWD}/a.test.ts`],
       failure: "",
       line: "unit shard 1/1: 1 of 1 files, 30.0s of test time as run 800 recorded it",
     },

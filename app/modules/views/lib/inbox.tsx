@@ -35,7 +35,7 @@ export function InboxView(props: InboxProps): ReactNode {
     [agentJoinRequests, deactivatedQuietAgents, deactivationOffers, nudges, identities],
   );
   const { watch } = useContext(LandingContext);
-  useInboxKeys({ conversation: CONVERSATION, keymap, selected, watch });
+  useInboxKeys({ conversation: CONVERSATION, earlier: unread.earlier, keymap, selected, watch });
   return (
     <>
       <InboxList

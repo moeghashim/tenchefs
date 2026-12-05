@@ -38,6 +38,9 @@ concurrency:
 jobs:
   # The 8 static checks, one step each, one after another on one runner: the job stops at the first
   # that fails, and its failed step names it. Each step runs the check's own `pnpm check --job=`.
+  # Last come the whole-repo tests (scripts/tests/lint-changed.test.ts), which run tsc, knip and
+  # oxlint over the whole repository and took every core of a tests shard for 23–34 s, starving
+  # the CLI tests that spawn Node past their 5 s timeout. No tests shard runs them (#1151).
   static:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -92,6 +95,10 @@ jobs:
         env:
           NODE_COMPILE_CACHE: node_modules/.cache/node-compile
         run: node scripts/check.ts --job=drift --base="$BASE" --all --ci
+      - name: pnpm check --job=whole-repo
+        env:
+          NODE_COMPILE_CACHE: node_modules/.cache/node-compile
+        run: node scripts/check.ts --job=whole-repo --all --ci
 
   # Split by file count, 3 shards took 288, 177 and 157s of tests on a 4-core runner, and the first
   # was cut off at the 5-minute limit (#707). So 6 jobs each run the test files that give it a sixth

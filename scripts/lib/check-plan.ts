@@ -2,6 +2,7 @@ import type { Check, CiOnly } from "./check-runner.ts";
 import type { BrowserTests } from "./browser-selection.ts";
 import { TIMINGS_DIR } from "./slowest-files.ts";
 import type { UnitTests } from "./test-selection.ts";
+import { WHOLE_REPO_PROJECT } from "./unit-shards.ts";
 import { browserSkip } from "./browser-selection.ts";
 import { unitSkip } from "./test-selection.ts";
 
@@ -111,6 +112,7 @@ function scriptedChecks(planning: Planning): readonly Scripted[] {
       script: testScript(planning),
       timings: { base: process.cwd(), file: TESTS_REPORT, runner: "vitest" },
     },
+    { budget: 40, job: WHOLE_REPO_PROJECT, name: "whole-repo tests", script: [`test:${WHOLE_REPO_PROJECT}`] },
     {
       budget: 30,
       job: "browser",
@@ -146,17 +148,22 @@ function runsUnit(unit: UnitTests): boolean {
   return unit.all || unit.related.length > NONE;
 }
 
-function selected(check: Scripted, { browser, local, unit }: Planning): boolean {
-  if (local && HOOK_RAN.has(check.job)) {
+const SELECTED_WHEN = new Map<string, (planning: Planning) => boolean>([
+  ["browser", ({ browser }): boolean => runsBrowser(browser)],
+  ["tests", ({ unit }): boolean => runsUnit(unit)],
+  [WHOLE_REPO_PROJECT, ({ inCi }): boolean => inCi],
+]);
+
+function always(): boolean {
+  return true;
+}
+
+function selected(check: Scripted, planning: Planning): boolean {
+  if (planning.local && HOOK_RAN.has(check.job)) {
     return false;
   }
-  if (check.job === "browser") {
-    return runsBrowser(browser);
-  }
-  if (check.job === "tests") {
-    return runsUnit(unit);
-  }
-  return true;
+  const when = SELECTED_WHEN.get(check.job) ?? always;
+  return when(planning);
 }
 
 function checkPlan(planning: Planning): Plan {

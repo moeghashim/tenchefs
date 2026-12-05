@@ -63,6 +63,14 @@ function listed(args: readonly string[]): Outcome<string> {
   return { ok: true, value: JSON.stringify({ artifacts: [artifact] }) };
 }
 
+function unrecorded(args: readonly string[]): Outcome<string> {
+  const [, target = ""] = args;
+  if (target.endsWith(`/runs/${RUN}`)) {
+    return listed(args);
+  }
+  return { ok: true, value: JSON.stringify({ artifacts: [] }) };
+}
+
 function recordedBy(recorded: Recorded): Ci {
   return { download: (_artifact, dir) => unpacked(dir, recorded), gh: listed };
 }
@@ -112,7 +120,57 @@ it("a CI unit-test shard takes its share of each Vitest project's files, since V
   expect(
     ["1/2", "2/2"].map((shard) => unitShardPlan({ ...ci, cwd: CWD, files, projects, run: RUN, shard }).args),
   ).toStrictEqual([
-    ["--outputFile.blob=.vitest/blob/blob-1-2.json", `${CWD}/server/one.test.ts`, `${CWD}/web/big.test.ts`],
-    ["--outputFile.blob=.vitest/blob/blob-2-2.json", `${CWD}/server/two.test.ts`, `${CWD}/web/small.test.ts`],
+    [
+      "--outputFile.blob=.vitest/blob/blob-1-2.json",
+      "--project=!whole-repo",
+      `${CWD}/server/one.test.ts`,
+      `${CWD}/web/big.test.ts`,
+    ],
+    [
+      "--outputFile.blob=.vitest/blob/blob-2-2.json",
+      "--project=!whole-repo",
+      `${CWD}/server/two.test.ts`,
+      `${CWD}/web/small.test.ts`,
+    ],
   ]);
+});
+
+it("a CI unit-test shard leaves out the whole-repo project, which the static job runs apart from the shards (#1151)", {
+  timeout: 10_000,
+}, () => {
+  expect.hasAssertions();
+
+  const projects = new Map([
+    ["scripts/tests/lint-changed.test.ts", "whole-repo"],
+    ["server/one.test.ts", "server"],
+    ["server/two.test.ts", "server"],
+  ]);
+  const files = { ok: true, value: [...projects.keys()] } as const;
+  const ci = recordedBy({
+    costs: { "scripts/tests/lint-changed": 30, "server/one": 10, "server/two": 10 },
+    spans: {},
+  });
+
+  expect([
+    ...["1/2", "2/2"].map((shard) => unitShardPlan({ ...ci, cwd: CWD, files, projects, run: RUN, shard }).args),
+    unitShardPlan({ ...ci, cwd: CWD, files, projects, run: "", shard: "1/2" }).args,
+  ]).toStrictEqual([
+    ["--outputFile.blob=.vitest/blob/blob-1-2.json", "--project=!whole-repo", `${CWD}/server/one.test.ts`],
+    ["--outputFile.blob=.vitest/blob/blob-2-2.json", "--project=!whole-repo", `${CWD}/server/two.test.ts`],
+    ["--shard=1/2", "--project=!whole-repo"],
+  ]);
+});
+
+it("a CI unit-test shard falls back to Vitest's split by file count when no run recorded unit-test timings", {
+  timeout: 10_000,
+}, () => {
+  expect.hasAssertions();
+
+  const ci = { download: () => ({ ok: true, value: "" }) as const, gh: unrecorded };
+
+  expect(unitShardPlan({ ...ci, cwd: CWD, files: FILES, run: RUN, shard: "4/6" })).toStrictEqual({
+    args: ["--shard=4/6", "--project=!whole-repo"],
+    failure: "",
+    line: "unit shard 4/6: split by file count, since no Check run recorded unit timings before run 900",
+  });
 });

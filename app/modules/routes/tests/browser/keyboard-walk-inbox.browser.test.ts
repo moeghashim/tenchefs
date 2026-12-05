@@ -7,7 +7,6 @@ import type { CookoutClient } from "../../../sdk/index.ts";
 import type { Step } from "./key-walk.ts";
 import { logInWithStream } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
-import { testAgentDisplayName } from "../../../testing/index.ts";
 import { unique } from "./names.ts";
 
 const test = base.extend(probeFixtures);
@@ -17,13 +16,6 @@ const ONE = 1;
 const PAD = 2;
 const MENTIONED = "Mentioned you";
 const REPLIED = "New reply in a thread you follow";
-const EARLIER_ROW = "New in #";
-
-interface Past {
-  readonly author: string;
-  readonly page: Page;
-  readonly says: string;
-}
 
 interface Reading {
   readonly channel: string;
@@ -91,14 +83,6 @@ function onRows(page: Page): readonly Step[] {
   ];
 }
 
-function pastRow({ author, page, says }: Past): readonly Step[] {
-  const item = itemOf(page, says);
-  return [
-    ["Tab", item.getByRole("link", { exact: true, name: author })],
-    ["Tab", item.getByRole("button", { exact: true, name: "More actions" })],
-  ];
-}
-
 function conversationWalk(page: Page): readonly Step[] {
   const thread = inConversation(page).getByRole("link", { exact: true, name: "Open thread" });
   const undo = conversationButton(page, "Undo");
@@ -141,23 +125,11 @@ test("every inbox row action and the conversation's buttons work by keys alone",
   await expect(inThread(page)).toBeVisible();
 });
 
-test("show earlier and mark all as read leave focus on a named button, never the body", async ({ page }) => {
-  const author = testAgentDisplayName(`${await opened(page)}-poster`);
-  const showEarlier = inPane(page).getByRole("button", { exact: true, name: "Show earlier" });
+test("mark all as read leaves focus on a named button, never the body", async ({ page }) => {
+  await opened(page);
   await walk({
     page,
-    steps: [
-      ...onRows(page),
-      ...pastRow({ author, page, says: MENTIONED }),
-      ["Tab", row(page, REPLIED)],
-      ...pastRow({ author, page, says: REPLIED }),
-      ["Tab", row(page, EARLIER_ROW)],
-      ["Tab", itemOf(page, EARLIER_ROW).getByRole("link", { exact: true, name: author })],
-      ["Tab", showEarlier],
-      ["Enter", markAll(page)],
-      hidden(showEarlier),
-      ["Enter", markAll(page)],
-    ],
+    steps: [...onRows(page), ["Shift+Tab", markAll(page)], ["Enter", markAll(page)], ["Enter", markAll(page)]],
   });
 
   await expect(sidebarLink({ label: "Inbox", page })).toHaveAccessibleName("Inbox");

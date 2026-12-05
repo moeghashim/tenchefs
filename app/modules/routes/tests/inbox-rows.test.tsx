@@ -5,6 +5,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { inboxOpened, rowsOf, subscribedReader } from "./inbox-reader.ts";
 import type { ClientMethod } from "./answering.ts";
 import type { OpenedInbox } from "./inbox-reader.ts";
+import { endInView } from "./end-in-view.ts";
 import { inPane } from "./regions.ts";
 import { watched } from "./watched.ts";
 
@@ -30,6 +31,7 @@ type Thread = Started & Replies;
 interface Watching {
   readonly answered: OpenedInbox["answered"];
   readonly close: () => Promise<void>;
+  readonly scrollToEnd: () => void;
 }
 
 async function repliesIn(thread: Started, text: string, ...rest: readonly string[]): Promise<Replies> {
@@ -52,6 +54,7 @@ async function followedThread(channel: string, text: string, ...rest: readonly s
 }
 
 async function watching({ channel, reader }: Started, pageSize: number): Promise<Watching> {
+  const ends = endInView();
   const { live, stream } = watched(reader);
   const { answered, unmount } = await inboxOpened({ author: `${channel}-poster`, live, pageSize, reader });
   await screen.findByRole("list", { name: "Earlier" });
@@ -60,8 +63,10 @@ async function watching({ channel, reader }: Started, pageSize: number): Promise
     answered,
     close: async () => {
       unmount();
+      ends.restore();
       await events.close();
     },
+    scrollToEnd: ends.scrollToEnd,
   };
 }
 
@@ -242,11 +247,11 @@ it("earlier groups read messages by thread or channel, and a thread across two p
 
   const thread = await followedThread("web-rows-earlier", "One", "Two", "Three");
   await thread.reader.ack(thread.last.id);
-  const { answered, close } = await watching(thread, TWO_A_PAGE);
+  const { close, scrollToEnd } = await watching(thread, TWO_A_PAGE);
   const before = rowsOf("Earlier");
   const [second = thread.first] = thread.after;
 
-  await pressedAndAnswered({ answered, button: "Show earlier", method: "inboxHistory" });
+  scrollToEnd();
   await screen.findByText("That's everything.");
 
   expect([before, rowsOf("Earlier")]).toStrictEqual([

@@ -123,13 +123,10 @@ test("acking in one tab moves the item from Activity to Earlier in another", asy
   await expect(rows(second, "Earlier")).toContainText(["Deploy at noon?"]);
 });
 
-test("Show earlier reads the next page of what was read into the rows shown, and the end says so", async ({ page }) => {
+test("while Earlier's rows don't fill the screen it reads its next page on its own, with no button, and the end says so", async ({
+  page,
+}) => {
   await logInHavingRead(page, unique("browser-inbox-more"));
-
-  await expect(rows(page, "Earlier")).toHaveText(READ_ROWS);
-  await expect(page.getByText("That's everything.", { exact: true })).toBeHidden();
-
-  await inPane(page).getByRole("button", { exact: true, name: "Show earlier" }).click();
 
   await expect(page.getByText("That's everything.", { exact: true })).toBeVisible();
   await expect(rows(page, "Earlier")).toHaveText(READ_ROWS);

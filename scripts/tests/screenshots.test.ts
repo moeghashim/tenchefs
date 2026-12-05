@@ -59,7 +59,6 @@ function passOf(log: readonly string[], theme: Theme): readonly string[] {
 
 const STANDARD_SCREENS = [
   "inbox",
-  "inbox-more",
   "inbox-nudge",
   "inbox-offer",
   "inbox-deactivated",
@@ -131,7 +130,6 @@ it("takes every screen in light on a fresh board, then every screen in dark on a
   expect(passOf(log, "dark")).toStrictEqual(passOf(log, "light"));
   expect(passOf(log, "light").filter((line) => line.startsWith("inbox"))).toStrictEqual([
     "inbox-<theme>: 1 unread",
-    "inbox-more-<theme>: 1 unread",
     "inbox-loading-<theme>: 1 unread",
     "inbox-row-menu-<theme>: 1 unread",
     "inbox-thread-<theme>: 1 unread",

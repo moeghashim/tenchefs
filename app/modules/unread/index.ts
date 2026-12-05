@@ -29,7 +29,7 @@
  * Being derived from the items, the rows move with every live path above.
  * `earlier` is the read part of the inbox, for the inbox view's Earlier list: from the history's first page, read
  * ones newest first, reading on until a page holds one, and `loadMore` reads the next page of `pageSize` items (the
- * board store's, 50 unless given), for the "Show earlier" button; its state says the page size.
+ * board store's, 50 unless given), as the Earlier list nears its end or `j` or `↓` passes its last row; its state says the page size.
  * An item a read position takes out of the counts joins it, so opening an item moves it there.
  * `newLine` is where a channel's or
  * thread's "New" line goes: its read position when the view opened, so the

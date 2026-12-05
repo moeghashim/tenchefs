@@ -1,7 +1,8 @@
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { Deferred, Effect, Path, Stream } from "effect";
+import { Deferred, Effect, Stream } from "effect";
 import type { Duration, Scope } from "effect";
 import { TestClock } from "effect/testing";
+import { cliBundle } from "./cli-bundle.ts";
 
 interface SignalledWatch<Needs> {
   readonly args: readonly string[];
@@ -14,9 +15,8 @@ interface StoppedWatch {
   readonly stoppedIn: Duration.Duration;
 }
 
-type Spawns = ChildProcessSpawner.ChildProcessSpawner | Path.Path | Scope.Scope;
+type Spawns = ChildProcessSpawner.ChildProcessSpawner | Scope.Scope;
 
-const MAIN = new URL("../../../../main.ts", import.meta.url);
 const GIVE_UP_ON_THE_WATCH = "30 seconds";
 
 function firstLineOf<Failure>(stream: Stream.Stream<Uint8Array, Failure>): Effect.Effect<void, never, Scope.Scope> {
@@ -34,9 +34,8 @@ function signalWatchBinary<Needs>({
   env,
 }: SignalledWatch<Needs>): Effect.Effect<StoppedWatch, never, Spawns | Needs> {
   return Effect.gen(function* spawnThenSignal() {
-    const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const main = yield* path.fromFileUrl(MAIN);
+    const { main } = yield* cliBundle;
     const handle = yield* spawner.spawn(
       ChildProcess.make(process.execPath, [main, ...args], { env: { ...env }, extendEnv: false }),
     );

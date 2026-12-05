@@ -13,6 +13,8 @@ const postgresFiles = [
   "app/modules/cli/tests/server/serve-postgres.test.ts",
 ];
 
+const wholeRepoFiles = ["scripts/tests/lint-changed.test.ts"];
+
 const s3Files = [
   "app/modules/storage/tests/server/asset-store.contract.test.ts",
   "app/modules/cli/tests/server/serve-s3.test.ts",
@@ -52,7 +54,8 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          exclude: ["app/**/*.browser.test.ts", ...postgresFiles, ...s3Files],
+          exclude: ["app/**/*.browser.test.ts", ...postgresFiles, ...s3Files, ...wholeRepoFiles],
+          globalSetup: ["./scripts/cli-test-setup.ts"],
           include: [
             "app/**/*.test.ts",
             "packages/handler-example/app/**/*.test.ts",
@@ -61,6 +64,13 @@ export default defineConfig({
           ],
           isolate: false,
           name: "server",
+        },
+      },
+      {
+        extends: true,
+        test: {
+          include: wholeRepoFiles,
+          name: "whole-repo",
         },
       },
       {

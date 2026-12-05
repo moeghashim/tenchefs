@@ -12,6 +12,8 @@ const BLOB_DIR = ".vitest/blob";
 const VITEST = "node_modules/vitest/vitest.mjs";
 const EXIT_SUCCESS = 0;
 const NONE = 0;
+const WHOLE_REPO_PROJECT = "whole-repo";
+const NOT_WHOLE_REPO = `--project=!${WHOLE_REPO_PROJECT}`;
 
 interface UnitTestFiles {
   readonly files: Outcome<readonly string[]>;
@@ -48,22 +50,35 @@ function recordedCosts(report: string, cwd: string): readonly FileTiming[] {
   return readTimings({ base: cwd, file: report, runner: "vitest" });
 }
 
-function unitShardPlan({ cwd, projects = new Map(), ...planning }: UnitPlanning): Plan {
+function shardedFiles(
+  files: Outcome<readonly string[]>,
+  projects: ReadonlyMap<string, string>,
+): Outcome<readonly string[]> {
+  if (!files.ok) {
+    return files;
+  }
+  return { ok: true, value: files.value.filter((file) => projects.get(file) !== WHOLE_REPO_PROJECT) };
+}
+
+function unitShardPlan({ cwd, files, projects = new Map(), ...planning }: UnitPlanning): Plan {
   return shardPlan({
     ...planning,
+    files: shardedFiles(files, projects),
     groupOf: (file) => projects.get(file) ?? "",
     recording: {
       fallback: "file count",
+      fallbackArgs: (shard) => [`--shard=${shard}`, NOT_WHOLE_REPO],
       name: "unit",
       prefix: "test-timings-tests-",
       read: (file) => recordedCosts(file, cwd),
       report: "tests.json",
-      runArgs: (shard, files) => [
+      runArgs: (shard, picked) => [
         `--outputFile.blob=${BLOB_DIR}/blob-${shard.replace("/", "-")}.json`,
-        ...files.map((file) => path.join(cwd, file)),
+        NOT_WHOLE_REPO,
+        ...picked.map((file) => path.join(cwd, file)),
       ],
     },
   });
 }
 
-export { unitShardPlan, unitTestFiles };
+export { WHOLE_REPO_PROJECT, unitShardPlan, unitTestFiles };

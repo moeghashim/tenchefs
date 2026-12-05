@@ -28,11 +28,10 @@ const DEACTIVATED_TEXT = "@triage-agent was deactivated after 90 days with no ac
 
 const SCREENS: readonly Screen[] = [
   { hash: "#/inbox", name: "inbox", text: "Thanks, both of you." },
-  { hash: "#/inbox", history: "more", name: "inbox-more", text: "Show earlier" },
   { daysLater: 3, hash: "#/inbox", name: "inbox-nudge", text: NUDGE_TEXT },
   { admin: true, daysLater: 30, hash: "#/inbox", name: "inbox-offer", text: OFFER_TEXT },
   { daysLater: 90, hash: "#/inbox", name: "inbox-deactivated", text: DEACTIVATED_TEXT },
-  { click: "Show earlier", hash: "#/inbox", history: "loading", name: "inbox-loading", text: "Loading…" },
+  { hash: "#/inbox", history: "loading", name: "inbox-loading", text: "Loading…" },
   {
     click: "More actions",
     clickIn: 'main li:has(a[data-feed-row][href^="#/inbox/general/1/"])',

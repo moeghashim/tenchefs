@@ -25,6 +25,7 @@ const REACHES_EVERYTHING_FILES = new Set([
   "vite.config.ts",
   "vitest.config.ts",
   "scripts/browser-test-server.ts",
+  "scripts/cli-test-setup.ts",
   "scripts/jsdom-server-environment.ts",
   "scripts/postgres-test-container.ts",
   "scripts/s3-test-container.ts",

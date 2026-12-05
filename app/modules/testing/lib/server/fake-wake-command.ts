@@ -1,16 +1,4 @@
-import {
-  Array as Arr,
-  Config,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Record,
-  Schema,
-  Stdio,
-  String as Str,
-  Stream,
-} from "effect";
+import { Array as Arr, Config, Effect, FileSystem, Option, Record, Schema, Stdio, String as Str, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { CookoutRunSchema, recorded } from "./fake-wake-runs.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
@@ -25,10 +13,10 @@ const FIRST_ARGUMENT = 2;
 const ONE_AT_A_TIME = { concurrency: 1, discard: true } as const;
 const SUCCESS = 0;
 const POLL = "10 millis";
-const MAIN = new URL("../../../../main.ts", import.meta.url);
 
 const SettingsSchema = Schema.Struct({
   ack: Schema.optionalKey(Schema.Boolean),
+  cli: Schema.String,
   exitCode: Schema.optionalKey(Schema.Int),
   log: Schema.String,
   print: Schema.optionalKey(Schema.String),
@@ -59,7 +47,7 @@ interface Woken {
   readonly settings: Settings;
 }
 
-type Needs = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path;
+type Needs = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem;
 
 const isSettings = Schema.is(SettingsSchema);
 const isInbox = Schema.is(InboxSchema);
@@ -88,14 +76,12 @@ function spawnedEnvironment(): Effect.Effect<Readonly<Record<string, string>>, n
   }).pipe(Effect.orDie);
 }
 
-function cookout(args: readonly string[]): Effect.Effect<void, never, Needs> {
+function cookout(cli: string, args: readonly string[]): Effect.Effect<void, never, Needs> {
   return Effect.gen(function* runCookout() {
-    const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const main = yield* Effect.orDie(path.fromFileUrl(MAIN));
     const env = { CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: sessionId };
     const exitCode = yield* spawner.exitCode(
-      ChildProcess.make(process.execPath, [main, ...args], { env, extendEnv: true, stderr: "inherit" }),
+      ChildProcess.make(process.execPath, [cli, ...args], { env, extendEnv: true, stderr: "inherit" }),
     );
     yield* Effect.when(
       Effect.die(`cookout ${Arr.join(args, " ")} exited ${String(exitCode)}`),
@@ -136,7 +122,7 @@ function ifSet(
 
 function reply({ item, settings }: Woken): Effect.Effect<void, never, Needs> {
   return ifSet(settings.reply, (text) =>
-    cookout(["message", "post", item.channel.name, text, "--reply-to", String(item.message.id)]),
+    cookout(settings.cli, ["message", "post", item.channel.name, text, "--reply-to", String(item.message.id)]),
   );
 }
 
@@ -198,7 +184,11 @@ function answerAll(inbox: Inbox, settings: Settings): Effect.Effect<void, never,
     const messages = Arr.join(Arr.map(messagesOf(inbox), String), " ");
     yield* ifSet(settings.touch, (file) => Effect.orDie(fs.writeFileString(file, messages)));
     yield* ifSet(settings.waitFor, waitUntilExists);
-    yield* Effect.forEach(settings.runs ?? [], recorded({ log: settings.log, session: sessionId }), ONE_AT_A_TIME);
+    yield* Effect.forEach(
+      settings.runs ?? [],
+      recorded({ cli: settings.cli, log: settings.log, session: sessionId }),
+      ONE_AT_A_TIME,
+    );
     const replies = Arr.map(inbox.items, (item) => reply({ item, settings }));
     const sdk = ifSet(settings.tokenFile, throughSdk(inbox, settings));
     yield* Effect.all([...replies, sdk], { concurrency: "unbounded", discard: true });

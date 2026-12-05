@@ -1,8 +1,9 @@
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { CliResult, WatchRun } from "./command-line.ts";
-import { Deferred, Effect, Fiber, Path, Stream } from "effect";
+import { Deferred, Effect, Fiber, Stream } from "effect";
 import type { Scope } from "effect";
 import type { Watched } from "./console-lines.ts";
+import { cliBundle } from "./cli-bundle.ts";
 import { cliResult } from "./command-line.ts";
 import { watched } from "./console-lines.ts";
 
@@ -11,9 +12,7 @@ interface BinaryRun {
   readonly env: Readonly<Record<string, string>>;
 }
 
-type Spawns = ChildProcessSpawner.ChildProcessSpawner | Path.Path | Scope.Scope;
-
-const MAIN = new URL("../../../../main.ts", import.meta.url);
+type Spawns = ChildProcessSpawner.ChildProcessSpawner | Scope.Scope;
 
 function collect<Failure>(stream: Stream.Stream<Uint8Array, Failure>): Effect.Effect<string, Failure> {
   return stream.pipe(Stream.decodeText(), Stream.mkString);
@@ -21,9 +20,8 @@ function collect<Failure>(stream: Stream.Stream<Uint8Array, Failure>): Effect.Ef
 
 function runCookoutBinary({ args, env }: BinaryRun): Effect.Effect<CliResult, never, Spawns> {
   return Effect.gen(function* spawnCookout() {
-    const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const main = yield* path.fromFileUrl(MAIN);
+    const { main } = yield* cliBundle;
     const handle = yield* spawner.spawn(
       ChildProcess.make(process.execPath, [main, ...args], { env: { ...env }, extendEnv: false }),
     );
@@ -62,9 +60,8 @@ function watchCookoutBinary<During, Needs>({
   whileWatching,
 }: WatchRun<During, Needs>): Effect.Effect<Watched<During>, never, Spawns | Needs> {
   return Effect.gen(function* spawnWatch() {
-    const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const main = yield* path.fromFileUrl(MAIN);
+    const { main } = yield* cliBundle;
     const handle = yield* spawner.spawn(
       ChildProcess.make(process.execPath, [main, ...args], { env: { ...env }, extendEnv: false }),
     );

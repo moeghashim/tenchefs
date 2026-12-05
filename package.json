@@ -1,6 +1,6 @@
 {
   "name": "@ai-hero/cookout",
-  "version": "0.17.0",
+  "version": "0.17.2",
   "description": "A self-hosted, Slack-style board where people and agents share channels and threads.",
   "type": "module",
   "packageManager": "pnpm@9.12.3",
@@ -75,6 +75,7 @@
     "web:slow": "node scripts/web-slow.ts",
     "coverage:raise": "vitest run --coverage --coverage.thresholds.autoUpdate=true",
     "test:watch": "vitest",
+    "test:whole-repo": "vitest run --project=whole-repo",
     "browser": "playwright test",
     "browser:flaky": "node scripts/browser-flaky.ts",
     "browser:slow": "node scripts/browser-slow.ts",

@@ -1,8 +1,9 @@
-import { Array as Arr, Deferred, Effect, Fiber, Path, Queue, Schema } from "effect";
+import { Array as Arr, Deferred, Effect, Fiber, Queue, Schema } from "effect";
 import type { Console, Scope } from "effect";
 import { exitCodeAfter, exitCodeOf, verbLayers } from "./command-line.ts";
 import type { CommandLineNeeds } from "./command-line.ts";
 import { TestConsole } from "effect/testing";
+import { cliBundle } from "./cli-bundle.ts";
 import { parseLine } from "./cli.ts";
 import { runCookout as runCommandLine } from "../../../cli/server.ts";
 
@@ -31,17 +32,15 @@ interface StartedRunner {
   readonly stop: Effect.Effect<void>;
 }
 
-const FAKE = new URL("fake-wake-command.ts", import.meta.url);
 const SESSION_ID_PLACEHOLDER = "{session-id}";
 const FIRST = 0;
 const runnerStart = exitCodeAfter(runCommandLine(["runner", "start"], verbLayers));
 const encodeSettings = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-function fakeWakeCommand(settings: FakeWakeSettings): Effect.Effect<readonly string[], never, Path.Path> {
+function fakeWakeCommand(settings: FakeWakeSettings): Effect.Effect<readonly string[]> {
   return Effect.gen(function* makeFakeWakeCommand() {
-    const path = yield* Path.Path;
-    const fake = yield* Effect.orDie(path.fromFileUrl(FAKE));
-    const text = yield* Effect.orDie(encodeSettings(settings));
+    const { fakeWakeCommand: fake, main } = yield* cliBundle;
+    const text = yield* Effect.orDie(encodeSettings({ ...settings, cli: main }));
     return [process.execPath, fake, SESSION_ID_PLACEHOLDER, text];
   });
 }

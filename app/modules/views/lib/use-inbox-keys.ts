@@ -1,5 +1,6 @@
 import type { Act, Action, Keymap } from "../../keymap/index.ts";
 import { useContext, useLayoutEffect } from "react";
+import type { Earlier } from "../../unread/index.ts";
 import type { InboxSelection } from "../../paths/index.ts";
 import type { MessageActions } from "./message-actions.ts";
 import { MessageChoices } from "./message-actions.ts";
@@ -21,6 +22,7 @@ const WAIT_MS = 10_000;
 const WATCHED = { childList: true, subtree: true } as const;
 
 interface InboxKeys {
+  readonly earlier: Pick<Earlier, "loadMore" | "snapshot">;
   readonly keymap: Keymap;
   readonly selected: InboxSelection | null;
   readonly conversation: string;
@@ -79,34 +81,11 @@ function besideCurrent(step: "next" | "previous"): string | null {
   return addresses[at + STEPS[step]] ?? null;
 }
 
-function select(step: "next" | "previous"): Act {
-  return () => {
-    const address = besideCurrent(step);
-    if (address === null) {
-      return false;
-    }
-    focused(rowAt(address));
-    globalThis.location.hash = address;
-    return true;
-  };
-}
-
-function onAControl(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.matches(CONTROLS) && !target.matches(ROWS);
-}
-
-function addressNow(): string {
-  const [address = ""] = globalThis.location.hash.split(QUERY);
-  return address;
-}
-
-function focusWhenShown(selector: string, old: unknown): void {
+function whenShown(shown: () => boolean): void {
   const control = new AbortController();
   const observer = new MutationObserver(() => {
-    const now = globalThis.document.querySelector(selector);
-    if (now instanceof HTMLElement && now !== old) {
+    if (shown()) {
       control.abort();
-      now.focus();
     }
   });
   const signal = AbortSignal.any([control.signal, AbortSignal.timeout(WAIT_MS)]);
@@ -121,6 +100,71 @@ function focusWhenShown(selector: string, old: unknown): void {
     { capture: true, signal },
   );
   observer.observe(globalThis.document.body, WATCHED);
+}
+
+function focusWhenShown(selector: string, old: unknown): void {
+  whenShown(() => {
+    const now = globalThis.document.querySelector(selector);
+    if (!(now instanceof HTMLElement) || now === old) {
+      return false;
+    }
+    now.focus();
+    return true;
+  });
+}
+
+function selectRow(address: string): void {
+  focused(rowAt(address));
+  globalThis.location.hash = address;
+}
+
+function select(step: "next" | "previous"): Act {
+  return () => {
+    const address = besideCurrent(step);
+    if (address === null) {
+      return false;
+    }
+    selectRow(address);
+    return true;
+  };
+}
+
+function addressAfter(address: string): string | null {
+  const addresses = rowAddresses();
+  return addresses[addresses.indexOf(address) + STEPS.next] ?? null;
+}
+
+function nextOrMore(earlier: InboxKeys["earlier"]): Act {
+  const selectNext = select("next");
+  return (event) => {
+    if (selectNext(event)) {
+      return true;
+    }
+    const state = earlier.snapshot();
+    if (state.status !== "loaded" || !state.hasMore) {
+      return false;
+    }
+    const from = currentAddress();
+    whenShown(() => {
+      const address = addressAfter(from);
+      if (address === null) {
+        return false;
+      }
+      selectRow(address);
+      return true;
+    });
+    earlier.loadMore();
+    return true;
+  };
+}
+
+function onAControl(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target.matches(CONTROLS) && !target.matches(ROWS);
+}
+
+function addressNow(): string {
+  const [address = ""] = globalThis.location.hash.split(QUERY);
+  return address;
 }
 
 function focusIn(keys: Pick<InboxKeys, "conversation" | "selected">, selector: string): Act {
@@ -209,7 +253,7 @@ function thenNext(act: Act): Act {
 }
 
 function useInboxKeys(keys: InboxKeys): void {
-  const { conversation, keymap, selected, watch } = keys;
+  const { conversation, earlier, keymap, selected, watch } = keys;
   const actions = useContext(MessageChoices);
   useLayoutEffect(() => {
     const unbindRows = keymap.bind({
@@ -219,7 +263,7 @@ function useInboxKeys(keys: InboxKeys): void {
         markRowRead: thenNext(press({ conversation, keymap }, "markRowRead")),
         markRowUnread: offTextField(press({ conversation, keymap }, "markRowUnread")),
         markSelectedRowRead: press({ conversation, keymap }, "markRowRead"),
-        nextRow: select("next"),
+        nextRow: nextOrMore(earlier),
         openRow: press({ conversation, keymap }, "openRow"),
         openThread: focusIn({ conversation, selected }, TOP_MESSAGE),
         previousRow: select("previous"),
@@ -235,7 +279,7 @@ function useInboxKeys(keys: InboxKeys): void {
       unbindRows();
       unbindTextBox();
     };
-  }, [actions, conversation, keymap, selected, watch]);
+  }, [actions, conversation, earlier, keymap, selected, watch]);
 }
 
 export { type InboxKeys, useInboxKeys };

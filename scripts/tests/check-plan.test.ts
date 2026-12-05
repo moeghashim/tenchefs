@@ -162,3 +162,21 @@ it("a tests shard on CI has a 90 s budget, and only the tests budget is 90 s", {
     "tests",
   ]);
 });
+
+function wholeRepoCommands(planning: Parameters<typeof checkPlan>[number]): readonly (readonly string[])[] {
+  return checkPlan(planning)
+    .checks.filter((check) => check.job === "whole-repo")
+    .map((check) => check.command);
+}
+
+it("on CI the whole-repo tests are a check of their own, for the static job; a local run leaves them to the unit tests (#1151)", {
+  timeout: 1000,
+}, () => {
+  expect.hasAssertions();
+
+  expect([wholeRepoCommands({ ...ALL, inCi: true }), wholeRepoCommands(ALL), wholeRepoCommands(LOCAL)]).toStrictEqual([
+    [["pnpm", "run", "--silent", "test:whole-repo"]],
+    [],
+    [],
+  ]);
+});

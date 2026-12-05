@@ -273,28 +273,24 @@ it("a CI unit-test shard runs, by absolute path, the files its share of the reco
 
   expect(["1/2", "2/2"].map((shard) => unitShardPlan({ ...ci, cwd: CWD, files, run: RUN, shard }))).toStrictEqual([
     {
-      args: ["--outputFile.blob=.vitest/blob/blob-1-2.json", `${CWD}/a/alpha.test.ts`, `${CWD}/b/delta.test.ts`],
+      args: [
+        "--outputFile.blob=.vitest/blob/blob-1-2.json",
+        "--project=!whole-repo",
+        `${CWD}/a/alpha.test.ts`,
+        `${CWD}/b/delta.test.ts`,
+      ],
       failure: "",
       line: "unit shard 1/2: 2 of 4 files, 70.0s of test time as run 800 recorded it",
     },
     {
-      args: ["--outputFile.blob=.vitest/blob/blob-2-2.json", `${CWD}/a/bravo.test.ts`, `${CWD}/b/charlie.test.ts`],
+      args: [
+        "--outputFile.blob=.vitest/blob/blob-2-2.json",
+        "--project=!whole-repo",
+        `${CWD}/a/bravo.test.ts`,
+        `${CWD}/b/charlie.test.ts`,
+      ],
       failure: "",
       line: "unit shard 2/2: 2 of 4 files, 70.0s of test time as run 800 recorded it",
     },
   ]);
-});
-
-it("a CI unit-test shard falls back to Vitest's split by file count when no run recorded unit-test timings", {
-  timeout: 10_000,
-}, () => {
-  expect.hasAssertions();
-
-  const ci = fakeCi({ artifacts: [{ createdAt: EARLIER, name: "test-timings-browser-1", run: 800 }], reports: {} });
-
-  expect(unitShardPlan({ ...ci, cwd: CWD, files: { ok: true, value: FILES }, run: RUN, shard: "4/6" })).toStrictEqual({
-    args: ["--shard=4/6"],
-    failure: "",
-    line: "unit shard 4/6: split by file count, since no Check run recorded unit timings before run 900",
-  });
 });
