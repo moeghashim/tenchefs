@@ -26,7 +26,7 @@ import {
   ReadPositionsResponseSchema,
   SubscriptionResponseSchema,
 } from "./lib/server/wire.ts";
-import { Caller, refuseFeeder } from "../identities/server.ts";
+import { Caller, refuseNoReply } from "../identities/server.ts";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import {
   ackAllPath,
@@ -58,7 +58,7 @@ const PATH_BASE = "http://cookout.invalid";
 const inboxRoute: Route<Needs> = {
   handle: () =>
     Effect.gen(function* inboxRouteHandler() {
-      const caller = yield* Effect.tap(Caller, refuseFeeder);
+      const caller = yield* Effect.tap(Caller, refuseNoReply);
       const inbox = yield* Inbox;
       const answer = yield* inbox.inbox(caller);
       return yield* HttpServerResponse.schemaJson(InboxResponseSchema)(answer);
@@ -75,7 +75,7 @@ const historyRoute: Route<Needs> = {
       const query = yield* HttpServerRequest.schemaSearchParams(InboxHistoryQuerySchema, ALL_ERRORS).pipe(
         Effect.provideService(HttpServerRequest.ParsedSearchParams, search),
       );
-      const caller = yield* Effect.tap(Caller, refuseFeeder);
+      const caller = yield* Effect.tap(Caller, refuseNoReply);
       const inbox = yield* Inbox;
       const answer = yield* inbox.history(caller, query);
       return yield* HttpServerResponse.schemaJson(InboxHistoryResponseSchema)(answer);

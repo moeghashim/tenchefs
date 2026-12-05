@@ -4,7 +4,7 @@ import type { IdentityList } from "./identity-list.ts";
 import { listenersOf } from "./listeners.ts";
 import { refusalOf } from "../../sdk/index.ts";
 
-type IdentityAction = "deactivate" | "delete" | "feed" | "reactivate" | "revoke" | "transfer" | "unfeed";
+type IdentityAction = "deactivate" | "delete" | "makeNoReply" | "reactivate" | "revoke" | "transfer" | "removeNoReply";
 
 type ActionState =
   | { readonly status: "idle" }
@@ -85,14 +85,14 @@ function sendsFor({ list, name }: IdentityActionsOptions, transferTo: () => stri
   return {
     deactivate: answering({}, calls.deactivate, name),
     delete: answering({}, calls.delete, name),
-    feed: answering({}, calls.setFeeder, name, true),
+    makeNoReply: answering({}, calls.setNoReply, name, true),
     reactivate: answering({}, calls.reactivate, name),
+    removeNoReply: answering({}, calls.setNoReply, name, false),
     revoke: answering({}, calls.revokeSession, name),
     transfer: async () => {
       await calls.transfer(name, transferTo().trim());
       return { transferTo: "" };
     },
-    unfeed: answering({}, calls.setFeeder, name, false),
   };
 }
 
@@ -113,11 +113,11 @@ function asksOf(publish: Publish): IdentityActions["ask"] {
   return {
     deactivate: askTo("deactivate"),
     delete: askTo("delete"),
-    feed: askTo("feed"),
+    makeNoReply: askTo("makeNoReply"),
     reactivate: askTo("reactivate"),
+    removeNoReply: askTo("removeNoReply"),
     revoke: askTo("revoke"),
     transfer: askTo("transfer"),
-    unfeed: askTo("unfeed"),
   };
 }
 

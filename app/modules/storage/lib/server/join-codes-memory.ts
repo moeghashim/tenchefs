@@ -48,8 +48,8 @@ function memoryJoinCodes({ findIdentity, issueAgentSession, state }: MemoryJoinC
     if (agent.deactivated === true) {
       return Effect.succeed({ identity: code.agent, status: "deactivated" });
     }
-    if (agent.kind === "agent" && agent.feeder === true) {
-      return Effect.succeed({ identity: code.agent, status: "feeder" });
+    if (agent.kind === "agent" && agent.noReply === true) {
+      return Effect.succeed({ identity: code.agent, status: "noReply" });
     }
     const issue = sessionFor({ agent: code.agent, redeem });
     return Effect.map(issueAgentSession(issue), (result) => {

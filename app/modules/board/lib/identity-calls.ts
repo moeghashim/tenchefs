@@ -17,10 +17,10 @@ type IdentityCallsClient = Pick<
   | "listAgentKeys"
   | "listIdentitySessions"
   | "makeAdmin"
-  | "makeFeeder"
+  | "makeNoReply"
   | "reactivateIdentity"
   | "removeAdmin"
-  | "removeFeeder"
+  | "removeNoReply"
   | "revokeAgentKey"
   | "revokeAgentSession"
   | "revokeIdentitySession"
@@ -46,7 +46,7 @@ interface NewAgent {
 
 interface IdentityCalls {
   readonly setAdmin: (name: IdentityName, admin: boolean) => Promise<void>;
-  readonly setFeeder: (name: IdentityName, feeder: boolean) => Promise<void>;
+  readonly setNoReply: (name: IdentityName, noReply: boolean) => Promise<void>;
   readonly setOfflineAlerts: (name: IdentityName, on: boolean) => Promise<void>;
   readonly setDisplayName: (name: IdentityName, text: string | null) => Promise<void>;
   readonly setDescription: (name: IdentityName, text: string | null) => Promise<void>;
@@ -111,11 +111,11 @@ function textCalls(
   };
 }
 
-function feederCall(client: IdentityCallsClient, feeder: boolean): IdentityCallsClient["makeFeeder"] {
-  if (feeder) {
-    return client.makeFeeder;
+function noReplyCall(client: IdentityCallsClient, noReply: boolean): IdentityCallsClient["makeNoReply"] {
+  if (noReply) {
+    return client.makeNoReply;
   }
-  return client.removeFeeder;
+  return client.removeNoReply;
 }
 
 function offlineAlertsCall(client: IdentityCallsClient, on: boolean): IdentityCallsClient["turnOnOfflineAlerts"] {
@@ -128,7 +128,7 @@ function offlineAlertsCall(client: IdentityCallsClient, on: boolean): IdentityCa
 function lifeCalls(
   options: IdentityCallsOptions,
   put: (identity: Identity) => void,
-): Pick<IdentityCalls, "deactivate" | "delete" | "reactivate" | "setFeeder" | "setOfflineAlerts"> {
+): Pick<IdentityCalls, "deactivate" | "delete" | "reactivate" | "setNoReply" | "setOfflineAlerts"> {
   const { client, identities, sessions } = options;
   return {
     deactivate: async (name) => {
@@ -145,8 +145,8 @@ function lifeCalls(
       const { identity } = await client.reactivateIdentity(name);
       put(identity);
     },
-    setFeeder: async (name, feeder) => {
-      const { identity } = await feederCall(client, feeder)(name);
+    setNoReply: async (name, noReply) => {
+      const { identity } = await noReplyCall(client, noReply)(name);
       put(identity);
     },
     setOfflineAlerts: async (name, on) => {

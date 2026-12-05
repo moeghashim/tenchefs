@@ -1,11 +1,12 @@
 import type { ApprovalRequestDetails, ApprovalRequestKind } from "../../../logins/index.ts";
-import { Context, DateTime, Effect, Predicate, String as Str } from "effect";
+import { Context, DateTime, Duration, Effect, Predicate, String as Str } from "effect";
 import { Caller } from "./auth.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { RequestOrigin } from "../../../storage/server.ts";
 import { browserOn } from "./user-agent.ts";
 import { isoTimeOf } from "../../../time/server.ts";
+import { loginCredentialIdleSeconds } from "../../../logins/index.ts";
 
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
@@ -96,5 +97,16 @@ function loginRequestDetails(started: Started): ApprovalRequestDetails {
   return shown;
 }
 
-export { AddressLimit, lifetimeOf, loginRequestDetails, loginRequestNotFound, now, requestOriginOf, requireHuman };
+const loginCookieLifetime = { maxAge: Duration.seconds(loginCredentialIdleSeconds) } as const;
+
+export {
+  AddressLimit,
+  lifetimeOf,
+  loginCookieLifetime,
+  loginRequestDetails,
+  loginRequestNotFound,
+  now,
+  requestOriginOf,
+  requireHuman,
+};
 export { webSessionWhere } from "./user-agent.ts";

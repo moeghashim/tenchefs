@@ -1,4 +1,6 @@
+import type { Clock } from "../../format/index.ts";
 import type { createPageFocus } from "../../page-focus/index.ts";
+import { handClock } from "./hand-clock.ts";
 
 type PageFocusAdapter = Parameters<typeof createPageFocus>[number];
 
@@ -8,10 +10,29 @@ interface HandFocus {
   readonly focus: () => void;
   readonly hide: () => void;
   readonly show: () => void;
+  readonly input: () => void;
 }
 
-function handFocus(): HandFocus {
+function heard(): Pick<PageFocusAdapter, "listenForInput"> & Pick<HandFocus, "input"> {
+  const inputs = new Set<() => void>();
+  return {
+    input: () => {
+      for (const onInput of inputs) {
+        onInput();
+      }
+    },
+    listenForInput: (onInput) => {
+      inputs.add(onInput);
+      return () => {
+        inputs.delete(onInput);
+      };
+    },
+  };
+}
+
+function handFocus(clock: Clock = handClock().clock): HandFocus {
   const listeners = new Set<() => void>();
+  const { input, listenForInput } = heard();
   let focused = true;
   let visible = true;
 
@@ -24,6 +45,7 @@ function handFocus(): HandFocus {
 
   return {
     adapter: {
+      clock,
       focused: () => focused && visible,
       listen: (onChange) => {
         listeners.add(onChange);
@@ -31,6 +53,7 @@ function handFocus(): HandFocus {
           listeners.delete(onChange);
         };
       },
+      listenForInput,
     },
     blur: () => {
       set(() => {
@@ -47,6 +70,7 @@ function handFocus(): HandFocus {
         visible = false;
       });
     },
+    input,
     show: () => {
       set(() => {
         visible = true;

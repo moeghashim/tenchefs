@@ -14,7 +14,7 @@ export function MarkdownMention(props: MarkdownMentionProps): ReactNode {
   const profileOf = useProfileHref();
   const whose = props["data-mention"];
   const mention = (
-    <Mention feeder={whose === "feeder"} mine={whose === "mine"}>
+    <Mention noReply={whose === "noReply"} mine={whose === "mine"}>
       {props.children}
     </Mention>
   );

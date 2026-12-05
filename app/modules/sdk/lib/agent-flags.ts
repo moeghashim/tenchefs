@@ -1,7 +1,7 @@
-import type { FeederCalls, OfflineAlertsCalls } from "../../identities/client.ts";
+import type { NoReplyCalls, OfflineAlertsCalls } from "../../identities/client.ts";
 import type { ClientConnection } from "./request.ts";
 import type { IdentityResponse } from "../../identities/index.ts";
-import { identityFeederPath } from "../../identities/feeders.ts";
+import { identityNoReplyPath } from "../../identities/no-replies.ts";
 import { identityOfflineAlertsPath } from "../../identities/offline-alerts.ts";
 import { isIdentityResponse } from "./generated/validators.js";
 import { send } from "./request.ts";
@@ -19,10 +19,10 @@ function flagCall(
 
 function agentFlagCalls(
   server: ClientConnection,
-): FeederCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> {
+): NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> {
   return {
-    makeFeeder: flagCall(server, "PUT", identityFeederPath),
-    removeFeeder: flagCall(server, "DELETE", identityFeederPath),
+    makeNoReply: flagCall(server, "PUT", identityNoReplyPath),
+    removeNoReply: flagCall(server, "DELETE", identityNoReplyPath),
     turnOffOfflineAlerts: flagCall(server, "DELETE", identityOfflineAlertsPath),
     turnOnOfflineAlerts: flagCall(server, "PUT", identityOfflineAlertsPath),
   };

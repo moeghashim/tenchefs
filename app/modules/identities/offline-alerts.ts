@@ -12,12 +12,12 @@ import type { Identity } from "./index.ts";
 export const identityOfflineAlertsPath = "/v1/identities/:name/offline-alerts";
 
 /**
- * Whether an offline of `identity` raises an offline alert for its owner: an agent that isn't a Feeder and whose owner
+ * Whether an offline of `identity` raises an offline alert for its owner: an agent that isn't a No-reply and whose owner
  * hasn't turned its offline alerts off.
  *
  * @param identity The identity.
  * @returns `true` for an agent whose offline alerts are on.
  */
 export function offlineAlertsOn(identity: Readonly<Identity>): boolean {
-  return identity.kind === "agent" && identity.feeder !== true && identity.offlineAlerts !== false;
+  return identity.kind === "agent" && identity.noReply !== true && identity.offlineAlerts !== false;
 }

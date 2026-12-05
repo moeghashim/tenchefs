@@ -16,13 +16,13 @@ const NOT_ADMIN = 0;
 const ADMIN = 1;
 const ACTIVE = 0;
 const DEACTIVATED = 1;
-const NOT_FEEDER = 0;
-const FEEDER = 1;
+const NOT_NO_REPLY = 0;
+const NO_REPLY = 1;
 const ALERTS_OFF = 0;
 const ALERTS_ON = 1;
 
 const IDENTITY_COLUMNS =
-  "name, kind, owner, admin, created_at, display_name, description, deactivated, brought_in_by, avatar, feeder, offline_alerts";
+  "name, kind, owner, admin, created_at, display_name, description, deactivated, brought_in_by, avatar, no_reply, offline_alerts";
 
 const OwnerColumn = Schema.String.pipe(Schema.refine(isOwner));
 
@@ -47,8 +47,8 @@ const HumanRow = Schema.Struct({
   ...sharedColumns,
   brought_in_by: Schema.optionalKey(Schema.Null),
   description: Schema.optionalKey(Schema.Null),
-  feeder: Schema.optionalKey(Schema.Literal(NOT_FEEDER)),
   kind: Schema.Literal("human"),
+  no_reply: Schema.optionalKey(Schema.Literal(NOT_NO_REPLY)),
   offline_alerts: Schema.optionalKey(Schema.Literal(ALERTS_ON)),
   owner: Schema.Null,
 });
@@ -57,8 +57,8 @@ const AgentRow = Schema.Struct({
   ...sharedColumns,
   brought_in_by: Schema.NullOr(IdentityNameColumn),
   description: Schema.NullOr(DescriptionColumn),
-  feeder: Schema.Literals([NOT_FEEDER, FEEDER]),
   kind: Schema.Literal("agent"),
+  no_reply: Schema.Literals([NOT_NO_REPLY, NO_REPLY]),
   offline_alerts: Schema.Literals([ALERTS_OFF, ALERTS_ON]),
   owner: OwnerColumn,
 });
@@ -100,9 +100,9 @@ function deactivatedOf(row: typeof IdentityRow.Type): { readonly deactivated?: t
   return {};
 }
 
-function feederOf(feeder: typeof AgentRow.Type.feeder): { readonly feeder?: true } {
-  if (feeder === FEEDER) {
-    return { feeder: true };
+function noReplyOf(noReply: typeof AgentRow.Type.no_reply): { readonly noReply?: true } {
+  if (noReply === NO_REPLY) {
+    return { noReply: true };
   }
   return {};
 }
@@ -126,7 +126,7 @@ function toIdentity(row: typeof IdentityRow.Type): Identity {
   if (row.kind === "human") {
     return { ...fields, kind: "human" };
   }
-  const described = { ...fields, ...descriptionOf(row.description), ...feederOf(row.feeder) };
+  const described = { ...fields, ...descriptionOf(row.description), ...noReplyOf(row.no_reply) };
   const alerted = { ...described, ...offlineAlertsOf(row.offline_alerts) };
   return { ...alerted, ...broughtInByOf(row.brought_in_by), kind: "agent", owner: row.owner };
 }

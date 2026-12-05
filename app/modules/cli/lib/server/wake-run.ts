@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Fiber, Option, Record, Schema, String as Str, Stream } from "effect";
+import { Array as Arr, Effect, Fiber, Function, Option, Record, Schema, String as Str, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { FileSystem, Path } from "effect";
 import type { RunOutput, RunnerLog } from "./runner-log.ts";
@@ -19,6 +19,7 @@ interface RunPlace {
 interface Woken {
   readonly items: readonly InboxItem[];
   readonly place: RunPlace;
+  readonly refusedAsBusy: (output: string) => boolean;
   readonly registration: Registration;
   readonly settle: (failure: Option.Option<WakeRunFailure>) => Effect.Effect<void>;
 }
@@ -34,6 +35,7 @@ const runPlace: Effect.Effect<Option.Option<RunPlace>, never, FileSystem.FileSys
 const SUCCESS = 0;
 const FORCE_KILL_AFTER = "5 seconds";
 const DRAIN_AFTER_EXIT = "1 second";
+const SESSION_BUSY = "session-busy";
 
 const encodeLine = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -73,13 +75,27 @@ function wakeFailed(woke: Woke, { place, settle }: Woken) {
     });
 }
 
-function exited(woke: Woke, { place, settle }: Woken) {
+interface Ended {
+  readonly exitCode: number;
+  readonly output: string;
+}
+
+function exited(woke: Woke, { place, refusedAsBusy, settle }: Woken) {
   const { agent, messages } = woke;
-  return (exitCode: number): Effect.Effect<void> =>
+  return ({ exitCode, output }: Ended): Effect.Effect<void> =>
     Effect.gen(function* recordExit() {
-      yield* place.log.record(agent, { exitCode, messages, type: "exit" });
-      yield* settle(Option.liftPredicate({ exitCode }, () => exitCode !== SUCCESS));
-      yield* printLine({ ...woke, exitCode, type: "wake-run" });
+      const failed = exitCode !== SUCCESS;
+      const busy = failed && refusedAsBusy(output);
+      const reason = Option.match(
+        Option.liftPredicate(SESSION_BUSY, () => busy),
+        {
+          onNone: () => ({}),
+          onSome: (said) => ({ reason: said }),
+        },
+      );
+      yield* place.log.record(agent, { exitCode, messages, ...reason, type: "exit" });
+      yield* settle(Option.liftPredicate({ exitCode }, () => failed && !busy));
+      yield* printLine({ ...woke, exitCode, ...reason, type: "wake-run" });
     });
 }
 
@@ -107,7 +123,7 @@ function startedRun(log: RunnerLog, { agent, messages }: Woke) {
 function captured(
   woken: Woken,
   woke: Woke,
-): Effect.Effect<number, { readonly message: string }, ChildProcessSpawner.ChildProcessSpawner> {
+): Effect.Effect<Ended, { readonly message: string }, ChildProcessSpawner.ChildProcessSpawner> {
   return Effect.scoped(
     Effect.gen(function* runIntoOutputFile() {
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -118,7 +134,8 @@ function captured(
       const draining = yield* Effect.forkScoped(Effect.ignore(Stream.runForEach(handle.all, output.write)));
       const exitCode = yield* handle.exitCode;
       yield* Effect.timeoutOption(Fiber.join(draining), DRAIN_AFTER_EXIT);
-      return exitCode;
+      const said = yield* Effect.when(output.text, Effect.succeed(exitCode !== SUCCESS));
+      return { exitCode, output: Option.getOrElse(said, Function.constant("")) };
     }),
   );
 }

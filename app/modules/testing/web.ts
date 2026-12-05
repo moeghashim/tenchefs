@@ -36,6 +36,7 @@
  */
 export { watchAdapter } from "./lib/watch.ts";
 export { type HandFocus, handFocus } from "./lib/page-focus.ts";
+export { type HandClock, handClock } from "./lib/hand-clock.ts";
 export { type HandLive, handLive } from "./lib/hand-live.ts";
 export { type ExternalStore, type Publishes, recordPublishes } from "./lib/publishes.ts";
 export {

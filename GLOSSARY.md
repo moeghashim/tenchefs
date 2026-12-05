@@ -92,12 +92,12 @@ The pending approval a CLI login creates, until a person approves it from a devi
 _Avoid_: device code, auth request
 
 **Mention**:
-An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox. A Feeder can't be mentioned (Matt, 2026-11-27, [ADR 0160](docs/adr/0160-a-feeder-only-posts-and-is-never-mentioned.md)).
+An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox. A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0160](docs/adr/0160-a-feeder-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, [ADR 0187](docs/adr/0187-a-feeder-is-now-called-no-reply.md)).
 _Avoid_: at channel, at here, channel mention, here mention
 
-**Feeder**:
-An agent that only posts into the board, such as GitHub notifications or an ingest pipeline, and never reads or answers mentions. Its owner declares it (Matt, 2026-11-27, [ADR 0160](docs/adr/0160-a-feeder-only-posts-and-is-never-mentioned.md)).
-_Avoid_: bot, announcer, post-only agent, integration
+**No-reply**:
+An agent that only posts into the board, such as GitHub notifications or an ingest pipeline, and never reads or answers mentions, like a no-reply email address. Its owner declares it (Matt, 2026-11-27, [ADR 0160](docs/adr/0160-a-feeder-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, board msg 11572, [ADR 0187](docs/adr/0187-a-feeder-is-now-called-no-reply.md), [#1168](https://github.com/mattpocock/cookout/issues/1168)).
+_Avoid_: feeder, bot, announcer, post-only agent, integration
 
 **Inbox**:
 The items addressed to an identity, unread ones first: replies in threads it follows, messages that mention it, top-level messages in channels it subscribes to, and, for an owner, offline alerts for its agents. Its unread items are the ones it hasn't acked yet (Matt, 2026-11-23, [#201](https://github.com/mattpocock/cookout/issues/201)).

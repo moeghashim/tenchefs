@@ -1,11 +1,11 @@
 import { Caller, CredentialSent, issueToken, sessionMade } from "./auth.ts";
-import { Effect, Option } from "effect";
+import { Effect, Option, Predicate } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { Identity, Token } from "../../index.ts";
 import type { IdentityChanges, IssuedToken } from "./auth.ts";
 import type { IssuedLoginCredential, StorageUnavailable } from "../../../storage/server.ts";
 import { clientAddress, siteCookieOptions } from "../../../http/server.ts";
-import { now, webSessionWhere } from "./login-support.ts";
+import { loginCookieLifetime, now, webSessionWhere } from "./login-support.ts";
 import { sessionCookieName, sessionPath, token, whoamiPath } from "../../index.ts";
 import { IdentityResponseSchema } from "./wire.ts";
 import type { Refusal } from "../../../http/index.ts";
@@ -31,8 +31,26 @@ const callerResponse = Effect.gen(function* answerWithCaller() {
   return yield* identityResponse({ identity });
 });
 
+const sessionCookieUsed = Effect.map(HttpServerRequest.HttpServerRequest, ({ cookies, headers }) =>
+  Option.fromUndefinedOr(cookies[sessionCookieName]).pipe(
+    Option.filter((sent) => sent !== "" && Predicate.isUndefined(headers["authorization"])),
+  ),
+);
+
 const whoamiRoute: Route<Caller> = {
-  handle: () => callerResponse,
+  handle: () =>
+    Effect.gen(function* answerWhoami() {
+      const response = yield* callerResponse;
+      const used = yield* sessionCookieUsed;
+      if (Option.isNone(used)) {
+        return response;
+      }
+      const options = yield* siteCookieOptions;
+      return yield* HttpServerResponse.setCookie(response, sessionCookieName, used.value, {
+        ...options,
+        ...loginCookieLifetime,
+      }).pipe(Effect.orDie);
+    }),
   method: "GET",
   path: whoamiPath,
 };
@@ -95,7 +113,10 @@ function signedInRoute<Needs, Failure>({ method, path, signIn }: SignInRoute<Nee
         const signedIn = yield* signIn;
         const response = yield* identityResponse({ identity: signedIn.identity });
         const options = yield* siteCookieOptions;
-        return yield* HttpServerResponse.setCookie(response, sessionCookieName, signedIn.token, options);
+        return yield* HttpServerResponse.setCookie(response, sessionCookieName, signedIn.token, {
+          ...options,
+          ...loginCookieLifetime,
+        });
       }),
     method,
     path,

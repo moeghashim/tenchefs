@@ -10,7 +10,7 @@ interface Waiting {
   readonly listener: () => void;
 }
 
-export function handClock(): HandClock {
+function handClock(): HandClock {
   const waiting = new Set<Waiting>();
   let now = 0;
   return {
@@ -34,3 +34,5 @@ export function handClock(): HandClock {
     },
   };
 }
+
+export { type HandClock, handClock };

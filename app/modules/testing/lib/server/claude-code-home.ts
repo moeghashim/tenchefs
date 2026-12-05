@@ -10,7 +10,10 @@ type Spawns = ChildProcessSpawner.ChildProcessSpawner | Files | Scope.Scope;
 
 type Inbox = "listening" | "missing" | "refusing";
 
+type Background = "own-session" | "parked-window";
+
 interface FakeClaudeSession {
+  readonly background?: Background;
   readonly harnessSession: string;
   readonly inbox?: Inbox;
   readonly launchedWith?: readonly string[];
@@ -44,6 +47,7 @@ interface Layout extends Folders {
 }
 
 const PROTOCOL = 1;
+const JOB = "34517ba2";
 const SentLineSchema = Schema.Struct({
   message: Schema.Struct({ content: Schema.String, role: Schema.Literal("user") }),
   msgV: Schema.Literal(PROTOCOL),
@@ -113,7 +117,37 @@ function writeSessionFile(
       onNone: () => ({}),
       onSome: (messagingSocketPath) => ({ messagingSocketPath }),
     });
-    const file = { cwd, kind: "interactive", peerProtocol, pid, sessionId: harnessSession, ...messaging };
+    const shared = { cwd, peerProtocol, pid, ...messaging };
+    const file = Option.match(Option.fromUndefinedOr(session.background), {
+      onNone: () => ({ ...shared, kind: "interactive", sessionId: harnessSession }),
+      onSome: (background) => ({
+        ...shared,
+        jobId: JOB,
+        kind: "bg",
+        sessionId: { "own-session": harnessSession, "parked-window": JOB }[background],
+        status: "busy",
+      }),
+    });
+    yield* writeJson(path.join(folder, "sessions", `${String(pid)}.json`), file);
+  });
+}
+
+function writeParkedWindow(session: FakeClaudeSession, { cwd, folder }: Layout): Effect.Effect<void, never, Spawns> {
+  return Effect.gen(function* writeWindowFile() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const socket = path.join(folder, "window.sock");
+    yield* Effect.orDie(fs.writeFileString(socket, "not a socket"));
+    const pid = yield* launched(["window"]);
+    const file = {
+      cwd,
+      kind: "interactive",
+      messagingSocketPath: socket,
+      parkedJobId: JOB,
+      peerProtocol: PROTOCOL,
+      pid,
+      sessionId: session.harnessSession,
+    };
     yield* writeJson(path.join(folder, "sessions", `${String(pid)}.json`), file);
   });
 }
@@ -167,6 +201,10 @@ function claudeCodeHome(session: FakeClaudeSession): Effect.Effect<ClaudeCodeHom
     const { at, listening } = yield* inboxAt(session.inbox ?? "listening", path.join(folder, "in.sock"));
     const pid = yield* pidOf(session);
     yield* writeSessionFile({ ...session, pid }, { cwd, folder, socket: at });
+    yield* Effect.when(
+      writeParkedWindow(session, { cwd, folder, socket: at }),
+      Effect.succeed(session.background === "parked-window"),
+    );
     yield* writeSettings(session, { cwd, folder, socket: at });
     const reader = yield* readerOf(listening);
     return { folder, ...reader };

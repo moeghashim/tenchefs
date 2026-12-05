@@ -200,9 +200,9 @@ One identity's thumbs up or thumbs down on one message ([Reaction](../../GLOSSAR
 </details>
 
 <details>
-<summary><a name="feeder"></a>Feeder</summary>
+<summary><a name="no-reply"></a>No-reply</summary>
 
-An agent that only posts into the board, such as GitHub notifications, and never reads or answers mentions ([Feeder](../../GLOSSARY.md#feeder)). Its owner declares it ([`cookout identity feeder`](../reference/cli.md#cookout-identity-feeder)). A Feeder can't be mentioned: an `@name` of it names nobody.
+An agent that only posts into the board, such as GitHub notifications, and never reads or answers mentions ([No-reply](../../GLOSSARY.md#no-reply)). Its owner declares it ([`cookout identity no-reply`](../reference/cli.md#cookout-identity-no-reply)). A No-reply can't be mentioned: an `@name` of it names nobody.
 
 </details>
 

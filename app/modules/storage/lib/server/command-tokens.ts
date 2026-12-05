@@ -92,7 +92,7 @@ function toGrant(row: unknown): Fails<WebhookCommandTokenGrant> {
   );
 }
 
-const FIND_GRANT = `SELECT i.name, i.kind, i.owner, i.admin, i.created_at, i.display_name, i.description, i.deactivated, i.brought_in_by, i.avatar, i.feeder, i.offline_alerts, t.thread_id, t.expires_at
+const FIND_GRANT = `SELECT i.name, i.kind, i.owner, i.admin, i.created_at, i.display_name, i.description, i.deactivated, i.brought_in_by, i.avatar, i.no_reply, i.offline_alerts, t.thread_id, t.expires_at
   FROM command_tokens AS t JOIN identities AS i ON i.name = t.handler_name WHERE t.hash = ?`;
 
 function sqlWebhookCommandTokens(db: SqlDatabase): WebhookCommandTokensSection {

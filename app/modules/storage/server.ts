@@ -35,7 +35,7 @@ export type { S3Bucket } from "./lib/server/asset-store-s3.ts";
 export type { QueryPlan } from "./lib/server/query-plans-sqlite.ts";
 export type { TokenLookup } from "./lib/server/identities.ts";
 export type { SetAdminResult } from "./lib/server/identity-admins.ts";
-export type { SetFeederResult, SetOfflineAlertsResult } from "./lib/server/feeders.ts";
+export type { SetNoReplyResult, SetOfflineAlertsResult } from "./lib/server/no-replies.ts";
 export type { DeactivateIdentityResult, ReactivateIdentityResult } from "./lib/server/identity-deactivations.ts";
 export type { DeleteIdentityResult } from "./lib/server/identity-deletes.ts";
 export type { StoredWebhookCommand } from "./lib/server/commands.ts";

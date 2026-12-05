@@ -1,5 +1,5 @@
 interface PresenceShown {
-  readonly feeder: boolean;
+  readonly noReply: boolean;
   readonly online: boolean;
   readonly warning: boolean;
   readonly unreachable: boolean;

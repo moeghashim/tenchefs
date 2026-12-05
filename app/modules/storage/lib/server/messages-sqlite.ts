@@ -105,7 +105,7 @@ function knownNames(db: SqlDatabase, names: Message["mentions"]): Fails<Readonly
     names,
     Effect.filter((name) =>
       db
-        .get("SELECT 1 AS found FROM identities WHERE name = ? AND NOT deactivated AND NOT feeder", name)
+        .get("SELECT 1 AS found FROM identities WHERE name = ? AND NOT deactivated AND NOT no_reply", name)
         .pipe(Effect.map(isFoundRow)),
     ),
     Effect.map((found: Message["mentions"]) => new Set(found)),

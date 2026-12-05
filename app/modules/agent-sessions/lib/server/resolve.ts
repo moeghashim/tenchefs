@@ -10,7 +10,7 @@ import {
   notBroughtIn,
   notYourIdentity,
   onlyAgentsJoin,
-  refuseFeeder,
+  refuseNoReply,
 } from "./refusals.ts";
 import type { Refusal } from "../../../http/index.ts";
 import { isIdentityName } from "../../../identities/index.ts";
@@ -67,7 +67,7 @@ function joinOwned(found: AgentIdentity, naming: Naming): Fails<Resolved> {
   if (found.deactivated === true) {
     return Effect.fail(identityDeactivated(found.name));
   }
-  return Effect.as(refuseFeeder(found), { created: false, identity: found });
+  return Effect.as(refuseNoReply(found), { created: false, identity: found });
 }
 
 function createOwned(asked: Asked): Fails<Resolved> {
@@ -146,7 +146,7 @@ function agentToJoin(join: Join): Fails<Resolved> {
   if (Predicate.isNotUndefined(naming.displayName)) {
     return Effect.fail(displayNameOnExistingAgent(caller.name));
   }
-  return Effect.as(refuseFeeder(caller), { created: false, identity: caller });
+  return Effect.as(refuseNoReply(caller), { created: false, identity: caller });
 }
 
 interface Preview {

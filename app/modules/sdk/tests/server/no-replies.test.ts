@@ -5,9 +5,9 @@ import { expect, it } from "@effect/vitest";
 
 const HUMAN = { kind: "human" } as const;
 const ONE_CALL = 1;
-const FEEDER_REFUSAL = {
+const NO_REPLY_REFUSAL = {
   code: "identity_kind",
-  message: "github is a feeder: it only posts, so it can't watch, read an inbox or join.",
+  message: "github is a no-reply agent: it only posts, so it can't watch, read an inbox or join.",
   status: 403,
 };
 
@@ -27,56 +27,56 @@ const board: Effect.Effect<Board, never, TestCookout> = Effect.gen(function* boa
   return { ada, cookout, github, matt };
 });
 
-const feederBoard: Effect.Effect<Board, never, TestCookout> = Effect.tap(board, ({ matt }) =>
-  answer(() => matt.client.makeFeeder("github")),
+const noReplyBoard: Effect.Effect<Board, never, TestCookout> = Effect.tap(board, ({ matt }) =>
+  answer(() => matt.client.makeNoReply("github")),
 );
 
-it.effect("an agent's owner makes it a feeder, which everyone then sees, and makes it an agent again", () =>
+it.effect("an agent's owner makes it a no-reply agent, which everyone then sees, and makes it an agent again", () =>
   Effect.gen(function* makeAndClear() {
     const { ada, matt } = yield* board;
-    const made = yield* answer(() => matt.client.makeFeeder("github"));
+    const made = yield* answer(() => matt.client.makeNoReply("github"));
     const seen = yield* answer(() => ada.client.getIdentity("github"));
     const listed = yield* answer(() => ada.client.listIdentities());
-    const cleared = yield* answer(() => matt.client.removeFeeder("github"));
+    const cleared = yield* answer(() => matt.client.removeNoReply("github"));
 
-    expect(made.identity).toMatchObject({ feeder: true, kind: "agent", name: "github", owner: "matt" });
+    expect(made.identity).toMatchObject({ kind: "agent", name: "github", noReply: true, owner: "matt" });
     expect(seen.identity).toStrictEqual(made.identity);
     expect(Arr.filter(listed.identities, ({ name }) => name === "github")).toStrictEqual([made.identity]);
-    expect(cleared.identity).not.toHaveProperty("feeder");
+    expect(cleared.identity).not.toHaveProperty("noReply");
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("an admin may make any agent a feeder, but another person and the agent itself may not", () =>
+it.effect("an admin may make any agent a no-reply agent, but another person and the agent itself may not", () =>
   Effect.gen(function* whoMay() {
     const { ada, cookout, github } = yield* board;
-    const byAdmin = yield* answer(() => cookout.client.makeFeeder("github"));
-    const byOther = yield* refusal(() => ada.client.removeFeeder("github"));
-    const byItself = yield* refusal(() => github.client.removeFeeder("github"));
+    const byAdmin = yield* answer(() => cookout.client.makeNoReply("github"));
+    const byOther = yield* refusal(() => ada.client.removeNoReply("github"));
+    const byItself = yield* refusal(() => github.client.removeNoReply("github"));
 
-    expect(byAdmin.identity).toMatchObject({ feeder: true });
+    expect(byAdmin.identity).toMatchObject({ noReply: true });
     expect(byOther).toMatchObject({ code: "not_owner", status: 403 });
     expect(byItself).toMatchObject({ code: "not_owner", status: 403 });
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("only an agent can be a feeder, and an unknown name is a 404", () =>
+it.effect("only an agent can be a no-reply agent, and an unknown name is a 404", () =>
   Effect.gen(function* onlyAgents() {
     const { cookout } = yield* board;
-    const human = yield* refusal(() => cookout.client.makeFeeder("ada"));
-    const unknown = yield* refusal(() => cookout.client.makeFeeder("nobody"));
+    const human = yield* refusal(() => cookout.client.makeNoReply("ada"));
+    const unknown = yield* refusal(() => cookout.client.makeNoReply("nobody"));
 
     expect(human).toMatchObject({
       code: "identity_kind",
-      message: "ada is a human identity; only an agent can be a feeder.",
+      message: "ada is a human identity; only an agent can be a no-reply agent.",
       status: 403,
     });
     expect(unknown).toMatchObject({ code: "identity_not_found", status: 404 });
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("a typed @feeder is no mention: not in the message's mentions, not unknown, and in no one's inbox", () =>
+it.effect("a typed @no-reply is no mention: not in the message's mentions, not unknown, and in no one's inbox", () =>
   Effect.gen(function* notAMention() {
-    const { ada, cookout } = yield* feederBoard;
+    const { ada, cookout } = yield* noReplyBoard;
     yield* cookout.createIdentity("triage", { owner: "matt" });
     const posted = yield* answer(() => ada.client.createMessage({ channel: "grill", text: "@github @triage @nobody" }));
 
@@ -85,9 +85,9 @@ it.effect("a typed @feeder is no mention: not in the message's mentions, not unk
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("a typed @feeder calls no trigger URL", () =>
+it.effect("a typed @no-reply calls no trigger URL", () =>
   Effect.gen(function* noTriggerCall() {
-    const { ada, cookout, matt } = yield* feederBoard;
+    const { ada, cookout, matt } = yield* noReplyBoard;
     yield* cookout.createIdentity("triage", { owner: "matt" });
     const token = "routine-secret";
     yield* answer(() => matt.client.setTrigger("github", { token, url: "https://routines.example.com/github" }));
@@ -100,9 +100,9 @@ it.effect("a typed @feeder calls no trigger URL", () =>
   }).pipe(Effect.provide(testCookout({ triggers: "scripted" }))),
 );
 
-it.effect("a feeder posts as before, but is refused its inbox, its inbox history and a watch", () =>
+it.effect("a no-reply agent posts as before, but is refused its inbox, its inbox history and a watch", () =>
   Effect.gen(function* refusedReading() {
-    const { github } = yield* feederBoard;
+    const { github } = yield* noReplyBoard;
     const posted = yield* answer(() => github.client.createMessage({ channel: "grill", text: "PR #1 merged" }));
     const refused = yield* Effect.all(
       [
@@ -114,15 +114,15 @@ it.effect("a feeder posts as before, but is refused its inbox, its inbox history
     );
 
     expect(posted.message).toMatchObject({ author: { name: "github" }, text: "PR #1 merged" });
-    expect(refused).toMatchObject([FEEDER_REFUSAL, FEEDER_REFUSAL, FEEDER_REFUSAL]);
+    expect(refused).toMatchObject([NO_REPLY_REFUSAL, NO_REPLY_REFUSAL, NO_REPLY_REFUSAL]);
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("a feeder can't join: not with its own token, by a join request, nor with a join code", () =>
+it.effect("a no-reply agent can't join: not with its own token, by a join request, nor with a join code", () =>
   Effect.gen(function* refusedJoins() {
-    const { cookout, github, matt } = yield* feederBoard;
+    const { cookout, github, matt } = yield* noReplyBoard;
     const code = yield* answer(() => matt.client.createJoinCode({ displayName: "Mail", name: "mail" }));
-    yield* answer(() => matt.client.makeFeeder("mail"));
+    yield* answer(() => matt.client.makeNoReply("mail"));
     const refused = yield* Effect.all(
       [
         refusal(() => github.client.join({ as: "github" })),
@@ -133,9 +133,12 @@ it.effect("a feeder can't join: not with its own token, by a join request, nor w
     );
 
     expect(refused).toMatchObject([
-      FEEDER_REFUSAL,
-      FEEDER_REFUSAL,
-      { ...FEEDER_REFUSAL, message: "mail is a feeder: it only posts, so it can't watch, read an inbox or join." },
+      NO_REPLY_REFUSAL,
+      NO_REPLY_REFUSAL,
+      {
+        ...NO_REPLY_REFUSAL,
+        message: "mail is a no-reply agent: it only posts, so it can't watch, read an inbox or join.",
+      },
     ]);
   }).pipe(Effect.provide(testCookout())),
 );

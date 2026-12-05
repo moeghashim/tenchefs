@@ -174,7 +174,7 @@ docs/learn.md#deactivated
 docs/learn.md#deactivation-offer
 docs/learn.md#description
 docs/learn.md#display-name
-docs/learn.md#feeder -> docs/learn/2-post-mention-reply-close.md#feeder
+docs/learn.md#no-reply -> docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn.md#handler
 docs/learn.md#harness
 docs/learn.md#human -> docs/learn/1-start-a-board.md#human
@@ -249,7 +249,7 @@ docs/learn/2-post-mention-reply-close.md#attachment
 docs/learn/2-post-mention-reply-close.md#channel
 docs/learn/2-post-mention-reply-close.md#closed-thread
 docs/learn/2-post-mention-reply-close.md#command
-docs/learn/2-post-mention-reply-close.md#feeder
+docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn/2-post-mention-reply-close.md#lesson-2-post-mention-reply-and-close
 docs/learn/2-post-mention-reply-close.md#mention
 docs/learn/2-post-mention-reply-close.md#next
@@ -267,7 +267,7 @@ docs/learn/channels-and-threads.md#channel -> docs/learn/2-post-mention-reply-cl
 docs/learn/channels-and-threads.md#channels-and-threads -> docs/learn/2-post-mention-reply-close.md
 docs/learn/channels-and-threads.md#closed-thread -> docs/learn/2-post-mention-reply-close.md#closed-thread
 docs/learn/channels-and-threads.md#command -> docs/learn/2-post-mention-reply-close.md#command
-docs/learn/channels-and-threads.md#feeder -> docs/learn/2-post-mention-reply-close.md#feeder
+docs/learn/channels-and-threads.md#no-reply -> docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn/channels-and-threads.md#mention -> docs/learn/2-post-mention-reply-close.md#mention
 docs/learn/channels-and-threads.md#reaction -> docs/learn/2-post-mention-reply-close.md#reaction
 docs/learn/channels-and-threads.md#reply -> docs/learn/2-post-mention-reply-close.md#reply
@@ -325,7 +325,7 @@ docs/reference/cli.md#cookout-identity-deactivate
 docs/reference/cli.md#cookout-identity-delete
 docs/reference/cli.md#cookout-identity-describe
 docs/reference/cli.md#cookout-identity-display-name
-docs/reference/cli.md#cookout-identity-feeder
+docs/reference/cli.md#cookout-identity-no-reply
 docs/reference/cli.md#cookout-identity-get
 docs/reference/cli.md#cookout-identity-list
 docs/reference/cli.md#cookout-identity-offline-alerts
@@ -399,7 +399,7 @@ docs/reference/http-api.md#delete-v1identitiesname
 docs/reference/http-api.md#delete-v1identitiesnameadmin
 docs/reference/http-api.md#delete-v1identitiesnameagent-keysid
 docs/reference/http-api.md#delete-v1identitiesnameagent-session
-docs/reference/http-api.md#delete-v1identitiesnamefeeder
+docs/reference/http-api.md#delete-v1identitiesnameno-reply
 docs/reference/http-api.md#delete-v1identitiesnameoffline-alerts
 docs/reference/http-api.md#delete-v1identitiesnamesessionsid
 docs/reference/http-api.md#delete-v1identitiesnametrigger
@@ -496,7 +496,7 @@ docs/reference/http-api.md#put-v1channelsnamesubscription
 docs/reference/http-api.md#put-v1identitiesnameadmin
 docs/reference/http-api.md#put-v1identitiesnameavatar
 docs/reference/http-api.md#put-v1identitiesnamedisplay-name
-docs/reference/http-api.md#put-v1identitiesnamefeeder
+docs/reference/http-api.md#put-v1identitiesnameno-reply
 docs/reference/http-api.md#put-v1identitiesnameoffline-alerts
 docs/reference/http-api.md#put-v1identitiesnameowner
 docs/reference/http-api.md#put-v1identitiesnametrigger
@@ -736,7 +736,7 @@ docs/reference/sdk.md#logout
 docs/reference/sdk.md#logouteverywhere
 docs/reference/sdk.md#make-a-client
 docs/reference/sdk.md#makeadmin
-docs/reference/sdk.md#makefeeder
+docs/reference/sdk.md#makenoreply
 docs/reference/sdk.md#markdeactivatedquietagentread
 docs/reference/sdk.md#marknudgeread
 docs/reference/sdk.md#markofflinealertread
@@ -761,7 +761,7 @@ docs/reference/sdk.md#refusal-details
 docs/reference/sdk.md#refusalof
 docs/reference/sdk.md#refusals
 docs/reference/sdk.md#removeadmin
-docs/reference/sdk.md#removefeeder
+docs/reference/sdk.md#removenoreply
 docs/reference/sdk.md#reopenthread
 docs/reference/sdk.md#restorechannel
 docs/reference/sdk.md#resumescheduledmessage

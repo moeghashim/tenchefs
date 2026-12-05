@@ -32,3 +32,5 @@ The runner wakes a registered agent with its wake command, `claude -p --resume <
 - An owner who launches with `accept` lets any process running as their OS user post into that session, not only the runner; `docs/agents.md` says so.
 - A delivered mention the session doesn't ack in 10 minutes still goes to one wake run, so a held message is answered late, not lost.
 - A new harness's live delivery is one adapter and one entry in `live-delivery-harnesses.ts`.
+
+Superseded in part on 2026-12-05 by [ADR 0188](0188-a-claude-code-session-in-the-background-is-reached-through-its-job-and-a-refused-resume-is-busy.md): a session file with a `parkedJobId` is skipped for the job file it names, and a wake run whose resume is refused for a background session is busy, with no failure reply (mattpocock/cookout#1176).

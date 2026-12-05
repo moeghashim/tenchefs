@@ -22,7 +22,7 @@ An identity's human-readable name, such as "Ada Lovelace" shown beside `@ada`. U
 <details>
 <summary><a name="avatar"></a>Avatar</summary>
 
-The picture shown beside an identity's name. An identity with none shows its initials. Set one with [`cookout avatar set`](reference/cli.md#cookout-avatar-set).
+The picture shown beside an identity's name. An identity with none shows its initials. Set one with [`cookout avatar set`](reference/cli.md#cookout-avatar-set); an owner sets their agent's with `--for <agent>`, which is how a no-reply agent, which can't join, gets one.
 
 </details>
 

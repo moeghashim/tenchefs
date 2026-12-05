@@ -14,14 +14,13 @@ import {
   POSTGRES_LOGIN_REQUEST_KINDS_MIGRATION,
   POSTGRES_NUDGE_SNOOZES_MIGRATION,
   POSTGRES_REQUEST_ORIGINS_MIGRATION,
-  POSTGRES_SEARCH_MIGRATION,
   POSTGRES_SECRETS_KEY_MIGRATION,
   POSTGRES_TRIGGERS_MIGRATION,
   POSTGRES_TRIGGER_HEADERS_MIGRATION,
   POSTGRES_TRIGGER_SKIPPED_MIGRATION,
 } from "./feature-migrations.ts";
 import { POSTGRES_MOVING_OVER_MIGRATION, POSTGRES_SETUP_LINKS_MIGRATION } from "./section-migrations.ts";
-import { POSTGRES_SCHEDULED_MESSAGES_MIGRATION } from "./scheduled-messages-sqlite.ts";
+import { POSTGRES_SCHEDULED_MESSAGES_MIGRATION, POSTGRES_SEARCH_MIGRATION } from "./message-migrations.ts";
 
 export const postgresMigrations: readonly (readonly string[])[] = [
   [
@@ -297,4 +296,5 @@ export const postgresMigrations: readonly (readonly string[])[] = [
   ],
   POSTGRES_NUDGE_SNOOZES_MIGRATION,
   ['ALTER TABLE channels ADD COLUMN created_by text COLLATE "C" REFERENCES identities (name) ON DELETE SET NULL'],
+  ["ALTER TABLE identities RENAME COLUMN feeder TO no_reply"],
 ];

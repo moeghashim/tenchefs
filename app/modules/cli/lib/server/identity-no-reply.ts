@@ -1,8 +1,8 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { answer } from "./output.ts";
 
-const identityFeederCommand = Command.make(
-  "feeder",
+const identityNoReplyCommand = Command.make(
+  "no-reply",
   {
     name: Argument.String("agent").pipe(Argument.withDescription("The agent's name.")),
     remove: Flag.Boolean("remove").pipe(
@@ -12,13 +12,13 @@ const identityFeederCommand = Command.make(
   },
   ({ name, remove }) => {
     if (remove) {
-      return answer((client) => client.removeFeeder(name));
+      return answer((client) => client.removeNoReply(name));
     }
-    return answer((client) => client.makeFeeder(name));
+    return answer((client) => client.makeNoReply(name));
   },
 ).pipe(
   Command.withDescription(
-    "Make an agent a feeder, which only posts (its owner or an admin), or an agent again with --remove. A typed @name of a feeder mentions no one, and it can't watch, read an inbox or join.",
+    "Make an agent no-reply, which only posts (its owner or an admin), or an agent again with --remove. A typed @name of a no-reply agent mentions no one, and it can't watch, read an inbox or join.",
   ),
 );
 
@@ -43,4 +43,4 @@ const identityOfflineAlertsCommand = Command.make(
   ),
 );
 
-export { identityFeederCommand, identityOfflineAlertsCommand };
+export { identityNoReplyCommand, identityOfflineAlertsCommand };

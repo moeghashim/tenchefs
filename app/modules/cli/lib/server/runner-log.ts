@@ -61,6 +61,7 @@ type EventToLog = Omit<RunnerEvent, "agent" | "at">;
 
 interface RunOutput {
   readonly file: string;
+  readonly text: Effect.Effect<string>;
   readonly write: (chunk: Uint8Array) => Effect.Effect<void>;
 }
 
@@ -164,7 +165,11 @@ function runOutputIn(files: Files, stateFolder: string, nextRun: Effect.Effect<n
       const file = path.join(folder, name);
       const handle = yield* fs.open(file, { flag: "a", mode: PRIVATE_FILE });
       yield* Effect.addFinalizer(() => rotate(files, folder, file));
-      return { file, write: (chunk: Uint8Array) => Effect.ignore(handle.writeAll(chunk)) };
+      return {
+        file,
+        text: Effect.orElseSucceed(fs.readFileString(file), Function.constant("")),
+        write: (chunk: Uint8Array) => Effect.ignore(handle.writeAll(chunk)),
+      };
     });
 }
 

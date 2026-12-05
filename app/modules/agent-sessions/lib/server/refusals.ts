@@ -125,4 +125,4 @@ export {
 
 export { withParent } from "./parent.ts";
 
-export { feederRefused, refuseFeeder } from "../../../identities/server.ts";
+export { noReplyRefused, refuseNoReply } from "../../../identities/server.ts";

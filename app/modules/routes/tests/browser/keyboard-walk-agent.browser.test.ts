@@ -127,7 +127,7 @@ function transferSteps({ cast, page }: Walking): readonly Step[] {
   const field = textbox(page, "Transfer to (a human's name)");
   return [
     { focused: inProfile(page).getByRole("switch", { exact: true, name: "Offline alerts" }), keys: "Tab" },
-    { focused: button(page, "Make feeder"), keys: "Tab" },
+    { focused: button(page, "Make no-reply"), keys: "Tab" },
     { focused: button(page, "Delete"), keys: "Tab" },
     { focused: field, keys: "Tab" },
     { focused: field, keys: cast.heir, typed: true },

@@ -69,4 +69,8 @@ function liveFirst(asked: Asked) {
     });
 }
 
-export { liveFirst };
+function refusedAsBusy(registration: Registration): (output: string) => boolean {
+  return liveDeliveryFor(registration).refusedAsBusy;
+}
+
+export { liveFirst, refusedAsBusy };

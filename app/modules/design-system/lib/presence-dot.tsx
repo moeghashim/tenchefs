@@ -8,19 +8,19 @@ const PLACES = {
   inline: "size-2 self-center",
 } as const;
 
-type Shown = "feeder" | "online" | "offline" | "unreachable" | "warning";
+type Shown = "noReply" | "online" | "offline" | "unreachable" | "warning";
 
 const LOOKS: Readonly<Record<Shown, string>> = {
-  feeder: "fill-feeder",
+  noReply: "fill-no-reply",
   offline: "fill-background stroke-muted-foreground",
   online: "fill-online",
   unreachable: "fill-destructive",
   warning: "fill-background stroke-mention-bar",
 };
 
-function presenceOf({ feeder, online, unreachable, warning }: PresenceDotParts): Shown {
-  if (feeder) {
-    return "feeder";
+function presenceOf({ noReply, online, unreachable, warning }: PresenceDotParts): Shown {
+  if (noReply) {
+    return "noReply";
   }
   if (online) {
     return "online";

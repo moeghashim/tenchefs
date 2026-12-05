@@ -5,6 +5,7 @@ import { inboundWarning } from "./claude-code-inbound.ts";
 import { reachOf } from "./claude-code-inbox.ts";
 
 const ACK_WITHIN_MINUTES = 10;
+const RUNNING_IN_BACKGROUND = /running in the background|moved to a background session/u;
 
 function warningFor(
   registration: Registration,
@@ -25,6 +26,7 @@ const claudeCodeLiveDelivery: HarnessLiveDelivery = {
   ackWithinMinutes: ACK_WITHIN_MINUTES,
   inboundWarning: warningFor,
   reachOf,
+  refusedAsBusy: (output) => RUNNING_IN_BACKGROUND.test(output),
 };
 
 export { claudeCodeLiveDelivery };
