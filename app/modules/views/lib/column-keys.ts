@@ -97,8 +97,12 @@ interface Link {
   readonly newest: () => unknown;
 }
 
+function isSidebarRouteLink(target: unknown): target is HTMLAnchorElement {
+  return target instanceof HTMLAnchorElement && target.matches(SIDEBAR_LINK) && target.hash !== "";
+}
+
 function linkOf(target: unknown): Link | null {
-  if (!(target instanceof HTMLAnchorElement) || !target.matches(SIDEBAR_LINK)) {
+  if (!isSidebarRouteLink(target)) {
     return null;
   }
   const { route } = locationOf(target.hash);

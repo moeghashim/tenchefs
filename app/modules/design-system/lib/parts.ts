@@ -146,7 +146,8 @@ interface NavLinkParts {
   readonly label: string;
   readonly active: boolean;
   readonly marked: boolean;
-  readonly icon: "inbox" | "people" | "channel" | "plan";
+  readonly external?: boolean;
+  readonly icon: "inbox" | "people" | "channel" | "plan" | "projects";
   readonly menu?: ActionMenuParts;
 }
 
