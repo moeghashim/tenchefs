@@ -128,7 +128,7 @@ _Avoid_ (in domain talk): file, upload, asset. Code isn't linted for these, sinc
 A reminder in the Inbox, for a thread's starter, that an open thread has been quiet for a while (Matt, 2026-11-23, [#215](https://github.com/mattpocock/cookout/issues/215)).
 
 **Snooze**:
-Putting a Nudge off for another 3 days: it turns read and its thread's quiet spell starts again (Matt, 2026-12-03, board msg 11194, [#1150](https://github.com/mattpocock/cookout/issues/1150)).
+Putting a Nudge off: it turns read and its thread's quiet spell starts again (Matt, 2026-12-03, board msg 11194, [#1150](https://github.com/mattpocock/cookout/issues/1150)).
 _Avoid_: postpone, defer, remind me later
 
 **Activity**:
