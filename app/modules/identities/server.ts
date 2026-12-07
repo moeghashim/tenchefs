@@ -161,7 +161,7 @@ export { requestOriginOf } from "./lib/server/login-support.ts";
 /** The wire fields of what a person sees about a Login or agent join request before Approve (#905). */
 export { approvalRequestDetailsFields } from "./lib/server/login-wire.ts";
 
-/** No-reply routes (owner or admin), the check for a No-reply, and its refusal when it would watch, read or join (ADR 0160). */
+/** No-reply routes (owner or admin), the check for a No-reply, and its refusal when it would watch, read or join (ADR 0189). */
 export { noReplyRefused, noReplyRoutes, refuseNoReply } from "./lib/server/no-replies.ts";
 /** The agent's owner turning its offline alerts off and on (#1061), and whether an offline of it raises one. */
 export { offlineAlertsRoutes } from "./lib/server/offline-alerts.ts";

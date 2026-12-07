@@ -12,7 +12,7 @@
  * - foreground, muted-foreground: text; bold foreground is activity (unread, not for the reader).
  * - destructive: errors.
  * - online: the presence dot of an identity that is online, and nothing else.
- * - noReply: the presence dot of a No-reply, an agent that only posts, and nothing else (ADR 0160).
+ * - noReply: the presence dot of a No-reply, an agent that only posts, and nothing else (ADR 0189).
  * - background, card, muted, surface, accent, hover, border: neutral surfaces (accent is the selected row, not the
  *   accent colour).
  */

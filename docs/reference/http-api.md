@@ -761,11 +761,11 @@ Concepts: [Message](../../GLOSSARY.md#message), [Thread](../learn/2-post-mention
 
 ### `GET /v1/channels/:name/messages`
 
-Reads a page of the Channel's Threads, as their top-level Messages, by recent activity: the most recently active listed last ([ADR](../adr/0180-recently-active-is-the-only-thread-order.md)).
+Reads a page of the Channel's Threads, as their top-level Messages, by recent activity: the most recently active listed last ([ADR](../adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md)).
 
 Who may: any Identity.
 
-Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0182-a-channel-page-has-no-before.md)).
+Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md)).
 
 Answer: `{ messages, hasMore, cursor, receipts }`. `cursor` is null when `hasMore` is false; `receipts` holds the Read receipts of every Message on the page.
 

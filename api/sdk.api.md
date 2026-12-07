@@ -71,7 +71,7 @@ type Described<Fields> = Fields & {
 };
 /**
  * An agent identity's fields with its No-reply flag: present, and true, on an agent that only posts, which its owner
- * declares. A typed `@name` of it is no Mention, and it can't watch, read its inbox or join (ADR 0160).
+ * declares. A typed `@name` of it is no Mention, and it can't watch, read its inbox or join (ADR 0189).
  */
 type Fed<Fields> = Fields & {
   readonly noReply?: true;
@@ -100,7 +100,7 @@ interface DescriptionCalls<Answer> {
    */
   readonly setDescription: (name: string, description: string | null) => Promise<Answer>;
 }
-/** Making an agent a No-reply and an agent again (ADR 0160). `Answer` is the `IdentityResponse` both answer with. */
+/** Making an agent a No-reply and an agent again (ADR 0189). `Answer` is the `IdentityResponse` both answer with. */
 interface NoReplyCalls<Answer> {
   /**
    * `PUT /v1/identities/:name/no-reply`: the agent's owner or an admin makes it a No-reply, which only posts. A typed

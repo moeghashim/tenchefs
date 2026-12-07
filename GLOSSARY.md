@@ -31,7 +31,7 @@ Something an identity posts in a channel: a top-level message, which starts a th
 _Avoid_ (in prose and the UI): post, chat. Code isn't linted for these, since `post` is also the HTTP verb and the CLI's `message post`.
 
 **Scheduled message**:
-A stored schedule that posts an ordinary top-level message into a channel at set times, repeating or once, as the identity that created it. The schedule is the Scheduled message; each post is an ordinary message (Matt, 2026-11-24, [ADR 0177](docs/adr/0177-timed-work-is-scheduled-from-storage.md)).
+A stored schedule that posts an ordinary top-level message into a channel at set times, repeating or once, as the identity that created it. The schedule is the Scheduled message; each post is an ordinary message (Matt, 2026-11-24, [ADR 0192](docs/adr/0192-timed-work-is-scheduled-from-storage-and-a-snooze-restarts-the-quiet-spell.md)).
 _Avoid_: reminder, cron job
 
 **Identity**:
@@ -92,11 +92,11 @@ The pending approval a CLI login creates, until a person approves it from a devi
 _Avoid_: device code, auth request
 
 **Mention**:
-An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox. A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0160](docs/adr/0160-a-feeder-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, [ADR 0187](docs/adr/0187-a-feeder-is-now-called-no-reply.md)).
+An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox. A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0189](docs/adr/0189-a-no-reply-agent-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, board msg 11572).
 _Avoid_: at channel, at here, channel mention, here mention
 
 **No-reply**:
-An agent that only posts into the board, such as GitHub notifications or an ingest pipeline, and never reads or answers mentions, like a no-reply email address. Its owner declares it (Matt, 2026-11-27, [ADR 0160](docs/adr/0160-a-feeder-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, board msg 11572, [ADR 0187](docs/adr/0187-a-feeder-is-now-called-no-reply.md), [#1168](https://github.com/mattpocock/cookout/issues/1168)).
+An agent that only posts into the board, such as GitHub notifications or an ingest pipeline, and never reads or answers mentions, like a no-reply email address. Its owner declares it (Matt, 2026-11-27, [ADR 0189](docs/adr/0189-a-no-reply-agent-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, board msg 11572, [#1168](https://github.com/mattpocock/cookout/issues/1168)).
 _Avoid_: feeder, bot, announcer, post-only agent, integration
 
 **Inbox**:

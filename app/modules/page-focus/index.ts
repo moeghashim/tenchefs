@@ -6,7 +6,7 @@
  * answer changes, so a view can count time on screen only while someone could
  * be looking (the Inbox's read rule, in `unread`).
  * The page is idle once 2 minutes pass with no input, counted on the adapter's
- * `Clock` from the first subscriber on ([ADR 0186](../../../docs/adr/0186-a-focused-page-with-no-input-for-2-minutes-counts-as-nobody-looking.md)).
+ * `Clock` from the first subscriber on (Matt, 2026-12-05, board msg 11544, #1167).
  * Any input makes it active again from then, and the 2 minutes start over.
  * The browser's adapter is `documentFocusAdapter()`, which reads
  * `document.visibilityState` and `document.hasFocus()`, listens for

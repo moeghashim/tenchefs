@@ -1,7 +1,7 @@
 /**
  * Scheduled messages on the backend: the `ScheduledMessages` service over `Storage`, its scheduler, and the routes
  * that create, list, get, edit, pause, resume and delete schedules, and preview a timing's next runs. The scheduler is one fiber that reads what is due from
- * storage, as the nudge scheduler does (ADR 0177): it posts each schedule's latest due run through `Messages`, so a post's
+ * storage, as the nudge scheduler does (ADR 0192): it posts each schedule's latest due run through `Messages`, so a post's
  * mentions, Inbox items and live events are a typed post's, skips a run 10 minutes or more late, and sleeps until the
  * soonest next run or a change wakes it. A scheduled post is not its creator's Activity (Matt, 2026-11-24,
  * mattpocock/cookout#386). Any identity can create a schedule; its creator, an agent creator's owner or an admin can
