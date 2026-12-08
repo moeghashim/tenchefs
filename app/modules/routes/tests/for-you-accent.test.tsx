@@ -1,7 +1,7 @@
 import type { CookoutClient, Message } from "../../sdk/index.ts";
 import { expect, it } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { people, post } from "./attention-posts.ts";
-import { screen, within } from "@testing-library/react";
 import type { People } from "./attention-posts.ts";
 import { inPane } from "./regions.ts";
 import { openAt } from "./render.tsx";
@@ -172,6 +172,49 @@ it("in a channel, a thread's summary says how many new replies are to you, after
     "bold: true, accent text: false, dot: true",
     "bold: true, accent text: false, dot: true",
   ]);
+
+  close();
+});
+
+const STRIPED = "grey bar: true, stripes: true, filled: false";
+
+function closedForYouShown(): readonly string[] {
+  const looks: string[] = [];
+  for (const article of within(inPane().getByRole("feed", { name: "Messages" })).getAllByRole("article")) {
+    if (article.matches('[data-for-you="true"]')) {
+      const grey = article.className.includes("var(--color-border)");
+      const stripes = article.className.includes("repeating-linear-gradient");
+      const filled = /\bbg-mention-bg\b/u.test(article.className);
+      looks.push(`grey bar: ${String(grey)}, stripes: ${String(stripes)}, filled: ${String(filled)}`);
+    }
+  }
+  return looks;
+}
+
+async function closedForYou(channel: string): Promise<CookoutClient> {
+  const { poster, reader } = await people(channel);
+  const plain = await post({ by: poster, channel, text: `@${channel}-reader who brings the ice?` });
+  const titled = await post({ by: poster, channel, text: `@${channel}-reader who brings the buns?` });
+  await poster.setThreadTitle(titled.id, "Snack rota");
+  await poster.closeThread(plain.id);
+  await poster.closeThread(titled.id);
+  await reader.ack(plain.id);
+  await reader.ack(titled.id);
+  return reader;
+}
+
+it("in a channel, a closed thread's message for you, titled or not, has a grey bar and amber stripes in place of the filled block", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const channel = "web-attention-closed";
+  const reader = await closedForYou(channel);
+  const close = openAt({ client: reader, hash: `#/channels/${channel}` });
+  fireEvent.click(await inPane().findByRole("button", { name: "2 closed threads" }));
+  await inPane().findByText("Snack rota");
+
+  expect(closedForYouShown()).toStrictEqual([STRIPED, STRIPED]);
 
   close();
 });

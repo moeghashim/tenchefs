@@ -3,7 +3,8 @@
 /*
  * Colour roles (#152). The accent means "this needs you" and nothing else:
  * - mention-bar, mention-bg, mention-fg, mention-ink: the accent. Messages: a filled block; summaries and rows: a dot
- *   (#209). A message that is for the reader gets the filled block (bg, with a bar on its left edge); a thread summary
+ *   (#209). A message that is for the reader gets the filled block (bg, with a bar on its left edge); in a closed thread
+ *   it is grey-barred (border) with faint amber hazard stripes (bar at 7%) in place of the bg (#1185); a thread summary
  *   or Inbox row that is for the reader gets the accent dot (bar). Also the reader's own @name (fg on a faint tint),
  *   every count badge of what is for the reader (bar, with ink text), and the warning dot of an agent the reader owns
  *   that went offline unexpectedly (bar: a ring with a dot in its middle).

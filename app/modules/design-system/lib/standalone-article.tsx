@@ -30,7 +30,7 @@ export function StandaloneArticle(parts: StandaloneArticleParts): ReactNode {
       <article
         aria-current={message.mark === "linked"}
         aria-label={message.label}
-        className={messageClass(message)}
+        className={messageClass({ ...message, closed: false })}
         data-for-you={message.mark === "for-you"}
         ref={article}
         tabIndex={FOCUSABLE}
