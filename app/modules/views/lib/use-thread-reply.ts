@@ -14,10 +14,10 @@ interface ThreadReplyOf {
 export function useThreadReply({ channel, composer, me }: ThreadReplyOf): Reply {
   const store = useBoardStore();
   return useCallback(
-    (name: string | null, message: Message) => {
+    (names: readonly string[], message: Message) => {
       const place = { channel, id: message.id };
       const messages = threadRead({ place, store });
-      threadDraft({ channel, composer, me, messages, thread: message.id }).replyTo(name);
+      threadDraft({ channel, composer, me, messages, thread: message.id }).replyTo(names);
     },
     [channel, composer, me, store],
   );

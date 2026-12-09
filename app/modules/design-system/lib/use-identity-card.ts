@@ -29,7 +29,7 @@ interface IdentityCardOf {
 interface Controlled {
   readonly shown: Shown;
   readonly focus: CardFocus;
-  readonly compose: ((name: string) => void) | null;
+  readonly compose: ((names: readonly string[]) => void) | null;
   readonly setOpen: (open: boolean) => void;
 }
 
@@ -53,7 +53,7 @@ function controlOf({ compose, focus, setOpen, shown }: Controlled): IdentityCard
     onMessage: () => {
       if (compose !== null && !shown.deactivated) {
         close();
-        compose(shown.name);
+        compose([shown.name]);
       }
     },
     onStopKeyDown: (event) => {

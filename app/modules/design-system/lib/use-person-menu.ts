@@ -18,7 +18,7 @@ interface PersonMenu extends ActionMenuParts {
 }
 
 interface PersonChoicesOf extends PersonMenuOf {
-  readonly compose: ((name: string) => void) | null;
+  readonly compose: ((names: readonly string[]) => void) | null;
   readonly deactivated: boolean;
   readonly keys: PersonKeysSource;
 }
@@ -35,7 +35,7 @@ function messageChoices({ person }: Choosing): readonly MenuChoice[] {
   }
   const write = compose;
   function message(): void {
-    write(name);
+    write([name]);
   }
   return [
     {
@@ -91,7 +91,7 @@ function messageAct({ compose, deactivated, name }: PersonChoicesOf): PersonActs
     if (deactivated) {
       return false;
     }
-    write(name);
+    write([name]);
     return true;
   };
 }

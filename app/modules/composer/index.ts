@@ -23,8 +23,8 @@
  * When the identities or Webhook commands change, the suggestions are read again, but the highlighted
  * one stays highlighted while still listed, and suggestions `dismiss` hid stay hidden, so a change
  * elsewhere never moves what the keys act on.
- * `replyTo(name)` puts `@name ` at the start of the box (Reply on a thread's
- * message, or on a channel message for its thread's box), unless the text already mentions them or they are deactivated,
+ * `replyTo(names)` puts `@name ` for each of `names`, in order, at the start of the box (Reply on a thread's
+ * message, or on a channel message for its thread's box), leaving out any the text already mentions or that is deactivated or a No-reply,
  * and asks the box to take focus with the caret at the end.
  * `identities` is the identity list itself, an external store too, over the
  * board store's identities slice, so a view can tell a human from an agent
@@ -123,8 +123,8 @@ function createDraft(list: IdentityList, sources: Sources, kept: KeptText): Omit
     pickWebhookCommand: (name) => {
       change((snapshot) => changes.picked(snapshot, name));
     },
-    replyTo: (name) => {
-      change((snapshot) => changes.repliedTo(snapshot, name));
+    replyTo: (names) => {
+      change((snapshot) => changes.repliedTo(snapshot, names));
     },
     snapshot: current,
     subscribe: listeners.add,
@@ -179,8 +179,8 @@ export interface Draft {
   readonly chooseChannel: (name: string) => void;
   /** Chooses the highlighted suggestion, if there are any: a mention to put in, a Command to complete, or a Webhook command to pick. */
   readonly chooseHighlighted: () => void;
-  /** Puts `@name ` at the start of the box, unless the text already mentions them or they are deactivated, and has the box take focus with the caret at the end; with `null` (replying to yourself) it only takes focus. */
-  readonly replyTo: (name: string | null) => void;
+  /** Puts `@name ` for each of `names`, in order, at the start of the box, leaving out any the text already mentions or that is deactivated or a No-reply, and has the box take focus with the caret at the end; with none left it only takes focus. */
+  readonly replyTo: (names: readonly string[]) => void;
   /** Completes the box to `/name ` with the caret at its end, if the box suggests the named Command. */
   readonly pickCommand: (name: string) => void;
   /**

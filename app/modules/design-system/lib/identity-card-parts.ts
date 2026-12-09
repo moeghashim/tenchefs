@@ -36,7 +36,7 @@ interface IdentityCardTriggerParts {
   readonly children: ReactNode;
 }
 
-type IdentityCardComposerParts = ((name: string) => void) | null;
+type IdentityCardComposerParts = ((names: readonly string[]) => void) | null;
 
 interface IdentityCardControl {
   readonly mark: string;

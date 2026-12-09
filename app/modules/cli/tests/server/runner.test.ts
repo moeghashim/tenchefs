@@ -1,4 +1,16 @@
-import { Array as Arr, Effect, FileSystem, Option, Order, Path, Record, Schema, String as Str } from "effect";
+import {
+  Array as Arr,
+  Duration,
+  Effect,
+  FileSystem,
+  Option,
+  Order,
+  Path,
+  Record,
+  Schedule,
+  Schema,
+  String as Str,
+} from "effect";
 import type {
   BoardAgent,
   CommandLineNeeds,
@@ -28,6 +40,7 @@ import {
 import { expect, it } from "@effect/vitest";
 import type { MessageId } from "../../../messages/index.ts";
 import type { Scope } from "effect";
+import { TestClock } from "effect/testing";
 
 interface WokenOnce {
   readonly joined: BoardAgent;
@@ -54,6 +67,8 @@ const ONE_RUN = 1;
 const TWO_LINES = 2;
 const FOUR_LINES = 4;
 const NO_MESSAGE = 0;
+const PAUSE_MILLIS = 5;
+const PAUSE = Duration.millis(PAUSE_MILLIS);
 const HOSTILE = "@brigid look: $(touch pwned) `touch pwned` ; touch pwned 'single' \"double\"";
 const WAKE = ["claude", "-p", "--resume", "{session-id}", "--allowedTools", "Bash(cookout:*)"];
 const isRun = Schema.is(Schema.Struct({ agent: Schema.String }));
@@ -90,6 +105,32 @@ function brigidAndCormac(cormacTouches: boolean): Effect.Effect<TwoAgents, never
     yield* joinWaking({ name: "cormac", on, settings: { ack: true, log, ...(cormacTouches && { touch: release }) } });
     const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
     return { log, on, release: Effect.orDie(fs.writeFileString(release, "go")), runner };
+  });
+}
+
+function untilRunStarted(log: string): Effect.Effect<void, never, FileSystem.FileSystem> {
+  const startedYet = Effect.gen(function* startLogged() {
+    const fs = yield* FileSystem.FileSystem;
+    const exists = yield* Effect.orDie(fs.exists(log));
+    if (!exists) {
+      return false;
+    }
+    const events = yield* wakeEvents(log);
+    return Arr.isReadonlyArrayNonEmpty(events);
+  });
+  const started = Effect.repeat(startedYet, { schedule: Schedule.spaced(PAUSE), until: (yes) => yes });
+  return TestClock.withLive(Effect.asVoid(started));
+}
+
+function oneThenTwoMore({
+  log,
+  on,
+}: Pick<TwoAgents, "log" | "on">): Effect.Effect<readonly MessageId[], never, FileSystem.FileSystem> {
+  return Effect.gen(function* secondAfterTheRunStarts() {
+    const first = yield* mention({ ada: on.ada, text: "@brigid one" });
+    yield* untilRunStarted(log);
+    const more = yield* mentions({ ada: on.ada, texts: ["@brigid two", "@cormac meanwhile"] });
+    return [first, ...more];
   });
 }
 
@@ -200,10 +241,7 @@ it.effect("no token reaches the wake run's environment or anything the runner pr
 it.effect("a mention heard during an agent's wake run waits until that run has exited", () =>
   Effect.gen(function* oneRunAtATime() {
     const { log, on, release, runner } = yield* brigidAndCormac(false);
-    const [first = NO_MESSAGE, second = NO_MESSAGE, meanwhile = NO_MESSAGE] = yield* mentions({
-      ada: on.ada,
-      texts: ["@brigid one", "@brigid two", "@cormac meanwhile"],
-    });
+    const [first = NO_MESSAGE, second = NO_MESSAGE, meanwhile = NO_MESSAGE] = yield* oneThenTwoMore({ log, on });
     const before = yield* runner.stdoutLines(TWO_LINES);
     const whileWaiting = yield* wakeEvents(log);
     const lines = yield* Effect.andThen(release, runner.stdoutLines(FOUR_LINES));

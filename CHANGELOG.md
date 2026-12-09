@@ -1,5 +1,12 @@
 # @ai-hero/cookout
 
+## 0.20.4
+
+### Patch Changes
+
+- 9728a2c: Web: Reply on your own message now starts the reply with an `@name` for each identity that message mentioned, except you, in its order (#1190).
+- 5057b7f: Runner: a wake run now gets every mention waiting for its agent, so mentions missed while the runner was off or disconnected go to one run, and a mention that arrives during a run goes into the running Claude Code session instead of waiting for the run to end.
+
 ## 0.20.3
 
 ### Patch Changes

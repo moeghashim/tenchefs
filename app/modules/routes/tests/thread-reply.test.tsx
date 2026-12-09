@@ -149,6 +149,52 @@ it("reply on your own message mentions nobody and puts the cursor in the reply b
   close();
 });
 
+async function mentioningThreadOf(channel: string): Promise<Thread> {
+  const poster = await newIdentity({ kind: "human", name: `${channel}-ada` });
+  const reader = await newIdentity({ kind: "human", name: `${channel}-grace` });
+  await newIdentity({ kind: "human", name: `${channel}-carl` });
+  await adminClient().createChannel({ name: channel });
+  const { message: parent } = await poster.client.createMessage({ channel, text: "Deploy?" });
+  await poster.client.createMessage({
+    channel,
+    replyTo: parent.id,
+    text: `Noon?\n\n@${channel}-carl and @${channel}-grace`,
+  });
+  await reader.client.createMessage({
+    channel,
+    replyTo: parent.id,
+    text: `Or one?\n\n@${channel}-carl, @${channel}-grace and @${channel}-ada`,
+  });
+  return { hash: `#/channels/${channel}/threads/${String(parent.id)}`, reader: reader.client };
+}
+
+it("reply on your own message mentions everyone it mentioned except you, in its order", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const { hash, reader } = await mentioningThreadOf("web-thread-reply-all");
+  const close = openAt({ client: reader, hash });
+  await typed("also");
+
+  await repliedFromMenu(replyNamed("Or one?"));
+
+  await boxShows(shown("@web-thread-reply-all-carl @web-thread-reply-all-ada also"));
+
+  close();
+});
+
+it("reply on someone else's message mentions only its author, not those it mentioned", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const { hash, reader } = await mentioningThreadOf("web-thread-reply-theirs");
+  const close = openAt({ client: reader, hash });
+
+  await repliedFromMenu(replyNamed("Noon?"));
+
+  await boxShows(shown("@web-thread-reply-theirs-ada "));
+
+  close();
+});
+
 it("reply on a deactivated author's message mentions nobody and puts the cursor in the reply box", {
   timeout: 5000,
 }, async () => {

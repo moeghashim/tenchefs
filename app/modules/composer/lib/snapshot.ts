@@ -104,12 +104,10 @@ function mentions(text: string, name: string): boolean {
   return new RegExp(`(?<![\\w.@-])@${name}(?![a-z0-9-])`, "u").test(text);
 }
 
-function repliedTo(sources: Sources, snapshot: DraftSnapshot, name: string | null): DraftSnapshot {
-  const deactivated = sources.identities().some((identity) => identity.name === name && unmentionable(identity));
-  let { text } = snapshot;
-  if (name !== null && !deactivated && !mentions(text, name)) {
-    text = `@${name} ${text}`;
-  }
+function repliedTo(sources: Sources, snapshot: DraftSnapshot, names: readonly string[]): DraftSnapshot {
+  const refused = sources.identities().filter((identity) => unmentionable(identity));
+  const added = names.filter((name) => !mentions(snapshot.text, name) && !refused.some((one) => one.name === name));
+  const text = `${added.map((name) => `@${name} `).join("")}${snapshot.text}`;
   const result = written(sources, snapshot, { caret: text.length, text });
   return { ...result, focusRequests: snapshot.focusRequests + ONE };
 }
@@ -227,7 +225,7 @@ interface Changes {
   readonly highlightMoved: (snapshot: DraftSnapshot, direction: "down" | "up") => DraftSnapshot;
   readonly dismissed: (snapshot: DraftSnapshot) => DraftSnapshot;
   readonly unpicked: (snapshot: DraftSnapshot) => DraftSnapshot;
-  readonly repliedTo: (snapshot: DraftSnapshot, name: string | null) => DraftSnapshot;
+  readonly repliedTo: (snapshot: DraftSnapshot, names: readonly string[]) => DraftSnapshot;
   readonly refreshed: (snapshot: DraftSnapshot) => DraftSnapshot;
 }
 
@@ -256,7 +254,7 @@ function changesFor(sources: Sources): Changes {
         snapshot.webhookCommands.filter((command) => command.name === name),
       ),
     refreshed: (snapshot) => refreshed(sources, snapshot),
-    repliedTo: (snapshot, name) => repliedTo(sources, snapshot, name),
+    repliedTo: (snapshot, names) => repliedTo(sources, snapshot, names),
     unpicked,
     written: (previous, typed) => written(sources, previous, typed),
   };
