@@ -214,12 +214,12 @@ it.effect.each<Unexpected>([
   }).pipe(Effect.scoped, Effect.provide(testCookout())),
 );
 
-it.effect("an agent made a feeder raises no offline alert when an admin revokes the session it had", () =>
-  Effect.gen(function* feederRevoked() {
+it.effect("an agent made no-reply raises no offline alert when an admin revokes the session it had", () =>
+  Effect.gen(function* noReplyRevoked() {
     const watched = yield* board;
     const session = yield* joinedSession(watched);
     yield* watching(session);
-    yield* answer(() => watched.matt.client.makeFeeder(AGENT));
+    yield* answer(() => watched.matt.client.makeNoReply(AGENT));
     yield* revokedByAdmin(watched);
     yield* watched.cookout.liveConnectionsClosed(AGENT);
     const alerts = yield* alertsOf(watched.matt.client);

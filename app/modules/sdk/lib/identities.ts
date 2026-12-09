@@ -1,4 +1,9 @@
-import type { AgentCreationCalls, DescriptionCalls, FeederCalls, OfflineAlertsCalls } from "../../identities/client.ts";
+import type {
+  AgentCreationCalls,
+  DescriptionCalls,
+  NoReplyCalls,
+  OfflineAlertsCalls,
+} from "../../identities/client.ts";
 import type {
   CreateIdentityRequest,
   DeactivateIdentityResponse,
@@ -270,7 +275,7 @@ function identityCalls(
 ): IdentityCalls &
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &
-  FeederCalls<IdentityResponse> &
+  NoReplyCalls<IdentityResponse> &
   OfflineAlertsCalls<IdentityResponse> &
   AgentCreationCalls<IdentityResponse> &
   LoginCalls &

@@ -16,11 +16,11 @@ const NONE: Question = { body: "", confirm: "", destructive: false, title: "" };
 const VERBS: Readonly<Record<IdentityAction, string>> = {
   deactivate: "deactivate",
   delete: "delete",
-  feed: "make it a feeder",
+  makeNoReply: "make it a no-reply agent",
   reactivate: "reactivate",
+  removeNoReply: "make it an agent again",
   revoke: "revoke the session",
   transfer: "transfer",
-  unfeed: "make it an agent again",
 };
 
 function noWarning(): string {
@@ -30,11 +30,11 @@ function noWarning(): string {
 const WARNINGS: Readonly<Record<IdentityAction, (identity: Identity) => string>> = {
   deactivate: deactivationWarning,
   delete: deletionWarning,
-  feed: noWarning,
+  makeNoReply: noWarning,
   reactivate: noWarning,
+  removeNoReply: noWarning,
   revoke: noWarning,
   transfer: noWarning,
-  unfeed: noWarning,
 };
 
 const QUESTIONS: Readonly<Record<IdentityAction, (name: string, to: string) => Question>> = {
@@ -50,17 +50,23 @@ const QUESTIONS: Readonly<Record<IdentityAction, (name: string, to: string) => Q
     destructive: true,
     title: `Delete @${name}?`,
   }),
-  feed: (name) => ({
+  makeNoReply: (name) => ({
     body: "It only posts from now on: a typed @name of it mentions no one, reaches no inbox and calls no trigger URL, and it can't watch, read an inbox or join.",
-    confirm: `Make @${name} a feeder`,
+    confirm: `Make @${name} a no-reply agent`,
     destructive: false,
-    title: `Make @${name} a feeder?`,
+    title: `Make @${name} a no-reply agent?`,
   }),
   reactivate: (name) => ({
     body: "It can post again; its old tokens stay revoked. A person logs in again with a login link an admin sends from their profile; an agent's owner makes it an agent key.",
     confirm: `Reactivate @${name}`,
     destructive: false,
     title: `Reactivate @${name}?`,
+  }),
+  removeNoReply: (name) => ({
+    body: "A typed @name of it mentions it again, reaching its inbox and trigger URL, and it can watch and join.",
+    confirm: `Make @${name} an agent`,
+    destructive: false,
+    title: `Make @${name} an agent again?`,
   }),
   revoke: (name) => ({
     body: "Its live agent session ends at once and can't be used again; it must join again to post.",
@@ -73,12 +79,6 @@ const QUESTIONS: Readonly<Record<IdentityAction, (name: string, to: string) => Q
     confirm: `Transfer to @${to}`,
     destructive: false,
     title: `Transfer @${name} to @${to}?`,
-  }),
-  unfeed: (name) => ({
-    body: "A typed @name of it mentions it again, reaching its inbox and trigger URL, and it can watch and join.",
-    confirm: `Make @${name} an agent`,
-    destructive: false,
-    title: `Make @${name} an agent again?`,
   }),
 };
 

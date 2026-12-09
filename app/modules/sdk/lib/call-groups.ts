@@ -1,4 +1,9 @@
-import type { AgentCreationCalls, DescriptionCalls, FeederCalls, OfflineAlertsCalls } from "../../identities/client.ts";
+import type {
+  AgentCreationCalls,
+  DescriptionCalls,
+  NoReplyCalls,
+  OfflineAlertsCalls,
+} from "../../identities/client.ts";
 import type {
   AttachmentCalls,
   ClosedThreadCalls,
@@ -9,6 +14,7 @@ import type {
 } from "../../messages/client.ts";
 import type { IdentityMessageCountResponse, IdentityResponse } from "../../identities/index.ts";
 import type { AgentApprovalCalls } from "./agent-sessions.ts";
+import type { ChannelCalls } from "../../channels/client.ts";
 import type { EventCalls } from "./events.ts";
 import type { IdentityAvatarCalls } from "./avatars.ts";
 import type { LoginCalls } from "./logins.ts";
@@ -23,10 +29,11 @@ export type CallGroups = LoginCalls &
   AgentApprovalCalls &
   AgentCreationCalls<IdentityResponse> &
   AttachmentCalls &
+  ChannelCalls &
   IdentityAvatarCalls &
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &
-  FeederCalls<IdentityResponse> &
+  NoReplyCalls<IdentityResponse> &
   OfflineAlertsCalls<IdentityResponse> &
   ClosedThreadCalls &
   MessageDeleteCalls &

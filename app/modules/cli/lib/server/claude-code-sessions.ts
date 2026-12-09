@@ -1,4 +1,15 @@
-import { Array as Arr, Effect, FileSystem, Function, Option, Path, Schema, String as Str } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Function,
+  Option,
+  Path,
+  Predicate,
+  Result,
+  Schema,
+  String as Str,
+} from "effect";
 import { claudeConfigDir, home } from "../../../config/server.ts";
 import type { Registration } from "./registrations.ts";
 import { isAlive } from "./process-alive.ts";
@@ -6,7 +17,9 @@ import { stateJson } from "./agent-session-state.ts";
 
 const SessionFileSchema = Schema.Struct({
   cwd: Schema.optionalKey(Schema.String),
+  jobId: Schema.optionalKey(Schema.String),
   messagingSocketPath: Schema.optionalKey(Schema.String),
+  parkedJobId: Schema.optionalKey(Schema.String),
   peerProtocol: Schema.optionalKey(Schema.Unknown),
   pid: Schema.Int,
   sessionId: Schema.String,
@@ -53,10 +66,23 @@ function registeredSession(registration: Registration): Option.Option<string> {
   return Option.fromUndefinedOr(registration.sessionId);
 }
 
+function isParked(file: SessionFile): boolean {
+  return Predicate.isString(file.parkedJobId);
+}
+
+function namingSession(files: readonly SessionFile[], registered: string): readonly SessionFile[] {
+  const naming = Arr.filter(files, (file) => file.sessionId === registered);
+  const parked = new Set(Arr.filterMap(naming, (file) => Result.fromNullishOr(file.parkedJobId, Function.constVoid)));
+  const jobs = Arr.filter(
+    files,
+    (file) => file.sessionId !== registered && Predicate.isString(file.jobId) && parked.has(file.jobId),
+  );
+  return Arr.filter([...naming, ...jobs], (file) => !isParked(file));
+}
+
 function openAmong(files: readonly SessionFile[], registered: string): Effect.Effect<Option.Option<SessionFile>> {
-  const named = Arr.filter(files, (file) => file.sessionId === registered);
   return Effect.map(
-    Effect.filter(named, (file) => isAlive(file.pid), { concurrency: 1 }),
+    Effect.filter(namingSession(files, registered), (file) => isAlive(file.pid), { concurrency: 1 }),
     Arr.head,
   );
 }

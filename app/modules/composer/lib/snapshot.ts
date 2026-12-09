@@ -4,7 +4,7 @@ import type { Command } from "./commands.ts";
 import type { KeptText } from "./kept-text.ts";
 import type { WebhookCommand } from "../../webhook-commands/index.ts";
 import { inlineField } from "./schema-fields.ts";
-import { isFeeder } from "../../identities/feeders.ts";
+import { isNoReply } from "../../identities/no-replies.ts";
 import { sameSnapshot } from "../../board/index.ts";
 import { startingTyped } from "./commands.ts";
 
@@ -27,7 +27,7 @@ function startsWithTyped(identity: Identity, prefix: string): boolean {
 }
 
 function unmentionable(identity: Identity): boolean {
-  return identity.deactivated === true || isFeeder(identity);
+  return identity.deactivated === true || isNoReply(identity);
 }
 
 function suggestionsFor(sources: Sources, text: string, caret: number): readonly Identity[] {

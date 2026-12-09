@@ -7,7 +7,7 @@ import { isoTimeOf } from "../../../time/server.ts";
 import { sqliteStorage } from "../../server.ts";
 import { tokenHash } from "../../../identities/index.ts";
 
-const BEFORE_SETUP_LINKS = new URL("fixtures/before-feeders.db", import.meta.url);
+const BEFORE_SETUP_LINKS = new URL("fixtures/before-no-reply.db", import.meta.url);
 const github = identityFixture("github", { owner: "ada" });
 const grace = identityFixture("grace", { admin: true, kind: "human" });
 const linkHash = tokenHash("hash:setup");

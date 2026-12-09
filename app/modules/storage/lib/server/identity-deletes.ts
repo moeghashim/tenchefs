@@ -80,6 +80,7 @@ const DROP_ROWS = [
   "DELETE FROM read_receipts WHERE identity_name = ?",
   "DELETE FROM reactions WHERE identity_name = ?",
   "UPDATE identities SET brought_in_by = NULL WHERE brought_in_by = ?",
+  "UPDATE channels SET created_by = NULL WHERE created_by = ?",
   "DELETE FROM identities WHERE name = ?",
 ] as const;
 

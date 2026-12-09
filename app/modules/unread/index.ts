@@ -77,8 +77,9 @@
  * store each time for one key; it starts when its first subscriber arrives and
  * starts afresh, forgetting everything, once the last one leaves, as when the
  * selection moves. Opening a conversation reads nothing: once it has shown
- * the same newest message for 2 s, with the page visible and focused (the
- * `page-focus` store), the reader acks it. Losing focus restarts the count,
+ * the same newest message for 2 s, with the page visible, focused and not
+ * idle (no input for 2 minutes; the `page-focus` store), the reader acks it.
+ * Losing focus or going idle restarts the count,
  * and so does a new message arriving live, whose ack then covers it. A
  * message of the reader's own arriving (a reply) acks at once. `markRead`
  * acks the newest message at once too; after either, `marked` is true for

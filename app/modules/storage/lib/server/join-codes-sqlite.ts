@@ -11,19 +11,19 @@ import { unreadable } from "./errors.ts";
 
 const ACTIVE = 0;
 const DEACTIVATED = 1;
-const NOT_FEEDER = 0;
-const FEEDER = 1;
+const NOT_NO_REPLY = 0;
+const NO_REPLY = 1;
 
 const CodeRow = Schema.Struct({
   agent: Schema.String.pipe(Schema.refine(isIdentityName)),
   deactivated: Schema.Literals([ACTIVE, DEACTIVATED]),
-  feeder: Schema.Literals([NOT_FEEDER, FEEDER]),
+  no_reply: Schema.Literals([NOT_NO_REPLY, NO_REPLY]),
 });
 
 type CodeRowType = typeof CodeRow.Type;
 
 const FIND_LIVE = `SELECT join_codes.agent AS agent, identities.deactivated AS deactivated,
-  identities.feeder AS feeder
+  identities.no_reply AS no_reply
   FROM join_codes JOIN identities ON identities.name = join_codes.agent
   WHERE join_codes.code_hash = ? AND join_codes.expires_at > ?`;
 
@@ -42,8 +42,8 @@ function redeemFound(db: SqlDatabase, redeem: RedeemJoinCode) {
       if (row.deactivated === DEACTIVATED) {
         return { identity: row.agent, status: "deactivated" } as const;
       }
-      if (row.feeder === FEEDER) {
-        return { identity: row.agent, status: "feeder" } as const;
+      if (row.no_reply === NO_REPLY) {
+        return { identity: row.agent, status: "noReply" } as const;
       }
       const issue = sessionFor({ agent: row.agent, redeem });
       const result = yield* agentSessionIssuer(db)(issue);

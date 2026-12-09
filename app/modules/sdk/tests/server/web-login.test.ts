@@ -2,7 +2,12 @@ import { Array as Arr, Effect, Predicate, String as Str } from "effect";
 import type { CookoutClient, Token } from "../../index.ts";
 import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
 import type { TestCookoutService, TestIdentity } from "../../../testing/server.ts";
-import { collectLoginRequestPath, loginRequestsPath, sessionsPath } from "../../../logins/index.ts";
+import {
+  collectLoginRequestPath,
+  loginCredentialIdleSeconds,
+  loginRequestsPath,
+  sessionsPath,
+} from "../../../logins/index.ts";
 import { expect, it } from "@effect/vitest";
 import { sessionCookieName, token } from "../../../identities/index.ts";
 import type { HttpResponse } from "../../../http/client.ts";
@@ -117,6 +122,18 @@ it.effect(
       expect(cookieOf(collected)).toMatch(new RegExp(`^${sessionCookieName}=cookout_`, "u"));
       expect(listed).toContainEqual(webSessionUnderTheLaptop);
     }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("a collected web login's session cookie lasts as long as the Login does unused (#1166)", () =>
+  Effect.gen(function* collectedCookieLasts() {
+    const cookout = yield* TestCookout;
+    const { laptop, started } = yield* webRequestBesideLaptop(cookout);
+    yield* answer(() => laptop.approveLogin(started.userCode));
+    const collected = yield* collectInFirefox(cookout.url, started.requestId);
+    const [cookie = NO_COOKIE] = collected.headers.getSetCookie();
+
+    expect(Str.split("; ")(cookie)).toContain(`Max-Age=${loginCredentialIdleSeconds}`);
+  }).pipe(Effect.provide(testCookout())),
 );
 
 function bothApproved(cookout: TestCookoutService): Effect.Effect<readonly [Started, Started, TestIdentity]> {

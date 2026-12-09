@@ -15,6 +15,9 @@ import { watched } from "./watched.ts";
 
 const TWO = 2;
 const THREE = 3;
+const ONE = 1;
+const IDLE_AFTER = 120_000;
+const JUST_BEFORE_IDLE = 119_000;
 const NONE = 0;
 const JUST_SHORT = 1900;
 const THE_REST = 100;
@@ -210,5 +213,69 @@ it("a post arriving live in an open channel while the window is blurred stays un
     })
     .toStrictEqual([THREE, NONE]);
 
+  await opened.close();
+});
+
+interface ReplyBy {
+  readonly opened: PanelOpened["opened"];
+  readonly thread: ReadThread;
+  readonly after: number;
+  readonly text: string;
+}
+
+async function repliedLater({ after, opened, text, thread }: ReplyBy): Promise<readonly number[]> {
+  opened.advance(READ_AFTER);
+  const firstRead = await opened.read();
+  await opened.unreadAfter(after);
+  await replied({ text, thread });
+  await inThread().findByText(text);
+  const meanwhile = await panelUnreadMeanwhile(opened);
+  return [firstRead, meanwhile];
+}
+
+async function readAtLastAfter(opened: PanelOpened["opened"], millis: number): Promise<void> {
+  opened.advance(millis);
+
+  await expect
+    .poll(async () => {
+      const count = await opened.unreadAfter(NONE);
+      return count;
+    })
+    .toBe(NONE);
+}
+
+it("a reply arriving live in an open thread just before the page goes idle stays unread until 2 s after input", {
+  timeout: 8000,
+}, async () => {
+  expect.hasAssertions();
+
+  const { opened, thread } = await panelOpened("web-panel-read-rule-idle-counting");
+  const before = await repliedLater({
+    after: JUST_BEFORE_IDLE - READ_AFTER,
+    opened,
+    text: "Arrived before idle",
+    thread,
+  });
+  opened.page.input();
+  const atShort = await opened.unreadAfter(JUST_SHORT);
+
+  expect([...before, atShort]).toStrictEqual([NONE, ONE, ONE]);
+
+  await readAtLastAfter(opened, THE_REST);
+  await opened.close();
+});
+
+it("a reply arriving live in an open thread while the page is idle stays unread until 2 s after input", {
+  timeout: 8000,
+}, async () => {
+  expect.hasAssertions();
+
+  const { opened, thread } = await panelOpened("web-panel-read-rule-idle");
+  const before = await repliedLater({ after: IDLE_AFTER, opened, text: "Arrived while idle", thread });
+  opened.page.input();
+
+  expect(before).toStrictEqual([NONE, ONE]);
+
+  await readAtLastAfter(opened, READ_AFTER);
   await opened.close();
 });

@@ -4,6 +4,7 @@ import { TestCookout, answer, refusal, testCookout } from "../../../testing/serv
 import { ackPath, inboxPath } from "../../../inbox/index.ts";
 import { expect, it } from "@effect/vitest";
 import { sessionCookieName, sessionPath, whoamiPath } from "../../../identities/index.ts";
+import { loginCredentialIdleSeconds } from "../../../logins/index.ts";
 import { messagesPath } from "../../../messages/index.ts";
 import { request } from "../../../http/client.ts";
 
@@ -56,6 +57,49 @@ it.effect("the session cookie is HttpOnly and SameSite=Strict, for the whole sit
 
     expect(Arr.headNonEmpty(attributes)).toMatch(new RegExp(`^${sessionCookieName}=cookout_`, "u"));
     expect(attributes).toStrictEqual(expect.arrayContaining(["HttpOnly", "SameSite=Strict", "Path=/"]));
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("the session cookie lasts as long as the Login does unused, not until the browser closes (#1166)", () =>
+  Effect.gen(function* cookieOutlivesTheBrowser() {
+    const cookout = yield* TestCookout;
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
+    const response = yield* logIn(cookout.url, ada.token);
+    const attributes = cookieAttributes(response);
+
+    expect(attributes).toContain(`Max-Age=${loginCredentialIdleSeconds}`);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("the web UI asking who it is renews the session cookie for another 90 days, as each use does the Login", () =>
+  Effect.gen(function* whoamiRenewsCookie() {
+    const cookout = yield* TestCookout;
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
+    const cookie = yield* sessionCookie(cookout.url, ada.token);
+    const renewed = yield* withCookie(cookout.url, cookie)({ method: "GET", path: whoamiPath });
+    const attributes = cookieAttributes(renewed);
+
+    expect(Arr.headNonEmpty(attributes)).toBe(cookie);
+    expect(attributes).toStrictEqual(
+      expect.arrayContaining([`Max-Age=${loginCredentialIdleSeconds}`, "HttpOnly", "SameSite=Strict", "Path=/"]),
+    );
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("asking who it is with a token in the Authorization header sets no cookie", () =>
+  Effect.gen(function* headerTokenSetsNoCookie() {
+    const cookout = yield* TestCookout;
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
+    const response = yield* answer(() =>
+      request({
+        baseUrl: cookout.url,
+        headers: { authorization: `Bearer ${ada.token}` },
+        method: "GET",
+        path: whoamiPath,
+      }),
+    );
+
+    expect(response.headers.getSetCookie()).toStrictEqual([]);
   }).pipe(Effect.provide(testCookout())),
 );
 

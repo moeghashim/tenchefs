@@ -82,3 +82,54 @@ it.effect(
       expect(identity).not.toHaveProperty("avatar");
     }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
+
+function setForGithub(file: string): readonly string[] {
+  return ["avatar", "set", file, "--for", "github"];
+}
+
+function avatarFile(): Effect.Effect<string, never, CommandLineNeeds | Scope.Scope> {
+  return Effect.gen(function* writeAvatarFile() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const folder = yield* freshStateFolder;
+    const file = path.join(folder, "me.png");
+    yield* Effect.orDie(fs.writeFile(file, avatarPng()));
+    return file;
+  });
+}
+
+interface Owners {
+  readonly asOwner: Readonly<Record<string, string>>;
+  readonly asOther: Readonly<Record<string, string>>;
+  readonly file: string;
+}
+
+function noReplyAgentOfMatt(cookout: TestCookoutService): Effect.Effect<Owners, never, CommandLineNeeds | Scope.Scope> {
+  return Effect.gen(function* makeNoReplyAgent() {
+    const matt = yield* cookout.createIdentity("matt", { kind: "human" });
+    const grace = yield* cookout.createIdentity("grace", { kind: "human" });
+    yield* cookout.createIdentity("github", { owner: "matt" });
+    const asOwner = { COOKOUT_TOKEN: matt.token, COOKOUT_URL: cookout.url };
+    yield* runCookout({ args: ["identity", "no-reply", "github"], env: asOwner });
+    const file = yield* avatarFile();
+    return { asOther: { ...asOwner, COOKOUT_TOKEN: grace.token }, asOwner, file };
+  });
+}
+
+it.effect(
+  "cookout avatar set --for sets the owner's no-reply agent's avatar, and refuses another human with not_owner",
+  () =>
+    Effect.gen(function* setForAgent() {
+      const cookout = yield* TestCookout;
+      const { asOther, asOwner, file } = yield* noReplyAgentOfMatt(cookout);
+      const refused = yield* runCookout({ args: setForGithub(file), env: asOther });
+      const set = yield* runCookout({ args: setForGithub(file), env: asOwner });
+      const { identity } = yield* answer(() => cookout.client.getIdentity("github"));
+      const { identity: owner } = yield* answer(() => cookout.client.getIdentity("matt"));
+
+      expect(refused).toMatchObject({ exitCode: FAILED, stderrJson: { error: { code: "not_owner" } } });
+      expect(set).toMatchObject({ exitCode: 0, stdoutJson: { avatar: identity.avatar, identity: "github" } });
+      expect(identity).toHaveProperty("avatar.id", expect.any(String));
+      expect([identity, "avatar" in owner]).toMatchObject([{ noReply: true }, false]);
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);

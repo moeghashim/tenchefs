@@ -18,30 +18,66 @@ const ada = identityFixture("ada", { kind: "human" });
 const github = identityFixture("github", { owner: "ada" });
 const hashA = tokenHash(Str.repeat(HASH_LENGTH)("a"));
 const hashB = tokenHash(Str.repeat(HASH_LENGTH)("b"));
-const BEFORE_FEEDERS = [
+const BEFORE_NO_REPLIES = [
   ...UNDO_MOVING_OVER,
   "DROP TABLE setup_links",
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",
-  "UPDATE schema_version SET version = version - 7",
+  "UPDATE schema_version SET version = version - 9",
 ];
 
-it.effect("an agent stored on Postgres before feeders is no feeder after the upgrade, and can be made one", () =>
+it.effect(
+  "an agent stored on Postgres before the no-reply flag isn't no-reply after the upgrade, and can be made so",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* upgradeNoReplies() {
+        const url = yield* emptyPostgresDatabase;
+        const first = yield* openStore(postgresStorage({ cipher: testSecretsCipher, url }));
+        yield* Effect.all(
+          [first.storage.createIdentity(ada, hashA), first.storage.createIdentity(github, hashB), first.close],
+          { concurrency: 1 },
+        );
+        yield* onPostgresDatabase({ statements: BEFORE_NO_REPLIES, url });
+        const second = yield* openStore(postgresStorage({ cipher: testSecretsCipher, url }));
+        const found = yield* second.storage.findIdentityByName(github.name);
+        const made = yield* second.storage.setNoReply(github.name, true);
+        yield* second.close;
+
+        expect([found, made]).toStrictEqual([github, { identity: { ...github, noReply: true }, status: "set" }]);
+      }),
+    ),
+);
+
+const BEFORE_RENAME = [
+  "ALTER TABLE identities RENAME COLUMN no_reply TO feeder",
+  "UPDATE schema_version SET version = version - 1",
+];
+
+it.effect("an agent that was a feeder on Postgres before the rename is no-reply after it, and the others aren't", () =>
   Effect.scoped(
-    Effect.gen(function* upgradeFeeders() {
+    Effect.gen(function* renamePostgres() {
       const url = yield* emptyPostgresDatabase;
       const first = yield* openStore(postgresStorage({ cipher: testSecretsCipher, url }));
       yield* Effect.all(
-        [first.storage.createIdentity(ada, hashA), first.storage.createIdentity(github, hashB), first.close],
+        [
+          first.storage.createIdentity(ada, hashA),
+          first.storage.createIdentity(github, hashB),
+          first.storage.setNoReply(github.name, true),
+          first.close,
+        ],
         { concurrency: 1 },
       );
-      yield* onPostgresDatabase({ statements: BEFORE_FEEDERS, url });
+      yield* onPostgresDatabase({ statements: BEFORE_RENAME, url });
       const second = yield* openStore(postgresStorage({ cipher: testSecretsCipher, url }));
-      const found = yield* second.storage.findIdentityByName(github.name);
-      const made = yield* second.storage.setFeeder(github.name, true);
+      const found = yield* Effect.all(
+        [second.storage.findIdentityByName(github.name), second.storage.findIdentityByName(ada.name)],
+        {
+          concurrency: 1,
+        },
+      );
       yield* second.close;
 
-      expect([found, made]).toStrictEqual([github, { identity: { ...github, feeder: true }, status: "set" }]);
+      expect(found).toStrictEqual([{ ...github, noReply: true }, ada]);
     }),
   ),
 );
@@ -49,7 +85,7 @@ it.effect("an agent stored on Postgres before feeders is no feeder after the upg
 const BEFORE_SETUP_LINKS = [
   ...UNDO_MOVING_OVER,
   "DROP TABLE setup_links",
-  "UPDATE schema_version SET version = version - 5",
+  "UPDATE schema_version SET version = version - 7",
 ];
 const grace = identityFixture("grace", { admin: true, kind: "human" });
 const setupLinkHash = tokenHash("hash:setup");

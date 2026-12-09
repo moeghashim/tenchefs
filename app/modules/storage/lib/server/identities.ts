@@ -207,4 +207,4 @@ export const sqlIdentities = (db: SqlDatabase): IdentitiesSection => {
     ...sqlTransfers(db),
   };
 };
-export { isFeeder } from "../../../identities/feeders.ts";
+export { isNoReply } from "../../../identities/no-replies.ts";

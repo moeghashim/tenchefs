@@ -4,32 +4,32 @@ import type { IdentityActions } from "../../composer/index.ts";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 
-const TEXT = { feed: "Make feeder", unfeed: "Make agent again" } as const;
+const TEXT = { makeNoReply: "Make no-reply", removeNoReply: "Make agent again" } as const;
 
-interface FeederButtonProps {
+interface NoReplyButtonProps {
   readonly actions: IdentityActions;
   readonly agent: Identity;
 }
 
-function fed(agent: Identity): boolean {
-  return agent.kind === "agent" && agent.feeder === true;
+function isMadeNoReply(agent: Identity): boolean {
+  return agent.kind === "agent" && agent.noReply === true;
 }
 
-function askOf({ actions, agent }: FeederButtonProps): () => void {
-  if (fed(agent)) {
-    return actions.ask.unfeed;
+function askOf({ actions, agent }: NoReplyButtonProps): () => void {
+  if (isMadeNoReply(agent)) {
+    return actions.ask.removeNoReply;
   }
-  return actions.ask.feed;
+  return actions.ask.makeNoReply;
 }
 
 function labelOf(agent: Identity): string {
-  if (fed(agent)) {
-    return TEXT.unfeed;
+  if (isMadeNoReply(agent)) {
+    return TEXT.removeNoReply;
   }
-  return TEXT.feed;
+  return TEXT.makeNoReply;
 }
 
-export function FeederButton(props: FeederButtonProps): ReactNode {
+export function NoReplyButton(props: NoReplyButtonProps): ReactNode {
   const { actions, agent } = props;
   const state = useSyncExternalStore(actions.subscribe, actions.snapshot);
   const handleAsk = askOf(props);

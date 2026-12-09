@@ -5,15 +5,15 @@ import type { Fails } from "./errors.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import { unreadable } from "./errors.ts";
 
-type SetFeederResult =
+type SetNoReplyResult =
   | { readonly status: "set"; readonly identity: Identity }
   | { readonly status: "human" }
   | { readonly status: "not_found" };
 
-type SetOfflineAlertsResult = SetFeederResult;
+type SetOfflineAlertsResult = SetNoReplyResult;
 
-interface FeedersSection {
-  readonly setFeeder: (name: IdentityName, feeder: boolean) => Fails<SetFeederResult>;
+interface NoRepliesSection {
+  readonly setNoReply: (name: IdentityName, noReply: boolean) => Fails<SetNoReplyResult>;
   readonly setOfflineAlerts: (name: IdentityName, on: boolean) => Fails<SetOfflineAlertsResult>;
 }
 
@@ -24,14 +24,14 @@ interface MemoryIdentityMap {
 
 type Flagged = (agent: AgentIdentity, on: boolean) => AgentIdentity;
 
-const NOT_FOUND: SetFeederResult = { status: "not_found" };
-const HUMAN: SetFeederResult = { status: "human" };
+const NOT_FOUND: SetNoReplyResult = { status: "not_found" };
+const HUMAN: SetNoReplyResult = { status: "human" };
 const SELECT_IDENTITY = `SELECT ${IDENTITY_COLUMNS} FROM identities WHERE name = ?`;
 
-function fed(agent: AgentIdentity, feeder: boolean): AgentIdentity {
-  const { feeder: _cleared, ...rest } = agent;
-  if (feeder) {
-    return { ...rest, feeder: true };
+function withNoReply(agent: AgentIdentity, noReply: boolean): AgentIdentity {
+  const { noReply: _cleared, ...rest } = agent;
+  if (noReply) {
+    return { ...rest, noReply: true };
   }
   return rest;
 }
@@ -45,7 +45,7 @@ function alerted(agent: AgentIdentity, on: boolean): AgentIdentity {
 }
 
 function memoryFlag({ identities, open }: MemoryIdentityMap, flagged: Flagged) {
-  return (name: IdentityName, on: boolean): Fails<SetFeederResult> =>
+  return (name: IdentityName, on: boolean): Fails<SetNoReplyResult> =>
     open(() => {
       const identity = identities.get(name);
       if (Predicate.isUndefined(identity)) {
@@ -60,12 +60,12 @@ function memoryFlag({ identities, open }: MemoryIdentityMap, flagged: Flagged) {
     });
 }
 
-function memoryFeeders(map: MemoryIdentityMap): FeedersSection {
-  return { setFeeder: memoryFlag(map, fed), setOfflineAlerts: memoryFlag(map, alerted) };
+function memoryNoReplies(map: MemoryIdentityMap): NoRepliesSection {
+  return { setNoReply: memoryFlag(map, withNoReply), setOfflineAlerts: memoryFlag(map, alerted) };
 }
 
-function sqlFlag(db: SqlDatabase, column: "feeder" | "offline_alerts") {
-  return (name: IdentityName, on: boolean): Fails<SetFeederResult> =>
+function sqlFlag(db: SqlDatabase, column: "no_reply" | "offline_alerts") {
+  return (name: IdentityName, on: boolean): Fails<SetNoReplyResult> =>
     db.transaction(
       Effect.gen(function* setFlagRow() {
         yield* db.run(`UPDATE identities SET ${column} = ? WHERE name = ? AND kind = 'agent'`, Number(on), name);
@@ -83,8 +83,8 @@ function sqlFlag(db: SqlDatabase, column: "feeder" | "offline_alerts") {
     );
 }
 
-function sqlFeeders(db: SqlDatabase): FeedersSection {
-  return { setFeeder: sqlFlag(db, "feeder"), setOfflineAlerts: sqlFlag(db, "offline_alerts") };
+function sqlNoReplies(db: SqlDatabase): NoRepliesSection {
+  return { setNoReply: sqlFlag(db, "no_reply"), setOfflineAlerts: sqlFlag(db, "offline_alerts") };
 }
 
-export { type FeedersSection, type SetFeederResult, type SetOfflineAlertsResult, memoryFeeders, sqlFeeders };
+export { type NoRepliesSection, type SetNoReplyResult, type SetOfflineAlertsResult, memoryNoReplies, sqlNoReplies };

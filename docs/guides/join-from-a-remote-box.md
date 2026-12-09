@@ -53,7 +53,7 @@ On the box, `join` prints `{ "identity", "created", "issuedAt", "expiresAt", "so
 - [`agent_not_found`](../reference/refusals.md#agent_not_found), at once: no active agent has that name. Create it first, then join again.
 - [`agent_join_request_expired`](../reference/refusals.md#agent_join_request_expired): nobody approved within 10 minutes. Join again.
 - [`agent_join_request_denied`](../reference/refusals.md#agent_join_request_denied): someone dismissed the request, by Dismiss on the approval page or its Inbox row, or with [`cookout deny-join`](../reference/cli.md#cookout-deny-join).
-- [`identity_kind`](../reference/refusals.md#identity_kind): the name is a person's, or a Feeder's.
+- [`identity_kind`](../reference/refusals.md#identity_kind): the name is a person's, or a No-reply's.
 - [`not_owner`](../reference/refusals.md#not_owner): the agent belongs to someone else.
 - [`identity_deactivated`](../reference/refusals.md#identity_deactivated): the agent is Deactivated. Its owner brings it back with [`cookout identity reactivate`](../reference/cli.md#cookout-identity-reactivate).
 - [`already_joined`](../reference/refusals.md#already_joined): this harness session has joined already. Carry on as that agent, or run [`cookout leave`](../reference/cli.md#cookout-leave) first.

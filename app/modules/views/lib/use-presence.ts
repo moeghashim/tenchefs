@@ -2,15 +2,15 @@ import type { Identity, IdentityName, LiveConnectionDetail, Presence } from "../
 import { identityList, presences } from "../../board/index.ts";
 import { isUnreachable, reachText, unreachableBrief } from "./trigger-presence.ts";
 import type { Presences } from "../../board/index.ts";
-import { isFeeder } from "../../identities/feeders.ts";
+import { isNoReply } from "../../identities/no-replies.ts";
 import { onTick } from "./use-time-ago.ts";
 import { timeAgo } from "../../format/index.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useSyncExternalStore } from "react";
 
 const TEXT = {
-  feeder: "Feeder: only posts",
   lastSeen: "last seen ",
+  noReply: "No-reply: only posts",
   offline: "Offline",
   online: "Online",
   watching: "watching",
@@ -21,7 +21,7 @@ const TEXT = {
 } as const;
 
 interface PresenceShown {
-  readonly feeder: boolean;
+  readonly noReply: boolean;
   readonly online: boolean;
   readonly warning: boolean;
   readonly unreachable: boolean;
@@ -34,11 +34,11 @@ interface Among {
   readonly identity: Identity;
 }
 
-const FEEDER: PresenceShown = {
-  feeder: true,
-  label: TEXT.feeder,
+const NO_REPLY: PresenceShown = {
+  label: TEXT.noReply,
+  noReply: true,
   online: false,
-  spoken: TEXT.feeder,
+  spoken: TEXT.noReply,
   unreachable: false,
   warning: false,
 };
@@ -131,8 +131,8 @@ function detailOf(presence: Presence): string {
 
 function shownOf(presence: Presence, label: string): PresenceShown {
   return {
-    feeder: false,
     label,
+    noReply: false,
     online: presence.online,
     spoken: label,
     unreachable: isUnreachable(presence),
@@ -170,8 +170,8 @@ function usePresenceOf(name: IdentityName): Presence | null {
 }
 
 function shownIn(among: Among): PresenceShown | null {
-  if (isFeeder(among.identity)) {
-    return FEEDER;
+  if (isNoReply(among.identity)) {
+    return NO_REPLY;
   }
   const presence = unwarned(among.presences.get(among.identity.name) ?? null, alertsOff(among.identity));
   if (presence === null) {
@@ -190,19 +190,19 @@ function useTicking(presence: Presence | null, text: (known: Presence) => string
   });
 }
 
-function useFeeder(name: IdentityName): boolean {
+function useNoReply(name: IdentityName): boolean {
   const store = useBoardStore();
   return useSyncExternalStore(store.subscribeShowing("identities"), () =>
-    identityList(store.snapshot()).some((identity) => identity.name === name && isFeeder(identity)),
+    identityList(store.snapshot()).some((identity) => identity.name === name && isNoReply(identity)),
   );
 }
 
 function usePresence(name: IdentityName): PresenceShown | null {
-  const feeder = useFeeder(name);
+  const noReply = useNoReply(name);
   const presence = usePresenceOf(name);
   const label = useTicking(presence, labelOf);
-  if (feeder) {
-    return FEEDER;
+  if (noReply) {
+    return NO_REPLY;
   }
   if (presence === null || label === null) {
     return null;
@@ -210,9 +210,9 @@ function usePresence(name: IdentityName): PresenceShown | null {
   return shownOf(presence, label);
 }
 
-function briefOf({ feeder, online, unreachable, warning }: PresenceShown): string {
-  if (feeder) {
-    return TEXT.feeder;
+function briefOf({ noReply, online, unreachable, warning }: PresenceShown): string {
+  if (noReply) {
+    return TEXT.noReply;
   }
   if (online) {
     return TEXT.online;
@@ -235,10 +235,10 @@ function useAuthorPresence(name: IdentityName): PresenceShown | null {
 }
 
 function usePresenceDetail(name: IdentityName): string | null {
-  const feeder = useFeeder(name);
+  const noReply = useNoReply(name);
   const detail = useTicking(usePresenceOf(name), detailOf);
-  if (feeder) {
-    return TEXT.feeder;
+  if (noReply) {
+    return TEXT.noReply;
   }
   return detail;
 }

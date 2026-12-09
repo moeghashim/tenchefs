@@ -1,10 +1,9 @@
+import { handClock, handFocus } from "../../testing/web.ts";
 import type { Clock } from "../../format/index.ts";
 import type { Reading } from "../../unread/index.ts";
 import { browserClock } from "../../format/index.ts";
 import { createPageFocus } from "../../page-focus/index.ts";
 import { createReading } from "../../unread/index.ts";
-import { handClock } from "./hand-clock.ts";
-import { handFocus } from "../../testing/web.ts";
 
 const AT_ONCE = 0;
 

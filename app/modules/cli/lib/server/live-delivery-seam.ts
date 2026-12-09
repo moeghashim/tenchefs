@@ -24,6 +24,7 @@ interface HarnessLiveDelivery {
     registration: Registration,
   ) => Effect.Effect<Option.Option<LiveDeliveryWarning>, never, LiveDeliveryNeeds>;
   readonly reachOf: (registration: Registration) => Effect.Effect<Reach, never, LiveDeliveryNeeds>;
+  readonly refusedAsBusy: (output: string) => boolean;
 }
 
 export type { HarnessLiveDelivery, LiveDeliveryNeeds, LiveDeliveryWarning, Reach };

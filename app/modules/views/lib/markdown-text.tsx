@@ -7,8 +7,8 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { remarkMessageText } from "./markdown-tree.ts";
 import { useChannelNames } from "./use-channel-names.ts";
-import { useFeederNames } from "./use-feeders.ts";
 import { useMemo } from "react";
+import { useNoReplyNames } from "./use-no-replies.ts";
 
 type Plugins = NonNullable<Options["remarkPlugins"]>;
 
@@ -21,15 +21,15 @@ interface MarkdownTextProps {
 
 export function MarkdownText(props: MarkdownTextProps): ReactNode {
   const { me, message } = props;
-  const feeders = useFeederNames();
+  const noReplies = useNoReplyNames();
   const channels = useChannelNames();
   const plugins = useMemo(
     (): Plugins => [
       remarkGfm,
       remarkBreaks,
-      [remarkMessageText, { channels, feeders, me, mentions: message.mentions }],
+      [remarkMessageText, { channels, me, mentions: message.mentions, noReplies }],
     ],
-    [channels, feeders, me, message.mentions],
+    [channels, noReplies, me, message.mentions],
   );
   return (
     <Markdown components={COMPONENTS} remarkPlugins={plugins}>

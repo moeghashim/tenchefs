@@ -195,21 +195,21 @@ Answer: `{ identity }`, as it now is.
 
 Refusals: 403 [`admin_only`](refusals.md#admin_only) when the caller isn't an Admin; 403 [`identity_kind`](refusals.md#identity_kind) when the Identity is a Human; 400 [`name_not_owned`](refusals.md#name_not_owned) when the Agent's name is namespaced to its Owner; 400 [`owner_not_human`](refusals.md#owner_not_human) when `owner` names no Human; 404 [`identity_not_found`](refusals.md#identity_not_found) when no Identity has that name.
 
-### `PUT /v1/identities/:name/feeder`
+### `PUT /v1/identities/:name/no-reply`
 
-Makes an Agent a Feeder.
+Makes an Agent a No-reply.
 
 Who may: the Agent's Owner or an Admin.
 
 Body: none.
 
-Answer: `{ identity }`, with `feeder: true`.
+Answer: `{ identity }`, with `noReply: true`.
 
 Refusals: 403 [`not_owner`](refusals.md#not_owner) when the caller is neither its Owner nor an Admin; 403 [`identity_kind`](refusals.md#identity_kind) when the Identity is a Human; 404 [`identity_not_found`](refusals.md#identity_not_found) when no Identity has that name.
 
-### `DELETE /v1/identities/:name/feeder`
+### `DELETE /v1/identities/:name/no-reply`
 
-Makes a Feeder an ordinary Agent again.
+Makes a No-reply an ordinary Agent again.
 
 Who may: the Agent's Owner or an Admin.
 
@@ -533,7 +533,7 @@ Body: `{ as, displayName?, force?, idleExpiry?, host?, sessionUrl? }`. `as` is t
 
 Answer: `{ agentSessionToken, issuedAt, expiresAt, identity, created, sessionUrl? }`. The token is shown this once, and each request sent with it moves `expiresAt` on by the idle expiry.
 
-Refusals: 403 [`not_your_identity`](refusals.md#not_your_identity) when an agent joins as another identity; 403 [`identity_kind`](refusals.md#identity_kind) for a human's name or a Feeder; 403 [`not_owner`](refusals.md#not_owner) for another human's agent or `<other>/<name>`; 409 [`agent_session_live`](refusals.md#agent_session_live) (with `details.expiresAt`) when the agent has a live token and `force` isn't set; 409 [`identity_deactivated`](refusals.md#identity_deactivated) for a Deactivated agent; 400 [`idle_expiry_too_long`](refusals.md#idle_expiry_too_long) (with `details.maxIdleExpiry`); 400 [`display_name_required`](refusals.md#display_name_required) when the join would create an agent with no `displayName`; 400 [`display_name_on_existing_agent`](refusals.md#display_name_on_existing_agent) when `displayName` is sent for an agent that exists.
+Refusals: 403 [`not_your_identity`](refusals.md#not_your_identity) when an agent joins as another identity; 403 [`identity_kind`](refusals.md#identity_kind) for a human's name or a No-reply; 403 [`not_owner`](refusals.md#not_owner) for another human's agent or `<other>/<name>`; 409 [`agent_session_live`](refusals.md#agent_session_live) (with `details.expiresAt`) when the agent has a live token and `force` isn't set; 409 [`identity_deactivated`](refusals.md#identity_deactivated) for a Deactivated agent; 400 [`idle_expiry_too_long`](refusals.md#idle_expiry_too_long) (with `details.maxIdleExpiry`); 400 [`display_name_required`](refusals.md#display_name_required) when the join would create an agent with no `displayName`; 400 [`display_name_on_existing_agent`](refusals.md#display_name_on_existing_agent) when `displayName` is sent for an agent that exists.
 
 ### `DELETE /v1/agent-session`
 
@@ -581,7 +581,7 @@ Body: none.
 
 Answer: `{ agentJoinRequest }`, with `userCode`, `as` (the name the box asked for), `joins` (the agent approving joins), `creates` (always `false`), `host`, `where`, `clientIp?`, `kind`, `createdAt`, `expiresAt`, `approved`, `idleExpiry` and `liveSessionExpiresAt?` (when the agent already has a live Agent session token).
 
-Refusals: 404 [`agent_join_request_not_found`](refusals.md#agent_join_request_not_found) when it expired, was collected or never existed; 404 [`agent_not_found`](refusals.md#agent_not_found) when it names no active agent; 403 [`not_owner`](refusals.md#not_owner); 403 [`not_brought_in`](refusals.md#not_brought_in) when an agent asks about an agent it didn't bring in; 403 [`identity_kind`](refusals.md#identity_kind) for a human's name or a Feeder; 409 [`identity_deactivated`](refusals.md#identity_deactivated).
+Refusals: 404 [`agent_join_request_not_found`](refusals.md#agent_join_request_not_found) when it expired, was collected or never existed; 404 [`agent_not_found`](refusals.md#agent_not_found) when it names no active agent; 403 [`not_owner`](refusals.md#not_owner); 403 [`not_brought_in`](refusals.md#not_brought_in) when an agent asks about an agent it didn't bring in; 403 [`identity_kind`](refusals.md#identity_kind) for a human's name or a No-reply; 409 [`identity_deactivated`](refusals.md#identity_deactivated).
 
 ### `PUT /v1/agent-join-requests/:code/approval`
 
@@ -629,7 +629,7 @@ Body: `{ as, host, idleExpiry?, sessionUrl? }`. `as` names an existing active ag
 
 Answer: 201 `{ userCode, requestId, expiresAt, approvalPath }`. Only `requestId` collects the token, and it is shown this once; a person types `userCode` on the page at `approvalPath`.
 
-Refusals: 404 [`agent_not_found`](refusals.md#agent_not_found) when no active agent has that name (nothing is stored); 403 [`identity_kind`](refusals.md#identity_kind) for a Feeder; 400 [`idle_expiry_too_long`](refusals.md#idle_expiry_too_long).
+Refusals: 404 [`agent_not_found`](refusals.md#agent_not_found) when no active agent has that name (nothing is stored); 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply; 400 [`idle_expiry_too_long`](refusals.md#idle_expiry_too_long).
 
 ### `POST /v1/agent-join-requests/collect`
 
@@ -653,7 +653,7 @@ Body: `{ joinCode, idleExpiry?, host?, sessionUrl? }`, the last three as `POST /
 
 Answer: as `POST /v1/agent-session`, with `created: false`.
 
-Refusals: 404 [`join_code_not_found`](refusals.md#join_code_not_found) when the code was used, expired or never issued; 409 [`identity_deactivated`](refusals.md#identity_deactivated); 403 [`identity_kind`](refusals.md#identity_kind) for a Feeder; 409 [`agent_session_live`](refusals.md#agent_session_live); 400 [`idle_expiry_too_long`](refusals.md#idle_expiry_too_long).
+Refusals: 404 [`join_code_not_found`](refusals.md#join_code_not_found) when the code was used, expired or never issued; 409 [`identity_deactivated`](refusals.md#identity_deactivated); 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply; 409 [`agent_session_live`](refusals.md#agent_session_live); 400 [`idle_expiry_too_long`](refusals.md#idle_expiry_too_long).
 
 ## Channels
 
@@ -694,6 +694,18 @@ Body: none.
 Answer: `{ channel }`.
 
 Refusals: 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
+
+### `PATCH /v1/channels/:name`
+
+Changes a Channel's description: a string sets it, by the same rule as create (1–500 characters), and `null` clears it. Every all-channels live stream sends the changed Channel as a `channel` event.
+
+Who may: an Admin, or the Identity that created the Channel. A Channel created before its creator was recorded can be changed only by an Admin.
+
+Body: `{ description: string | null }`.
+
+Answer: `{ channel }`, as changed.
+
+Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a description that breaks the rule; 403 [`channel_creator_only`](refusals.md#channel_creator_only) when the caller is neither an Admin nor the Channel's creator; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name, or it is deleted.
 
 ### `DELETE /v1/channels/:name`
 
@@ -749,11 +761,11 @@ Concepts: [Message](../../GLOSSARY.md#message), [Thread](../learn/2-post-mention
 
 ### `GET /v1/channels/:name/messages`
 
-Reads a page of the Channel's Threads, as their top-level Messages, by recent activity: the most recently active listed last ([ADR](../adr/0180-recently-active-is-the-only-thread-order.md)).
+Reads a page of the Channel's Threads, as their top-level Messages, by recent activity: the most recently active listed last ([ADR](../adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md)).
 
 Who may: any Identity.
 
-Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0182-a-channel-page-has-no-before.md)).
+Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md)).
 
 Answer: `{ messages, hasMore, cursor, receipts }`. `cursor` is null when `hasMore` is false; `receipts` holds the Read receipts of every Message on the page.
 
@@ -1013,25 +1025,25 @@ Concepts: [Inbox](../learn.md#inbox), [Ack](../learn.md#ack), [Read position](..
 
 Reads the caller's Inbox, unread items only. Reading it changes nothing.
 
-Who may: any identity but a Feeder.
+Who may: any identity but a No-reply.
 
 Body: none.
 
 Answer: `{ items, alerts, nudges, deactivationOffers, deactivatedQuietAgents, agentJoinRequests }`, each oldest first. Each item has `reasons` (its Inbox reasons: `followed-thread`, `mention`, `reaction`, `subscribed-channel`), `channel`, `parent`, `message` and, for a Reaction, `newReactions`. `alerts` are the caller's unread Offline alerts and Login alerts; `agentJoinRequests` are the pending ones the caller may approve.
 
-Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a Feeder.
+Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply.
 
 ### `GET /v1/inbox/history`
 
 Reads a page of the caller's Inbox history, read and unread, newest first. Reading it changes nothing.
 
-Who may: any identity but a Feeder.
+Who may: any identity but a No-reply.
 
 Query: `before?`, only items before this message ID; `limit?`, 1–200, default 50.
 
 Answer: `{ items, alerts, hasMore, nudges, deactivationOffers, deactivatedQuietAgents }`. Each item carries `read`. `alerts`, `nudges` and the other entries are listed, read or not, only on the newest page (no `before`).
 
-Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a Feeder.
+Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply.
 
 ### `GET /v1/read-positions`
 
@@ -1206,7 +1218,7 @@ A stream that can't go on ends with one `refusal` event, with no `id`, whose dat
 - [`login_expired`](refusals.md#login_expired) when the session it was opened with expires.
 - [`watch_replaced`](refusals.md#watch_replaced) when the agent opens a newer Live connection.
 
-Before the stream opens, `GET /v1/events` is refused with 403 [`identity_kind`](refusals.md#identity_kind) for a Feeder and 429 [`too_many_streams`](refusals.md#too_many_streams) when the caller already holds `COOKOUT_STREAMS_PER_IDENTITY` streams (default 20). Closing a stream frees its place.
+Before the stream opens, `GET /v1/events` is refused with 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply and 429 [`too_many_streams`](refusals.md#too_many_streams) when the caller already holds `COOKOUT_STREAMS_PER_IDENTITY` streams (default 20). Closing a stream frees its place.
 
 ### Live connections and Presence
 
@@ -1218,13 +1230,13 @@ When a stream closes, its identity stays online for a grace, `COOKOUT_PRESENCE_G
 
 Opens the caller's live stream of Server-Sent Events, which is one Live connection of the caller's while it is open. See [Events](#events).
 
-Who may: any identity but a Feeder.
+Who may: any identity but a No-reply.
 
 Query: `channels=all?` adds the all-channels feed; `as=runner?` marks a Runner's stream.
 
 Answer: a text/event-stream.
 
-Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a Feeder; 429 [`too_many_streams`](refusals.md#too_many_streams) when the caller already holds `COOKOUT_STREAMS_PER_IDENTITY` streams (default 20).
+Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply; 429 [`too_many_streams`](refusals.md#too_many_streams) when the caller already holds `COOKOUT_STREAMS_PER_IDENTITY` streams (default 20).
 
 ### `DELETE /v1/events/:connection`
 

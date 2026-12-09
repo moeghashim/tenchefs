@@ -1,6 +1,7 @@
 import { Array as Arr, Deferred, Effect, Fiber, Option, Order, Queue, Ref } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import type { InboxItem, MessageId } from "../../../sdk/index.ts";
+import { liveFirst, refusedAsBusy } from "./live-delivery.ts";
 import type { ChildProcessSpawner } from "effect/process";
 import type { LiveDeliveryNeeds } from "./live-delivery-seam.ts";
 import type { Registration } from "./registrations.ts";
@@ -8,7 +9,6 @@ import type { RunPlace } from "./wake-run.ts";
 import type { Scope } from "effect";
 import type { WakeRunFailure } from "../../../presence/index.ts";
 import { callClient } from "./adapters/sdk.ts";
-import { liveFirst } from "./live-delivery.ts";
 import { printLine } from "./output.ts";
 import { wakeRun } from "./wake-run.ts";
 
@@ -166,7 +166,10 @@ function runGiven(queued: Queued) {
       function settle(failure: Option.Option<WakeRunFailure>): Effect.Effect<void> {
         return Option.match(failure, { onNone: () => during.ended, onSome: (failed) => during.failed(failed, given) });
       }
-      const run = Effect.ensuring(wakeRun({ items: given, place, registration, settle }), change(doneRunning));
+      const run = Effect.ensuring(
+        wakeRun({ items: given, place, refusedAsBusy: refusedAsBusy(registration), registration, settle }),
+        change(doneRunning),
+      );
       yield* during.started;
       yield* Effect.onInterrupt(run, () => during.ended);
       const unread = yield* stillUnread(asAgent, given);

@@ -26,7 +26,6 @@ import type {
 } from "./lib/commands.ts";
 import type { AgentSessionCalls, AgentSessionResponse, JoinRequest, LeaveResponse } from "./lib/agent-sessions.ts";
 import type { CallGroups, CreateIdentityCall } from "./lib/identities.ts";
-import type { ChannelResponse, CreateChannelRequest, ListChannelsResponse } from "./lib/channels.ts";
 import type {
   CreateMessageRequest,
   ListMessagesQuery,
@@ -60,6 +59,7 @@ export type {
   ChannelResponse,
   CreateChannelRequest,
   ListChannelsResponse,
+  UpdateChannelRequest,
 } from "./lib/channels.ts";
 export type * from "./lib/command-types.ts";
 export type { HealthResponse, SchemaProblem } from "../http/index.ts";
@@ -130,18 +130,6 @@ export type CookoutClient = CallGroups &
     readonly setDisplayName: (name: string, displayName: string | null) => Promise<IdentityResponse>;
     /** Admin only: gives an agent to another human. A human is 403 `identity_kind`; `ada/x` is 400 `name_not_owned`. */
     readonly transferAgent: (agent: string, owner: string) => Promise<IdentityResponse>;
-    /** `POST /v1/channels`: any identity can create a channel, which subscribes it. A name in use is 409 `channel_exists`. */
-    readonly createChannel: (request: CreateChannelRequest) => Promise<ChannelResponse>;
-    /** `GET /v1/channels`: every channel, sorted by name. */
-    readonly listChannels: () => Promise<ListChannelsResponse>;
-    /** `GET /v1/channels?subscribed=true`: the channels the caller subscribes to, sorted by name. */
-    readonly listSubscribedChannels: () => Promise<ListChannelsResponse>;
-    /** `GET /v1/channels/:name`. A missing channel is 404 `channel_not_found`. */
-    readonly getChannel: (name: string) => Promise<ChannelResponse>;
-    /** `DELETE /v1/channels/:name`, admin only: hides it and all in it, keeping its name taken. Else 404. */
-    readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
-    /** `POST /v1/channels/:name/restore`, admin only: brings a deleted channel back as it was. Else 404. */
-    readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
     /**
      * `POST /v1/messages`: a top-level message, or a reply with `replyTo` (a reply to a reply joins the parent's thread).
      * A missing channel or message is 404; replying in another channel is 400 `reply_in_other_channel`. With `close`,

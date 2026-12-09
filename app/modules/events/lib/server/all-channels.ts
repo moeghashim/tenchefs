@@ -65,9 +65,14 @@ function channels(request: StreamRequest): Connected<Channels> {
     const service = yield* Channels;
     const created = yield* service.created;
     const restored = yield* service.restored;
-    return Stream.merge(
-      Stream.map(Stream.fromSubscription(created), ({ channel }) => channel),
-      Stream.fromSubscription(restored),
+    const updated = yield* service.updated;
+    return Stream.mergeAll(
+      [
+        Stream.map(Stream.fromSubscription(created), ({ channel }) => channel),
+        Stream.fromSubscription(restored),
+        Stream.fromSubscription(updated),
+      ],
+      { concurrency: "unbounded" },
     ).pipe(Stream.mapEffect((channel) => channelEvent({ channel, type: "channel" })));
   });
 }

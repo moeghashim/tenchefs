@@ -1,58 +1,58 @@
 import type { Caller, IdentityChanges } from "./auth.ts";
 import type { Identity, IdentityName } from "../../index.ts";
 import { announced, requireOwnerOrAdmin } from "./auth.ts";
-import { feederRefused, identityFeederPath, isFeeder } from "../../feeders.ts";
+import { identityNoReplyPath, isNoReply, noReplyRefused } from "../../no-replies.ts";
 import { identityNotFound, nameParam } from "./routes.ts";
 import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { IdentityResponseSchema } from "./wire.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { Route } from "../../../http/server.ts";
-import type { SetFeederResult } from "../../../storage/server.ts";
+import type { SetNoReplyResult } from "../../../storage/server.ts";
 import { Storage } from "../../../storage/server.ts";
 
 const FORBIDDEN = 403;
 
-function changedFeeder(name: IdentityName, result: SetFeederResult): Effect.Effect<Identity, Refusal> {
+function changedNoReply(name: IdentityName, result: SetNoReplyResult): Effect.Effect<Identity, Refusal> {
   if (result.status === "set") {
     return Effect.succeed(result.identity);
   }
   if (result.status === "human") {
     return Effect.fail({
       code: "identity_kind",
-      message: `${name} is a human identity; only an agent can be a feeder.`,
+      message: `${name} is a human identity; only an agent can be a no-reply agent.`,
       status: FORBIDDEN,
     });
   }
   return Effect.fail(identityNotFound(name));
 }
 
-function feederFlagRoute(method: "PUT" | "DELETE"): Route<Caller | Storage | IdentityChanges> {
+function noReplyFlagRoute(method: "PUT" | "DELETE"): Route<Caller | Storage | IdentityChanges> {
   return {
     handle: (params) =>
-      Effect.gen(function* setFeederRoute() {
+      Effect.gen(function* setNoReplyRoute() {
         const name = yield* nameParam(params);
         yield* requireOwnerOrAdmin(name);
         const storage = yield* Storage;
-        const result = yield* storage.setFeeder(name, method === "PUT");
-        const identity = yield* Effect.flatMap(changedFeeder(name, result), announced);
+        const result = yield* storage.setNoReply(name, method === "PUT");
+        const identity = yield* Effect.flatMap(changedNoReply(name, result), announced);
         return yield* HttpServerResponse.schemaJson(IdentityResponseSchema)({ identity });
       }),
     method,
-    path: identityFeederPath,
+    path: identityNoReplyPath,
   };
 }
 
-export function refuseFeeder(identity: Readonly<Identity>): Effect.Effect<void, Refusal> {
-  if (isFeeder(identity)) {
-    return Effect.fail(feederRefused(identity.name));
+export function refuseNoReply(identity: Readonly<Identity>): Effect.Effect<void, Refusal> {
+  if (isNoReply(identity)) {
+    return Effect.fail(noReplyRefused(identity.name));
   }
   return Effect.void;
 }
 
-export const feederRoutes: readonly Route<Caller | Storage | IdentityChanges>[] = [
-  feederFlagRoute("PUT"),
-  feederFlagRoute("DELETE"),
+export const noReplyRoutes: readonly Route<Caller | Storage | IdentityChanges>[] = [
+  noReplyFlagRoute("PUT"),
+  noReplyFlagRoute("DELETE"),
 ];
 
-export { feederRefused } from "../../feeders.ts";
+export { noReplyRefused } from "../../no-replies.ts";

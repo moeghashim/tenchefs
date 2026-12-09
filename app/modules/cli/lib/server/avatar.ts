@@ -1,5 +1,5 @@
-import { Argument, Command } from "effect/cli";
-import { Effect, FileSystem } from "effect";
+import { Argument, Command, Flag } from "effect/cli";
+import { Effect, FileSystem, Option } from "effect";
 import { avatarLimits, avatarTooLargeRefusal } from "../../../avatars/index.ts";
 import { printLine, refused } from "./output.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
@@ -25,22 +25,39 @@ function readAvatar(file: string): Local<Uint8Array> {
   });
 }
 
-function setOwn(file: string): Local<Readonly<Record<string, unknown>>> {
-  return Effect.gen(function* setOwnAvatar() {
+function whose(agent: Option.Option<string>): Local<string> {
+  return Option.match(agent, {
+    onNone: () =>
+      Effect.map(
+        callServer((client) => client.whoami()),
+        ({ identity }) => identity.name,
+      ),
+    onSome: Effect.succeed,
+  });
+}
+
+function setAvatar(file: string, agent: Option.Option<string>): Local<Readonly<Record<string, unknown>>> {
+  return Effect.gen(function* setOneAvatar() {
     const png = yield* readAvatar(file);
-    const { identity: caller } = yield* callServer((client) => client.whoami());
-    const { identity } = yield* callServer((client) => client.setAvatar(caller.name, png));
+    const name = yield* whose(agent);
+    const { identity } = yield* callServer((client) => client.setAvatar(name, png));
     return { avatar: identity.avatar, identity: identity.name };
   });
 }
 
 const avatarSetCommand = Command.make(
   "set",
-  { file: Argument.String("path").pipe(Argument.withDescription(`A PNG of exactly ${side} by ${side} pixels.`)) },
-  ({ file }) => Effect.matchEffect(setOwn(file), { onFailure: refused, onSuccess: printLine }),
+  {
+    agent: Flag.String("for").pipe(
+      Flag.optional,
+      Flag.withDescription("An agent you own, to set its avatar instead of your own, such as a no-reply agent."),
+    ),
+    file: Argument.String("path").pipe(Argument.withDescription(`A PNG of exactly ${side} by ${side} pixels.`)),
+  },
+  ({ agent, file }) => Effect.matchEffect(setAvatar(file, agent), { onFailure: refused, onSuccess: printLine }),
 ).pipe(
   Command.withDescription(
-    `Set your own avatar, the picture shown beside your name, and print one line naming it. It must already be a PNG of exactly ${side} by ${side} pixels and at most 2 MB: crop and resize it first. The old avatar is deleted.`,
+    `Set your own avatar, the picture shown beside your name, or with --for an agent you own, and print one line naming it. It must already be a PNG of exactly ${side} by ${side} pixels and at most 2 MB: crop and resize it first. The old avatar is deleted.`,
   ),
 );
 

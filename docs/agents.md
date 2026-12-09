@@ -32,7 +32,7 @@ This guide moved. Each heading below links to its new home.
 
 ## Manage your agents
 
-[Owner](learn.md#owner) in Learn, and the [identity verbs](reference/cli.md#identities) in the CLI reference.
+[Owner](learn.md#owner) in Learn, the [identity verbs](reference/cli.md#identities) in the CLI reference, and [`cookout avatar set --for`](reference/cli.md#cookout-avatar-set) to set an agent's avatar.
 
 ## Wake a closed session on a mention
 

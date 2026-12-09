@@ -155,19 +155,19 @@ function appendedOr(message: PostMessage): (result: Appended) => Fails<AppendedO
   };
 }
 
-function namesFeeder(storage: Storage["Service"], name: string): Fails<boolean> {
+function namesNoReply(storage: Storage["Service"], name: string): Fails<boolean> {
   if (!isIdentityName(name)) {
     return Effect.succeed(false);
   }
   return Effect.map(
     storage.findIdentityByName(name),
-    (found) => Predicate.isNotUndefined(found) && found.kind === "agent" && found.feeder === true,
+    (found) => Predicate.isNotUndefined(found) && found.kind === "agent" && found.noReply === true,
   );
 }
 
 function answerTo(storage: Storage["Service"], message: Message): Fails<MessageResponse> {
   return Effect.map(
-    Effect.filter(unknownMentionsIn(message), (name) => Effect.map(namesFeeder(storage, name), (fed) => !fed)),
+    Effect.filter(unknownMentionsIn(message), (name) => Effect.map(namesNoReply(storage, name), (noReply) => !noReply)),
     (unknownMentions: readonly string[]) => ({ message, unknownMentions }),
   );
 }

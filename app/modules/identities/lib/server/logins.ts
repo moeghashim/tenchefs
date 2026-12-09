@@ -1,6 +1,7 @@
 import {
   AddressLimit,
   lifetimeOf,
+  loginCookieLifetime,
   loginRequestDetails,
   loginRequestNotFound,
   now,
@@ -152,7 +153,10 @@ function approvedAnswer(
     return Effect.gen(function* setSessionCookie() {
       const response = yield* webCollectedResponse({ identity, status: "approved" });
       const options = yield* siteCookieOptions;
-      return yield* HttpServerResponse.setCookie(response, sessionCookieName, issued, options);
+      return yield* HttpServerResponse.setCookie(response, sessionCookieName, issued, {
+        ...options,
+        ...loginCookieLifetime,
+      });
     }).pipe(Effect.orDie);
   }
   return Effect.orDie(collectedResponse({ identity, status: "approved", token: issued }));

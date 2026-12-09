@@ -1,5 +1,7 @@
 import { Array as Arr, Effect, Order, Predicate, Schema } from "effect";
 import type { Channel, ChannelName } from "../../../channels/index.ts";
+import { memoryChannelUpdates, sqlChannelUpdates } from "./channel-updates.ts";
+import type { ChannelUpdatesSection } from "./channel-updates.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
@@ -11,8 +13,8 @@ import { unreadable } from "./errors.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 
-interface ChannelsSection {
-  readonly createChannel: (channel: Channel, creator?: IdentityName) => Fails<CreateOutcome>;
+interface ChannelsSection extends ChannelUpdatesSection {
+  readonly createChannel: (channel: Channel, creator?: IdentityName, subscribe?: boolean) => Fails<CreateOutcome>;
   readonly listChannels: () => Fails<readonly Channel[]>;
   readonly findChannel: (name: ChannelName) => Fails<Channel | undefined>;
   readonly deleteChannel: (name: ChannelName, at: IsoTime) => Fails<Channel | undefined>;
@@ -26,6 +28,7 @@ type Which = "live" | "deleted";
 interface MemoryChannelsSection extends Omit<ChannelsSection, "deleteChannel" | "restoreChannel"> {
   readonly findDeletedChannel: (name: ChannelName) => Fails<Channel | undefined>;
   readonly markDeleted: (name: ChannelName, deleted: boolean) => void;
+  readonly forgetCreator: (creator: IdentityName) => Effect.Effect<void>;
 }
 
 const CHANNEL_COLUMNS = "name, description, created_at";
@@ -51,10 +54,11 @@ function moveChannel(name: ChannelName, from: Map<ChannelName, Channel>, to: Map
 
 function memoryChannels(state: MemoryState): MemoryChannelsSection {
   const channels: Record<Which, Map<ChannelName, Channel>> = { deleted: new Map(), live: new Map() };
+  const creators = new Map<ChannelName, IdentityName>();
   function open<Value>(work: () => Value): Fails<Value> {
     return Effect.andThen(state.ensureOpen, Effect.sync(work));
   }
-  function create(channel: Channel): CreateOutcome {
+  function create(channel: Channel, creator: IdentityName | undefined): CreateOutcome {
     if (channels.deleted.has(channel.name)) {
       return "name_deleted";
     }
@@ -62,12 +66,18 @@ function memoryChannels(state: MemoryState): MemoryChannelsSection {
       return "name_taken";
     }
     channels.live.set(channel.name, channel);
+    if (typeof creator === "string") {
+      creators.set(channel.name, creator);
+    }
     return "created";
   }
+  const updates = memoryChannelUpdates({ creators, live: channels.live });
   return {
-    createChannel: (channel) => open(() => create(channel)),
+    createChannel: (channel, creator) => open(() => create(channel, creator)),
     findChannel: (name) => open(() => channels.live.get(name)),
+    findChannelCreator: (name) => Effect.andThen(state.ensureOpen, updates.findChannelCreator(name)),
     findDeletedChannel: (name) => open(() => channels.deleted.get(name)),
+    forgetCreator: updates.forgetCreator,
     listChannels: () => open(() => Arr.sort([...channels.live.values()], byName)),
     markDeleted: (name, isDeleted) => {
       if (isDeleted) {
@@ -76,6 +86,8 @@ function memoryChannels(state: MemoryState): MemoryChannelsSection {
       }
       moveChannel(name, channels.deleted, channels.live);
     },
+    updateChannelDescription: (name, description) =>
+      Effect.andThen(state.ensureOpen, updates.updateChannelDescription(name, description)),
   };
 }
 
@@ -120,16 +132,14 @@ function toChannel(row: unknown): Fails<Channel> {
   );
 }
 
-function insert(db: SqlDatabase, channel: Channel): Fails<void> {
-  if (typeof channel.description === "string") {
-    return db.run(
-      "INSERT INTO channels (name, description, created_at) VALUES (?, ?, ?)",
-      channel.name,
-      channel.description,
-      channel.createdAt,
-    );
-  }
-  return db.run("INSERT INTO channels (name, created_at) VALUES (?, ?)", channel.name, channel.createdAt);
+function insert(db: SqlDatabase, channel: Channel, creator: IdentityName | undefined): Fails<void> {
+  return db.run(
+    "INSERT INTO channels (name, description, created_at, created_by) VALUES (?, ?, ?, ?)",
+    channel.name,
+    channel.description ?? null,
+    channel.createdAt,
+    creator ?? null,
+  );
 }
 
 const HIDE_MESSAGES = `UPDATE messages SET deleted_at = ?1, channel_deleted_at = ?1
@@ -198,7 +208,8 @@ function restoreIn(db: SqlDatabase, name: ChannelName): Fails<Channel | undefine
 
 function sqlChannels(db: SqlDatabase): ChannelsSection {
   return {
-    createChannel: (channel, creator) =>
+    ...sqlChannelUpdates({ db, findLive: (name) => findIn(db, name, "live") }),
+    createChannel: (channel, creator, subscribe = true) =>
       db.transaction(
         Effect.gen(function* createChannel() {
           const taken = yield* Effect.flatMap(
@@ -208,8 +219,8 @@ function sqlChannels(db: SqlDatabase): ChannelsSection {
           if (taken !== "created") {
             return taken;
           }
-          yield* insert(db, channel);
-          if (typeof creator === "string") {
+          yield* insert(db, channel, creator);
+          if (typeof creator === "string" && subscribe) {
             yield* db.run("INSERT INTO subscriptions (identity_name, channel) VALUES (?, ?)", creator, channel.name);
           }
           return taken;

@@ -172,6 +172,27 @@ it.effect("the inbox line wraps the mention, escaped, as untrusted board data", 
 );
 
 it.effect.each([
+  { background: "own-session" as const, how: "under its own session ID" },
+  { background: "parked-window" as const, how: "moved there from a terminal window still open" },
+])(
+  "a session running as a background job $how gets the mention live, and no wake run",
+  ({ background }: { readonly background: NonNullable<Session["background"]> }) =>
+    Effect.gen(function* deliveredIntoBackground() {
+      const live = yield* liveBrigid({ background });
+      const id = yield* mention(live.on, "@brigid busy in the background?");
+      const raw = yield* live.home.nextLine;
+      yield* ackAsBrigid(live, id);
+      const events = yield* whilePassingTime(eventsOf("delivered-live", live));
+      const line = yield* Effect.orDie(Effect.fromOption(sentLine(raw)));
+      const starts = yield* wakeStarts(live.log);
+
+      expect(itemsIn(innerOf(line.message.content))).toStrictEqual([[id, "@brigid busy in the background?"]]);
+      expect(deliveryEvents(events)).toStrictEqual([["delivered-live", NO_REASON, CLAUDE_CODE]]);
+      expect(starts).toStrictEqual([]);
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
+it.effect.each([
   { how: "a dead pid", reason: "session-closed", session: { pid: EXITED_PID } },
   { how: "no inbox socket", reason: "no-inbox", session: { inbox: "missing" as const } },
   { how: "a peerProtocol other than 1", reason: "no-inbox", session: { peerProtocol: OTHER_PROTOCOL } },

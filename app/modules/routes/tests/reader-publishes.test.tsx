@@ -1,10 +1,9 @@
 import { expect, it, onTestFinished, vi } from "vitest";
-import { handFocus, recordPublishes } from "../../testing/web.ts";
+import { handClock, handFocus, recordPublishes } from "../../testing/web.ts";
 import type { MessageId } from "../../sdk/index.ts";
 import { adminClient } from "./identities.ts";
 import { createPageFocus } from "../../page-focus/index.ts";
 import { createReading } from "../../unread/index.ts";
-import { handClock } from "./hand-clock.ts";
 
 const NONE = 0;
 const NAME = "web-reader-publishes";

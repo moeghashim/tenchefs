@@ -2,7 +2,7 @@ import type { MentionParts } from "./parts.ts";
 import type { ReactNode } from "react";
 
 export function Mention(parts: MentionParts): ReactNode {
-  if (parts.feeder === true) {
+  if (parts.noReply === true) {
     return <span className="rounded px-0.5 text-muted-foreground">{parts.children}</span>;
   }
   if (parts.mine) {

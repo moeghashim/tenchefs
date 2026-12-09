@@ -49,6 +49,9 @@ type Needs = CommandLineNeeds | TestCookout | Scope.Scope;
 
 const AGENT = "brigid";
 const SECRET = "COOKOUT_SECRET=sk-live-4f9a2c7e1b";
+const BACKGROUND_REFUSAL =
+  "Error: That session is running in the background (34517ba2). Run `claude attach 34517ba2` to open it, or " +
+  "`claude stop 34517ba2` first to resume it here. Add --fork-session to branch off a copy instead.";
 const POLL = Schedule.spaced("20 millis");
 const ONE_LINE = 1;
 const TWO_LINES = 2;
@@ -193,6 +196,35 @@ it.effect("a run that exits 3 gets one reply naming exit 3, and nothing it print
     expect(lines).toStrictEqual([{ agent: AGENT, exitCode: 3, messages: [first], type: "wake-run" }]);
     expect(replies).toStrictEqual([`${AGENT}: My wake run exited 3.`]);
     expect(seen).not.toContain("sk-live-4f9a2c7e1b");
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
+it.effect("a resume refused because the session runs in the background posts no failure and leaves the mention", () =>
+  Effect.gen(function* refusedAsBusy() {
+    const { joined, on, runner } = yield* brigidWaking({
+      settings: () => ({ exitCode: 1, print: BACKGROUND_REFUSAL }),
+    });
+    const first = yield* mention({ ada: on.ada, text: "@brigid still merging?" });
+    const lines = yield* runner.stdoutLines(TWO_LINES);
+    const [replies, presence, unread] = yield* Effect.all(
+      [
+        repliesTo({ ada: on.ada, id: first }),
+        presenceNow(on),
+        Effect.map(
+          answer(() => joined.agent.client.inbox()),
+          ({ items }) => Arr.map(items, ({ message }) => message.id),
+        ),
+      ],
+      SEQUENTIAL,
+    );
+
+    expect(lines).toStrictEqual([
+      { agent: AGENT, exitCode: 1, messages: [first], reason: "session-busy", type: "wake-run" },
+      { agent: AGENT, exitCode: 1, messages: [first], reason: "session-busy", type: "wake-run" },
+    ]);
+    expect(replies).toStrictEqual([]);
+    expect(Option.map(presence, isUnreachable)).toStrictEqual(Option.some(false));
+    expect(unread).toStrictEqual([first]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 

@@ -14,9 +14,9 @@ function subscribingCreator(
   create: MemoryBoard["createChannel"],
   subscribe: MemoryBoard["subscribeChannel"],
 ): MemoryBoard["createChannel"] {
-  return (channel, creator) =>
-    Effect.tap(create(channel), (outcome) => {
-      if (outcome === "name_taken" || Predicate.isUndefined(creator)) {
+  return (channel, creator, subscribeCreator = true) =>
+    Effect.tap(create(channel, creator), (outcome) => {
+      if (outcome === "name_taken" || Predicate.isUndefined(creator) || !subscribeCreator) {
         return Effect.void;
       }
       return subscribe(creator, channel.name);
@@ -38,7 +38,7 @@ function memorySealedSecrets(): Pick<MemoryBoard, "sealSecrets"> {
 export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> = Effect.map(
   openMemoryState,
   (state) => {
-    const { findDeletedChannel, markDeleted, ...channels } = memoryChannels(state);
+    const { findDeletedChannel, forgetCreator, markDeleted, ...channels } = memoryChannels(state);
     const { findIdentity, placeHandler, removeIdentity, ...identities } = memoryIdentitySections(state);
     const { dropAgentSessionsOf, revokeAgentSessionsOf, ...agentSessions } = memoryAgentSessionSections({
       findIdentity,
@@ -65,7 +65,7 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
         dropAgentSessionsOf,
         dropWebhookCommandTokensOf,
         dropWebhookCommandsOf,
-        forgetIdentity,
+        forgetIdentity: (name) => Effect.andThen(forgetCreator(name), forgetIdentity(name)),
         removeIdentity,
         revokeAgentSessionsOf,
       }),

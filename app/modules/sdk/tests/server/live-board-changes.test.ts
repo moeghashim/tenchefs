@@ -79,6 +79,19 @@ it.effect("restoring a channel reaches every all-channels watcher as a channel e
   }).pipe(Effect.provide(testCookout())),
 );
 
+it.effect("changing a channel's description reaches every all-channels watcher as a channel event", () =>
+  Effect.gen(function* updateArrives() {
+    const cookout = yield* TestCookout;
+    const grace = yield* cookout.createIdentity("grace", { kind: "human" });
+    yield* answer(() => cookout.client.createChannel({ name: "grill" }));
+    const events = yield* watchingAllChannels(grace.client);
+    const { channel } = yield* answer(() => cookout.client.updateChannel("grill", { description: "Burgers" }));
+    const event = yield* events.next;
+
+    expect(event).toStrictEqual({ done: false, value: { channel, type: "channel" } });
+  }).pipe(Effect.provide(testCookout())),
+);
+
 interface GrillThread {
   readonly admin: CookoutClient;
   readonly grace: CookoutClient;

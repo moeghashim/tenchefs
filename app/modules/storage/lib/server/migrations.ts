@@ -272,6 +272,8 @@ const migrations: readonly string[] = [
   `ALTER TABLE channels ADD COLUMN deleted_at TEXT;
    ALTER TABLE messages ADD COLUMN channel_deleted_at TEXT;`,
   NUDGE_SNOOZES_MIGRATION,
+  "ALTER TABLE channels ADD COLUMN created_by TEXT;",
+  "ALTER TABLE identities RENAME COLUMN feeder TO no_reply;",
 ];
 
 export { migrations };

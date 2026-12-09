@@ -1,25 +1,19 @@
-import { NavHeading, NavLink, NavList } from "../../design-system/layout.tsx";
 import type { ChannelCreation } from "../../board/index.ts";
 import { ChannelRows } from "./channel-rows.tsx";
-import { InboxLink } from "./inbox-link.tsx";
 import type { Keymap } from "../../keymap/index.ts";
 import type { Looking } from "./use-unread-levels.ts";
+import { NavHeading } from "../../design-system/layout.tsx";
 import { NewChannel } from "./new-channel.tsx";
 import { NewChannelButton } from "./new-channel-button.tsx";
 import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
-import { hrefOf } from "../../paths/index.ts";
+import { SidebarViews } from "./sidebar-views.tsx";
 import { useMemo } from "react";
 import { useSidebarCounts } from "./use-unread-levels.ts";
 
 const TEXT = {
   channels: "Channels",
-  people: "People & agents",
-  plan: "Plan",
-  views: "Views",
 } as const;
-
-const PLAN = "#/plan";
 
 interface SidebarLinksProps {
   readonly creation: ChannelCreation;
@@ -37,17 +31,7 @@ export function SidebarLinks(props: SidebarLinksProps): ReactNode {
   const actions = useMemo(() => ({ keymap: props.keymap, unread: props.unread }), [props.keymap, props.unread]);
   return (
     <>
-      <NavList label={TEXT.views}>
-        <InboxLink active={route.name === "inbox"} counts={counts.inbox} />
-        <NavLink
-          active={route.name === "people" || route.name === "profile"}
-          href={hrefOf({ name: "people" })}
-          icon="people"
-          label={TEXT.people}
-          marked={false}
-        />
-        <NavLink active={route.name === "plan"} href={PLAN} icon="plan" label={TEXT.plan} marked={false} />
-      </NavList>
+      <SidebarViews inbox={counts.inbox} route={route} />
       <NavHeading label={TEXT.channels}>
         <NewChannelButton creation={props.creation} />
       </NavHeading>
