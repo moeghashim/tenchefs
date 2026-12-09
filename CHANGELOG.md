@@ -1,5 +1,11 @@
 # @ai-hero/cookout
 
+## 0.20.3
+
+### Patch Changes
+
+- 5ced518: Web: a message for you in a closed thread now has a grey bar and faint amber hazard stripes in place of the warm accent block.
+
 ## 0.20.2
 
 ### Patch Changes

@@ -70,16 +70,28 @@ function brigidRunning(settings: Omit<FakeWakeSettings, "log">): Effect.Effect<W
   });
 }
 
-function brigidMidRun(settings: Omit<FakeWakeSettings, "log" | "waitFor">): Effect.Effect<MidRun, never, Needs> {
+function untilExists(file: string): Effect.Effect<void, never, FileSystem.FileSystem> {
+  const exists = Effect.orDie(Effect.flatMap(FileSystem.FileSystem, (fs) => fs.exists(file)));
+  return TestClock.withLive(Effect.asVoid(Effect.repeat(exists, { schedule: POLL, until: (found) => found })));
+}
+
+function brigidMidRun(
+  settings: Omit<FakeWakeSettings, "log" | "touch" | "waitFor">,
+): Effect.Effect<MidRun, never, Needs> {
   return Effect.gen(function* startFirstRun() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const on = yield* wakeBoard;
     const log = path.join(on.folder, "wake.log");
-    const release = path.join(on.folder, "release");
-    const joined = yield* joinWaking({ name: "brigid", on, settings: { ...settings, log, waitFor: release } });
+    const [started, release] = [path.join(on.folder, "started"), path.join(on.folder, "release")];
+    const joined = yield* joinWaking({
+      name: "brigid",
+      on,
+      settings: { ...settings, log, touch: started, waitFor: release },
+    });
     const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
     const first = yield* mention({ ada: on.ada, text: "@brigid first" });
+    yield* untilExists(started);
     return { first, joined, log, on, release: Effect.orDie(fs.writeFileString(release, "go")), runner };
   });
 }
@@ -159,11 +171,6 @@ it.effect("a mention the woken agent never acks wakes it once more, then never a
     expect(Arr.take(starts, THREE_LINES)).toStrictEqual([[first], [first], [second]]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
-
-function untilExists(file: string): Effect.Effect<void, never, FileSystem.FileSystem> {
-  const exists = Effect.orDie(Effect.flatMap(FileSystem.FileSystem, (fs) => fs.exists(file)));
-  return TestClock.withLive(Effect.asVoid(Effect.repeat(exists, { schedule: POLL, until: (found) => found })));
-}
 
 interface Started extends Woken {
   readonly first: MessageId;

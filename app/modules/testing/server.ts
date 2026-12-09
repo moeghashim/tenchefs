@@ -35,7 +35,8 @@
  * `wakingAgents` joins agents with the fake wake command, or a command of their own such as `printingWakeCommand`'s
  * (a shell that prints so many bytes and acks nothing, with no Node cold start), and starts a runner for them, and `runnerEventsIn` and
  * `untilRunnerEvents` read its event log through `cookout runner logs`. `claudeCodeHome` makes a fake Claude Code
- * config folder: a session file and a real inbox socket the test reads from, and `sentLine` and `inboxJson` read a line it got.
+ * config folder: a session file and a real inbox socket the test reads from, its `runningAs` rewrites the session file
+ * with another pid, as a session that opens or closes does, and `sentLine` and `inboxJson` read a line it got.
  * `silentConnection` connects to a server and sends nothing. `cuttableRelay`,
  * from the http module, is a link a test can cut and restore, from another
  * process too, as the browser tests do.

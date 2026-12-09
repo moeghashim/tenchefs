@@ -30,6 +30,7 @@ interface Reader {
 
 interface ClaudeCodeHome extends Reader {
   readonly folder: string;
+  readonly runningAs: (pid: number) => Effect.Effect<void>;
 }
 
 interface Opened {
@@ -194,6 +195,28 @@ function inboxJson(text: string): Option.Option<InboxJson> {
   return Option.liftPredicate(parseLine(text), isInboxJson);
 }
 
+function movable(
+  session: FakeClaudeSession,
+  layout: Layout,
+  pid: number,
+): Effect.Effect<(next: number) => Effect.Effect<void>, never, Files> {
+  return Effect.gen(function* sessionFileMover() {
+    const files = yield* Effect.context<Files>();
+    const current = yield* Ref.make(pid);
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    function moved(next: number): Effect.Effect<void, never, Files> {
+      return Effect.gen(function* moveSessionFile() {
+        const before = yield* Ref.getAndSet(current, next);
+        const file = path.join(layout.folder, "sessions", `${String(before)}.json`);
+        yield* Effect.orDie(fs.remove(file));
+        yield* writeSessionFile({ ...session, pid: next }, layout);
+      });
+    }
+    return (next) => Effect.provide(moved(next), files);
+  });
+}
+
 function claudeCodeHome(session: FakeClaudeSession): Effect.Effect<ClaudeCodeHome, never, Spawns> {
   return Effect.gen(function* makeClaudeCodeHome() {
     const path = yield* Path.Path;
@@ -207,7 +230,8 @@ function claudeCodeHome(session: FakeClaudeSession): Effect.Effect<ClaudeCodeHom
     );
     yield* writeSettings(session, { cwd, folder, socket: at });
     const reader = yield* readerOf(listening);
-    return { folder, ...reader };
+    const runningAs = yield* movable(session, { cwd, folder, socket: at }, pid);
+    return { folder, runningAs, ...reader };
   });
 }
 

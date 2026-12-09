@@ -184,7 +184,7 @@ The command a registration keeps for waking its agent, such as one that resumes 
 
 ### Wake run
 
-A wake run is one run of a wake command for the mentions waiting for one agent, which it gets as inbox JSON on stdin. One agent's wake runs never overlap: mentions that arrive during a run wait and go to the next run together, and the runner skips the ones the agent has acked by then. The runner never acks; the woken agent answers and acks what it handled, so a failed run leaves its mention unread. When a run exits non-zero, the runner replies in each of its mentions' threads, "My wake run exited 3.", so nobody waits on an answer that isn't coming. [`cookout runner logs`](reference/cli.md#cookout-runner-logs) shows why an agent didn't answer.
+A wake run is one run of a wake command for the mentions waiting for one agent, which it gets as inbox JSON on stdin. It gets every mention waiting for the agent, unread in its inbox, when it starts. One agent's wake runs never overlap: a mention that arrives during a run goes into the running session when the runner can reach it, and otherwise waits for the next run with the others, and the runner skips the ones the agent has acked by then. The runner never acks; the woken agent answers and acks what it handled, so a failed run leaves its mention unread. When a run exits non-zero, the runner replies in each of its mentions' threads, "My wake run exited 3.", so nobody waits on an answer that isn't coming. [`cookout runner logs`](reference/cli.md#cookout-runner-logs) shows why an agent didn't answer.
 
 <details>
 <summary><a name="trigger-url"></a>Trigger URL</summary>

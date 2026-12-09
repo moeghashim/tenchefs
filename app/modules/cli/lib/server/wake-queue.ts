@@ -1,9 +1,23 @@
-import { Array as Arr, Deferred, Effect, Fiber, Option, Order, Queue, Ref } from "effect";
+import { Array as Arr, Deferred, Effect, Fiber, FiberSet, Option, Queue, Ref } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
+import type { During, Heard, Spawner, Waiting } from "./wake-waiting.ts";
 import type { InboxItem, MessageId } from "../../../sdk/index.ts";
-import { liveFirst, refusedAsBusy } from "./live-delivery.ts";
-import type { ChildProcessSpawner } from "effect/process";
-import type { LiveDeliveryNeeds } from "./live-delivery-seam.ts";
+import {
+  batchOf,
+  doneRunning,
+  idsOf,
+  isMention,
+  nothingWaiting,
+  takeQueued,
+  unreadAmong,
+  withHeard,
+  withHeld,
+  withLeft,
+  withReleased,
+  withRetried,
+  withRun,
+} from "./wake-waiting.ts";
+import { intoRunning, liveFirst, refusedAsBusy } from "./live-delivery.ts";
 import type { Registration } from "./registrations.ts";
 import type { RunPlace } from "./wake-run.ts";
 import type { Scope } from "effect";
@@ -11,30 +25,6 @@ import type { WakeRunFailure } from "../../../presence/index.ts";
 import { callClient } from "./adapters/sdk.ts";
 import { printLine } from "./output.ts";
 import { wakeRun } from "./wake-run.ts";
-
-const RUNS_PER_MENTION = 2;
-const NONE = 0;
-const ONE = 1;
-
-type Spawner = ChildProcessSpawner.ChildProcessSpawner | LiveDeliveryNeeds;
-
-interface During {
-  readonly started: Effect.Effect<void>;
-  readonly ended: Effect.Effect<void>;
-  readonly failed: (failure: WakeRunFailure, given: readonly InboxItem[]) => Effect.Effect<void>;
-}
-
-interface Waiting {
-  readonly held: boolean;
-  readonly queued: readonly InboxItem[];
-  readonly runs: ReadonlyMap<MessageId, number>;
-  readonly running: boolean;
-}
-
-interface Heard {
-  readonly fresh: readonly InboxItem[];
-  readonly running: boolean;
-}
 
 interface Waking {
   readonly asAgent: ClientWithAgentSessionState;
@@ -51,84 +41,8 @@ interface WakeQueue {
   readonly stop: Effect.Effect<void>;
 }
 
-const byMessage = Order.mapInput(Order.Number, (item: InboxItem): number => item.message.id);
-
-function sameMessage(one: InboxItem, other: InboxItem): boolean {
-  return one.message.id === other.message.id;
-}
-
-function idsOf(items: readonly InboxItem[]): readonly MessageId[] {
-  return Arr.map(items, ({ message }) => message.id);
-}
-
-function isMention(item: InboxItem): boolean {
-  return Arr.contains(item.reasons, "mention");
-}
-
-function runsOf(waiting: Waiting, id: MessageId): number {
-  return waiting.runs.get(id) ?? NONE;
-}
-
-function withHeard(items: readonly InboxItem[]) {
-  return (waiting: Waiting): readonly [Heard, Waiting] => {
-    const known = new Set([...waiting.runs.keys(), ...idsOf(waiting.queued)]);
-    const unknown = Arr.filter(items, ({ message }) => !known.has(message.id));
-    const fresh = Arr.dedupeWith(unknown, sameMessage);
-    return [
-      { fresh, running: waiting.running },
-      { ...waiting, queued: [...waiting.queued, ...fresh] },
-    ];
-  };
-}
-
-function withRun(given: readonly InboxItem[]) {
-  return (waiting: Waiting): Waiting => {
-    const counted = Arr.map(idsOf(given), (id) => [id, runsOf(waiting, id) + ONE] as const);
-    return { ...waiting, runs: new Map([...waiting.runs, ...counted]) };
-  };
-}
-
-function forgetting(waiting: Waiting, items: readonly InboxItem[]): ReadonlyMap<MessageId, number> {
-  const ids = new Set(idsOf(items));
-  return new Map(Arr.filter([...waiting.runs], ([id]: readonly [MessageId, number]) => !ids.has(id)));
-}
-
-function withRetried(unread: readonly InboxItem[]) {
-  return (waiting: Waiting): Waiting => {
-    const again = Arr.filter(unread, ({ message }) => runsOf(waiting, message.id) < RUNS_PER_MENTION);
-    if (waiting.held) {
-      return { ...waiting, runs: forgetting(waiting, again) };
-    }
-    return { ...waiting, queued: [...again, ...waiting.queued] };
-  };
-}
-
-function withHeld(waiting: Waiting): Waiting {
-  return { ...waiting, held: true, queued: [], runs: forgetting(waiting, waiting.queued) };
-}
-
-function withReleased(waiting: Waiting): Waiting {
-  return { ...waiting, held: false };
-}
-
-function takeQueued(waiting: Waiting): readonly [readonly InboxItem[], Waiting] {
-  return [waiting.queued, { ...waiting, queued: [], running: true }];
-}
-
-function doneRunning(waiting: Waiting): Waiting {
-  return { ...waiting, running: false };
-}
-
 function inboxOf(asAgent: ClientWithAgentSessionState): Effect.Effect<readonly InboxItem[], CallFailure> {
   return Effect.map(callClient((client) => client.inbox())(asAgent), ({ items }) => items);
-}
-
-function unreadAmong(items: readonly InboxItem[]) {
-  const ids = new Set(idsOf(items));
-  return (inbox: readonly InboxItem[]): readonly InboxItem[] => {
-    const unread = Arr.filter(inbox, ({ message }) => ids.has(message.id));
-    return Arr.sort(Arr.dedupeWith(unread, sameMessage), byMessage);
-  };
 }
 
 function stillUnread(
@@ -147,6 +61,9 @@ function mentionsOf(asAgent: ClientWithAgentSessionState): Effect.Effect<readonl
 
 interface Queued extends Waking {
   readonly change: (next: (waiting: Waiting) => Waiting) => Effect.Effect<Waiting>;
+  readonly claim: (
+    next: (waiting: Waiting) => readonly [readonly InboxItem[], Waiting],
+  ) => Effect.Effect<readonly InboxItem[]>;
   readonly take: Effect.Effect<readonly InboxItem[]>;
 }
 
@@ -154,7 +71,7 @@ function runGiven(queued: Queued) {
   const { asAgent, change, during, latest, place } = queued;
   return (offered: readonly InboxItem[]): Effect.Effect<void, never, Spawner> =>
     Effect.gen(function* runAndRetry() {
-      const registration = yield* Effect.andThen(change(withRun(offered)), latest);
+      const registration = yield* latest;
       const given = yield* liveFirst({
         log: place.log,
         registration,
@@ -177,9 +94,20 @@ function runGiven(queued: Queued) {
     });
 }
 
+function batched(queued: Queued, items: readonly InboxItem[]): Effect.Effect<readonly InboxItem[]> {
+  return Effect.flatMap(Effect.option(inboxOf(queued.asAgent)), (inbox) =>
+    queued.claim(
+      Option.match(inbox, {
+        onNone: () => (waiting: Waiting) => [items, withRun(items)(waiting)] as const,
+        onSome: (current) => batchOf({ inbox: current, taken: items }),
+      }),
+    ),
+  );
+}
+
 function runOrSkip(queued: Queued) {
   return (items: readonly InboxItem[]): Effect.Effect<void, never, Spawner> =>
-    Effect.flatMap(stillUnread(queued.asAgent, items), (unread) => {
+    Effect.flatMap(batched(queued, items), (unread) => {
       if (Arr.isReadonlyArrayNonEmpty(unread)) {
         return runGiven(queued)(unread);
       }
@@ -236,33 +164,84 @@ function sayWaiting(agent: string) {
   return (message: MessageId): Effect.Effect<void> => printLine({ agent, message, type: "mention-waiting" });
 }
 
+interface Hearing {
+  readonly change: (next: (waiting: Waiting) => Waiting) => Effect.Effect<Waiting>;
+  readonly fork: (effect: Effect.Effect<void>) => Effect.Effect<void>;
+  readonly heard: (items: readonly InboxItem[]) => Effect.Effect<Heard>;
+  readonly provided: <Value>(effect: Effect.Effect<Value, never, Spawner>) => Effect.Effect<Value>;
+  readonly signal: Effect.Effect<void>;
+  readonly waking: Waking;
+}
+
+function requeued({ change, signal, waking }: Hearing, fresh: readonly InboxItem[]) {
+  return (left: readonly InboxItem[]): Effect.Effect<void> =>
+    Effect.gen(function* queueWhatIsLeft() {
+      yield* change(withLeft({ delivered: fresh, left }));
+      yield* Effect.forEach(idsOf(left), sayWaiting(waking.registration.agent), { concurrency: 1, discard: true });
+      yield* signal;
+    });
+}
+
+function intoTheRun(hearing: Hearing) {
+  const { fork, provided, waking } = hearing;
+  function unreadOf(given: readonly InboxItem[]): Effect.Effect<readonly InboxItem[]> {
+    return stillUnread(waking.asAgent, given);
+  }
+  return (fresh: readonly InboxItem[]): Effect.Effect<void> =>
+    Effect.gen(function* deliverIntoTheRun() {
+      const registration = yield* waking.latest;
+      const left = yield* provided(intoRunning({ log: waking.place.log, registration, unreadOf })(fresh));
+      yield* fork(Effect.flatMap(left, requeued(hearing, fresh)));
+    });
+}
+
+function queuedOrDelivered(hearing: Hearing, { fresh, running }: Heard): Effect.Effect<void> {
+  if (running && Arr.isReadonlyArrayNonEmpty(fresh)) {
+    return intoTheRun(hearing)(fresh);
+  }
+  return hearing.signal;
+}
+
+function heardAll(hearing: Hearing) {
+  const { heard, waking } = hearing;
+  const { agent } = waking.registration;
+  return (items: readonly InboxItem[]): Effect.Effect<void> =>
+    Effect.gen(function* queueOrDeliver() {
+      const now = yield* heard(items);
+      yield* queuedOrDelivered(hearing, now);
+      yield* Effect.forEach(
+        idsOf(now.fresh),
+        (message) => waking.place.log.record(agent, { message, type: "mention" }),
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+    });
+}
+
 function wakeQueue(waking: Waking): Effect.Effect<WakeQueue, never, Scope.Scope | Spawner> {
   return Effect.gen(function* serialWakeRuns() {
-    const state = yield* Ref.make<Waiting>({ held: false, queued: [], running: false, runs: new Map() });
+    const state = yield* Ref.make<Waiting>(nothingWaiting);
     const signal = yield* Queue.unbounded<true>();
     const stopping = yield* Deferred.make<boolean>();
-    function hearAll(items: readonly InboxItem[]): Effect.Effect<void> {
-      return Effect.gen(function* queueMentions() {
-        const { fresh, running } = yield* Ref.modify(state, withHeard(items));
-        const waiting = Effect.forEach(idsOf(fresh), sayWaiting(waking.registration.agent), {
-          concurrency: 1,
-          discard: true,
-        });
-        yield* Effect.when(waiting, Effect.succeed(running));
-        yield* Queue.offer(signal, true);
-        const { agent } = waking.registration;
-        yield* Effect.forEach(idsOf(fresh), (message) => waking.place.log.record(agent, { message, type: "mention" }), {
-          concurrency: 1,
-          discard: true,
-        });
-      });
-    }
+    const fibers = yield* FiberSet.make();
+    const services = yield* Effect.context<Spawner>();
     function change(next: (waiting: Waiting) => Waiting): Effect.Effect<Waiting> {
       return Ref.updateAndGet(state, next);
     }
+    const hearAll = heardAll({
+      change,
+      fork: (effect) => Effect.asVoid(FiberSet.run(fibers, effect)),
+      heard: (items) => Ref.modify(state, withHeard(items)),
+      provided: (effect) => Effect.provide(effect, services),
+      signal: Effect.asVoid(Queue.offer(signal, true)),
+      waking,
+    });
     const drain = runUntilEmpty({
       ...waking,
       change,
+      claim: (next) => Ref.modify(state, next),
       take: unlessStopped(Ref.modify(state, takeQueued), Deferred.isDone(stopping)),
     });
     const running = yield* Effect.forkScoped(
@@ -277,4 +256,5 @@ function wakeQueue(waking: Waking): Effect.Effect<WakeQueue, never, Scope.Scope 
   });
 }
 
-export { type During, type Spawner, type WakeQueue, wakeQueue };
+export type { During, Spawner } from "./wake-waiting.ts";
+export { type WakeQueue, wakeQueue };
