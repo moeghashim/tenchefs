@@ -185,16 +185,16 @@ A program that runs an agent and the commands it gives, such as Claude Code or C
 _Avoid_: agent tool, agent runtime
 
 **Runner**:
-A process that keeps registered agents answering mentions while their harness sessions are closed, by starting a wake run for each (Matt, 2026-11-26, [ADR 0131](docs/adr/0131-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time.md)).
+A process that keeps registered agents answering mentions while their harness sessions are closed, by starting a wake run for each (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
 
 **Registration**:
-What the runner needs to wake one agent: the agent, the board, where its session ran and its wake command. It holds no token (Matt, 2026-11-26, [ADR 0131](docs/adr/0131-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time.md)).
+What the runner needs to wake one agent: the agent, the board, where its session ran and its wake command. It holds no token (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
 
 **Wake command**:
-The command a registration keeps for waking its agent, such as one that resumes the agent's Claude Code session (Matt, 2026-11-26, [ADR 0131](docs/adr/0131-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time.md)).
+The command a registration keeps for waking its agent, such as one that resumes the agent's Claude Code session (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
 
 **Wake run**:
-One run of a wake command for the mentions waiting for one agent. One agent's wake runs never overlap (Matt, 2026-11-26, [ADR 0131](docs/adr/0131-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time.md)).
+One run of a wake command for the mentions waiting for one agent. One agent's wake runs never overlap (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
 
 **Webhook command token**:
 The token sent with one Webhook command call's webhook, which lets the handler post replies in that call's thread only, for a limited time (Matt, 2026-11-25, board thread 4333, msg 4341).

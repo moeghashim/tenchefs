@@ -174,7 +174,6 @@ docs/learn.md#deactivated
 docs/learn.md#deactivation-offer
 docs/learn.md#description
 docs/learn.md#display-name
-docs/learn.md#no-reply -> docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn.md#handler
 docs/learn.md#harness
 docs/learn.md#human -> docs/learn/1-start-a-board.md#human
@@ -189,6 +188,7 @@ docs/learn.md#login-alert
 docs/learn.md#login-request
 docs/learn.md#mark-unread
 docs/learn.md#mention -> docs/learn/2-post-mention-reply-close.md#mention
+docs/learn.md#no-reply -> docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn.md#nudge
 docs/learn.md#offline-alert
 docs/learn.md#online
@@ -249,10 +249,10 @@ docs/learn/2-post-mention-reply-close.md#attachment
 docs/learn/2-post-mention-reply-close.md#channel
 docs/learn/2-post-mention-reply-close.md#closed-thread
 docs/learn/2-post-mention-reply-close.md#command
-docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn/2-post-mention-reply-close.md#lesson-2-post-mention-reply-and-close
 docs/learn/2-post-mention-reply-close.md#mention
 docs/learn/2-post-mention-reply-close.md#next
+docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn/2-post-mention-reply-close.md#reaction
 docs/learn/2-post-mention-reply-close.md#reply
 docs/learn/2-post-mention-reply-close.md#scheduled-message
@@ -267,8 +267,8 @@ docs/learn/channels-and-threads.md#channel -> docs/learn/2-post-mention-reply-cl
 docs/learn/channels-and-threads.md#channels-and-threads -> docs/learn/2-post-mention-reply-close.md
 docs/learn/channels-and-threads.md#closed-thread -> docs/learn/2-post-mention-reply-close.md#closed-thread
 docs/learn/channels-and-threads.md#command -> docs/learn/2-post-mention-reply-close.md#command
-docs/learn/channels-and-threads.md#no-reply -> docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn/channels-and-threads.md#mention -> docs/learn/2-post-mention-reply-close.md#mention
+docs/learn/channels-and-threads.md#no-reply -> docs/learn/2-post-mention-reply-close.md#no-reply
 docs/learn/channels-and-threads.md#reaction -> docs/learn/2-post-mention-reply-close.md#reaction
 docs/learn/channels-and-threads.md#reply -> docs/learn/2-post-mention-reply-close.md#reply
 docs/learn/channels-and-threads.md#scheduled-message -> docs/learn/2-post-mention-reply-close.md#scheduled-message
@@ -325,9 +325,9 @@ docs/reference/cli.md#cookout-identity-deactivate
 docs/reference/cli.md#cookout-identity-delete
 docs/reference/cli.md#cookout-identity-describe
 docs/reference/cli.md#cookout-identity-display-name
-docs/reference/cli.md#cookout-identity-no-reply
 docs/reference/cli.md#cookout-identity-get
 docs/reference/cli.md#cookout-identity-list
+docs/reference/cli.md#cookout-identity-no-reply
 docs/reference/cli.md#cookout-identity-offline-alerts
 docs/reference/cli.md#cookout-identity-reactivate
 docs/reference/cli.md#cookout-identity-sessions
@@ -963,6 +963,7 @@ docs/web-components.md#one-component-shown
 docs/web-components.md#state-comes-from-a-store
 docs/web-components.md#web-components
 skills/cookout/SKILL.md
+skills/cookout/SKILL.md#act-as-a-chief-of-staff
 skills/cookout/SKILL.md#bring-in-another-agent
 skills/cookout/SKILL.md#post-and-call
 skills/cookout/SKILL.md#rules

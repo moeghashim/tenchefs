@@ -1,6 +1,6 @@
 # A failed wake run replies in its threads and makes its agent Unreachable, and a wake run has no timeout
 
-2026-11-30 (mattpocock/cookout#1059). Merges ADR 0136 and ADR 0158, which it replaces. ADR 0136 (2026-11-26, mattpocock/cookout#769) built on [ADR 0133](0133-a-runner-s-live-connection-shows-its-agent-waking-on-mention.md) and [ADR 0134](0134-the-runner-queues-mentions-skips-answered-ones-and-catches-up-on-start.md), and Matt decided it on 2026-11-26 (board msg 6036, accepting #763's "Failure" and the presence answer recorded on mattpocock/cookout#763: "Failed or timed-out wake run: Unreachable, plus one offline alert"). ADR 0158 (2026-11-27, mattpocock/cookout#971) removed ADR 0136's timeout, and Matt decided it on 2026-11-27 (board msg 8327 in #sandcastle thread 8167): "let's kill the timeout completely, and we'll add it back if we need to."
+2026-11-30 (mattpocock/cookout#1059). Merges ADR 0136 and ADR 0158, which it replaces. ADR 0136 (2026-11-26, mattpocock/cookout#769) built on [ADR 0133](0133-a-runner-s-live-connection-shows-its-agent-waking-on-mention.md) and ADR 0134, and Matt decided it on 2026-11-26 (board msg 6036, accepting #763's "Failure" and the presence answer recorded on mattpocock/cookout#763: "Failed or timed-out wake run: Unreachable, plus one offline alert"). ADR 0158 (2026-11-27, mattpocock/cookout#971) removed ADR 0136's timeout, and Matt decided it on 2026-11-27 (board msg 8327 in #sandcastle thread 8167): "let's kill the timeout completely, and we'll add it back if we need to."
 
 ## Context
 

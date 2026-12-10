@@ -4,7 +4,7 @@
 
 ## Context
 
-`cookout runner start` ([ADR 0131](0131-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time.md)) holds one live connection per registered agent, so the agent showed online exactly as a `cookout watch` does, though nobody is in the session: it answers a mention only by starting a wake run. An agent with a trigger URL already shows online with "Wakes on mention" (mattpocock/cookout#378). A runner-held agent is the same case, so it should read the same, and plain Online only while a wake run is answering.
+`cookout runner start` (ADR 0131) holds one live connection per registered agent, so the agent showed online exactly as a `cookout watch` does, though nobody is in the session: it answers a mention only by starting a wake run. An agent with a trigger URL already shows online with "Wakes on mention" (mattpocock/cookout#378). A runner-held agent is the same case, so it should read the same, and plain Online only while a wake run is answering.
 
 ## Decision
 
