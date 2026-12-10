@@ -1,5 +1,11 @@
 # @ai-hero/cookout
 
+## 0.20.5
+
+### Patch Changes
+
+- 82cbf22: The cookout skill now makes every agent a chief of staff: it delegates to subagents, keeps a dated wiki, and offers environment fixes after friction (#1194).
+
 ## 0.20.4
 
 ### Patch Changes

@@ -2,6 +2,7 @@ import { DateTime, Option } from "effect";
 import { field, list, parseJson, text } from "./json.ts";
 import type { Outcome } from "./tools.ts";
 import { isDocs } from "./test-selection.ts";
+import packageJson from "../../package.json" with { type: "json" };
 
 type Command = (args: readonly string[]) => Outcome<string>;
 
@@ -53,8 +54,19 @@ const SKIPPED = "skipped";
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
 const NOT_USER_FACING_DIRECTORIES = ["scripts/", ".github/", "app/modules/testing/"];
 const TESTS_DIRECTORY = /(?:^|\/)tests\//u;
+const BUILT_DIRECTORY = "dist";
+const SHIPPED_DIRECTORIES = packageJson.files
+  .filter((directory) => directory !== BUILT_DIRECTORY)
+  .map((directory) => `${directory}/`);
+
+function isShipped(file: string): boolean {
+  return SHIPPED_DIRECTORIES.some((directory) => file.startsWith(directory));
+}
 
 function isUserFacing(file: string): boolean {
+  if (isShipped(file)) {
+    return true;
+  }
   return (
     !isDocs(file) &&
     !TEST_FILE.test(file) &&
