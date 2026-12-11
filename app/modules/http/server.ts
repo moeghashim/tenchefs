@@ -208,6 +208,7 @@ function guardRequest(
  * It listens on a free loopback port and closes with the scope.
  */
 export { cuttableRelay } from "./lib/server/cuttable-relay.ts";
+export { answerOnLocalSocket, askOnLocalSocket } from "./lib/server/local-socket.ts";
 export type { Gate, Route } from "./lib/server/router.ts";
 
 /**

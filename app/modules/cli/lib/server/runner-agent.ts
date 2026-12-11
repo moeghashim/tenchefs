@@ -5,7 +5,8 @@ import { REGISTRATION_SUFFIX, latestRegistration, opened } from "./registrations
 import { dropRegistration, forgetRunnerState, keeperOf, stoppedWaking } from "./runner-state.ts";
 import type { Keeper } from "./runner-state.ts";
 import type { RegisteredSession } from "./registrations.ts";
-import type { RunPlace } from "./wake-run.ts";
+import type { RunPlace } from "./run-place.ts";
+import type { Scope } from "effect";
 import { callClient } from "./adapters/sdk.ts";
 import { heedMentions } from "./runner-listening.ts";
 import { notJoined } from "./adapters/call-failure.ts";
@@ -35,7 +36,8 @@ function presenceDuring(asAgent: ClientWithAgentSessionState, keeper: Keeper): D
   const connected = keeper.set("connected");
   return {
     ended: Effect.andThen(Effect.ignore(callClient((client) => client.endWakeRun())(asAgent)), connected),
-    failed: (failure, given) => Effect.andThen(saidFailed({ asAgent, failure, given }), connected),
+    failed: (failure, given, undelivered) =>
+      Effect.andThen(saidFailed({ asAgent, failure, given, undelivered }), connected),
     started: Effect.andThen(
       keeper.set("running"),
       Effect.ignore(callClient((client) => client.startWakeRun())(asAgent)),
@@ -55,6 +57,30 @@ function listen(listening: Listening, { asAgent, keeper, queue }: Heeding): Effe
   });
 }
 
+interface Queueing {
+  readonly asAgent: ClientWithAgentSessionState;
+  readonly keeper: Keeper;
+  readonly listening: Listening;
+}
+
+function redeliveringQueue({
+  asAgent,
+  keeper,
+  listening,
+}: Queueing): Effect.Effect<WakeQueue, never, Scope.Scope | Spawner> {
+  const { registration } = listening.registered;
+  return Effect.tap(
+    wakeQueue({
+      asAgent,
+      during: presenceDuring(asAgent, keeper),
+      latest: latestRegistration(listening.registered),
+      place: listening.place,
+      registration,
+    }),
+    (queue) => listening.place.redeliverers.add({ agent: registration.agent, redeliver: queue.redeliver }),
+  );
+}
+
 function wakeUntilUnregistered(listening: Listening): Effect.Effect<void, CallFailure, Spawner> {
   const { file, registration } = listening.registered;
   return Effect.scoped(
@@ -62,13 +88,7 @@ function wakeUntilUnregistered(listening: Listening): Effect.Effect<void, CallFa
       const keeper = yield* keeperOf(file);
       yield* keeper.set("connecting");
       const asAgent = yield* opened(listening.registered);
-      const queue = yield* wakeQueue({
-        asAgent,
-        during: presenceDuring(asAgent, keeper),
-        latest: latestRegistration(listening.registered),
-        place: listening.place,
-        registration,
-      });
+      const queue = yield* redeliveringQueue({ asAgent, keeper, listening });
       const heard = listen(listening, { asAgent, keeper, queue });
       const ended = yield* Effect.exit(Effect.raceFirst(heard, file.beside(REGISTRATION_SUFFIX).untilGone));
       yield* queue.stop;

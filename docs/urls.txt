@@ -211,6 +211,7 @@ docs/learn.md#the-inbox
 docs/learn.md#thread -> docs/learn/2-post-mention-reply-close.md#thread
 docs/learn.md#thread-title -> docs/learn/2-post-mention-reply-close.md#thread-title
 docs/learn.md#trigger-url
+docs/learn.md#undelivered-mention
 docs/learn.md#unreachable
 docs/learn.md#wake-command
 docs/learn.md#wake-run
@@ -351,6 +352,7 @@ docs/reference/cli.md#cookout-nudge-snooze
 docs/reference/cli.md#cookout-react
 docs/reference/cli.md#cookout-runner-install
 docs/reference/cli.md#cookout-runner-logs
+docs/reference/cli.md#cookout-runner-redeliver
 docs/reference/cli.md#cookout-runner-register
 docs/reference/cli.md#cookout-runner-start
 docs/reference/cli.md#cookout-runner-status
@@ -622,6 +624,7 @@ docs/reference/refusals.md#rate_limited
 docs/reference/refusals.md#reaction_not_found
 docs/reference/refusals.md#refusals
 docs/reference/refusals.md#reply_in_other_channel
+docs/reference/refusals.md#runner_not_running
 docs/reference/refusals.md#s3_endpoint_invalid
 docs/reference/refusals.md#s3_settings_missing
 docs/reference/refusals.md#scheduled_message_not_found

@@ -6,7 +6,7 @@ import type { Spawner } from "./wake-queue.ts";
 import { listenAll } from "./runner-registrations.ts";
 import { refused } from "./output.ts";
 import { registrationsFound } from "./registrations.ts";
-import { runPlace } from "./wake-run.ts";
+import { runPlace } from "./run-place.ts";
 import { unreadableReport } from "./runner-unreadable.ts";
 
 const noRegistrations: CallFailure = {

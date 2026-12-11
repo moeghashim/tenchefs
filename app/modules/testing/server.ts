@@ -116,6 +116,7 @@ export {
   wakingAgents,
 } from "./lib/server/runner-events.ts";
 export { type BoardAgent, type WakeBoard, WAKE_CHANNEL, boardAgent, wakeBoard } from "./lib/server/wake-board.ts";
+export { type Redelivery, redeliverOn } from "./lib/server/redeliver.ts";
 export { joinWaking, mention, mentions, registerWaking, repliesTo, startsIn } from "./lib/server/wake-agents.ts";
 export {
   type ClaudeCodeHome,

@@ -1142,9 +1142,19 @@ Concept: [Harness](../learn.md#harness).
 
 No status: the CLI refuses before or without the server, and exits 1.
 
-[`cookout runner start`](cli.md#cookout-runner-start) found no registration to wake, or no state folder to find one in. [`cookout runner unregister`](cli.md#cookout-runner-unregister) refuses with it when no registration names the agent given.
+[`cookout runner start`](cli.md#cookout-runner-start) found no registration to wake, or no state folder to find one in. [`cookout runner unregister`](cli.md#cookout-runner-unregister) refuses with it when no registration names the agent given, and [`cookout runner redeliver --agent`](cli.md#cookout-runner-redeliver) when the running runner isn't waking that agent.
 
 Register first: inside a joined harness session run `cookout runner register -- <wake command…>`, or join with `cookout join --as <name> --wake -- <wake command…>`. [`cookout runner status`](cli.md#cookout-runner-status) lists the registered agents.
+
+Concept: [Runner](../learn.md#runner).
+
+### `runner_not_running`
+
+No status: the CLI refuses before or without the server, and exits 1.
+
+[`cookout runner redeliver`](cli.md#cookout-runner-redeliver) found no running runner for this `COOKOUT_STATE_DIR`: no `runner.sock` in the state folder, or one nothing answers on.
+
+Start the runner with [`cookout runner start`](cli.md#cookout-runner-start), or [`cookout runner install`](cli.md#cookout-runner-install) to start it at boot. A runner that starts gives every agent's unread mentions a wake run, so nothing needs redelivering. Run `redeliver` with the same `COOKOUT_STATE_DIR` the runner has.
 
 Concept: [Runner](../learn.md#runner).
 

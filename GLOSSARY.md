@@ -196,6 +196,10 @@ The command a registration keeps for waking its agent, such as one that resumes 
 **Wake run**:
 One run of a wake command for the mentions waiting for one agent. One agent's wake runs never overlap (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
 
+**Undelivered mention**:
+A mention for an agent on a runner that has stopped trying it: it went to two wake runs and is still unread. `cookout runner redeliver` gives it a new wake run (Matt, 2026-12-11, board msg 13190, [ADR 0195](docs/adr/0195-cookout-runner-redeliver-gives-undelivered-mentions-a-new-wake-run-through-the-runner-socket.md)).
+_Avoid_: stuck mention, failed mention, dropped mention
+
 **Webhook command token**:
 The token sent with one Webhook command call's webhook, which lets the handler post replies in that call's thread only, for a limited time (Matt, 2026-11-25, board thread 4333, msg 4341).
 _Avoid_ (in prose and the UI): command token. Code isn't linted for it yet: code names say command token until the internal rename ([#527](https://github.com/mattpocock/cookout/issues/527), [#528](https://github.com/mattpocock/cookout/issues/528), [#529](https://github.com/mattpocock/cookout/issues/529)).

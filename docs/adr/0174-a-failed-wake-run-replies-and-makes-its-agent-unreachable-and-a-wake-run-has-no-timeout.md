@@ -25,3 +25,5 @@ The mention's author learns the agent tried and failed, and the owner learns onc
 - A run that can't be started at all (`wake_command_failed`) ends as a run that exited 0 does: it isn't a failure this ADR reports.
 - The failure is kept in memory only: a server restart forgets it, as it forgets a runner's wake run.
 - A wake run that hangs holds its agent's queue until someone ends its process: mentions heard meanwhile wait for the next run, as during any long run. If hangs prove a problem, a timeout can come back.
+
+Superseded in part on 2026-12-11 by [ADR 0195](0195-cookout-runner-redeliver-gives-undelivered-mentions-a-new-wake-run-through-the-runner-socket.md): the reply to a mention's second failed run adds "This mention is undelivered: run `cookout runner redeliver` on <host> once it's fixed." (mattpocock/cookout#1199).

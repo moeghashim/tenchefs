@@ -1,20 +1,13 @@
 import { Array as Arr, Effect, Fiber, Function, Option, Record, Schema, String as Str, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import type { FileSystem, Path } from "effect";
 import type { RunOutput, RunnerLog } from "./runner-log.ts";
 import { home, proxyEnvironment, wakeRunVariable } from "../../../config/server.ts";
 import { printErrorLine, printLine } from "./output.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
+import type { RunPlace } from "./run-place.ts";
 import type { WakeRunFailure } from "../../../presence/index.ts";
-import { runnerLog } from "./runner-log.ts";
-import { stateFolderPath } from "./state-folder.ts";
-
-interface RunPlace {
-  readonly log: RunnerLog;
-  readonly stateFolder: string;
-}
 
 interface Woken {
   readonly items: readonly InboxItem[];
@@ -23,14 +16,6 @@ interface Woken {
   readonly registration: Registration;
   readonly settle: (failure: Option.Option<WakeRunFailure>) => Effect.Effect<void>;
 }
-
-const runPlace: Effect.Effect<Option.Option<RunPlace>, never, FileSystem.FileSystem | Path.Path> = Effect.flatMap(
-  stateFolderPath,
-  (folder) =>
-    Effect.transposeOption(
-      Option.map(folder, (stateFolder) => Effect.map(runnerLog(stateFolder), (log) => ({ log, stateFolder }))),
-    ),
-);
 
 const SUCCESS = 0;
 const FORCE_KILL_AFTER = "5 seconds";
@@ -149,4 +134,4 @@ function wakeRun(woken: Woken): Effect.Effect<void, never, ChildProcessSpawner.C
   });
 }
 
-export { type RunPlace, runPlace, wakeRun };
+export { wakeRun };

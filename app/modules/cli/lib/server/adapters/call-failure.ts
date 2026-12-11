@@ -19,6 +19,7 @@ const cliErrorCodes = [
   "agent_join_request_expired",
   "not_joined",
   "not_registered",
+  "runner_not_running",
   "service_command_failed",
   "systemd_user_bus_missing",
   "unsupported_platform",

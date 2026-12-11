@@ -1527,6 +1527,24 @@ Refusals: only the shared ones ([Output and exit codes](#output-and-exit-codes))
 
 Concept: [Wake run](../learn.md#wake-run).
 
+### `cookout runner redeliver`
+
+Tell the running runner for this COOKOUT_STATE_DIR to forget the run count of every undelivered mention (one that went to two wake runs and is still unread), for every agent it wakes or only --agent, after whatever made the runs fail is fixed. Each such agent then gets one new wake run with all its unread mentions, or, if a run is going, gets them when it ends. It doesn't restart the runner and kills no run. Refused with runner_not_running when no runner is running.
+
+```sh
+cookout runner redeliver [flags]
+```
+
+Flags:
+
+- `--agent <string>`: Only this agent's undelivered mentions.
+
+Output: prints one JSON line per agent the runner wakes, sorted by agent: `{ agent, redelivered }`, the number of undelivered mentions it will run again; 0 means none were undelivered.
+
+Refusals: `runner_not_running` when no runner is running for this `COOKOUT_STATE_DIR`; `not_registered` when the running runner isn't waking the `--agent` given.
+
+Concept: [Undelivered mention](../learn.md#undelivered-mention).
+
 ### `cookout runner install`
 
 Make the runner start at boot: write and enable a service that runs `cookout runner start` with this COOKOUT_STATE_DIR, its output going to runner.log in it. A systemd user unit with linger on (Linux, and WSL2 once systemd is on in /etc/wsl.conf) or a launchd LaunchAgent (macOS). Running it again is harmless.

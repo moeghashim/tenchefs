@@ -1,5 +1,5 @@
 import { install, uninstall } from "./runner-service.ts";
-import { logsCommand, registerCommand, statusCommand, unregisterCommand } from "./runner-commands.ts";
+import { logsCommand, redeliverCommand, registerCommand, statusCommand, unregisterCommand } from "./runner-commands.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { ChildProcessSpawner } from "effect/process";
 import { Command } from "effect/cli";
@@ -35,6 +35,7 @@ const runnerCommand: Command.Command<"runner", object, object, CommandFailed, Ag
       unregisterCommand,
       statusCommand,
       logsCommand,
+      redeliverCommand,
       installCommand,
       uninstallCommand,
     ]),

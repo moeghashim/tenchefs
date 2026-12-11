@@ -3,6 +3,7 @@ import { Array as Arr, Console, Effect, Option } from "effect";
 import { SESSION_ID_PLACEHOLDER, registerHere, unregister } from "./registrations.ts";
 import { answered, printAnswer, printLine, refused } from "./output.ts";
 import { runnerStatus, statusLines } from "./runner-state.ts";
+import { redeliverVia } from "./runner-redeliver.ts";
 import { runnerEvents } from "./runner-log.ts";
 
 const wakeCommandArgument = Argument.String("wake-command").pipe(
@@ -87,4 +88,24 @@ const logsCommand = Command.make("logs", { agent: logsAgentArgument }, ({ agent 
   ),
 );
 
-export { logsCommand, registerCommand, statusCommand, unregisterCommand };
+const redeliverAgentFlag = Flag.String("agent").pipe(
+  Flag.optional,
+  Flag.withDescription("Only this agent's undelivered mentions."),
+);
+
+const redeliverCommand = Command.make("redeliver", { agent: redeliverAgentFlag }, ({ agent }) =>
+  Effect.matchEffect(redeliverVia(agent), {
+    onFailure: refused,
+    onSuccess: (lines) => Effect.forEach(lines, printLine, { concurrency: 1, discard: true }),
+  }),
+).pipe(
+  Command.withDescription(
+    "Tell the running runner for this COOKOUT_STATE_DIR to forget the run count of every undelivered mention " +
+      "(one that went to two wake runs and is still unread), for every agent it wakes or only --agent, after " +
+      "whatever made the runs fail is fixed. Each such agent then gets one new wake run with all its unread " +
+      "mentions, or, if a run is going, gets them when it ends. It doesn't restart the runner and kills no run. " +
+      "Refused with runner_not_running when no runner is running.",
+  ),
+);
+
+export { logsCommand, redeliverCommand, registerCommand, statusCommand, unregisterCommand };

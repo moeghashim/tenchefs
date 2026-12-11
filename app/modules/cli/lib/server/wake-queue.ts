@@ -1,4 +1,4 @@
-import { Array as Arr, Deferred, Effect, Fiber, FiberSet, Option, Queue, Ref } from "effect";
+import { Array as Arr, Deferred, Effect, Fiber, FiberSet, Function, Option, Queue, Ref } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import type { During, Heard, Spawner, Waiting } from "./wake-waiting.ts";
 import type { InboxItem, MessageId } from "../../../sdk/index.ts";
@@ -9,22 +9,26 @@ import {
   isMention,
   nothingWaiting,
   takeQueued,
+  undeliveredAmong,
   unreadAmong,
   withHeard,
   withHeld,
   withLeft,
+  withRedelivered,
   withReleased,
   withRetried,
   withRun,
 } from "./wake-waiting.ts";
 import { intoRunning, liveFirst, refusedAsBusy } from "./live-delivery.ts";
 import type { Registration } from "./registrations.ts";
-import type { RunPlace } from "./wake-run.ts";
+import type { RunPlace } from "./run-place.ts";
 import type { Scope } from "effect";
 import type { WakeRunFailure } from "../../../presence/index.ts";
 import { callClient } from "./adapters/sdk.ts";
 import { printLine } from "./output.ts";
 import { wakeRun } from "./wake-run.ts";
+
+const NONE_REDELIVERED = 0;
 
 interface Waking {
   readonly asAgent: ClientWithAgentSessionState;
@@ -37,6 +41,7 @@ interface Waking {
 interface WakeQueue {
   readonly catchUp: Effect.Effect<void, CallFailure>;
   readonly hear: (item: InboxItem) => Effect.Effect<void>;
+  readonly redeliver: Effect.Effect<number>;
   readonly standDown: Effect.Effect<void>;
   readonly stop: Effect.Effect<void>;
 }
@@ -81,7 +86,13 @@ function runGiven(queued: Queued) {
         return;
       }
       function settle(failure: Option.Option<WakeRunFailure>): Effect.Effect<void> {
-        return Option.match(failure, { onNone: () => during.ended, onSome: (failed) => during.failed(failed, given) });
+        return Option.match(failure, {
+          onNone: () => during.ended,
+          onSome: (failed) =>
+            Effect.flatMap(Effect.map(change(Function.identity), undeliveredAmong(given)), (undelivered) =>
+              during.failed(failed, given, undelivered),
+            ),
+        });
       }
       const run = Effect.ensuring(
         wakeRun({ items: given, place, refusedAsBusy: refusedAsBusy(registration), registration, settle }),
@@ -250,6 +261,12 @@ function wakeQueue(waking: Waking): Effect.Effect<WakeQueue, never, Scope.Scope 
     return {
       catchUp: Effect.andThen(change(withReleased), Effect.flatMap(mentionsOf(waking.asAgent), hearAll)),
       hear: (item: InboxItem) => hearAll([item]),
+      redeliver: Effect.gen(function* forgetRunCounts() {
+        const mentions = yield* Effect.orElseSucceed(mentionsOf(waking.asAgent), Arr.empty);
+        const count = yield* Ref.modify(state, withRedelivered(mentions));
+        yield* Effect.when(Queue.offer(signal, true), Effect.succeed(count > NONE_REDELIVERED));
+        return count;
+      }),
       standDown: Effect.asVoid(change(withHeld)),
       stop: Effect.andThen(Deferred.succeed(stopping, true), Fiber.join(running)),
     };

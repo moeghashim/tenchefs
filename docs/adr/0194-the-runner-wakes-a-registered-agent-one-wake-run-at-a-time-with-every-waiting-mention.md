@@ -35,3 +35,5 @@ Giving each mention its own run woke an agent twice for two quick mentions, thou
 - Two quick mentions get one answer each from an agent that acks what it answers. A run that fails or doesn't ack is retried once, not forever; the failure itself showing on the board is [ADR 0174](0174-a-failed-wake-run-replies-and-makes-its-agent-unreachable-and-a-wake-run-has-no-timeout.md).
 - An ack marks everything before it in its thread or channel read, so an agent acking one mention may mark earlier ones read, inside a run or not; those are then neither delivered, run nor retried.
 - The registration keeps the registering session's `PATH`, so a runner started from another shell still finds `claude` and `cookout`. Anything else a wake command needs in its environment goes in as `env NAME=value …` at the start of its argv.
+
+Superseded in part on 2026-12-11 by [ADR 0195](0195-cookout-runner-redeliver-gives-undelivered-mentions-a-new-wake-run-through-the-runner-socket.md): `cookout runner redeliver` forgets the run counts of undelivered mentions, which then get a new wake run, so the two-run limit has a way back (mattpocock/cookout#1199).
