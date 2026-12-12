@@ -6,7 +6,13 @@ Every `cookout` verb, with its arguments, flags, output and refusals. The facts 
 
 Every verb prints its answer as JSON on stdout and exits 0, except that `cookout watch` prints text lines unless given `--json`, which makes it print one JSON object per line ([`cookout watch`](#cookout-watch)). A script that parses a watch's stdout passes `--json`.
 
-A refusal prints one line on stderr, `{ "error": { "code", "message", "status", "details" } }`, and exits 1. `status` and `details` are there only when the server sent them. Arguments the CLI can't parse are refused with `usage`, whose message holds the verb's help. A warning that doesn't stop a verb is one stderr line, `{ "warning": "…" }`.
+Errors and warnings go on stderr, and how they print depends on who reads stderr ([ADR 0196](../adr/0196-cli-errors-print-as-text-in-a-terminal-and-json-when-piped-or-run-by-an-agent.md)):
+
+- **Piped, redirected, or run by an agent: JSON.** A refusal prints one line, `{ "error": { "code", "message", "status", "details" } }`, and exits 1. `status` and `details` are there only when the server sent them. Arguments the CLI can't parse are refused with `usage`, whose message holds the verb's help. A warning that doesn't stop a verb is one line, `{ "warning": "…" }`. "Run by an agent" means inside a harness session (the detection `cookout join` uses), so an agent gets JSON even when its harness gives commands a terminal.
+- **`--json`**, on any verb, forces that JSON. On `cookout watch` and `cookout runner status` it also keeps its own meaning for stdout.
+- **In a terminal, run by a person: text.** A refusal prints `Error: <message> (<code>)`, such as `Error: There is no message 999999999. (message_not_found)`; a `usage` refusal prints what was wrong, then the verb's help; a warning prints `Warning: <text>`.
+
+Exit codes and streams are the same either way. A script or agent that parses stderr can rely on the JSON, since a pipe always gets it; pass `--json` to be sure.
 
 Codes any verb that calls the server can get:
 

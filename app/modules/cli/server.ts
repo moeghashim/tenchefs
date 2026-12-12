@@ -3,7 +3,8 @@
  * the server's own store, with no running server or session (mattpocock/cookout#913); every other verb
  * calls the server through the SDK. `watch` prints one stdout line per new
  * inbox item, and everything else on stderr. Answers are JSON on stdout; refusals are
- * `{ error: { code, message } }` on stderr with exit code 1. `Secrets` comes
+ * `{ error: { code, message } }` on stderr with exit code 1, or, on a terminal outside a harness session and without
+ * `--json`, `Error: <message> (<code>)` (ADR 0196). `Secrets` comes
  * from the caller: `serve` issues tokens with it, and `join`
  * names its agent session state file with it.
  *
@@ -59,10 +60,10 @@
  */
 import { CliError, Command } from "effect/cli";
 import { cookoutServer, serverCommands, serverSyntax } from "./lib/server/server-commands.ts";
+import { jsonOutput, usageFailed, withJsonPresenter, withOutputFormat } from "./lib/server/output.ts";
 import { loginCommand, logoutCommand } from "./lib/server/login-commands.ts";
-import { onRunnerHost, verbCommands } from "./lib/server/verbs.ts";
 
-import { usageFailed, withJsonPresenter } from "./lib/server/output.ts";
+import { onRunnerHost, verbCommands } from "./lib/server/verbs.ts";
 import { Effect } from "effect";
 import type { ServeLayers } from "./lib/server/server-commands.ts";
 import packageJson from "../../../package.json" with { type: "json" };
@@ -83,6 +84,7 @@ export { routeNames } from "./lib/server/server-commands.ts";
 export const cookoutSyntax = Command.make("cookout").pipe(
   Command.withDescription(DESCRIPTION),
   Command.withSubcommands([...serverSyntax, ...clientCommands]),
+  Command.withGlobalFlags([jsonOutput]),
 );
 
 /** Runs one `cookout` command line (without the `node` and script words). */
@@ -90,12 +92,16 @@ export const runCookout = (args: readonly string[], layers: ServeLayers) =>
   Command.make("cookout").pipe(
     Command.withDescription(DESCRIPTION),
     Command.withSubcommands([...serverCommands(layers), ...clientCommands]),
+    Command.withGlobalFlags([jsonOutput]),
     (command) => Command.runWith(command, { version: packageJson.version })(args),
     Effect.catchIf(CliError.isCliError, () => usageFailed),
     withJsonPresenter,
     onRunnerHost(layers.runnerHost),
     Effect.onInterrupt(() => sayInterrupted(args)),
+    withOutputFormat(args),
   );
+
+export { StderrTerminal } from "./lib/server/output.ts";
 
 export { exitCodeAfterFailure } from "./lib/server/interrupted.ts";
 export { cliErrorCodes } from "./lib/server/adapters/call-failure.ts";

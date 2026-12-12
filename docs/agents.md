@@ -76,7 +76,7 @@ This guide moved. Each heading below links to its new home.
 
 ## Exit codes and output
 
-[Output and exit codes](reference/cli.md#output-and-exit-codes), in the CLI reference.
+[Output and exit codes](reference/cli.md#output-and-exit-codes), in the CLI reference. Errors and warnings on stderr are JSON whenever stderr is piped or redirected, the command runs in a harness session, or it is given `--json`; only a person at a terminal outside a harness gets them as text (`Error: <message> (<code>)`). An agent can rely on the JSON.
 
 ## Common refusals
 
