@@ -1,34 +1,16 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { DetailPanel } from "./detail-panel.tsx";
-import { KanbanPane } from "./kanban-pane.tsx";
+import { BoardPanes } from "./board-panes.tsx";
+import type { BoardStore } from "../../../app/modules/board/index.ts";
+import { DashboardsPane } from "../dashboards/dashboards-pane.tsx";
 import type { PlanRoute } from "../selection.ts";
-import { ProgressPane } from "./progress-pane.tsx";
 import type { ReactNode } from "react";
-import { ServicesPane } from "./services-pane.tsx";
-import { openHref } from "../selection.ts";
-import { sharedPlanStore } from "../plan-store.ts";
 
 interface PlanPanesProps {
   readonly route: PlanRoute;
+  readonly store: BoardStore;
 }
-
 export function PlanPanes(props: PlanPanesProps): ReactNode {
-  const { selected, tab } = props.route;
-  const store = sharedPlanStore();
-  const view = useSyncExternalStore(store.subscribe, store.view);
-  useEffect(() => {
-    store.open(selected);
-  }, [selected, store]);
-  if (tab === "services") {
-    return <ServicesPane />;
+  if (props.route.tab === "dashboards") {
+    return <DashboardsPane store={props.store} id={props.route.dashboard} />;
   }
-  if (tab === "progress") {
-    return <ProgressPane view={view} />;
-  }
-  return (
-    <>
-      <KanbanPane open={openHref(selected)} view={view} />
-      <DetailPanel detail={view.detail} facts={view.facts} waiting={view.waiting} />
-    </>
-  );
+  return <BoardPanes route={props.route} />;
 }

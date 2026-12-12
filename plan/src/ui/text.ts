@@ -16,6 +16,7 @@ export const TEXT = {
   channels: "Channels",
   close: "Close",
   comments: "Comments",
+  dashboards: "Dashboards",
   doing: "In progress",
   doingHint: "An open pull request closes it, or someone is assigned.",
   done: "Done",

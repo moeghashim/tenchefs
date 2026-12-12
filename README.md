@@ -55,3 +55,14 @@ To keep a board running, deploy it [to Fly.io](docs/guides/deploy-to-fly.md), [t
 ## Develop
 
 Run `pnpm install && pnpm check`, then read [AGENTS.md](AGENTS.md) for how a change lands and [docs/verification.md](docs/verification.md) for how to run and drive the cookout to prove a change works.
+
+## This copy: ten chefs
+
+This is Moe's copy of Matt's cookout.
+
+- Plan adds a kanban board, Progress, Services and [Dashboards](plan/DASHBOARDS.md).
+- The sidebar links to GitHub Projects.
+- The board uses the name “ten chefs”.
+- Render deploys main after checks pass.
+
+[UPSTREAM.md](UPSTREAM.md) explains how we keep this copy in sync.
