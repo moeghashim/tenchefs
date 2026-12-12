@@ -63,8 +63,9 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   upstream's change and re-add ours:
   - `app/modules/paths/index.ts`: imports `PlanRoute` and `planMatch` from `plan/src/selection.ts`,
     adds `PlanRoute` to the `Route` union, `"plan"` to `UNLINKED`, and `planMatch` last in `matchers`.
-  - `app/modules/routes/lib/section-panes.tsx`: imports `PlanPanes` from `plan/src/ui/plan-panes.tsx` and
-    passes it the board store when `route.name === "plan"`.
+  - `app/modules/routes/lib/route-panes.tsx`: an `isSection` guard (`plan` or `schedules`) renders our
+    `section-panes.tsx` in place of upstream's direct `SchedulesPanes` call. `section-panes.tsx` (ours)
+    renders `PlanPanes` from `plan/src/ui/plan-panes.tsx` with the board store, or `SchedulesPanes`.
   - `app/modules/page-title/index.ts`: `plan: "Plan"` in `FIXED`.
   - `app/modules/views/lib/sidebar-links.tsx` renders our `sidebar-views.tsx`. It holds the Plan and GitHub Projects links.
   - `app/modules/brand/index.ts` sets `GITHUB_PROJECTS_URL`.
