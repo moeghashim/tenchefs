@@ -4,7 +4,7 @@ import type { ChannelName, MessageId } from "../../../app/modules/sdk/index.ts";
 import { useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Report } from "./report.tsx";
-import { latestDashboard } from "./spec.ts";
+import { latestDashboard } from "./latest.ts";
 import { threadOf } from "../../../app/modules/board/index.ts";
 import { words } from "./labels.ts";
 

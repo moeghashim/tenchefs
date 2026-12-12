@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { latestDashboard, parseDashboard } from "../../../../plan/src/dashboards/spec.ts";
+import { latestDashboard } from "../../../../plan/src/dashboards/latest.ts";
+import { parseDashboard } from "../../../../plan/src/dashboards/spec.ts";
 
 const horizontal = "x";
 const vertical = "y";

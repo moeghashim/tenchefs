@@ -1,4 +1,4 @@
-import type { Current } from "./spec.ts";
+import type { Current } from "./latest.ts";
 import { DASHBOARDS } from "../selection.ts";
 import { DashboardBlocks } from "./dashboard-blocks.tsx";
 import type { MessageId } from "../../../app/modules/sdk/index.ts";
