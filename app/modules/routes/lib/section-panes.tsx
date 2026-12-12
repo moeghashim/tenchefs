@@ -14,7 +14,7 @@ interface SectionPanesProps {
 export function SectionPanes(props: SectionPanesProps): ReactNode {
   const { route } = props;
   if (route.name === "plan") {
-    return <PlanPanes route={route} />;
+    return <PlanPanes route={route} store={props.stores.boardStore} />;
   }
   return <SchedulesPanes route={route} stores={props.stores} />;
 }

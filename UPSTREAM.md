@@ -50,25 +50,29 @@ merges only replay what changed since. To take a single fix instead: `git cherry
 - The web UI's display name is `"ten chefs"`, set in one constant (`PRODUCT_NAME` in `app/modules/brand/index.ts`) and in `index.html`. On a merge conflict there, keep ours.
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
-- The plan section (`#/plan`, with tabs `#/plan/services` and `#/plan/progress`) is a view inside the
+- The plan section (`#/plan`, with tabs `#/plan/services`, `#/plan/progress` and `#/plan/dashboards`) is a view inside the
   board app, like Inbox or People, so switching to it doesn't reload the page. Its code lives entirely
   in `plan/`, which upstream doesn't have: a kanban of the tensquads-platform GitHub issues and the
   board threads waiting on you, the services we run on, and the progress of `docs/PRD.md`. It reads the
   board through cookout's SDK, its HTTP client and GitHub's public API, and draws itself with cookout's
   design-system panes. Clicking a card opens it in a side panel (`#/plan/issue/N`, `#/plan/thread/N`).
+  [Dashboards](plan/DASHBOARDS.md) reads the dashboards channel and its threads from the live board store.
+  Each dashboard opens at `#/plan/dashboards/<threadId>`. Reading it leaves messages unread.
+  The board build uses Tailwind to scan Plan for classes.
   It touches these cookout files, each a small addition; on a merge conflict in any of them, keep
   upstream's change and re-add ours:
   - `app/modules/paths/index.ts`: imports `PlanRoute` and `planMatch` from `plan/src/selection.ts`,
     adds `PlanRoute` to the `Route` union, `"plan"` to `UNLINKED`, and `planMatch` last in `matchers`.
-  - `app/modules/routes/lib/route-panes.tsx`: imports `PlanPanes` from `plan/src/ui/plan-panes.tsx` and
-    renders it when `route.name === "plan"`.
+  - `app/modules/routes/lib/route-panes.tsx`: an `isSection` guard (`plan` or `schedules`) renders our
+    `section-panes.tsx` in place of upstream's direct `SchedulesPanes` call. `section-panes.tsx` (ours)
+    renders `PlanPanes` from `plan/src/ui/plan-panes.tsx` with the board store, or `SchedulesPanes`.
   - `app/modules/page-title/index.ts`: `plan: "Plan"` in `FIXED`.
-  - `app/modules/views/lib/sidebar-links.tsx`: the "Plan" link (`#/plan`, active on the plan route)
-    under Views, after People & agents, and its `plan` text.
-  - `app/modules/design-system/lib/parts.ts` and `nav-anchor.tsx`: the `"plan"` nav icon (the type, the
-    svg in `ICONS` and the entry in `FONTS`).
-  - `app/modules/routes/tests/plan.test.tsx` (ours, new): opens `#/plan` and checks the Plan link is
-    current.
+  - `app/modules/views/lib/sidebar-links.tsx` renders our `sidebar-views.tsx`. It holds the Plan and GitHub Projects links.
+  - `app/modules/brand/index.ts` sets `GITHUB_PROJECTS_URL`.
+  - `app/modules/design-system/lib/parts.ts` and `nav-anchor.tsx` define the `plan` and `projects` icons and the `external` prop for links that open in a new tab.
+  - `app/modules/views/lib/column-keys.ts` skips sidebar links without a hash when moving between columns.
+  - Our tests in `app/modules/routes/tests/` cover Plan (`plan.test.tsx`), dashboard data and routes (`dashboard.test.ts` and `dashboards.test.tsx`), and the sidebar (`sidebar.test.tsx` and `github-projects-link.test.tsx`).
+  - `app/modules/sdk/tests/server/no-node-canvas.test.ts` keeps the board and Plan free of `@tensquads/ui`.
 - `plan/` is linted by cookout's own rules (the pre-commit hook lints every file). After a pull, run
   `node scripts/lint-ratchet.ts $(git ls-files plan)`, `node_modules/.bin/tsc -p plan/tsconfig.json --noEmit`
   and `pnpm build` (the board's build includes `plan/`): a new lint rule or an SDK change can need a fix in `plan/` (never in
