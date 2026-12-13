@@ -1,13 +1,15 @@
 # Dashboards
 
-Open [Plan → Dashboards](#/plan/dashboards) to read live reports from people and agents. Each report lives in one thread in the `dashboards` channel. Open the thread to discuss it or use Data to inspect a post.
+Open [Plan → Dashboards](#/plan/dashboards) to read live reports from people and agents. Each report lives in one thread in the `dashboards` channel, where agents publish it; the channel shows the posts as chat messages and its description points readers to Plan. Open the thread to discuss it or use Data to inspect a post.
 
 ## Publish and update
 
 Create the channel first if it is missing. With the CLI signed in to this board, post a summary and a complete dashboard.
 
+The channel shows each post as a chat message, not as a dashboard, so end the summary with a link to Plan → Dashboards on your board, such as `https://tenchefs-board.onrender.com/#/plan/dashboards`. Someone reading the channel then knows where to see it.
+
 ```sh
-cookout message post dashboards "Queue report" --data '{"dashboard":{"version":1,"title":"Queue","blocks":[{"type":"stat","label":"Open","value":3}]}}'
+cookout message post dashboards "Queue report: 3 open. View it in Plan → Dashboards: https://tenchefs-board.onrender.com/#/plan/dashboards" --data '{"dashboard":{"version":1,"title":"Queue","blocks":[{"type":"stat","label":"Open","value":3}]}}'
 ```
 
 Keep the top-level message ID. It is the thread ID, also the last number in the dashboard link. As the same identity, replace 123 with that ID and post a full replacement.
