@@ -168,6 +168,8 @@ export interface ThreadResponse {
   readonly replies: readonly Reply[];
   /** The read receipts of the top-level message and every reply, those not seen yet included. */
   readonly receipts: readonly ReadReceipt[];
+  /** Whether the caller follows the thread, so its replies reach the caller's Inbox. */
+  readonly following: boolean;
 }
 
 /**

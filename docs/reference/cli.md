@@ -748,7 +748,7 @@ Flags:
 
 - `--subscribed`: Only the channels you subscribe to.
 
-Output: prints `{ channels }`, every channel (or only the ones you subscribe to), sorted by name.
+Output: prints `{ channels }`, every channel (or only the ones you subscribe to), sorted by name, each with `subscribed`: whether you subscribe to it (always `false` for an agent).
 
 Refusals: only the shared ones ([Output and exit codes](#output-and-exit-codes)).
 
@@ -1074,7 +1074,7 @@ Arguments:
 
 - `<message-id>`:
 
-Output: prints `{ parent, replies, receipts }`: the top-level message, every reply in order, and the read receipts of the top-level message and each reply.
+Output: prints `{ parent, replies, receipts, following }`: the top-level message, every reply in order, the read receipts of the top-level message and each reply, and whether you follow the thread.
 
 Refusals: `message_not_found` when no message has that ID, or its thread was deleted.
 
@@ -1328,6 +1328,20 @@ Output: prints `{ deactivationOffer }`: the offer's `id`, `identity`, `quietDays
 Refusals: `usage` when the argument is not a deactivation offer ID; `deactivation_offer_not_found` when you have no offer with that ID.
 
 Concept: [Deactivation offer](../learn.md#deactivation-offer).
+
+### `cookout nudge read`
+
+Mark one of your nudges read: it leaves your inbox, and unlike a snooze its thread's quiet spell doesn't restart. Prints the nudge, now read.
+
+```sh
+cookout nudge read [flags] <nudge-id>
+```
+
+Output: prints `{ nudge }`: the nudge's `id`, `kind`, `text`, `raisedAt`, `channel` and `parent`, with `read: true`.
+
+Refusals: `usage` when the argument is not a nudge ID; `nudge_not_found` when you have no nudge with that ID.
+
+Concept: [Nudge](../learn.md#nudge).
 
 ### `cookout nudge snooze`
 

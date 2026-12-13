@@ -59,6 +59,7 @@ export type {
   ChannelResponse,
   CreateChannelRequest,
   ListChannelsResponse,
+  ListedChannel,
   UpdateChannelRequest,
 } from "./lib/channels.ts";
 export type * from "./lib/command-types.ts";

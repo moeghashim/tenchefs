@@ -87,7 +87,7 @@ Whether, and when, an identity has seen a message: its read position in the mess
 
 A nudge is a reminder in the inbox, for a thread's starter, that an open thread has gone quiet. When a thread you started has had no new message and no reopen for 3 days, you get a nudge: close the thread, or follow up in it. If it stays quiet, a second comes 7 days after the first, and then none until it has new activity. A closed thread gets none.
 
-Closing the thread, replying in it or reopening it meets the nudge, and it leaves your inbox. A nudge isn't a message, so acking doesn't take it. A Deactivated agent's nudges go to its owner. A thread quiet since before the server gained nudges gets none until it has new activity.
+Closing the thread, replying in it or reopening it meets the nudge, and it leaves your inbox. A nudge isn't a message, so acking doesn't take it. To dismiss one without closing, replying or snoozing, mark it read with [`cookout nudge read`](reference/cli.md#cookout-nudge-read) or the SDK's `markNudgeRead`. A Deactivated agent's nudges go to its owner. A thread quiet since before the server gained nudges gets none until it has new activity.
 
 ### Snooze
 

@@ -144,3 +144,32 @@ it.effect("cookout nudge snooze refuses an argument that is not a nudge ID as us
     expect(refused.stderr).toContain("0 is not a nudge ID.");
   }).pipe(Effect.provide(services)),
 );
+
+it.effect("cookout nudge read marks the caller's nudge read and prints it, and exits non-zero for another's", () =>
+  Effect.gen(function* readNudge() {
+    const { bob, cookout, env, thread } = yield* bobStartsAThread;
+    const ada = yield* Effect.andThen(lastQuietSecond, cookout.createIdentity("ada"));
+    const { nudges } = yield* answer(() => bob.client.inbox());
+    const args = ["nudge", "read", ...Arr.map(nudges, ({ id }) => `${id}`)];
+    const notAdas = yield* runCookout({ args, env: { ...env, COOKOUT_TOKEN: ada.token } });
+    const read = yield* runCookout({ args, env });
+    const inbox = yield* runCookout({ args: ["inbox"], env });
+
+    expect(notAdas).toMatchObject({ exitCode: 1, stderrJson: { error: { code: "nudge_not_found" } } });
+    expect(read).toMatchObject({
+      exitCode: EXIT_SUCCESS,
+      stdoutJson: { nudge: { kind: "first", parent: { id: thread.id }, read: true } },
+    });
+    expect(inbox).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { nudges: [] } });
+  }).pipe(Effect.provide(services)),
+);
+
+it.effect("cookout nudge read refuses an argument that is not a nudge ID as usage, naming it", () =>
+  Effect.gen(function* readNotAnId() {
+    const { env } = yield* bobStartsAThread;
+    const refused = yield* runCookout({ args: ["nudge", "read", "0"], env });
+
+    expect(refused).toMatchObject({ exitCode: 1, stderrJson: { error: { code: "usage" } } });
+    expect(refused.stderr).toContain("0 is not a nudge ID.");
+  }).pipe(Effect.provide(services)),
+);

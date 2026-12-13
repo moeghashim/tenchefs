@@ -348,6 +348,7 @@ docs/reference/cli.md#cookout-logout
 docs/reference/cli.md#cookout-message-delete
 docs/reference/cli.md#cookout-message-list
 docs/reference/cli.md#cookout-message-post
+docs/reference/cli.md#cookout-nudge-read
 docs/reference/cli.md#cookout-nudge-snooze
 docs/reference/cli.md#cookout-react
 docs/reference/cli.md#cookout-runner-install

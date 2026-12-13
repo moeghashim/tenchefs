@@ -160,7 +160,7 @@ function threadMessages(db: SqlDatabase, parentId: MessageId): Fails<readonly Me
   return db.all(sql, parentId, parentId).pipe(Effect.flatMap((rows) => Effect.forEach(rows, toMessage, ONE_AT_A_TIME)));
 }
 
-function threadOf(db: SqlDatabase, id: MessageId): Fails<Omit<ThreadResponse, "receipts"> | undefined> {
+function threadOf(db: SqlDatabase, id: MessageId): Fails<Omit<ThreadResponse, "following" | "receipts"> | undefined> {
   return Effect.gen(function* getThread() {
     const found = yield* find(db, id);
     if (Predicate.isUndefined(found)) {

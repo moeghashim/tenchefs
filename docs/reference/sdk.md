@@ -282,7 +282,7 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 #### `listChannels`
 
-`listChannels()`, `GET /v1/channels`: every channel, sorted by name.
+`listChannels()`, `GET /v1/channels`: every channel, sorted by name, each with `subscribed`: whether the caller subscribes to it.
 
 #### `listSubscribedChannels`
 
@@ -326,7 +326,7 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 
 #### `getThread`
 
-`getThread(messageId)`, `GET /v1/messages/:id/thread`: the [Thread](../../GLOSSARY.md#thread) holding the message, its top-level message and every reply in order, with their read receipts.
+`getThread(messageId)`, `GET /v1/messages/:id/thread`: the [Thread](../../GLOSSARY.md#thread) holding the message, its top-level message and every reply in order, with their read receipts and `following`: whether the caller follows it.
 
 #### `deleteMessage`
 
@@ -697,7 +697,8 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 - `CreateChannelRequest`: the body of `createChannel`.
 - `UpdateChannelRequest`: the body of `updateChannel`, `{ description }`, where `null` clears it.
 - `ChannelResponse`: the answer of `createChannel`, `getChannel`, `updateChannel`, `deleteChannel` and `restoreChannel`.
-- `ListChannelsResponse`: the answer of `listChannels` and `listSubscribedChannels`, sorted by name.
+- `ListedChannel`: a `Channel` in a list, with `subscribed`: whether the caller subscribes to it (never an agent).
+- `ListChannelsResponse`: the answer of `listChannels` and `listSubscribedChannels`, sorted by name, each a `ListedChannel`.
 - `SubscriptionResponse`: the answer of `subscribe` and `unsubscribe`.
 
 ### Messages and threads
@@ -716,7 +717,7 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 - `ThreadMovedDetails`: the `details` of 409 `thread_moved`: the thread's newer replies by others, oldest first.
 - `ListMessagesQuery`: the query of `listMessages`: `limit` and `cursor`.
 - `ListMessagesResponse`: the answer of `listMessages`: `messages`, `hasMore`, `cursor` and `receipts`.
-- `ThreadResponse`: the answer of `getThread`: `parent`, `replies` and `receipts`.
+- `ThreadResponse`: the answer of `getThread`: `parent`, `replies`, `receipts` and `following`.
 - `TopLevelMessageResponse`: the answer of `closeThread`, `reopenThread` and `setThreadTitle`.
 - `ListOpenThreadsQuery`: the query of `listOpenThreads`: `all`, `cursor` and `limit`.
 - `ListOpenThreadsResponse`: the answer of `listOpenThreads`, stalest first, with `cursor` null on the last page.

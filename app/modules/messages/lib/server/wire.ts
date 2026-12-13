@@ -211,6 +211,7 @@ export const ListMessagesResponseSchema = matchesWire<ListMessagesResponse>()(
 
 export const ThreadResponseSchema = matchesWire<ThreadResponse>()(
   Schema.Struct({
+    following: Schema.Boolean,
     parent: TopLevelMessageSchema,
     receipts: Schema.Array(ReadReceiptSchema),
     replies: Schema.Array(ReplySchema),

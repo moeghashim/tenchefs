@@ -53,9 +53,14 @@ export interface ChannelResponse {
   readonly channel: Channel;
 }
 
-/** The answer to `GET /v1/channels`: every channel, sorted by name. */
+/** A channel in a list, with whether the caller subscribes to it; an agent never does. */
+export interface ListedChannel extends Channel {
+  readonly subscribed: boolean;
+}
+
+/** The answer to `GET /v1/channels`: every channel, or with `?subscribed=true` only the caller's, sorted by name. */
 export interface ListChannelsResponse {
-  readonly channels: readonly Channel[];
+  readonly channels: readonly ListedChannel[];
 }
 
 /** `GET /v1/channels` lists channels; `POST /v1/channels` creates one, for any identity. */

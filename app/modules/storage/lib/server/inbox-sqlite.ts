@@ -260,6 +260,11 @@ function sqlInbox({ db, reader }: InboxOn): InboxSection {
       ),
     findInboxItem: (identity, id) => inboxItemOf({ db, reader }, identity, id),
     followThread: changeFollow(db, reader, FOLLOW),
+    isFollowingThread: (identity, thread) =>
+      Effect.map(
+        db.get("SELECT 1 AS found FROM follows WHERE identity_name = ? AND thread_id = ?", identity, thread),
+        isFoundRow,
+      ),
     listInbox: (identity) => inboxOf({ db, reader }, identity, NOTHING_SEEN),
     listInboxAfter: (identity, after) => inboxOf({ db, reader }, identity, after),
     listInboxHistory: (identity, page) => historyOf({ db, reader }, identity, page),

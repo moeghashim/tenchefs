@@ -80,6 +80,7 @@ export type {
   ChannelResponse,
   CreateChannelRequest,
   ListChannelsResponse,
+  ListedChannel,
   UpdateChannelRequest,
 } from "../../channels/index.ts";
 export { channelCalls };

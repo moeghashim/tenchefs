@@ -19,9 +19,18 @@ const snoozeCommand = Command.make("snooze", { id: nudgeIdArgument }, ({ id }) =
   ),
 );
 
+const readCommand = Command.make("read", { id: nudgeIdArgument }, ({ id }) =>
+  answer((client) => client.markNudgeRead(id)),
+).pipe(
+  Command.withDescription(
+    "Mark one of your nudges read: it leaves your inbox, and unlike a snooze its thread's quiet spell doesn't " +
+      "restart. Prints the nudge, now read.",
+  ),
+);
+
 const nudgeCommand = Command.make("nudge").pipe(
   Command.withDescription("Act on a nudge in your inbox."),
-  Command.withSubcommands([snoozeCommand]),
+  Command.withSubcommands([readCommand, snoozeCommand]),
 );
 
 export { nudgeCommand };

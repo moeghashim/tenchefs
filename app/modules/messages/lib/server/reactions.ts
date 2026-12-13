@@ -18,6 +18,8 @@ import type { Refusal } from "../../../http/index.ts";
 import type { Scope } from "effect";
 import { isoTimeOf } from "../../../time/server.ts";
 
+type ShownThread = Omit<ThreadResponse, "following">;
+
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 
 type Refuses<Value> = Effect.Effect<Value, Refusal | StorageUnavailable>;
@@ -94,7 +96,7 @@ function withReactions<Shown extends Message>({
   );
 }
 
-function threadWithReactions({ shown: thread, storage }: Showing<ThreadResponse>): Fails<ThreadResponse> {
+function threadWithReactions({ shown: thread, storage }: Showing<ShownThread>): Fails<ShownThread> {
   const { parent, replies } = thread;
   return Effect.map(storage.listReactions([parent.id, ...Arr.map(replies, (reply) => reply.id)]), (reactions) => {
     const counted = withCounts(reactions);
@@ -108,7 +110,7 @@ function shownPage({ shown, storage }: Showing<StoredPage>): Fails<Omit<ListMess
   );
 }
 
-function shownThread({ shown, storage }: Showing<StoredThread>): Fails<ThreadResponse> {
+function shownThread({ shown, storage }: Showing<StoredThread>): Fails<ShownThread> {
   return Effect.flatMap(threadWithReceipts({ storage, stored: shown }), (thread) =>
     threadWithReactions({ shown: thread, storage }),
   );
