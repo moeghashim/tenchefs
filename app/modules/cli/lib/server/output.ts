@@ -1,6 +1,7 @@
-import { Array as Arr, Console, Context, Effect, Option, Predicate, Schema, String as Str } from "effect";
+import { Array as Arr, Console, Context, Effect, Function, Option, Predicate, Schema, String as Str } from "effect";
 import type { Call, CallFailure } from "./adapters/sdk.ts";
 import { CliOutput, Flag, GlobalFlag } from "effect/cli";
+import { printJsonLine, printText } from "./output-lines.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import { callServer } from "./adapters/sdk.ts";
 import { harnessEnvironment } from "../../../config/server.ts";
@@ -30,7 +31,15 @@ type OutputFormat = "json" | "text";
 
 const StderrTerminal = Context.Reference<boolean>("cookout/cli/StderrTerminal", { defaultValue: () => false });
 
-const ErrorFormat = Context.Reference<OutputFormat>("cookout/cli/ErrorFormat", { defaultValue: () => "json" });
+const StdoutTerminal = Context.Reference<boolean>("cookout/cli/StdoutTerminal", { defaultValue: () => false });
+
+const jsonByDefault = Function.constant<OutputFormat>("json");
+
+const ErrorFormat = Context.Reference<OutputFormat>("cookout/cli/ErrorFormat", { defaultValue: jsonByDefault });
+
+const ResultFormat = Context.Reference<OutputFormat>("cookout/cli/ResultFormat", { defaultValue: jsonByDefault });
+
+type TextForm<Value> = (value: Value) => string;
 
 const JSON_FLAG = "--json";
 const END_OF_FLAGS = "--";
@@ -38,7 +47,7 @@ const END_OF_FLAGS = "--";
 const jsonOutput = GlobalFlag.Setting("json")({
   flag: Flag.Boolean("json").pipe(
     Flag.withDefault(false),
-    Flag.withDescription("Print errors and warnings as JSON, as when piped or run by an agent."),
+    Flag.withDescription("Print results, errors and warnings as JSON, as when piped or run by an agent."),
   ),
 });
 
@@ -62,9 +71,14 @@ function formatFor(args: readonly string[], terminal: boolean): Effect.Effect<Ou
 function withOutputFormat(args: readonly string[]) {
   return <Value, Failure, Needs>(effect: Effect.Effect<Value, Failure, Needs>): Effect.Effect<Value, Failure, Needs> =>
     Effect.gen(function* inFormat() {
-      const terminal = yield* StderrTerminal;
-      const format = yield* formatFor(args, terminal);
-      return yield* Effect.provideService(effect, ErrorFormat, format);
+      const stderrTerminal = yield* StderrTerminal;
+      const stdoutTerminal = yield* StdoutTerminal;
+      const errorFormat = yield* formatFor(args, stderrTerminal);
+      const resultFormat = yield* formatFor(args, stdoutTerminal);
+      return yield* effect.pipe(
+        Effect.provideService(ErrorFormat, errorFormat),
+        Effect.provideService(ResultFormat, resultFormat),
+      );
     });
 }
 
@@ -78,8 +92,40 @@ function textOf(line: Readonly<Record<string, unknown>>): Option.Option<string> 
   );
 }
 
-function printLine(line: Readonly<Record<string, unknown>>): Effect.Effect<void> {
-  return toLine(line).pipe(Effect.orDie, Effect.flatMap(Console.log));
+interface Printed<Value> {
+  readonly json: Effect.Effect<void>;
+  readonly text: TextForm<Value>;
+  readonly value: Value;
+}
+
+const stillJson: TextForm<unknown> = String;
+
+function inResultFormat<Value>({ json, text, value }: Printed<Value>): Effect.Effect<void> {
+  return Effect.flatMap(ResultFormat, (format) => {
+    if (format === "text" && text !== stillJson) {
+      return printText(text(value));
+    }
+    return json;
+  });
+}
+
+function printLine<Line>({ line, text }: { readonly line: Line; readonly text: TextForm<Line> }): Effect.Effect<void> {
+  return inResultFormat({ json: printJsonLine(line), text, value: line });
+}
+
+function printStillJsonLine(line: unknown): Effect.Effect<void> {
+  return printLine({ line, text: stillJson });
+}
+
+function printLines<Line>({
+  lines,
+  text,
+}: {
+  readonly lines: readonly Line[];
+  readonly text: TextForm<readonly Line[]>;
+}): Effect.Effect<void> {
+  const json = Effect.forEach(lines, printJsonLine, { concurrency: 1, discard: true });
+  return inResultFormat({ json, text, value: lines });
 }
 
 function printErrorLine(line: Readonly<Record<string, unknown>>): Effect.Effect<void> {
@@ -128,27 +174,48 @@ function withJsonPresenter<Value, Failure, Needs>(
 
 const usageFailed = Effect.fail(CommandFailed.make({ code: "usage" }));
 
-function printAnswer(value: unknown): Effect.Effect<void> {
-  return toPretty(value).pipe(Effect.orDie, Effect.flatMap(Console.log));
+function printAnswer<Value>({
+  text,
+  value,
+}: {
+  readonly text: TextForm<Value>;
+  readonly value: Value;
+}): Effect.Effect<void> {
+  const json = toPretty(value).pipe(Effect.orDie, Effect.flatMap(Console.log));
+  return inResultFormat({ json, text, value });
 }
 
 function refused(error: CallFailure): Effect.Effect<never, CommandFailed> {
   return Effect.andThen(printErrorLine({ error }), Effect.fail(CommandFailed.make({ code: error.code })));
 }
 
-function answered<Value, Needs = AgentSessionStateNeeds>(
-  effect: Effect.Effect<Value, CallFailure, Needs>,
-): Effect.Effect<void, CommandFailed, Needs> {
-  return Effect.matchEffect(effect, { onFailure: refused, onSuccess: printAnswer });
+function answered<Value, Needs = AgentSessionStateNeeds>({
+  effect,
+  text,
+}: {
+  readonly effect: Effect.Effect<Value, CallFailure, Needs>;
+  readonly text: TextForm<Value>;
+}): Effect.Effect<void, CommandFailed, Needs> {
+  return Effect.matchEffect(effect, { onFailure: refused, onSuccess: (value) => printAnswer({ text, value }) });
 }
 
-function answer<Value>(call: Call<Value>): Effect.Effect<void, CommandFailed, AgentSessionStateNeeds> {
-  return answered(callServer(call));
+function answer<Value>({
+  call,
+  text,
+}: {
+  readonly call: Call<Value>;
+  readonly text: TextForm<Value>;
+}): Effect.Effect<void, CommandFailed, AgentSessionStateNeeds> {
+  return answered({ effect: callServer(call), text });
 }
+
+export { printStderrText, printText } from "./output-lines.ts";
 
 export {
   CommandFailed,
+  ResultFormat,
   StderrTerminal,
+  StdoutTerminal,
   jsonOutput,
   withOutputFormat,
   answer,
@@ -157,7 +224,10 @@ export {
   printAnswer,
   printErrorLine,
   printLine,
+  printLines,
+  printStillJsonLine,
   printWarning,
+  stillJson,
   refused,
   usageFailed,
   withJsonPresenter,

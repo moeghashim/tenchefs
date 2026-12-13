@@ -51,7 +51,9 @@ it.effect("cookout inbox prints an agent deactivated after 90 days with no activ
     const before = yield* runCookout({ args: ["inbox"], env });
     yield* lastQuietSecond;
     const listed = yield* runCookout({ args: ["inbox"], env });
+    const shown = yield* runCookout({ args: ["inbox"], env, stdoutTerminal: true });
 
+    expect(shown.stdout).toContain(TEXT);
     expect([before, listed]).toMatchObject([
       { exitCode: EXIT_SUCCESS, stdoutJson: { deactivatedQuietAgents: [] } },
       {

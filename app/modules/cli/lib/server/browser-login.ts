@@ -1,15 +1,15 @@
-import { Console, Effect, Function } from "effect";
+import { Effect, Function } from "effect";
 import type { LoginCollectedResponse, LoginRequestStartedResponse, LogoutResponse } from "../../../logins/index.ts";
 import { pollEvery, waitingOutRateLimits } from "./collect-poll.ts";
+import { toFailure, toFailureAt } from "./adapters/sdk.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
 import type { IdentityResponse } from "../../../identities/index.ts";
 import { createCookoutClient } from "../../../sdk/index.ts";
 import { machineName } from "./adapters/machine.ts";
+import { printStderrText } from "./output.ts";
 import { saveLogin } from "./logins.ts";
-import { toFailure } from "./adapters/sdk.ts";
-import { toFailureAt } from "./adapters/http.ts";
 
 type ApprovedLogin = Extract<LoginCollectedResponse, { readonly status: "approved" }>;
 
@@ -62,7 +62,7 @@ function logInByBrowser(url: string): Effect.Effect<LoggedIn, CallFailure, Agent
     const client = yield* Effect.try({ catch: toFailure, try: () => createCookoutClient({ env: NOTHING, url }) });
     const host = yield* machineName;
     const started = yield* Effect.tryPromise({ catch: toFailureAt(url), try: () => client.startLogin({ host }) });
-    yield* Console.error(approvalPrompt(url, started));
+    yield* printStderrText(approvalPrompt(url, started));
     const { identity, token } = yield* approvalOf({ client, requestId: started.requestId, url });
     yield* saveLogin({ token, url });
     return { identity, url };

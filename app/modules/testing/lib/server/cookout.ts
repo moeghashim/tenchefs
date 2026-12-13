@@ -72,6 +72,7 @@ export type TestCookoutOptions = {
   readonly requestsPerMinute?: number;
   readonly noTokenRequestsPerMinute?: number;
   readonly flyAppName?: string;
+  readonly frameAncestors?: readonly string[];
   readonly commandCallsPerMinute?: number;
   readonly streamsPerIdentity?: number;
   readonly triggers?: "receiver" | "scripted";
@@ -195,6 +196,7 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
       Effect.gen(function* bootServer() {
         const server = cookoutServer({
           behindFly: Predicate.isNotUndefined(options.flyAppName),
+          frameAncestors: options.frameAncestors ?? [],
           host: "127.0.0.1",
           port: 0,
           publicUrl: options.publicUrl ?? "",

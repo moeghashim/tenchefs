@@ -21,6 +21,13 @@ function levelOf(unread: boolean): "for-you" | "read" {
   return "read";
 }
 
+function headingOf({ nudge, unread }: NudgeRowProps): string | null {
+  if (unread && typeof nudge.parent.title === "string") {
+    return nudge.parent.title;
+  }
+  return null;
+}
+
 export function NudgeRow(props: NudgeRowProps): ReactNode {
   const { nudge } = props;
   const { parent } = nudge;
@@ -38,6 +45,7 @@ export function NudgeRow(props: NudgeRowProps): ReactNode {
       current={false}
       count={null}
       displayName={displayName}
+      heading={headingOf(props)}
       href={hrefOf({ channel: nudge.channel.name, name: "thread", thread: parent.id })}
       level={levelOf(props.unread)}
       menu={null}

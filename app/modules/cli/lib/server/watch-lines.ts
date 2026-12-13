@@ -6,13 +6,14 @@ import type {
   NudgeEvent,
   Reaction,
 } from "../../../sdk/index.ts";
-import { Array as Arr, Console, Effect, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, String as Str, pipe } from "effect";
+import { printJsonLine, printStderrJsonLine, printText } from "./output-lines.ts";
+import type { Effect } from "effect";
 import { reactionSymbols } from "../../../messages/index.ts";
 
 type Format = "json" | "text";
 
 const SHOWN_CHARACTERS = 120;
-const toJsonLine = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 function reactedLine({ identity, reaction }: Reaction): string {
   return `@${identity} reacted with ${reactionSymbols[reaction]}`;
@@ -77,13 +78,13 @@ interface Line {
 
 function printLine({ format, json, text }: Line): Effect.Effect<void> {
   if (format === "json") {
-    return toJsonLine(json).pipe(Effect.orDie, Effect.flatMap(Console.log));
+    return printJsonLine(json);
   }
-  return Console.log(text);
+  return printText(text);
 }
 
 function note(value: unknown): Effect.Effect<void> {
-  return toJsonLine(value).pipe(Effect.orDie, Effect.flatMap(Console.error));
+  return printStderrJsonLine(value);
 }
 
 export { type Format, note, printLine, textLine };

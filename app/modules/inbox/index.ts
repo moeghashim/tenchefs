@@ -12,10 +12,10 @@ import type {
   DeactivatedQuietAgentId,
   DeactivationOffer,
   DeactivationOfferId,
-} from "./lib/deactivation-offers.ts";
+  InboxAgentJoinRequest,
+} from "./lib/notices.ts";
 import type { InboxAlert, OfflineAlertId } from "../presence/index.ts";
 import type { Message, MessageId, Reaction, TopLevelMessage } from "../messages/index.ts";
-import type { InboxAgentJoinRequest } from "./lib/agent-join-requests.ts";
 import type { IsoTime } from "../time/index.ts";
 
 declare const brand: unique symbol;
@@ -279,7 +279,7 @@ export type {
   DeactivationOffer,
   DeactivationOfferId,
   DeactivationOfferResponse,
-} from "./lib/deactivation-offers.ts";
+} from "./lib/notices.ts";
 export {
   deactivatedQuietAgentErrorCodes,
   deactivatedQuietAgentReadPath,
@@ -289,10 +289,10 @@ export {
   isDeactivatedQuietAgentId,
   isDeactivationOfferId,
   quietAgentDays,
-} from "./lib/deactivation-offers.ts";
+} from "./lib/notices.ts";
 
 /** A pending Agent join request in the Inbox of whoever may approve it (mattpocock/cookout#442). */
-export type { InboxAgentJoinRequest } from "./lib/agent-join-requests.ts";
+export type { InboxAgentJoinRequest } from "./lib/notices.ts";
 
 /** A Login alert (GLOSSARY.md); an `InboxAlert`, offline or Login (`isOfflineAlert`); the answer to marking one read. */
 export type { AdminAct, InboxAlert, LoginAlert, LoginAlertEvent, OfflineAlertResponse } from "../presence/index.ts";

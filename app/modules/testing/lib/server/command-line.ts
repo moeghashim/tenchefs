@@ -13,7 +13,12 @@ import {
   Stream,
   pipe,
 } from "effect";
-import { StderrTerminal, exitCodeAfterFailure, runCookout as runCommandLine } from "../../../cli/server.ts";
+import {
+  StderrTerminal,
+  StdoutTerminal,
+  exitCodeAfterFailure,
+  runCookout as runCommandLine,
+} from "../../../cli/server.ts";
 import { memoryStorage, storageLayer } from "../../../storage/server.ts";
 import { parseLine, setupLinkSession, signallingConsole, textOf, watched } from "./console-lines.ts";
 import type { NodeServices } from "@effect/platform-node/NodeServices";
@@ -127,6 +132,7 @@ function captured({ env, program }: Omit<CommandLine, "console">): Effect.Effect
 
 interface CookoutRun extends Invocation, Pick<ServeLayers, "runnerHost"> {
   readonly stderrTerminal?: boolean;
+  readonly stdoutTerminal?: boolean;
 }
 
 function runCookout({
@@ -134,12 +140,16 @@ function runCookout({
   env,
   runnerHost,
   stderrTerminal = false,
+  stdoutTerminal = false,
 }: CookoutRun): Effect.Effect<CliResult, never, Needs> {
   const layers = Option.match(Option.fromNullishOr(runnerHost), {
     onNone: () => verbLayers,
     onSome: (host) => ({ ...verbLayers, runnerHost: host }),
   });
-  const program = runCommandLine(args, layers).pipe(Effect.provideService(StderrTerminal, stderrTerminal));
+  const program = runCommandLine(args, layers).pipe(
+    Effect.provideService(StderrTerminal, stderrTerminal),
+    Effect.provideService(StdoutTerminal, stdoutTerminal),
+  );
   return captured({ env, program: exitCodeAfter(program) });
 }
 

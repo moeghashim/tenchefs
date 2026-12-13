@@ -10,7 +10,12 @@ import type {
   ReadPositionsResponse,
   SubscriptionResponse,
 } from "../../inbox/index.ts";
-import type { DeactivationOfferCalls, NudgeCalls, OfflineAlertCalls } from "../../inbox/client.ts";
+import type {
+  DeactivationOfferCalls,
+  InboxSummaryResponse,
+  NudgeCalls,
+  OfflineAlertCalls,
+} from "../../inbox/client.ts";
 import {
   ackAllPath,
   ackPath,
@@ -28,12 +33,14 @@ import {
   isFollowResponse,
   isInboxHistoryResponse,
   isInboxResponse,
+  isInboxSummaryResponse,
   isMarkUnreadResponse,
   isReadPositionsResponse,
   isSubscriptionResponse,
 } from "./generated/validators.js";
 import type { ClientConnection } from "./request.ts";
 import type { MessageId } from "../../messages/index.ts";
+import { inboxSummaryPath } from "../../inbox/client.ts";
 import { offlineAlertCalls } from "./offline-alerts.ts";
 import { send } from "./request.ts";
 
@@ -73,6 +80,19 @@ function ackAllBody(upTo: MessageId | AckAllRequest): AckAllRequest {
     return { upTo };
   }
   return upTo;
+}
+
+interface InboxSummaryCalls {
+  readonly inboxSummary: () => Promise<InboxSummaryResponse>;
+}
+
+function inboxSummaryCalls(server: ClientConnection): InboxSummaryCalls {
+  return {
+    inboxSummary: async () => {
+      const answer = await send(server, { isExpected: isInboxSummaryResponse, method: "GET", path: inboxSummaryPath });
+      return answer;
+    },
+  };
 }
 
 function readingCalls(server: ClientConnection): InboxCalls {
@@ -126,9 +146,12 @@ function readingCalls(server: ClientConnection): InboxCalls {
   };
 }
 
-function inboxCalls(server: ClientConnection): InboxCalls & OfflineAlertCalls & NudgeCalls & DeactivationOfferCalls {
+type AllInboxCalls = InboxCalls & InboxSummaryCalls & OfflineAlertCalls & NudgeCalls & DeactivationOfferCalls;
+
+function inboxCalls(server: ClientConnection): AllInboxCalls {
   return {
     ...readingCalls(server),
+    ...inboxSummaryCalls(server),
     ...offlineAlertCalls(server),
     ...nudgeCalls(server),
     ...deactivationOfferCalls(server),
@@ -147,4 +170,5 @@ export type {
   ReadPositionsResponse,
   SubscriptionResponse,
 } from "../../inbox/index.ts";
+export type { InboxSummaryResponse } from "../../inbox/client.ts";
 export { inboxCalls };

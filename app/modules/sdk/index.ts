@@ -13,6 +13,7 @@ import type {
   InboxHistoryQuery,
   InboxHistoryResponse,
   InboxResponse,
+  InboxSummaryResponse,
   MarkUnreadResponse,
   ReadPositionsResponse,
   SubscriptionResponse,
@@ -179,6 +180,13 @@ export type CookoutClient = CallGroups &
      * (`followed-thread`, `mention`, `subscribed-channel`), its channel and its thread's top-level message. The caller's own messages never appear. Beside them, `alerts` lists the caller's unread offline alerts, oldest first, and `nudges` its unread Nudges, oldest first about quiet threads it started, `deactivationOffers` its open Deactivation offers and `deactivatedQuietAgents` its unread deactivated quiet agents. Reading it changes nothing.
      */
     readonly inbox: () => Promise<InboxResponse>;
+    /**
+     * `GET /v1/inbox/summary`: the same inbox as `inbox`, counted, with no messages: `forYou` (the web sidebar's Inbox
+     * badge number: items for you and every unread notice), `activity` (the other items), the items by reason, and a
+     * count for each of `nudges`, `alerts`, `deactivationOffers`, `deactivatedQuietAgents` and `agentJoinRequests`.
+     * A message with several reasons counts once in `forYou`, `activity` and `items.total`. Reading it changes nothing.
+     */
+    readonly inboxSummary: () => Promise<InboxSummaryResponse>;
     /**
      * `GET /v1/inbox/history`: a page of the caller's inbox history, newest first: every message in its inbox for at
      * least one reason as things stand now (current follows and subscriptions), read or not, each once with every

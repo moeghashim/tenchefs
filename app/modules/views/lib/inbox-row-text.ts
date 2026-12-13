@@ -21,6 +21,23 @@ function contextOf(item: InboxItem): string | null {
   return `${text.slice(START, CONTEXT_LENGTH - ELLIPSIS)}…`;
 }
 
+interface TitleShown {
+  readonly heading: string | null;
+  readonly context: string | null;
+}
+
+interface TitleOf {
+  readonly forYou: boolean;
+  readonly item: InboxItem;
+}
+
+function titleOf({ forYou, item }: TitleOf): TitleShown {
+  if (forYou && typeof item.parent.title === "string") {
+    return { context: null, heading: item.parent.title };
+  }
+  return { context: contextOf(item), heading: null };
+}
+
 const WHY_TEXT = {
   "followed-thread": "New reply in a thread you follow",
   "mentioned-you": "Mentioned you",
@@ -48,4 +65,4 @@ function whyText({ item, why }: WhyOf): string {
   return WHY_TEXT[why];
 }
 
-export { contextOf, whyText };
+export { titleOf, whyText };

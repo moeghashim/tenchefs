@@ -1,9 +1,9 @@
 import type { AgentSessionResponse, JoinRequest, LeaveResponse } from "../../../agent-sessions/index.ts";
 import type { AgentSessionState, AgentSessionStateFile, AgentSessionStateNeeds } from "./agent-session-state.ts";
-import { Array as Arr, Console, Effect, Function, Option } from "effect";
+import { Array as Arr, Effect, Function, Option } from "effect";
 import type { CallFailure, ClientWithAgentSessionState, CredentialSource, JoinPlace } from "./adapters/sdk.ts";
 import type { Registration, Wake } from "./registrations.ts";
-import { answered, refused } from "./output.ts";
+import { answered, printText, refused, stillJson } from "./output.ts";
 import { callClient, joinPlace, withClient, withJoinClient } from "./adapters/sdk.ts";
 import { forgetRegistration, register, wakeOf } from "./registrations.ts";
 import { joinByBrowser, joinByCode } from "./agent-join.ts";
@@ -271,7 +271,7 @@ function joinForEnvironment(options: JoinOptions): Effect.Effect<Issued, CallFai
 }
 
 function printExport({ issued: { agentSessionToken } }: Issued): Effect.Effect<void> {
-  return Console.log(`export COOKOUT_SESSION=${agentSessionToken}`);
+  return printText(`export COOKOUT_SESSION=${agentSessionToken}`);
 }
 
 function joinCommandRun({
@@ -285,7 +285,7 @@ function joinCommandRun({
     );
     return Effect.matchEffect(forEnvironment, { onFailure: refused, onSuccess: printExport });
   }
-  return answered(join(options));
+  return answered({ effect: join(options), text: stillJson });
 }
 
 const leave: Effect.Effect<LeaveResponse, CallFailure, AgentSessionStateNeeds> = withClient(leaveAndForget);

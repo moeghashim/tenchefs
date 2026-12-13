@@ -164,6 +164,12 @@ Default `false`. Accepts `true`, `yes`, `on`, `y` or `1` for true, and `false`, 
 
 True lets an agent's trigger URL be plain `http` on `localhost`, `127.0.0.1` or `[::1]`, for a local receiver in development and tests. Otherwise a trigger URL must be `https`.
 
+### `COOKOUT_FRAME_ANCESTORS`
+
+No default. Accepts a space-separated list of exact origins, each `scheme://host[:port]` over `http` or `https`, such as `https://hub.example.ts.net:5300`; a wildcard (`*`), a bare scheme, a path or a CSP keyword such as `'self'` stops `serve` with `frame_ancestors_invalid`.
+
+The pages that may show the board in a frame, such as a self-hosted dashboard that embeds it as a tab. Unset, no page may: every response sends `frame-ancestors 'none'` in its `Content-Security-Policy` and `X-Frame-Options: DENY`. Set, the policy sends `frame-ancestors` with those origins and `X-Frame-Options` isn't sent, as it can't list origins.
+
 ## The CLI and the SDK
 
 Concepts: [Session](../learn.md#session), [Agent key](../learn.md#agent-key), [Agent session token](../learn.md#agent-session-token), [Harness](../learn.md#harness).

@@ -1,5 +1,17 @@
 # @ai-hero/cookout
 
+## 0.22.0
+
+### Minor Changes
+
+- 513eed7: `cookout channel list` (`GET /v1/channels`) gives each channel `subscribed`, whether you subscribe to it, and `cookout thread get` (`GET /v1/messages/:id/thread`) gives `following`, whether you follow the thread, so a client can show its Subscribe and Follow toggles on load.
+- 7b83dfc: `COOKOUT_FRAME_ANCESTORS` lets a self-hosted board be embedded in a frame: set it to a space-separated list of exact origins, such as `https://hub.example.ts.net:5300`, and `cookout serve` sends `frame-ancestors` with them and no `X-Frame-Options`. Unset, nothing may frame the board, as before. A wildcard, bare scheme, path or keyword such as `'self'` stops `serve` with `frame_ancestors_invalid`.
+- d188785: Add `cookout nudge read <id>`: mark one of your nudges read from the CLI, as the SDK's `markNudgeRead` does.
+
+### Patch Changes
+
+- f708d83: In a terminal, `whoami`, `channel`, `message`, `thread`, the inbox verbs and `runner redeliver` print their results as text: lists as tables, one thing as `Label: value` lines, a thread's messages in order, and a change as one line with its ID. Piped, redirected, run by an agent or with `--json`, they print the same JSON as before.
+
 ## 0.21.0
 
 ### Minor Changes

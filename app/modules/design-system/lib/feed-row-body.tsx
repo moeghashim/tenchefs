@@ -1,3 +1,4 @@
+import { FeedRowHeading } from "./feed-row-heading.tsx";
 import { FeedRowTitle } from "./feed-row-title.tsx";
 import { FeedRowWhy } from "./feed-row-why.tsx";
 import type { ReactNode } from "react";
@@ -16,6 +17,7 @@ interface FeedRowParts {
   readonly count: string | null;
   readonly closed: boolean;
   readonly context: string | null;
+  readonly heading: string | null;
   readonly children: ReactNode;
   readonly href: string;
   readonly current: boolean;
@@ -47,6 +49,7 @@ export function FeedRowBody(parts: FeedRowParts): ReactNode {
       >
         <FeedRowWhy level={parts.level}>{parts.why}</FeedRowWhy>
       </a>
+      <FeedRowHeading>{parts.heading}</FeedRowHeading>
       <FeedRowTitle
         action={parts.action}
         author={parts.author}

@@ -1,18 +1,48 @@
 /**
  * The SDK's calls that mark one offline alert or Nudge read, answer Keep on a Deactivation offer and mark an entry about a deactivated
  * quiet agent read. Their wire types and paths are in
- * `index.ts`.
+ * `index.ts`. Here too, the wire type and path of the inbox's counts, `GET /v1/inbox/summary`, which the
+ * `inbox-counts` module makes from an inbox.
  */
 import type {
   DeactivatedQuietAgentId,
   DeactivatedQuietAgentResponse,
   DeactivationOfferId,
   DeactivationOfferResponse,
+  InboxReason,
   NudgeId,
   NudgeResponse,
   OfflineAlertId,
   OfflineAlertResponse,
 } from "./index.ts";
+
+/** `GET /v1/inbox/summary`: the caller's inbox, counted, with no messages. */
+export const inboxSummaryPath = "/v1/inbox/summary";
+
+/** The unread items' counts: `total` counts each message once, `byReason` counts it once under each of its reasons. */
+export interface InboxItemCounts {
+  readonly total: number;
+  readonly byReason: Readonly<Record<InboxReason, number>>;
+}
+
+/**
+ * The inbox's counts, with no message in them (#1222, Matt, board msg 13647, 2026-12-13). `forYou` is exactly the web
+ * sidebar's Inbox badge number: the items for you (a mention, a reaction on your message, a reply in a thread you
+ * started) and every unread alert, Nudge, Deactivation offer, deactivated quiet agent entry and Agent join request.
+ * `activity` is the rest of the items, the badge's other number. A message with several reasons counts once in
+ * `forYou` or `activity` and in `items.total`, and an item in a closed thread counts like any other, as the web
+ * counts it. Each list of notices has its own count.
+ */
+export interface InboxSummaryResponse {
+  readonly forYou: number;
+  readonly activity: number;
+  readonly items: InboxItemCounts;
+  readonly nudges: number;
+  readonly alerts: number;
+  readonly deactivationOffers: number;
+  readonly deactivatedQuietAgents: number;
+  readonly agentJoinRequests: number;
+}
 
 /** The SDK's call on an offline alert. */
 export interface OfflineAlertCalls {

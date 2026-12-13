@@ -73,7 +73,7 @@ function showing(paging: Paging): ChannelPages["show"] {
     if (!open(name) && started) {
       paging.ops(name).update(pageWithoutDeleted);
       enqueue(name, async (ops) => {
-        await ops.reloadNewest();
+        await ops.reopenNewest();
       });
     }
     readers.set(name, readersOf({ key: name, readers }) + ONE);

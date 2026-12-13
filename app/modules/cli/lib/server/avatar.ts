@@ -1,7 +1,7 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Effect, FileSystem, Option } from "effect";
 import { avatarLimits, avatarTooLargeRefusal } from "../../../avatars/index.ts";
-import { printLine, refused } from "./output.ts";
+import { printStillJsonLine, refused } from "./output.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import { callServer } from "./adapters/sdk.ts";
@@ -54,7 +54,11 @@ const avatarSetCommand = Command.make(
     ),
     file: Argument.String("path").pipe(Argument.withDescription(`A PNG of exactly ${side} by ${side} pixels.`)),
   },
-  ({ agent, file }) => Effect.matchEffect(setAvatar(file, agent), { onFailure: refused, onSuccess: printLine }),
+  ({ agent, file }) =>
+    Effect.matchEffect(setAvatar(file, agent), {
+      onFailure: refused,
+      onSuccess: printStillJsonLine,
+    }),
 ).pipe(
   Command.withDescription(
     `Set your own avatar, the picture shown beside your name, or with --for an agent you own, and print one line naming it. It must already be a PNG of exactly ${side} by ${side} pixels and at most 2 MB: crop and resize it first. The old avatar is deleted.`,

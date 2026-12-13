@@ -1,35 +1,17 @@
-import type {
-  AgentJoinRequestsEvent,
-  ConnectedEvent,
-  CookoutEvent,
-  DeactivatedQuietAgentEvent,
-  DeactivationOfferEvent,
-  EventStream,
-  InboxItemEvent,
-  MessageId,
-  NudgeEvent,
-  Reaction,
-  WatchOptions,
-} from "../../../sdk/index.ts";
 import { Array as Arr, Cause, Duration, Effect, Exit, Option, Predicate, Queue, Ref, Schedule, Stream } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
+import type { EventStream, InboxItemEvent, MessageId, Reaction, WatchOptions } from "../../../sdk/index.ts";
 import { callClient, toFailure } from "./adapters/sdk.ts";
+import type { Heard } from "./watch-heard.ts";
 import type { Scope } from "effect";
 import { eventsPath } from "../../../events/index.ts";
+import { heardOn } from "./watch-heard.ts";
 import { note } from "./watch-lines.ts";
-
-type WatchedEvent =
-  | InboxItemEvent
-  | NudgeEvent
-  | DeactivationOfferEvent
-  | DeactivatedQuietAgentEvent
-  | AgentJoinRequestsEvent;
-
-type Heard = WatchedEvent | ConnectedEvent;
 
 type OnRetry = (failure: CallFailure) => Effect.Effect<void>;
 
 interface ListenAs {
+  readonly allChannels?: boolean;
   readonly onRetry: OnRetry;
   readonly opened: ClientWithAgentSessionState;
   readonly runner: boolean;
@@ -43,7 +25,6 @@ const FIRST_RECONNECT_SECONDS = 1;
 const LONGEST_RECONNECT_SECONDS = Duration.toSeconds("30 seconds");
 const DOUBLING = 2;
 const CLEAN_CLOSE_WAIT = "2 seconds";
-const streamEnded: CallFailure = { code: "cli_error", message: "The server ended the stream." };
 const heardNothing: CallFailure = { code: "cli_error", message: "Heard nothing from the server for 45 s." };
 
 function resumeFrom(lastSeen: Option.Option<MessageId>): Pick<WatchOptions, "lastEventId"> {
@@ -84,32 +65,8 @@ function closedOnExit(
     });
 }
 
-function isInboxItem(event: CookoutEvent | Heard): event is InboxItemEvent {
+function isInboxItem(event: Heard): event is InboxItemEvent {
   return event.type === "inbox-item";
-}
-
-function isWatched(event: CookoutEvent | Heard): event is WatchedEvent {
-  if (event.type === "deactivation-offer") {
-    return !event.deactivationOffer.cleared;
-  }
-  if (event.type === "deactivated-quiet-agent") {
-    return !event.deactivatedQuietAgent.read;
-  }
-  if (event.type === "agent-join-requests") {
-    return Arr.isReadonlyArrayNonEmpty(event.agentJoinRequests);
-  }
-  return event.type === "inbox-item" || event.type === "nudge";
-}
-
-function heardOn(
-  events: EventStream,
-  signals: Stream.Stream<readonly Heard[], CallFailure>,
-): Stream.Stream<readonly Heard[], CallFailure> {
-  const items = Stream.fromAsyncIterable(events, toFailure).pipe(Stream.filter(isWatched), Stream.map(Arr.of));
-  const untilEnded = Stream.concat(items, Stream.fail(streamEnded));
-  return Stream.merge(untilEnded, signals, { haltStrategy: "left" }).pipe(
-    Stream.timeoutOrElse({ duration: THREE_MISSED_HEARTBEATS, orElse: () => Stream.fail(heardNothing) }),
-  );
 }
 
 function droppedWhenFailed(
@@ -119,22 +76,32 @@ function droppedWhenFailed(
 }
 
 function connect(
-  { opened, runner }: ListenAs,
+  { allChannels = false, opened, runner }: ListenAs,
   lastSeen: Option.Option<MessageId>,
 ): Effect.Effect<Stream.Stream<readonly Heard[], CallFailure>, CallFailure, Scope.Scope> {
   return Effect.gen(function* openConnection() {
-    const signals = yield* Queue.unbounded<readonly Heard[]>();
+    const heard = yield* Queue.unbounded<readonly Heard[], CallFailure>();
     function onHeartbeat(): void {
-      Queue.offerUnsafe(signals, heartbeat);
+      Queue.offerUnsafe(heard, heartbeat);
     }
     function onConnected(latestMessageId: MessageId | null): void {
-      Queue.offerUnsafe(signals, [{ latestMessageId, type: "connected" }]);
+      Queue.offerUnsafe(heard, [{ latestMessageId, type: "connected" }]);
     }
-    const options = { ...resumeFrom(lastSeen), onConnected, onHeartbeat, runner };
+    const options = { ...resumeFrom(lastSeen), allChannels, onConnected, onHeartbeat, runner };
     const watching = callClient((client) => client.watch(options))(opened);
     const dropped = yield* Ref.make(false);
     const events = yield* Effect.acquireRelease(Effect.interruptible(watching), closedOnExit(Ref.get(dropped)));
-    return heardOn(events, Stream.fromQueue(signals)).pipe(droppedWhenFailed(Ref.set(dropped, true)));
+    const stream = yield* heardOn({
+      allChannels,
+      end: (failure) => Queue.fail(heard, failure),
+      events,
+      offer: (event) => Queue.offer(heard, event),
+      signals: Stream.fromQueue(heard),
+    });
+    return stream.pipe(
+      Stream.timeoutOrElse({ duration: THREE_MISSED_HEARTBEATS, orElse: () => Stream.fail(heardNothing) }),
+      droppedWhenFailed(Ref.set(dropped, true)),
+    );
   });
 }
 
@@ -276,16 +243,4 @@ function source({ first, from, listening }: Resuming): Stream.Stream<Heard, Call
   );
 }
 
-export {
-  type Heard,
-  type OnRetry,
-  type WatchedEvent,
-  isWatched,
-  lastSeenAfter,
-  quietly,
-  retriedWhileUnavailable,
-  sayWatching,
-  source,
-  start,
-  whileUnavailable,
-};
+export { type OnRetry, lastSeenAfter, quietly, retriedWhileUnavailable, sayWatching, source, start, whileUnavailable };

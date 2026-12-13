@@ -25,6 +25,11 @@ const LIVE_DIRECTIVES = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ];
+const FRAME_ANCESTORS = ["https://hub.example.ts.net:5300", "http://100.64.0.7:8080"];
+const FRAMED_DIRECTIVES = [
+  ...Arr.filter(LIVE_DIRECTIVES, (directive) => !Str.startsWith("frame-ancestors")(directive)),
+  "frame-ancestors https://hub.example.ts.net:5300 http://100.64.0.7:8080",
+];
 
 function withHost(
   url: string,
@@ -144,4 +149,20 @@ it.effect("the CSP lets images load from blob: URLs, a pasted file's preview, an
 
     expect(directives).toStrictEqual(LIVE_DIRECTIVES);
   }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("with COOKOUT_FRAME_ANCESTORS set, only those origins may frame it, and X-Frame-Options is not sent", () =>
+  Effect.gen(function* framedByHub() {
+    const cookout = yield* TestCookout;
+    const health = yield* answer(() => request({ baseUrl: cookout.url, method: "GET", path: healthPath }));
+    const missing = yield* answer(() => request({ baseUrl: cookout.url, method: "GET", path: "/v1/no-such-route" }));
+    const responses = [health, missing];
+    const frames = Arr.map(responses, (response) => response.headers.get("x-frame-options"));
+    const policies = Arr.map(responses, (response) =>
+      Str.split(response.headers.get("content-security-policy") ?? "", "; "),
+    );
+
+    expect(frames).toStrictEqual([null, null]);
+    expect(policies).toStrictEqual([FRAMED_DIRECTIVES, FRAMED_DIRECTIVES]);
+  }).pipe(Effect.provide(testCookout({ frameAncestors: FRAME_ANCESTORS }))),
 );

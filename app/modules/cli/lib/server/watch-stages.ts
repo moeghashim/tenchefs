@@ -2,12 +2,13 @@ import { Array as Arr, Duration, Effect, Option, Ref, Stream } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import { CommandFailed, refused } from "./output.ts";
 import type { ConnectedEvent, MessageId } from "../../../sdk/index.ts";
-import type { Heard, WatchedEvent } from "./watch-connection.ts";
+import type { Heard, WatchedEvent } from "./watch-heard.ts";
 import { agentSessionExpired, agentSessionRevoked } from "../../../agent-sessions/index.ts";
-import { isWatched, sayWatching, whileUnavailable } from "./watch-connection.ts";
 import { note, printLine } from "./watch-lines.ts";
+import { sayWatching, whileUnavailable } from "./watch-connection.ts";
 import type { Format } from "./watch-lines.ts";
 import { callClient } from "./adapters/sdk.ts";
+import { isWatched } from "./watch-heard.ts";
 import { watchReplaced } from "../../../presence/index.ts";
 
 interface StopCondition {
@@ -108,7 +109,7 @@ function startUpLine({
         }
         return events.pipe(
           Stream.takeUntilEffect((event) => {
-            if (isWatched(event)) {
+            if (event.type !== "connected") {
               return Effect.succeed(false);
             }
             return sayOnce(event);
@@ -120,14 +121,14 @@ function startUpLine({
     );
 }
 
-function stopsUntilMention(event: WatchedEvent): boolean {
+function stopsUntilMention(event: Heard): boolean {
   return event.type !== "inbox-item" || event.item.reasons.includes("mention");
 }
 
-function wanted(
+function wanted<Event extends Heard>(
   { once, untilMention }: StopCondition,
-  events: Stream.Stream<WatchedEvent, CallFailure>,
-): Stream.Stream<WatchedEvent, CallFailure> {
+  events: Stream.Stream<Event, CallFailure>,
+): Stream.Stream<Event, CallFailure> {
   if (untilMention) {
     return Stream.take(Stream.filter(events, stopsUntilMention), FIRST);
   }
@@ -139,12 +140,12 @@ function wanted(
 
 function untilStopped(
   stop: StopCondition,
-): (events: Stream.Stream<WatchedEvent, CallFailure>) => Stream.Stream<WatchedEvent, CallFailure> {
+): <Event extends Heard>(events: Stream.Stream<Event, CallFailure>) => Stream.Stream<Event, CallFailure> {
   const seconds = stop.timeout;
   if (seconds === null) {
     return (events) => wanted(stop, events);
   }
-  return (events) =>
+  return <Event extends Heard>(events: Stream.Stream<Event, CallFailure>) =>
     Stream.timeoutOrElse(wanted(stop, events), {
       duration: Duration.seconds(seconds),
       orElse: () => Stream.fail({ code: "timeout", message: `No item in ${String(seconds)} s.` }),

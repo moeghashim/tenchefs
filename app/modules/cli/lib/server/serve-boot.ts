@@ -1,6 +1,6 @@
-import { Array as Arr, Console, Effect, Function, Option, String as Str } from "effect";
+import { Array as Arr, Effect, Function, Option, String as Str } from "effect";
 import { consoleLoginLink, setupLinkFor } from "../../../identities/server.ts";
-import { printLine, refused } from "./output.ts";
+import { printLine, printStderrText, refused, stillJson } from "./output.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import type { CommandFailed } from "./output.ts";
 import type { IdentityChanges } from "../../../identities/server.ts";
@@ -16,7 +16,7 @@ const retiredAdminSettingWarning =
   "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout admin login-link <name>), so unset them.";
 
 function retiredAdminSettingWarned(set: boolean): Effect.Effect<void> {
-  return Effect.when(Console.error(retiredAdminSettingWarning), Effect.succeed(set)).pipe(Effect.asVoid);
+  return Effect.when(printStderrText(retiredAdminSettingWarning), Effect.succeed(set)).pipe(Effect.asVoid);
 }
 
 function storageUnavailable(
@@ -36,10 +36,14 @@ function setupLinkPrinted(
   origin: string,
 ): Effect.Effect<void, Effect.Error<ReturnType<typeof setupLinkFor>>, Storage | Secrets> {
   return Effect.flatMap(setupLinkFor(origin), (made) =>
-    Effect.forEach(Option.toArray(made), ({ expiresAt, link }) => printLine({ expiresAt, setupLink: link }), {
-      concurrency: 1,
-      discard: true,
-    }),
+    Effect.forEach(
+      Option.toArray(made),
+      ({ expiresAt, link }) => printLine({ line: { expiresAt, setupLink: link }, text: stillJson }),
+      {
+        concurrency: 1,
+        discard: true,
+      },
+    ),
   );
 }
 
@@ -54,7 +58,9 @@ function adminLoginLinkPrinted(
 ): (name: IdentityName) => Effect.Effect<void, StorageUnavailable, Storage | Secrets | IdentityChanges> {
   return (name) =>
     consoleLoginLink({ name, origin }).pipe(
-      Effect.flatMap(({ expiresAt, link }) => printLine({ admin: name, expiresAt, loginLink: link })),
+      Effect.flatMap(({ expiresAt, link }) =>
+        printLine({ line: { admin: name, expiresAt, loginLink: link }, text: stillJson }),
+      ),
       Effect.catchIf(isRefusal, Function.constant(Effect.void)),
     );
 }
@@ -86,7 +92,7 @@ function announced({
     const origin = originOf(publicUrl, url);
     yield* setupLinkPrinted(origin);
     yield* adminLoginLinksPrinted(origin);
-    yield* printLine({ database: served.database, listening: url });
+    yield* printLine({ line: { database: served.database, listening: url }, text: stillJson });
   }).pipe(Effect.catchTag("StorageUnavailable", storageUnavailable(served.redact)));
 }
 

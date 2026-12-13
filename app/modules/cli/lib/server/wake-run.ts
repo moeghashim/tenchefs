@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Fiber, Function, Option, Record, Schema, String a
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { RunOutput, RunnerLog } from "./runner-log.ts";
 import { home, proxyEnvironment, wakeRunVariable } from "../../../config/server.ts";
-import { printErrorLine, printLine } from "./output.ts";
+import { printErrorLine, printLine, stillJson } from "./output.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
@@ -80,7 +80,7 @@ function exited(woke: Woke, { place, refusedAsBusy, settle }: Woken) {
       );
       yield* place.log.record(agent, { exitCode, messages, ...reason, type: "exit" });
       yield* settle(Option.liftPredicate({ exitCode }, () => failed && !busy));
-      yield* printLine({ ...woke, exitCode, ...reason, type: "wake-run" });
+      yield* printLine({ line: { ...woke, exitCode, ...reason, type: "wake-run" }, text: stillJson });
     });
 }
 

@@ -99,6 +99,14 @@ export const databaseUrl = Config.schema(Schema.Redacted(Schema.String.check(isD
  */
 export const allowLocalTriggers = Config.Boolean("COOKOUT_ALLOW_LOCAL_TRIGGERS").pipe(Config.withDefault(false));
 
+/**
+ * `COOKOUT_FRAME_ANCESTORS`: the exact origins, space-separated, that may embed the board in a frame, such as a
+ * self-hosted dashboard on a tailnet (Matt, 2026-12-13, board msg 13490, mattpocock/cookout#1207). Empty counts as
+ * unset, and then no page may frame it. `cookout serve` refuses to start on a wildcard, a bare scheme, a path or a CSP
+ * keyword such as `'self'`.
+ */
+export { frameAncestorsOf, frameAncestorsRule, frameAncestorsSetting } from "./lib/server/frame-ancestors.ts";
+
 /** `COOKOUT_DB`: the SQLite file `cookout serve` keeps its data in when `DATABASE_URL` is unset. */
 export const databasePath = Config.String("COOKOUT_DB").pipe(Config.withDefault("cookout.db"));
 

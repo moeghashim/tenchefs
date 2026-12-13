@@ -9,23 +9,27 @@ interface Redelivery {
   readonly exitCode: number;
   readonly lines: readonly unknown[];
   readonly stderrJson: unknown;
+  readonly stdout: string;
 }
 
 interface Redelivering {
   readonly args?: readonly string[];
   readonly on: WakeBoard;
+  readonly stdoutTerminal?: boolean;
 }
 
 function redeliverOn({
   args = [],
   on,
+  stdoutTerminal = false,
 }: Redelivering): Effect.Effect<Redelivery, never, CommandLineNeeds | Scope.Scope> {
   return Effect.map(
-    runCookout({ args: ["runner", "redeliver", ...args], env: { COOKOUT_STATE_DIR: on.folder } }),
+    runCookout({ args: ["runner", "redeliver", ...args], env: { COOKOUT_STATE_DIR: on.folder }, stdoutTerminal }),
     ({ exitCode, stderrJson, stdout }) => ({
       exitCode,
       lines: Arr.map(Arr.filter(Str.split("\n")(stdout), Str.isNonEmpty), parseLine),
       stderrJson,
+      stdout,
     }),
   );
 }

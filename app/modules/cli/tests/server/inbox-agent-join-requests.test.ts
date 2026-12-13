@@ -50,9 +50,11 @@ it.effect("cookout inbox lists a pending join request, and cookout approve-join 
     const { cookout, env } = yield* chiefBroughtInWorker;
     const request = yield* started(cookout);
     const listed = yield* runCookout({ args: ["inbox"], env });
+    const shown = yield* runCookout({ args: ["inbox"], env, stdoutTerminal: true });
     const approved = yield* runCookout({ args: ["approve-join", request.userCode], env });
     const after = yield* runCookout({ args: ["inbox"], env });
 
+    expect(shown.stdout).toContain(request.userCode);
     expect(listed).toMatchObject({
       exitCode: EXIT_SUCCESS,
       stdoutJson: { agentJoinRequests: [{ agent: { name: "worker" }, text: TEXT, userCode: request.userCode }] },

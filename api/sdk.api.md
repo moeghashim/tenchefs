@@ -328,6 +328,15 @@ interface DeactivatedQuietAgent {
 interface DeactivatedQuietAgentResponse {
   readonly deactivatedQuietAgent: DeactivatedQuietAgent;
 }
+interface InboxAgentJoinRequest {
+  readonly userCode: string;
+  readonly agent: Identity;
+  readonly host: string;
+  readonly text: string;
+  readonly createdAt: IsoTime;
+  readonly expiresAt: IsoTime;
+  readonly liveSessionExpiresAt?: IsoTime;
+}
 /**
  * Attachments on the wire, shared by the server, the SDK and the CLI: the `AttachmentId` brand and its check, an
  * attachment as a message lists it, the limits a post is held to, and the path that serves an attachment's bytes. An
@@ -887,15 +896,6 @@ type InboxAlert = OfflineAlert | LoginAlert;
 interface OfflineAlertResponse {
   readonly alert: InboxAlert;
 }
-interface InboxAgentJoinRequest {
-  readonly userCode: string;
-  readonly agent: Identity;
-  readonly host: string;
-  readonly text: string;
-  readonly createdAt: IsoTime;
-  readonly expiresAt: IsoTime;
-  readonly liveSessionExpiresAt?: IsoTime;
-}
 declare const brand$2: unique symbol;
 /** A nudge's ID: a positive whole number, increasing in the order nudges are raised. */
 type NudgeId = number & {
@@ -1053,6 +1053,29 @@ interface SubscriptionResponse {
   readonly channel: ChannelName;
   readonly subscribed: boolean;
 }
+/** The unread items' counts: `total` counts each message once, `byReason` counts it once under each of its reasons. */
+interface InboxItemCounts {
+  readonly total: number;
+  readonly byReason: Readonly<Record<InboxReason, number>>;
+}
+/**
+ * The inbox's counts, with no message in them (#1222, Matt, board msg 13647, 2026-12-13). `forYou` is exactly the web
+ * sidebar's Inbox badge number: the items for you (a mention, a reaction on your message, a reply in a thread you
+ * started) and every unread alert, Nudge, Deactivation offer, deactivated quiet agent entry and Agent join request.
+ * `activity` is the rest of the items, the badge's other number. A message with several reasons counts once in
+ * `forYou` or `activity` and in `items.total`, and an item in a closed thread counts like any other, as the web
+ * counts it. Each list of notices has its own count.
+ */
+interface InboxSummaryResponse {
+  readonly forYou: number;
+  readonly activity: number;
+  readonly items: InboxItemCounts;
+  readonly nudges: number;
+  readonly alerts: number;
+  readonly deactivationOffers: number;
+  readonly deactivatedQuietAgents: number;
+  readonly agentJoinRequests: number;
+}
 /** The SDK's call on an offline alert. */
 interface OfflineAlertCalls {
   /**
@@ -1120,7 +1143,11 @@ interface InboxCalls {
   readonly subscribe: (channel: string) => Promise<SubscriptionResponse>;
   readonly unsubscribe: (channel: string) => Promise<SubscriptionResponse>;
 }
-declare function inboxCalls(server: ClientConnection): InboxCalls & OfflineAlertCalls & NudgeCalls & DeactivationOfferCalls;
+interface InboxSummaryCalls {
+  readonly inboxSummary: () => Promise<InboxSummaryResponse>;
+}
+type AllInboxCalls = InboxCalls & InboxSummaryCalls & OfflineAlertCalls & NudgeCalls & DeactivationOfferCalls;
+declare function inboxCalls(server: ClientConnection): AllInboxCalls;
 declare const brand$1: unique symbol;
 type Brand<Name extends string> = string & {
   readonly [brand$1]: Name;
@@ -2184,6 +2211,13 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
    */
   readonly inbox: () => Promise<InboxResponse>;
   /**
+   * `GET /v1/inbox/summary`: the same inbox as `inbox`, counted, with no messages: `forYou` (the web sidebar's Inbox
+   * badge number: items for you and every unread notice), `activity` (the other items), the items by reason, and a
+   * count for each of `nudges`, `alerts`, `deactivationOffers`, `deactivatedQuietAgents` and `agentJoinRequests`.
+   * A message with several reasons counts once in `forYou`, `activity` and `items.total`. Reading it changes nothing.
+   */
+  readonly inboxSummary: () => Promise<InboxSummaryResponse>;
+  /**
    * `GET /v1/inbox/history`: a page of the caller's inbox history, newest first: every message in its inbox for at
    * least one reason as things stand now (current follows and subscriptions), read or not, each once with every
    * reason and `read`. The newest `limit` (default 50, 1–200), or those before `before`; page back by passing the
@@ -2269,5 +2303,5 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
 export declare const parseEvent: typeof eventOf;
 /** A client for the server at `url` with `token`, each defaulting to `COOKOUT_URL` and `COOKOUT_TOKEN`. Throws `CookoutError` code `url_missing` (status 0) when there is no URL. */
 export declare function createCookoutClient(options?: CookoutClientOptions): CookoutClient;
-export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateScheduledMessageRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemEvent, type InboxReason, type InboxResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateChannelRequest, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
+export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateScheduledMessageRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemCounts, type InboxItemEvent, type InboxReason, type InboxResponse, type InboxSummaryResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateChannelRequest, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
 ```

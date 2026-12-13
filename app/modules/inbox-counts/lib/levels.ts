@@ -1,4 +1,6 @@
-import type { ChannelName, InboxItem, MessageId } from "../../sdk/index.ts";
+import type { ChannelName } from "../../channels/index.ts";
+import type { InboxItem } from "../../inbox/index.ts";
+import type { MessageId } from "../../messages/index.ts";
 
 type UnreadWhy = "mentioned-you" | "replied-to-you" | "reacted" | "followed-thread" | "subscribed-channel";
 

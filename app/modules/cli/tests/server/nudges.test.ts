@@ -58,7 +58,9 @@ it.effect("cookout inbox prints the caller's unread nudges", () =>
     const { env, thread } = yield* bobStartsAThread;
     yield* lastQuietSecond;
     const result = yield* runCookout({ args: ["inbox"], env });
+    const shown = yield* runCookout({ args: ["inbox"], env, stdoutTerminal: true });
 
+    expect(shown.stdout).toContain(NUDGE_TEXT);
     expect(result).toMatchObject({
       exitCode: EXIT_SUCCESS,
       stdoutJson: { items: [], nudges: [{ kind: "first", parent: { id: thread.id }, text: NUDGE_TEXT }] },

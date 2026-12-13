@@ -60,7 +60,10 @@ it("the channel view shows each new message once, and drops events that don't ma
 
   send(...garbage, sent(later), sent(later), sent(reply), sent(reply), sent(elsewhere));
 
-  await expect(shownIn("Messages")).resolves.toStrictEqual(["adminLater", "The parent1 replyLast reply just now →"]);
+  await expect(shownIn("Messages")).resolves.toStrictEqual([
+    "adminThe parent1 replyLast reply just now →",
+    "adminLater",
+  ]);
 
   close();
 });

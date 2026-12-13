@@ -522,6 +522,13 @@
       }
     },
     {
+      "files": ["app/modules/cli/**"],
+      "excludeFiles": ["app/modules/cli/lib/server/output.ts", "app/modules/cli/lib/server/output-lines.ts"],
+      "rules": {
+        "web-rules/cli-output-owner": "error"
+      }
+    },
+    {
       "files": ["app/modules/routes/tests/browser/**"],
       "excludeFiles": ["app/modules/routes/tests/browser/clock.ts"],
       "rules": {

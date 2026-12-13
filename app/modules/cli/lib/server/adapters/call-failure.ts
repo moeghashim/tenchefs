@@ -31,6 +31,7 @@ const cliErrorCodes = [
   "unreachable",
   "admin_exists",
   "asset_store_invalid",
+  "frame_ancestors_invalid",
   "s3_endpoint_invalid",
   "s3_settings_missing",
   "secrets_key_invalid",

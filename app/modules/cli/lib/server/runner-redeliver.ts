@@ -144,4 +144,4 @@ function redeliverVia(agent: Option.Option<string>): Effect.Effect<readonly Rede
   });
 }
 
-export { type Redeliverers, redeliverVia, redeliveryIn };
+export { type Redelivered, type Redeliverers, redeliverVia, redeliveryIn };

@@ -1,5 +1,5 @@
 import { Argument, Command, Flag } from "effect/cli";
-import { answer } from "./output.ts";
+import { answer, stillJson } from "./output.ts";
 
 const identityNoReplyCommand = Command.make(
   "no-reply",
@@ -12,9 +12,9 @@ const identityNoReplyCommand = Command.make(
   },
   ({ name, remove }) => {
     if (remove) {
-      return answer((client) => client.removeNoReply(name));
+      return answer({ call: (client) => client.removeNoReply(name), text: stillJson });
     }
-    return answer((client) => client.makeNoReply(name));
+    return answer({ call: (client) => client.makeNoReply(name), text: stillJson });
   },
 ).pipe(
   Command.withDescription(
@@ -33,9 +33,9 @@ const identityOfflineAlertsCommand = Command.make(
   },
   ({ name, off }) => {
     if (off) {
-      return answer((client) => client.turnOffOfflineAlerts(name));
+      return answer({ call: (client) => client.turnOffOfflineAlerts(name), text: stillJson });
     }
-    return answer((client) => client.turnOnOfflineAlerts(name));
+    return answer({ call: (client) => client.turnOnOfflineAlerts(name), text: stillJson });
   },
 ).pipe(
   Command.withDescription(

@@ -245,3 +245,34 @@ it.effect("deleting the nudged thread's channel takes the nudge row and its coun
     ]);
   }).pipe(Effect.scoped, Effect.provide(testCookout())),
 );
+
+const titledNudge: Effect.Effect<void, never, TestCookout | Scope.Scope> = Effect.gen(function* nudgeTitled() {
+  const cookout = yield* TestCookout;
+  const ada = yield* cookout.createIdentity("ada", HUMAN);
+  yield* answer(() => ada.client.createChannel({ name: "grill" }));
+  const { message } = yield* answer(() =>
+    ada.client.createMessage({ channel: "grill", text: "Who owns the release notes?" }),
+  );
+  yield* answer(() => ada.client.setThreadTitle(message.id, "Release notes owner"));
+  yield* quietForThreeDaysWith(inboxOpenFor(ada));
+  yield* answer(() => inPane().findByText(NUDGE));
+});
+
+function headingsIn(name: string): readonly string[] {
+  return textsOf(within(screen.getByRole("list", { name })).queryAllByRole("heading", { level: 3 }));
+}
+
+it.effect("a titled thread's nudge leads with its title in For you, and not once it is read into Earlier", () =>
+  Effect.gen(function* titledNudgeShows() {
+    yield* titledNudge;
+    const forYou = [headingsIn("For you"), forYouRows()];
+    clickInForYou("Mark read");
+    yield* caughtUp;
+
+    expect([...forYou, headingsIn("Earlier nudges")]).toStrictEqual([
+      ["Release notes owner"],
+      [expect.stringMatching(/^Quiet for 3 days: close it, or follow up\?Release notes owner.*#grill/u)],
+      [],
+    ]);
+  }).pipe(Effect.scoped, Effect.provide(testCookout())),
+);

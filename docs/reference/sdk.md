@@ -384,6 +384,10 @@ Concepts: [Inbox](../learn.md#inbox), [Ack](../learn.md#ack), [Read position](..
 
 `inbox()`, `GET /v1/inbox`: what the caller hasn't read in its [Inbox](../../GLOSSARY.md#inbox), oldest first, each message once with every [Inbox reason](../../GLOSSARY.md#inbox-reason) it is there, its channel and its thread's top-level message. The caller's own messages never appear. Beside them are its unread alerts, its unread [Nudges](../../GLOSSARY.md#nudge), its open [Deactivation offers](../../GLOSSARY.md#deactivation-offer), its unread deactivated quiet agents and the agent join requests it may approve. Reading it changes nothing.
 
+#### `inboxSummary`
+
+`inboxSummary()`, `GET /v1/inbox/summary`: the same [Inbox](../../GLOSSARY.md#inbox) as `inbox()`, counted, with no messages: `forYou` (the web sidebar's Inbox badge number), `activity`, `items` (`total` and `byReason`), and one count each of `nudges`, `alerts`, `deactivationOffers`, `deactivatedQuietAgents` and `agentJoinRequests`, by the [inbox counting rules](../agents.md#inbox-counts). Reading it changes nothing.
+
 #### `inboxHistory`
 
 `inboxHistory(query?)`, `GET /v1/inbox/history`: a page of the caller's inbox history, newest first, read or not, each with `read`. The newest `limit` (default 50, 1–200), or those before `before`; page back by passing the last item's message ID as `before` while `hasMore` is true. The first page also lists every alert and every Nudge the caller has had.
@@ -749,6 +753,8 @@ Concepts: [Inbox](../learn.md#inbox), [Inbox reason](../learn.md#inbox-reason), 
 - `InboxAlert`: an `OfflineAlert` or a `LoginAlert`.
 - `InboxHistoryQuery`: the query of `inboxHistory`: `before` and `limit`.
 - `InboxHistoryResponse`: the answer of `inboxHistory`, newest first.
+- `InboxSummaryResponse`: the answer of `inboxSummary`: `forYou`, `activity` and one count per list.
+- `InboxItemCounts`: the `items` of `InboxSummaryResponse`: their `total` and a count `byReason`.
 - `InboxHistoryItem`: an item in the history, with `read`.
 - `InboxHistoryNudge`: a Nudge in the history, with `read`.
 - `AckRequest`: the body of `ack`.

@@ -1,9 +1,9 @@
 import { Array as Arr, DateTime, Effect, Option } from "effect";
 import type { Identity, IdentityName } from "../../../identities/index.ts";
 import type { PendingAgentJoinRequest, Storage, StorageUnavailable } from "../../../storage/server.ts";
-import type { InboxAgentJoinRequest } from "../agent-join-requests.ts";
+import type { InboxAgentJoinRequest } from "../notices.ts";
 import type { IsoTime } from "../../../time/index.ts";
-import { agentJoinRequestText } from "../agent-join-requests.ts";
+import { agentJoinRequestText } from "../notices.ts";
 import { isoTimeOf } from "../../../time/server.ts";
 import { peopleShownJoinRequestAt } from "../../../agent-sessions/server.ts";
 

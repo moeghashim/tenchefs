@@ -44,6 +44,7 @@ export function InboxSection(props: InboxSectionProps): ReactNode {
               me={me}
               row={row}
               current={isSelected({ row, selected })}
+              forYou={props.forYou}
               unread={!held.includes(row)}
             />
           ))}

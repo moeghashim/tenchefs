@@ -1,6 +1,6 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Effect, Option, Stdio, String as Str, Stream } from "effect";
-import { answer, answered } from "./output.ts";
+import { answer, answered, stillJson } from "./output.ts";
 import { callServer, toFailure } from "./adapters/sdk.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { TriggerHeader } from "../../../sdk/index.ts";
@@ -68,11 +68,12 @@ const triggerSetCommand = Command.make(
     ),
   },
   ({ agent, header, url }) =>
-    answered(
-      Effect.flatMap(headersAndToken(header), ([headers, token]) =>
+    answered({
+      effect: Effect.flatMap(headersAndToken(header), ([headers, token]) =>
         callServer((client) => client.setTrigger(agent, { headers, token, url })),
       ),
-    ),
+      text: stillJson,
+    }),
 ).pipe(
   Command.withDescription(
     "Set or replace your agent's trigger URL and its extra headers, reading its token from stdin. Each mention of the agent POSTs { text } to the URL with the token as a bearer and each --header.",
@@ -80,11 +81,11 @@ const triggerSetCommand = Command.make(
 );
 
 const triggerClearCommand = Command.make("clear", { agent: agentName }, ({ agent }) =>
-  answer((client) => client.clearTrigger(agent)),
+  answer({ call: (client) => client.clearTrigger(agent), text: stillJson }),
 ).pipe(Command.withDescription("Clear your agent's trigger URL and token, so a mention calls nothing."));
 
 const triggerGetCommand = Command.make("get", { agent: agentName }, ({ agent }) =>
-  answer((client) => client.getTrigger(agent)),
+  answer({ call: (client) => client.getTrigger(agent), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Show your agent's trigger URL, its extra headers' names and how its last call went, never its token or a header's value.",

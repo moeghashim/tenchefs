@@ -20,12 +20,12 @@ import {
   withRun,
 } from "./wake-waiting.ts";
 import { intoRunning, liveFirst, refusedAsBusy } from "./live-delivery.ts";
+import { printLine, stillJson } from "./output.ts";
 import type { Registration } from "./registrations.ts";
 import type { RunPlace } from "./run-place.ts";
 import type { Scope } from "effect";
 import type { WakeRunFailure } from "../../../presence/index.ts";
 import { callClient } from "./adapters/sdk.ts";
-import { printLine } from "./output.ts";
 import { wakeRun } from "./wake-run.ts";
 
 const NONE_REDELIVERED = 0;
@@ -125,7 +125,7 @@ function runOrSkip(queued: Queued) {
       const { agent } = queued.registration;
       return Effect.andThen(
         queued.place.log.record(agent, { messages: idsOf(items), type: "skip" }),
-        printLine({ agent, messages: idsOf(items), type: "wake-skipped" }),
+        printLine({ line: { agent, messages: idsOf(items), type: "wake-skipped" }, text: stillJson }),
       );
     });
 }
@@ -172,7 +172,8 @@ function unlessStopped(
 }
 
 function sayWaiting(agent: string) {
-  return (message: MessageId): Effect.Effect<void> => printLine({ agent, message, type: "mention-waiting" });
+  return (message: MessageId): Effect.Effect<void> =>
+    printLine({ line: { agent, message, type: "mention-waiting" }, text: stillJson });
 }
 
 interface Hearing {

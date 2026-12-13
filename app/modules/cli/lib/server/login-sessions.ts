@@ -1,10 +1,10 @@
 import { Argument, Command } from "effect/cli";
-import { Array as Arr, Console, Effect, Option, Stdio, String as Str, Stream } from "effect";
+import { Array as Arr, Effect, Option, Stdio, String as Str, Stream } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import type { LogOutEverywhereCounts, LogOutEverywhereResponse, PublicId } from "../../../logins/index.ts";
+import { answered, printStderrText, stillJson } from "./output.ts";
 import { callClient, callServer, toFailure, withClient } from "./adapters/sdk.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
-import { answered } from "./output.ts";
 import { baseUrlOf } from "../../../http/client.ts";
 import { isPublicId } from "../../../logins/index.ts";
 import { removeLogin } from "./logins.ts";
@@ -64,7 +64,7 @@ const confirmedOnTerminal: Effect.Effect<void, CallFailure, Stdio.Stdio> = Effec
   if (!isTerminal) {
     return yield* Effect.fail(noTerminal);
   }
-  yield* Console.error("Log out everywhere but this machine? [y/N]");
+  yield* printStderrText("Log out everywhere but this machine? [y/N]");
   const line = yield* stdio.stdin.pipe(
     Stream.decodeText,
     Stream.splitLines,
@@ -85,7 +85,7 @@ function logOutEverywhere(
     withClient((opened) =>
       Effect.gen(function* endEverywhere() {
         const { willEnd } = yield* callClient((client) => client.previewLogOutEverywhere())(opened);
-        yield* Console.error(`Log out everywhere ends ${counted(willEnd)}, and keeps this machine's session.`);
+        yield* printStderrText(`Log out everywhere ends ${counted(willEnd)}, and keeps this machine's session.`);
         if (!yes) {
           yield* Effect.provideService(confirmedOnTerminal, Stdio.Stdio, stdio);
         }
@@ -95,7 +95,9 @@ function logOutEverywhere(
   );
 }
 
-const loginListCommand = Command.make("list", {}, () => answered(callServer((client) => client.listSessions()))).pipe(
+const loginListCommand = Command.make("list", {}, () =>
+  answered({ effect: callServer((client) => client.listSessions()), text: stillJson }),
+).pipe(
   Command.withDescription(
     "List this person's live sessions, oldest first: each one's id, kind (web or cli), where, madeAt, lastUsedAt, " +
       "expiresAt, the session that approved it (madeBy), and current, true for the one this command sent. An " +
@@ -107,7 +109,9 @@ const sessionIdArgument = Argument.String("id").pipe(
   Argument.withDescription("The session's id, as `cookout login list` prints it."),
 );
 
-const loginRevokeCommand = Command.make("revoke", { id: sessionIdArgument }, ({ id }) => answered(revoke(id))).pipe(
+const loginRevokeCommand = Command.make("revoke", { id: sessionIdArgument }, ({ id }) =>
+  answered({ effect: revoke(id), text: stillJson }),
+).pipe(
   Command.withDescription(
     "Revoke one of this person's sessions by its id, and every session it approved. Prints how many it ended. When " +
       "it is this machine's own, it also removes this machine's saved Login, as `cookout logout` does (loggedOut). " +

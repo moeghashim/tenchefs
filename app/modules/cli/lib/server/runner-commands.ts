@@ -1,8 +1,9 @@
 import { Argument, Command, Flag } from "effect/cli";
-import { Array as Arr, Console, Effect, Option } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import { SESSION_ID_PLACEHOLDER, registerHere, unregister } from "./registrations.ts";
-import { answered, printAnswer, printLine, refused } from "./output.ts";
+import { answered, printAnswer, printLine, printLines, printText, refused, stillJson } from "./output.ts";
 import { runnerStatus, statusLines } from "./runner-state.ts";
+import type { Redelivered } from "./runner-redeliver.ts";
 import { redeliverVia } from "./runner-redeliver.ts";
 import { runnerEvents } from "./runner-log.ts";
 
@@ -15,7 +16,7 @@ const wakeCommandArgument = Argument.String("wake-command").pipe(
 );
 
 const registerCommand = Command.make("register", { wake: wakeCommandArgument }, ({ wake }) =>
-  answered(registerHere(wake)),
+  answered({ effect: registerHere(wake), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Register this joined harness session with the runner: cookout runner register -- " +
@@ -30,7 +31,7 @@ const agentArgument = Argument.String("agent").pipe(
 );
 
 const unregisterCommand = Command.make("unregister", { agent: agentArgument }, ({ agent }) =>
-  answered(unregister(agent)),
+  answered({ effect: unregister(agent), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Delete the agent's registration: a running runner closes that agent's live connection and starts no more " +
@@ -44,9 +45,9 @@ const jsonFlag = Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDes
 function printStatus(json: boolean) {
   return (status: Effect.Success<typeof runnerStatus>): Effect.Effect<void> => {
     if (json) {
-      return printAnswer(status);
+      return printAnswer({ text: stillJson, value: status });
     }
-    return Effect.forEach(statusLines(status), (line) => Console.log(line), { concurrency: 1, discard: true });
+    return Effect.forEach(statusLines(status), printText, { concurrency: 1, discard: true });
   };
 }
 
@@ -76,7 +77,10 @@ const logsCommand = Command.make("logs", { agent: logsAgentArgument }, ({ agent 
     const shown = Arr.filter(events, (event) =>
       Option.match(agent, { onNone: () => true, onSome: (name) => event.agent === name }),
     );
-    yield* Effect.forEach(shown, printLine, { concurrency: 1, discard: true });
+    yield* Effect.forEach(shown, (event) => printLine({ line: event, text: stillJson }), {
+      concurrency: 1,
+      discard: true,
+    });
   }),
 ).pipe(
   Command.withDescription(
@@ -93,10 +97,31 @@ const redeliverAgentFlag = Flag.String("agent").pipe(
   Flag.withDescription("Only this agent's undelivered mentions."),
 );
 
+const ONE_MENTION = 1;
+const NONE = 0;
+
+function mentions(count: number): string {
+  if (count === ONE_MENTION) {
+    return "1 undelivered mention";
+  }
+  return `${String(count)} undelivered mentions`;
+}
+
+function redeliveredText(lines: readonly Redelivered[]): string {
+  const redelivered = Arr.filter(lines, (line) => line.redelivered > NONE);
+  if (!Arr.isReadonlyArrayNonEmpty(redelivered)) {
+    return "Nothing undelivered.";
+  }
+  return Arr.join(
+    Arr.map(redelivered, ({ agent, redelivered: count }) => `Gave ${agent} a new wake run for ${mentions(count)}.`),
+    "\n",
+  );
+}
+
 const redeliverCommand = Command.make("redeliver", { agent: redeliverAgentFlag }, ({ agent }) =>
   Effect.matchEffect(redeliverVia(agent), {
     onFailure: refused,
-    onSuccess: (lines) => Effect.forEach(lines, printLine, { concurrency: 1, discard: true }),
+    onSuccess: (lines) => printLines({ lines, text: redeliveredText }),
   }),
 ).pipe(
   Command.withDescription(

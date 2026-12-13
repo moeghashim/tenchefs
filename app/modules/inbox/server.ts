@@ -1,6 +1,6 @@
 /**
  * The inbox on the backend: the `Inbox` service over `Storage`, and the
- * routes that read the caller's inbox, a page of its inbox history and its read positions, ack a message or the whole
+ * routes that read the caller's inbox, its counts (`inboxSummaryRoutes`), a page of its inbox history and its read positions, ack a message or the whole
  * inbox, mark a message unread or a Nudge read, Snooze a Nudge, follow and unfollow a
  * thread, answer Keep on a Deactivation offer, mark an entry about a deactivated quiet agent read, and subscribe to
  * and unsubscribe from a channel. Each read position an ack moves is also
@@ -28,6 +28,7 @@ import {
 } from "./lib/server/wire.ts";
 import { Caller, refuseNoReply } from "../identities/server.ts";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import { InboxSummaryResponseSchema, inboxSummaryRoutes } from "./lib/server/summary.ts";
 import {
   ackAllPath,
   ackPath,
@@ -260,6 +261,7 @@ export {
  */
 export const inboxRoutes: readonly Route<Needs>[] = [
   inboxRoute,
+  ...inboxSummaryRoutes,
   historyRoute,
   readPositionsRoute,
   ackRoute,
@@ -291,3 +293,6 @@ export const inboxResponseSchemas = {
   ReadPositionsResponse: ReadPositionsResponseSchema,
   SubscriptionResponse: SubscriptionResponseSchema,
 };
+
+/** The response Schema of the inbox's counts, whose type is in `client.ts`. */
+export const inboxSummaryResponseSchemas = { InboxSummaryResponse: InboxSummaryResponseSchema };

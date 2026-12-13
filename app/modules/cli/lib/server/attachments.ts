@@ -2,7 +2,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import type { AttachmentBytes, AttachmentId, NewAttachment } from "../../../sdk/index.ts";
 import { Effect, FileSystem, Option, Path, String as Str } from "effect";
 import { attachmentLimits, isAttachmentId } from "../../../attachments/index.ts";
-import { printLine, refused } from "./output.ts";
+import { printStillJsonLine, refused } from "./output.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import type { MessageResponse } from "../../../messages/index.ts";
@@ -149,7 +149,11 @@ const assetGetCommand = Command.make(
       Flag.withDescription("The file to write, or a folder to write it into. Default: its base name, in this folder."),
     ),
   },
-  (flags) => Effect.matchEffect(download(flags), { onFailure: refused, onSuccess: printLine }),
+  (flags) =>
+    Effect.matchEffect(download(flags), {
+      onFailure: refused,
+      onSuccess: printStillJsonLine,
+    }),
 ).pipe(Command.withDescription("Download an attachment to a file, and print where it went. Never to stdout."));
 
 const assetCommand = Command.make("asset").pipe(

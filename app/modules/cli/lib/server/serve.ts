@@ -1,29 +1,19 @@
-import {
-  Array as Arr,
-  Cause,
-  Console,
-  Effect,
-  Function,
-  Layer,
-  Option,
-  Predicate,
-  Schema,
-  String as Str,
-} from "effect";
+import { Array as Arr, Cause, Effect, Function, Layer, Option, Predicate, Schema, String as Str } from "effect";
 import { BoardUrl, boardUrlLayer, domainLayers, openRoutes, routes, triggerCallerLive } from "./route-list.ts";
 import { Command, Flag } from "effect/cli";
+import { CommandFailed, printStderrText } from "./output.ts";
 import type { ServeLayers, ServedStorage } from "./serve-stores.ts";
 import { announced, retiredAdminSettingWarned, storageUnavailable } from "./serve-boot.ts";
 import { behindFly, databasePath, host, port, publicUrl, retiredAdminSetting } from "../../../config/server.ts";
 import {
   chosenAssetStore,
+  frameAncestorsOrRefuse,
   otherSecretsKey,
   secretsCipherOrRefuse,
   secretsSealed,
   servedStorage,
 } from "./serve-stores.ts";
 import { httpServer, serverUrl } from "../../../http/server.ts";
-import { CommandFailed } from "./output.ts";
 import type { Serving } from "../../../http/server.ts";
 import { requireTokenWithinLimit } from "./gate.ts";
 
@@ -108,7 +98,7 @@ function failedToStart(
     if (alreadyPrinted) {
       return Effect.failCause(cause);
     }
-    return Console.error(startFailureLine(cause, redact)).pipe(Effect.andThen(serveFailed));
+    return printStderrText(startFailureLine(cause, redact)).pipe(Effect.andThen(serveFailed));
   };
 }
 
@@ -120,12 +110,14 @@ const startOn = Effect.fnUntraced(function* startOnStorage(
   const cipher = yield* secretsCipherOrRefuse;
   yield* Effect.flatMap(Effect.orDie(retiredAdminSetting), retiredAdminSettingWarned);
   const onFly = yield* behindFly;
+  const frameAncestors = yield* frameAncestorsOrRefuse;
   const assets = yield* chosenAssetStore(path);
   const stores = Layer.merge(layers.storage({ cipher, setting: served.setting }), assets);
   const server = cookoutServer({
     ...listen,
     ...webFolderOf(layers),
     behindFly: onFly,
+    frameAncestors,
   });
   const services = yield* Layer.build(Layer.provideMerge(server, stores).pipe(Layer.provide(triggerCallerLive))).pipe(
     Effect.catchTags({

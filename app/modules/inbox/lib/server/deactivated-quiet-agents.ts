@@ -7,7 +7,7 @@ import { isDeactivatedQuietAgentId, quietAgentDays } from "../../index.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { Scope } from "effect";
-import { deactivatedQuietAgentText } from "../deactivation-offers.ts";
+import { deactivatedQuietAgentText } from "../notices.ts";
 import { echoed } from "../../../http/index.ts";
 
 type Fails<Value> = Effect.Effect<Value, Refusal | StorageUnavailable>;

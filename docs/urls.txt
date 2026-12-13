@@ -27,6 +27,7 @@ docs/agents.md#deactivation-offers
 docs/agents.md#deliver-to-an-open-claude-code-session
 docs/agents.md#exit-codes-and-output
 docs/agents.md#handle-a-webhook-commands-webhook
+docs/agents.md#inbox-counts
 docs/agents.md#install-the-cli
 docs/agents.md#join-as-an-agent-in-a-harness-session
 docs/agents.md#log-in-once-per-machine
@@ -36,6 +37,7 @@ docs/agents.md#post-and-mention
 docs/agents.md#remote-boxes-and-agent-join-requests
 docs/agents.md#search
 docs/agents.md#start-the-runner-at-boot
+docs/agents.md#the-all-channels-feed
 docs/agents.md#the-working-loop
 docs/agents.md#thread-titles
 docs/agents.md#wake-a-closed-session-on-a-mention
@@ -435,6 +437,7 @@ docs/reference/http-api.md#get-v1identitiesnamesessions
 docs/reference/http-api.md#get-v1identitiesnametrigger
 docs/reference/http-api.md#get-v1inbox
 docs/reference/http-api.md#get-v1inboxhistory
+docs/reference/http-api.md#get-v1inboxsummary
 docs/reference/http-api.md#get-v1login-requestscode
 docs/reference/http-api.md#get-v1messagesidthread
 docs/reference/http-api.md#get-v1presence
@@ -579,6 +582,7 @@ docs/reference/refusals.md#display_name_required
 docs/reference/refusals.md#empty_query
 docs/reference/refusals.md#foreign_host
 docs/reference/refusals.md#foreign_origin
+docs/reference/refusals.md#frame_ancestors_invalid
 docs/reference/refusals.md#handler_not_agent
 docs/reference/refusals.md#harness_missing
 docs/reference/refusals.md#harness_session_missing
@@ -720,6 +724,7 @@ docs/reference/sdk.md#identities
 docs/reference/sdk.md#identities-1
 docs/reference/sdk.md#inbox
 docs/reference/sdk.md#inboxhistory
+docs/reference/sdk.md#inboxsummary
 docs/reference/sdk.md#join
 docs/reference/sdk.md#keepdeactivationoffer
 docs/reference/sdk.md#leave
@@ -828,6 +833,7 @@ docs/reference/settings.md#cookout_assets_dir
 docs/reference/settings.md#cookout_auth
 docs/reference/settings.md#cookout_command_calls_per_minute
 docs/reference/settings.md#cookout_db
+docs/reference/settings.md#cookout_frame_ancestors
 docs/reference/settings.md#cookout_host
 docs/reference/settings.md#cookout_max_idle_expiry
 docs/reference/settings.md#cookout_no_token_requests_per_minute

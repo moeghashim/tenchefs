@@ -43,3 +43,4 @@ export type {
   PublicId,
   RevokeAgentKeyResponse,
 } from "../../logins/index.ts";
+export type { InboxItemCounts, InboxSummaryResponse } from "../../inbox/client.ts";

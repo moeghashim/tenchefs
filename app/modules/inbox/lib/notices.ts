@@ -11,6 +11,11 @@ interface QuietIdentity {
   readonly quietDays: number;
 }
 
+interface Asking {
+  readonly agent: string;
+  readonly host: string;
+}
+
 const pronouns = { agent: "it", human: "them" } as const;
 
 export type DeactivationOfferId = number & { readonly [brand]: "DeactivationOfferId" };
@@ -66,4 +71,18 @@ export function isDeactivatedQuietAgentId(value: number): value is DeactivatedQu
 
 export function deactivatedQuietAgentText(agent: string): string {
   return `@${agent} was deactivated after ${String(quietAgentDays.deactivation)} days with no activity.`;
+}
+
+export interface InboxAgentJoinRequest {
+  readonly userCode: string;
+  readonly agent: Identity;
+  readonly host: string;
+  readonly text: string;
+  readonly createdAt: IsoTime;
+  readonly expiresAt: IsoTime;
+  readonly liveSessionExpiresAt?: IsoTime;
+}
+
+export function agentJoinRequestText({ agent, host }: Asking): string {
+  return `@${agent} asks to join from ${host}.`;
 }

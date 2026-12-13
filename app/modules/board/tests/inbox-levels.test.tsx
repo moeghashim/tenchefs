@@ -5,6 +5,7 @@ import {
   createBoardStore,
   inboxCounts,
   inboxCountsByChannel,
+  inboxForYou,
   inboxNewLine,
   inboxNewsByThread,
   inboxOf,
@@ -19,6 +20,7 @@ import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
 const NOTHING_READ = 0;
 const ONE = 1;
+const MENTION_AND_LOGIN_ALERT = 2;
 
 interface Thread {
   readonly store: BoardStore;
@@ -103,6 +105,37 @@ it("rows, counts by channel and news by thread follow a read position fed to the
       ],
       threads: [parent.id],
     },
+  });
+});
+
+async function closedThreadCounts(
+  name: string,
+): Promise<Record<"summary" | "web", Record<"activity" | "forYou", number>>> {
+  await adminClient().createChannel({ name });
+  const { client, name: me } = await humanIn(name);
+  await client.subscribe(name);
+  const { parent } = await postedFor(name, me);
+  await adminClient().closeThread(parent.id);
+  const store = createBoardStore({ client, live: createLive(handLive().adapter), url: webTestCookout().url });
+  shown(store.subscribeShowing("inbox")(vi.fn<() => void>()));
+  await vi.waitFor(() => {
+    expect(inboxOf(store.snapshot()).status).toBe("loaded");
+  });
+  const looking = { me, state: store.snapshot() };
+  return {
+    summary: await client.inboxSummary().then(({ activity, forYou }) => ({ activity, forYou })),
+    web: { activity: inboxCounts(looking).activity, forYou: inboxForYou(looking) },
+  };
+}
+
+it("the server's inbox summary gives the same For you and activity counts as the web's Inbox badge", {
+  timeout: 10_000,
+}, async () => {
+  expect.hasAssertions();
+
+  await expect(closedThreadCounts("web-inbox-summary")).resolves.toStrictEqual({
+    summary: { activity: ONE, forYou: MENTION_AND_LOGIN_ALERT },
+    web: { activity: ONE, forYou: MENTION_AND_LOGIN_ALERT },
   });
 });
 

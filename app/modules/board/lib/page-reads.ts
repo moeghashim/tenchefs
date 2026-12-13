@@ -1,5 +1,6 @@
 import type { ChannelName, CookoutClient, ListMessagesQuery, MessageId, TopLevelMessage } from "../../sdk/index.ts";
 import { NOTHING_DELETED, withDeletedKept } from "./message-deletions.ts";
+import { idsInActivityOrder, inKeptPlaces, withOlder } from "./thread-order.ts";
 import { withEntry, withFresh } from "./messages-table.ts";
 import type { Held } from "./messages-held.ts";
 import { LOADING } from "./message-states.ts";
@@ -32,6 +33,7 @@ interface PageOps {
   readonly ack: (id: MessageId) => Promise<void>;
   readonly loadNewest: () => Promise<void>;
   readonly reloadNewest: () => Promise<void>;
+  readonly reopenNewest: () => Promise<void>;
   readonly loadOlder: () => Promise<void>;
 }
 
@@ -69,9 +71,28 @@ function firstPage(page: FirstPage): PageLoaded {
   };
 }
 
-function withFirst(page: PageLoaded, read: FirstPage): PageLoaded {
-  const ids = withDeletedKept({ before: page.ids, deleted: page.deleted, read: idsOf(read.messages) });
-  return { ...page, cursor: read.cursor, hasMore: read.hasMore, ids, older: { status: "idle" } };
+type Placement = "kept" | "reordered";
+
+interface Reread {
+  readonly held: MessagesHeld;
+  readonly read: FirstPage;
+  readonly placement: Placement;
+}
+
+function placedIds({ held, placement, read }: Reread, page: PageLoaded): readonly MessageId[] {
+  const merged = withDeletedKept({ before: page.ids, deleted: page.deleted, read: idsOf(read.messages) });
+  if (placement === "reordered") {
+    return idsInActivityOrder({ ids: merged, table: held.table });
+  }
+  return inKeptPlaces({ before: page.ids, read: merged });
+}
+
+function withFirst(reread: Reread): (page: PageLoaded) => PageLoaded {
+  const { read } = reread;
+  return (page) => {
+    const ids = placedIds(reread, page);
+    return { ...page, cursor: read.cursor, hasMore: read.hasMore, ids, older: { status: "idle" } };
+  };
 }
 
 function changedIn(at: PageAt): PageOps["changed"] {
@@ -127,7 +148,7 @@ async function loadNewestOf(base: Base): Promise<void> {
   }
 }
 
-async function reloadNewestOf(base: Base): Promise<void> {
+async function reloadNewestOf(base: Base, placement: Placement): Promise<void> {
   const shown = base.loaded();
   if (shown === null) {
     await loadNewestOf(base);
@@ -136,7 +157,10 @@ async function reloadNewestOf(base: Base): Promise<void> {
   const { at } = base;
   try {
     await at.held.readInto({
-      change: (held, read) => base.changed((loaded) => withFirst(loaded, read))(withFresh({ fresh: read, held })),
+      change: (held, read) => {
+        const fresh = withFresh({ fresh: read, held });
+        return base.changed(withFirst({ held: fresh, placement, read }))(fresh);
+      },
       request: async () => {
         const read = await newestSince({ ...at, shown: shownIn(at.held.current(), shown) });
         return read;
@@ -168,7 +192,7 @@ async function loadOlderOf(base: Base): Promise<void> {
           ...page,
           cursor: read.cursor,
           hasMore: read.hasMore,
-          ids: [...idsOf(read.messages), ...page.ids],
+          ids: withOlder({ before: page.ids, read: idsOf(read.messages) }),
           older: { status: "idle" },
         }))(withFresh({ fresh: read, held })),
       request: async () => {
@@ -201,7 +225,10 @@ function pageOps(at: PageAt): PageOps {
       await loadOlderOf(base);
     },
     reloadNewest: async () => {
-      await reloadNewestOf(base);
+      await reloadNewestOf(base, "kept");
+    },
+    reopenNewest: async () => {
+      await reloadNewestOf(base, "reordered");
     },
   };
 }

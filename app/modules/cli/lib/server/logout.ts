@@ -1,10 +1,10 @@
 import { Command, Flag } from "effect/cli";
 import { Effect, Option } from "effect";
+import { answered, stillJson } from "./output.ts";
 import { loginFor, removeLogin } from "./logins.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { LoginNeeds } from "./login.ts";
-import { answered } from "./output.ts";
 import { boardToLogOutOf } from "./board-url.ts";
 import { logOutEverywhere } from "./login-sessions.ts";
 import { proxied } from "./login.ts";
@@ -79,7 +79,7 @@ function logOutWith({ everywhere, url, yes }: LogoutFlags): Effect.Effect<unknow
 const logoutCommand = Command.make(
   "logout",
   { everywhere: everywhereFlag, url: logoutUrlFlag, yes: yesFlag },
-  (flags) => answered(logOutWith(flags)),
+  (flags) => answered({ effect: logOutWith(flags), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Remove this machine's Login for a board, and revoke it on the server if it came from a browser login. With " +

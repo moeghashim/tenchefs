@@ -101,7 +101,7 @@ export const runCookout = (args: readonly string[], layers: ServeLayers) =>
     withOutputFormat(args),
   );
 
-export { StderrTerminal } from "./lib/server/output.ts";
+export { StderrTerminal, StdoutTerminal } from "./lib/server/output.ts";
 
 export { exitCodeAfterFailure } from "./lib/server/interrupted.ts";
 export { cliErrorCodes } from "./lib/server/adapters/call-failure.ts";

@@ -1,7 +1,7 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Effect, Option } from "effect";
+import { answered, stillJson } from "./output.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
-import { answered } from "./output.ts";
 import { callServer } from "./adapters/sdk.ts";
 import { isPublicId } from "../../../logins/index.ts";
 
@@ -50,7 +50,7 @@ const identitySessionsCommand = Command.make(
       Argument.withDescription("For a person, the ID of the session to revoke, as listed."),
     ),
   },
-  ({ name, revoke, session }) => answered(sessionsOf(name, revoke, session)),
+  ({ name, revoke, session }) => answered({ effect: sessionsOf(name, revoke, session), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "List an agent's live agent session (owner or admin), or a person's live sessions (themself or an admin), and " +

@@ -1033,6 +1033,18 @@ Answer: `{ items, alerts, nudges, deactivationOffers, deactivatedQuietAgents, ag
 
 Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply.
 
+### `GET /v1/inbox/summary`
+
+Counts the caller's Inbox, the same unread items and notices as `GET /v1/inbox`, with no messages in the answer: for a badge. Reading it changes nothing.
+
+Who may: any identity but a No-reply.
+
+Body: none.
+
+Answer: `{ forYou, activity, items: { total, byReason }, nudges, alerts, deactivationOffers, deactivatedQuietAgents, agentJoinRequests }`. `forYou` is the web sidebar's Inbox badge number and `activity` its other number; `byReason` counts the items under each Inbox reason (`followed-thread`, `mention`, `reaction`, `subscribed-channel`). The server counts with the web's own code, by the [inbox counting rules](../agents.md#inbox-counts).
+
+Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply.
+
 ### `GET /v1/inbox/history`
 
 Reads a page of the caller's Inbox history, read and unread, newest first. Reading it changes nothing.

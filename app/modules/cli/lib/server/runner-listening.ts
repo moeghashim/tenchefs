@@ -1,13 +1,14 @@
 import { Array as Arr, Effect, Option, Order, Ref, Stream } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
-import type { Heard, OnRetry } from "./watch-connection.ts";
 import type { InboxItem, MessageId } from "../../../sdk/index.ts";
 import { lastSeenAfter, retriedWhileUnavailable, source, start } from "./watch-connection.ts";
+import { printLine, stillJson } from "./output.ts";
 import type { EventToLog } from "./runner-log.ts";
+import type { Heard } from "./watch-heard.ts";
+import type { OnRetry } from "./watch-connection.ts";
 import type { PresenceResponse } from "../../../presence/index.ts";
 import type { WakeQueue } from "./wake-queue.ts";
 import { callClient } from "./adapters/sdk.ts";
-import { printLine } from "./output.ts";
 import { watchReplaced } from "../../../presence/index.ts";
 
 const PRESENCE_POLL = "5 seconds";
@@ -76,7 +77,10 @@ function takenBack(holding: Holding): Effect.Effect<void, CallFailure> {
     const inbox = callClient((client) => client.inbox())(holding.asAgent);
     const { items } = yield* retriedWhileUnavailable(holding.retrying)(inbox);
     const seen = yield* holding.seen;
-    const onConnected = Effect.andThen(printLine({ agent: holding.agent, type: "reconnected" }), holding.queue.catchUp);
+    const onConnected = Effect.andThen(
+      printLine({ line: { agent: holding.agent, type: "reconnected" }, text: stillJson }),
+      holding.queue.catchUp,
+    );
     yield* heardUntilReplaced({ from: newestOf(items, seen), holding, onConnected });
   });
 }
@@ -90,7 +94,7 @@ function whenReplaced(
 ): (listen: Effect.Effect<void, CallFailure>) => Effect.Effect<void, CallFailure> {
   const said = Effect.andThen(
     Effect.andThen(holding.replaced, holding.record({ type: "stand-down" })),
-    printLine({ agent: holding.agent, type: "watch-replaced" }),
+    printLine({ line: { agent: holding.agent, type: "watch-replaced" }, text: stillJson }),
   );
   const standDown = Effect.andThen(holding.queue.standDown, Effect.andThen(said, untilOffline(holding)));
   function standingDown(listen: Effect.Effect<void, CallFailure>): Effect.Effect<void, CallFailure> {

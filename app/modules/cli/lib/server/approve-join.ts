@@ -1,7 +1,7 @@
 import { Argument, Command, Flag } from "effect/cli";
+import { answer, stillJson } from "./output.ts";
 import type { ApproveAgentJoinRequest } from "../../../agent-sessions/index.ts";
 import { Option } from "effect";
-import { answer } from "./output.ts";
 
 const NOTHING = {};
 
@@ -35,7 +35,8 @@ function approvalOf({ force, idleExpiry }: Approval): ApproveAgentJoinRequest {
 const approveJoinCommand = Command.make(
   "approve-join",
   { code: codeArgument, force: forceFlag, idleExpiry: idleExpiryFlag },
-  ({ code, ...approval }) => answer((client) => client.approveAgentJoin(code, approvalOf(approval))),
+  ({ code, ...approval }) =>
+    answer({ call: (client) => client.approveAgentJoin(code, approvalOf(approval)), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Approve another agent's `cookout join --as <name>` by the user code it printed, as a person does on the " +

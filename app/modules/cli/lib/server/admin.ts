@@ -4,7 +4,7 @@ import { Effect, Layer, Option, Predicate, String as Str } from "effect";
 import type { Storage, StorageUnavailable } from "../../../storage/server.ts";
 import { consoleLoginLink, identityChangesLayer, setupLinkFor } from "../../../identities/server.ts";
 import { databasePath, port, publicUrl } from "../../../config/server.ts";
-import { printLine, refused } from "./output.ts";
+import { printLine, refused, stillJson } from "./output.ts";
 import { secretsCipherOrRefuse, servedStorage } from "./serve-stores.ts";
 import type { CommandFailed } from "./output.ts";
 import type { IdentityChanges } from "../../../identities/server.ts";
@@ -77,7 +77,7 @@ const setupLinkPrinted: ConsoleWork = Effect.gen(function* printSetupLink() {
   if (Option.isNone(made)) {
     return yield* refused(adminExists);
   }
-  return yield* printLine({ expiresAt: made.value.expiresAt, setupLink: made.value.link });
+  return yield* printLine({ line: { expiresAt: made.value.expiresAt, setupLink: made.value.link }, text: stillJson });
 });
 
 const setupLinkCommand = Command.make("setup-link", { db: dbFlag }, ({ db }) => onStore(db, setupLinkPrinted)).pipe(
@@ -90,7 +90,7 @@ function loginLinkPrinted(name: string): ConsoleWork {
   return Effect.gen(function* printLoginLink() {
     const origin = yield* boardOrigin;
     const made = yield* consoleLoginLink({ name, origin }).pipe(Effect.catchIf(isRefusal, refusedAs));
-    yield* printLine({ expiresAt: made.expiresAt, loginLink: made.link });
+    yield* printLine({ line: { expiresAt: made.expiresAt, loginLink: made.link }, text: stillJson });
   });
 }
 

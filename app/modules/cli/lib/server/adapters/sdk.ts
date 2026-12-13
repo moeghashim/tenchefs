@@ -289,4 +289,4 @@ export {
   withJoinClient,
 };
 export type { CallFailure } from "./call-failure.ts";
-export { toFailure } from "./http.ts";
+export { toFailure, toFailureAt } from "./http.ts";
