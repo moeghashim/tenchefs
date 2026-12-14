@@ -35,7 +35,7 @@ function row(page: Page, name: string): Locator {
 
 function kind(page: Page, label: string): Locator {
   return inPane(page)
-    .getByRole("radiogroup", { exact: true, name: "Kind" })
+    .getByRole("radiogroup", { exact: true, name: "Agents shown" })
     .getByRole("radio", { exact: true, name: label });
 }
 
@@ -69,7 +69,7 @@ async function peopleFiltered(
   page: Page,
   { prefix, viewer }: { readonly prefix: string; readonly viewer: Viewer },
 ): Promise<void> {
-  await logIn({ page, token: viewer.token, url: "/#/people" });
+  await logIn({ page, token: viewer.token, url: "/#/agents" });
   await inPane(page).getByRole("textbox", { exact: true, name: "Filter by name" }).fill(prefix);
 }
 
@@ -123,16 +123,16 @@ test("Show deactivated combines with Mine, bringing back only your deactivated a
 test("Next moves to the next page of 25 by Enter, keeping focus, with the page in the address", async ({ page }) => {
   const prefix = await manyOn(page);
 
-  await expect(rangeText(page, "1–25 of 31")).toBeVisible();
+  await expect(rangeText(page, "1–25 of 30")).toBeVisible();
   await expect(row(page, aideName(prefix, FIRST))).toBeVisible();
 
   await press(pageButton(page, "Next"), "Enter");
 
-  await expect(rangeText(page, "26–31 of 31")).toBeVisible();
+  await expect(rangeText(page, "26–30 of 30")).toBeVisible();
   await expect(row(page, aideName(prefix, LAST))).toBeVisible();
   await expect(row(page, aideName(prefix, FIRST))).toBeHidden();
   await expect(pageButton(page, "Next")).toBeFocused();
-  await expect(page).toHaveURL(/#\/people\?page=2$/u);
+  await expect(page).toHaveURL(/#\/agents\?page=2$/u);
 });
 
 test("Previous moves back by Space, and Back returns to the page before", async ({ page }) => {
@@ -140,22 +140,22 @@ test("Previous moves back by Space, and Back returns to the page before", async 
   await press(pageButton(page, "Next"), "Enter");
   await press(pageButton(page, "Previous"), "Space");
 
-  await expect(rangeText(page, "1–25 of 31")).toBeVisible();
-  await expect(page).toHaveURL(/#\/people$/u);
+  await expect(rangeText(page, "1–25 of 30")).toBeVisible();
+  await expect(page).toHaveURL(/#\/agents$/u);
 
   await page.goBack();
 
-  await expect(rangeText(page, "26–31 of 31")).toBeVisible();
+  await expect(rangeText(page, "26–30 of 30")).toBeVisible();
 });
 
 test("a filter change goes back to page 1", async ({ page }) => {
   const prefix = await manyOn(page);
   await press(pageButton(page, "Next"), "Enter");
 
-  await expect(page).toHaveURL(/#\/people\?page=2$/u);
+  await expect(page).toHaveURL(/#\/agents\?page=2$/u);
 
   await inPane(page).getByRole("textbox", { exact: true, name: "Filter by name" }).fill(`${prefix}-aide`);
 
   await expect(rangeText(page, "1–25 of 30")).toBeVisible();
-  await expect(page).toHaveURL(/#\/people$/u);
+  await expect(page).toHaveURL(/#\/agents$/u);
 });

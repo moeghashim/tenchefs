@@ -70,9 +70,7 @@ test("the owner turns an agent's offline alerts off and on again with the switch
     .toBe(true);
 });
 
-test("the switch is on the agent's card in People & agents, and shows it off when the owner turned it off", async ({
-  page,
-}) => {
+test("the switch is on the agent's card in Agents, and shows it off when the owner turned it off", async ({ page }) => {
   const owned = await ownedAgent("browser-alerts-card");
   await owned.owner.turnOffOfflineAlerts(owned.agent);
   const control = await switchIn(page, `/#/people?profile=${owned.agent}`, owned.token);

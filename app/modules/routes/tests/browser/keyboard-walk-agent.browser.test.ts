@@ -151,7 +151,7 @@ function deleteSteps({ cast, page }: Walking): readonly Step[] {
     { focused: inConfirm(page, "Cancel"), keys: "Enter" },
     { focused: inConfirm(page, `Delete @${cast.aide}`), keys: "Tab" },
     {
-      focused: inPane(page).getByRole("heading", { exact: true, level: 1, name: "People & agents" }),
+      focused: inPane(page).getByRole("heading", { exact: true, level: 1, name: "Members" }),
       gone: [inProfile(page)],
       keys: "Enter",
       shows: [deleted],

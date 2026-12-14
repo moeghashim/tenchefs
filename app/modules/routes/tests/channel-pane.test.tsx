@@ -47,7 +47,7 @@ it("on a narrow screen the sidebar opens from its button and closes when a link 
   const close = openAt({ client: adminClient(), hash: "#/" });
   fireEvent.click(await inTopBar().findByRole("button", { name: "Open the sidebar" }));
   const opened = inTopBar().getByRole("button", { name: "Close the sidebar" }).getAttribute("aria-expanded");
-  fireEvent.click(inSidebar().getByRole("link", { name: "People & agents" }));
+  fireEvent.click(inSidebar().getByRole("link", { name: "Members" }));
 
   expect([
     opened,

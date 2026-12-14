@@ -150,13 +150,7 @@ it("someone who doesn't own the agent sees its profile with no edit controls", {
   close();
 });
 
-function hrefOfRow(name: string): string | null {
-  return within(screen.getByRole("list", { name: "Identities" }))
-    .getByRole("link", { name: (label) => label.startsWith(name) })
-    .getAttribute("href");
-}
-
-it("a profile asked for beside the people page opens as the people page's own profile", { timeout: 5000 }, async () => {
+it("a profile asked for beside the people page opens as its kind's tab's own profile", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const prefix = "web-panel-people";
@@ -165,10 +159,12 @@ it("a profile asked for beside the people page opens as the people page's own pr
   await screen.findByRole("list", { name: "Identities" });
   const heading = await inProfile().findByRole("heading", { level: 3 });
 
-  expect([heading.textContent, hrefOfRow(`${prefix}-human`)]).toStrictEqual([
-    `${agentShown(`${prefix}-bot`)}agent`,
-    `#/people/${prefix}-human`,
-  ]);
+  const tabs = screen.getByRole("navigation", { name: "Members" });
+
+  expect([
+    heading.textContent,
+    within(tabs).getByRole("link", { name: "Agents" }).getAttribute("aria-current"),
+  ]).toStrictEqual([`${agentShown(`${prefix}-bot`)}agent`, "page"]);
 
   close();
 });

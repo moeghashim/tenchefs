@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import type { ReactNode } from "react";
 import { optionIdOf } from "./option-id.ts";
 
@@ -10,6 +11,7 @@ interface ComboboxFieldParts {
   readonly expanded: boolean;
   readonly active: number | null;
   readonly defaultValue: string;
+  readonly onEdit: ((text: string) => void) | null;
 }
 
 interface Active {
@@ -24,7 +26,14 @@ function activeOf({ active, expanded, list }: ComboboxFieldParts): Active {
 }
 
 export function ComboboxField(parts: ComboboxFieldParts): ReactNode {
+  const { onEdit } = parts;
   const active = activeOf(parts);
+  const field = useRef<HTMLInputElement>(null);
+  const handleChange = useCallback(() => {
+    if (field.current !== null && onEdit !== null) {
+      onEdit(field.current.value);
+    }
+  }, [onEdit]);
   return (
     <input
       aria-activedescendant={active.option}
@@ -37,7 +46,9 @@ export function ComboboxField(parts: ComboboxFieldParts): ReactNode {
       className="h-8 w-full rounded-md border bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-muted-foreground"
       defaultValue={parts.defaultValue}
       id={parts.box}
+      onChange={handleChange}
       placeholder={parts.placeholder}
+      ref={field}
       role="combobox"
       spellCheck={false}
       type="search"

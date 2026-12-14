@@ -1,11 +1,14 @@
+import type { AgentsShown, Layout } from "../../layout/index.ts";
 import type { Identity, IdentityName } from "../../sdk/index.ts";
-import type { KindChoice, Layout } from "../../layout/index.ts";
-import { active, countsOf, named, ofKind, pageOf } from "./people-filters.ts";
+import { active, chosen, countsOf, named, pageOf } from "./people-filters.ts";
 import { routeAt, usePeopleControls } from "./use-people-controls.ts";
 import type { Identities } from "../../composer/index.ts";
+import type { IdentitiesTab } from "./members-tab.ts";
+import type { Keymap } from "../../keymap/index.ts";
 import type { PeopleControls } from "./use-people-controls.ts";
 import type { PeoplePage } from "./people-filters.ts";
 import type { PeopleRoute } from "../../paths/index.ts";
+import { listedOn } from "./members-tab.ts";
 import { useSyncExternalStore } from "react";
 
 interface Viewing {
@@ -14,35 +17,51 @@ interface Viewing {
   readonly me: IdentityName;
   readonly open: IdentityName | null;
   readonly page: number;
+  readonly tab: IdentitiesTab;
+}
+
+interface PeopleViewing extends Viewing {
+  readonly keymap: Keymap;
 }
 
 interface PeopleShown {
+  readonly agentsShown: AgentsShown;
   readonly controls: PeopleControls;
-  readonly counts: Readonly<Record<KindChoice, number>>;
+  readonly counts: Readonly<Record<AgentsShown, number>>;
   readonly everyone: readonly Identity[];
   readonly filter: string;
-  readonly kind: KindChoice;
   readonly listed: number;
   readonly route: PeopleRoute;
   readonly showDeactivated: boolean;
   readonly shown: PeoplePage;
 }
 
-export function usePeopleView({ identities, layout, me, open, page }: Viewing): PeopleShown {
+function shownOn(tab: Viewing["tab"], agentsShown: AgentsShown): AgentsShown {
+  if (tab === "agents") {
+    return agentsShown;
+  }
+  return "all";
+}
+
+export type { PeopleViewing };
+
+export function usePeopleView({ identities, layout, me, open, page, tab }: Viewing): PeopleShown {
   const everyone = useSyncExternalStore(identities.subscribe, identities.snapshot);
   const state = useSyncExternalStore(layout.subscribe, layout.snapshot);
-  const listed = active({ listed: everyone, showDeactivated: state.showDeactivated });
+  const onTab = everyone.filter((identity) => listedOn({ identity, tab }));
+  const listed = active({ listed: onTab, showDeactivated: state.showDeactivated });
   const matching = named({ filter: state.identityFilter, listed });
-  const shown = pageOf({ asked: page, shown: ofKind({ kind: state.identityKind, listed: matching, me }) });
-  const controls = usePeopleControls({ layout, open, page });
+  const agentsShown = shownOn(tab, state.agentsShown);
+  const shown = pageOf({ asked: page, shown: chosen({ listed: matching, me, shown: agentsShown }) });
+  const controls = usePeopleControls({ layout, open, page, tab });
   return {
+    agentsShown,
     controls,
     counts: countsOf({ listed: matching, me }),
     everyone,
     filter: state.identityFilter,
-    kind: state.identityKind,
     listed: listed.length,
-    route: routeAt({ open, page: shown.page }),
+    route: routeAt({ open, page: shown.page, tab }),
     showDeactivated: state.showDeactivated,
     shown,
   };

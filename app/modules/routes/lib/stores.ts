@@ -4,6 +4,7 @@ import type {
   BoardStore,
   ChannelCreation,
   LoginApprovals,
+  RoleEditing,
   ScheduleList,
   Scheduling,
   Session,
@@ -26,6 +27,7 @@ interface Stores {
   readonly layout: Layout;
   readonly loginApprovals: LoginApprovals;
   readonly reading: Reading;
+  readonly roleEditing: RoleEditing;
   readonly scheduleList: ScheduleList;
   readonly scheduling: Scheduling;
   readonly search: Search;

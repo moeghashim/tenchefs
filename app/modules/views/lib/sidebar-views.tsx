@@ -7,7 +7,7 @@ import type { UnreadCounts } from "../../unread/index.ts";
 import { hrefOf } from "../../paths/index.ts";
 
 const TEXT = {
-  people: "People & agents",
+  members: "Members",
   plan: "Plan",
   projects: "GitHub Projects",
   views: "Views",
@@ -17,6 +17,7 @@ const PLAN = "#/plan";
 
 interface SidebarViewsProps {
   readonly inbox: UnreadCounts;
+  readonly members: ReadonlySet<Route["name"]>;
   readonly route: Route;
 }
 
@@ -26,10 +27,10 @@ export function SidebarViews(props: SidebarViewsProps): ReactNode {
     <NavList label={TEXT.views}>
       <InboxLink active={route.name === "inbox"} counts={props.inbox} />
       <NavLink
-        active={route.name === "people" || route.name === "profile"}
+        active={props.members.has(route.name)}
         href={hrefOf({ name: "people" })}
         icon="people"
-        label={TEXT.people}
+        label={TEXT.members}
         marked={false}
       />
       <NavLink active={route.name === "plan"} href={PLAN} icon="plan" label={TEXT.plan} marked={false} />

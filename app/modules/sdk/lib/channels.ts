@@ -1,8 +1,15 @@
 import { channelPath, channelRestorePath, channelsPath } from "../../channels/index.ts";
 import { getJson, send } from "./request.ts";
-import { isChannelResponse, isListChannelsResponse } from "./generated/validators.js";
+import {
+  isChannelResponse,
+  isListChannelsResponse,
+  isListRolesResponse,
+  isRoleResponse,
+} from "./generated/validators.js";
+import { roleMemberPath, roleMembersPath, rolePath, rolesPath } from "../../roles/index.ts";
 import type { ChannelCalls } from "../../channels/client.ts";
 import type { ClientConnection } from "./request.ts";
+import type { RoleCalls } from "../../roles/index.ts";
 import type { ScheduledMessageCalls } from "../../scheduled-messages/client.ts";
 import { scheduledMessageCalls } from "./scheduled-messages.ts";
 
@@ -74,6 +81,69 @@ function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessage
   };
 }
 
+type RoleChangeCalls = Pick<RoleCalls, "addRoleMember" | "deleteRole" | "removeRoleMember" | "renameRole">;
+
+function roleChangeCalls(server: ClientConnection): RoleChangeCalls {
+  return {
+    addRoleMember: async (name, identity) => {
+      const added = await send(server, {
+        body: { identity },
+        isExpected: isRoleResponse,
+        method: "POST",
+        params: { name },
+        path: roleMembersPath,
+      });
+      return added;
+    },
+    deleteRole: async (name) => {
+      const deleted = await send(server, {
+        isExpected: isRoleResponse,
+        method: "DELETE",
+        params: { name },
+        path: rolePath,
+      });
+      return deleted;
+    },
+    removeRoleMember: async (name, identity) => {
+      const removed = await send(server, {
+        isExpected: isRoleResponse,
+        method: "DELETE",
+        params: { identity, name },
+        path: roleMemberPath,
+      });
+      return removed;
+    },
+    renameRole: async (name, body) => {
+      const renamed = await send(server, {
+        body,
+        isExpected: isRoleResponse,
+        method: "PATCH",
+        params: { name },
+        path: rolePath,
+      });
+      return renamed;
+    },
+  };
+}
+
+function roleCalls(server: ClientConnection): RoleCalls {
+  return {
+    ...roleChangeCalls(server),
+    createRole: async (body) => {
+      const created = await send(server, { body, isExpected: isRoleResponse, method: "POST", path: rolesPath });
+      return created;
+    },
+    getRole: async (name) => {
+      const found = await send(server, { isExpected: isRoleResponse, method: "GET", params: { name }, path: rolePath });
+      return found;
+    },
+    listRoles: async () => {
+      const listed = await getJson(server, rolesPath, isListRolesResponse);
+      return listed;
+    },
+  };
+}
+
 export type {
   Channel,
   ChannelName,
@@ -84,3 +154,13 @@ export type {
   UpdateChannelRequest,
 } from "../../channels/index.ts";
 export { channelCalls };
+export { roleCalls };
+export type {
+  AddRoleMemberRequest,
+  CreateRoleRequest,
+  ListRolesResponse,
+  RenameRoleRequest,
+  Role,
+  RoleName,
+  RoleResponse,
+} from "../../roles/index.ts";

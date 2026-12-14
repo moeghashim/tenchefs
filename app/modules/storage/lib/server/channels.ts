@@ -245,3 +245,4 @@ export {
   sqlChannels,
   toChannel,
 };
+export { memoryRoles } from "./roles-memory.ts";

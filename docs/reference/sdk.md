@@ -312,6 +312,38 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 `unsubscribe(channel)`, `DELETE /v1/channels/:name/subscription`: they stop reaching it.
 
+### Roles
+
+Concepts: [Role](../learn.md#role).
+
+#### `listRoles`
+
+`listRoles()`, `GET /v1/roles`: every [Role](../../GLOSSARY.md#role), sorted by name, with its members.
+
+#### `getRole`
+
+`getRole(name)`, `GET /v1/roles/:name`. A missing role is 404 `role_not_found`.
+
+#### `createRole`
+
+`createRole(request)`, `POST /v1/roles`, admin only (else 403 `admin_only`): a role with no members. A name a role or identity has, or `my-agents`, is 409 `role_exists`.
+
+#### `renameRole`
+
+`renameRole(name, { name })`, `PATCH /v1/roles/:name`, admin only: renames it, keeping its members. A missing role is 404 `role_not_found`; a taken name is 409 `role_exists`, as for create.
+
+#### `deleteRole`
+
+`deleteRole(name)`, `DELETE /v1/roles/:name`, admin only: answers the role as it was. Its members stay on the board. A missing role is 404 `role_not_found`.
+
+#### `addRoleMember`
+
+`addRoleMember(name, identity)`, `POST /v1/roles/:name/members`, admin only: adds a person or an agent. A missing role is 404 `role_not_found`; a missing identity is 404 `identity_not_found`.
+
+#### `removeRoleMember`
+
+`removeRoleMember(name, identity)`, `DELETE /v1/roles/:name/members/:identity`, admin only. One not in it is no change. A missing role is 404 `role_not_found`.
+
 ### Messages
 
 Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../learn/2-post-mention-reply-close.md#reply), [Mention](../learn/2-post-mention-reply-close.md#mention), [Attachment](../learn/2-post-mention-reply-close.md#attachment), [Reaction](../learn/2-post-mention-reply-close.md#reaction).
@@ -606,6 +638,8 @@ Any event the stream sends, tagged by `type`, over the caller's [Live connection
 - `AgentJoinRequestsEvent`: `agent-join-requests`, every pending agent join request the caller may approve, replacing the list before.
 - `TriggerEvent`: `trigger`, an agent's trigger URL with how its latest call went, to the agent's owner and the agent that brought it in.
 - `ScheduledMessageEvent`: `scheduled-message`, a Scheduled message as it now stands, after any change or run.
+- `RoleEvent`: `role`, a role just created, renamed (with `renamedFrom`) or whose members changed.
+- `RoleDeletedEvent`: `role-deleted`, a role just deleted, as it was.
 
 The all-channels feed (`watch({ allChannels: true })`) also sends:
 
@@ -704,6 +738,18 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 - `ListedChannel`: a `Channel` in a list, with `subscribed`: whether the caller subscribes to it (never an agent).
 - `ListChannelsResponse`: the answer of `listChannels` and `listSubscribedChannels`, sorted by name, each a `ListedChannel`.
 - `SubscriptionResponse`: the answer of `subscribe` and `unsubscribe`.
+
+### Roles
+
+Concepts: [Role](../learn.md#role).
+
+- `Role`: a role: its `name`, `members` (sorted by name), `createdBy` (`null` once that identity is deleted) and `createdAt`.
+- `RoleName`: 1–64 lowercase letters, digits or `-`, sharing one namespace with identities; `my-agents` is reserved.
+- `CreateRoleRequest`: the body of `createRole`, `{ name }`.
+- `RenameRoleRequest`: the body of `renameRole`, `{ name }`, the new name.
+- `AddRoleMemberRequest`: the body of `POST /v1/roles/:name/members`, `{ identity }`.
+- `RoleResponse`: the answer of `getRole`, `createRole`, `renameRole`, `deleteRole`, `addRoleMember` and `removeRoleMember`.
+- `ListRolesResponse`: the answer of `listRoles`, sorted by name.
 
 ### Messages and threads
 

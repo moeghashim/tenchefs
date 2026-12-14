@@ -1,6 +1,27 @@
 @import "tailwindcss";
 
 /*
+ * Geist and Geist Mono ship with the board (#1240), the variable woff2 files from the `geist` package (SIL OFL), which
+ * the build copies into `/assets/`. Without them a browser uses Geist only where it is installed, so people and
+ * screenshots saw different fonts. Never from a CDN: boards are self-hosted and the CSP allows fonts from 'self' only.
+ */
+@font-face {
+  font-display: swap;
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("geist/fonts/geist-sans/Geist-Variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-display: swap;
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("geist/fonts/geist-mono/GeistMono-Variable.woff2") format("woff2");
+}
+
+/*
  * Colour roles (#152). The accent means "this needs you" and nothing else:
  * - mention-bar, mention-bg, mention-fg, mention-ink: the accent. Messages: a filled block; summaries and rows: a dot
  *   (#209). A message that is for the reader gets the filled block (bg, with a bar on its left edge); in a closed thread

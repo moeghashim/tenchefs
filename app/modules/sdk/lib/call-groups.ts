@@ -18,6 +18,7 @@ import type { ChannelCalls } from "../../channels/client.ts";
 import type { EventCalls } from "./events.ts";
 import type { IdentityAvatarCalls } from "./avatars.ts";
 import type { LoginCalls } from "./logins.ts";
+import type { RoleCalls } from "../../roles/index.ts";
 import type { TriggerCalls } from "./triggers.ts";
 
 interface IdentityDeletionCalls {
@@ -30,6 +31,7 @@ export type CallGroups = LoginCalls &
   AgentCreationCalls<IdentityResponse> &
   AttachmentCalls &
   ChannelCalls &
+  RoleCalls &
   IdentityAvatarCalls &
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &

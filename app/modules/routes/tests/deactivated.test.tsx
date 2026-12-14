@@ -7,8 +7,6 @@ import { profileOpened, viewOpened } from "./view-opened.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
 import type { OpenedView } from "./view-opened.ts";
 
-const ONE = 1;
-
 interface Crew {
   readonly human: CookoutClient;
   readonly aide: CookoutClient;
@@ -101,25 +99,20 @@ it("an inbox row marks a deactivated author (deactivated)", { timeout: 5000 }, a
   close();
 });
 
-it("people leaves deactivated identities out until Show deactivated is pressed", { timeout: 5000 }, async () => {
+it("the Agents tab leaves deactivated agents out until Show deactivated is pressed", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   await crewOf("web-off-people");
   await adminClient().deactivateIdentity("web-off-people-bot");
-  const { close } = await viewOpened({ client: adminClient(), hash: "#/people", waitingOn: ["listIdentities"] });
+  const { close } = await viewOpened({ client: adminClient(), hash: "#/agents", waitingOn: ["listIdentities"] });
   fireEvent.change(await screen.findByLabelText("Filter by name"), { target: { value: "web-off-people" } });
-  await waitFor(() => {
-    expect(rowNames()).toHaveLength(ONE);
-  });
-  const hidden = rowNames();
+  const nobody = await screen.findByText("Nobody matches.");
+  const hidden = nobody.textContent;
   fireEvent.click(inPane().getByRole("button", { name: "Show deactivated" }));
 
   expect([hidden, rowNames()]).toStrictEqual([
-    ["web-off-people-humanHuman"],
-    [
-      "Release Bot@web-off-people-bot(deactivated)agentAgent · owned by web-off-people-human",
-      "web-off-people-humanHuman",
-    ],
+    "Nobody matches.",
+    ["Release Bot@web-off-people-bot(deactivated)agentAgent · owned by web-off-people-human"],
   ]);
 
   close();

@@ -19,6 +19,7 @@ const CARD: IdentityCardParts = {
   name: NAME,
   presence: null,
   profileHref: `#/people/${NAME}`,
+  roles: [],
 };
 
 const listeners = new Set<() => void>();

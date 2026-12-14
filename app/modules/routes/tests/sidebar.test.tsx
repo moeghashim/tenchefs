@@ -103,19 +103,19 @@ it("a channel with unread messages is bold in the sidebar, with its count for yo
   close();
 });
 
-it("the People & agents link goes to the directory of identities", { timeout: 5000 }, async () => {
+it("the Members link goes to the People tab of the Members page", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
   const close = openAt({ client: adminClient(), hash: "#/" });
   fireEvent.click(
     await within(await screen.findByRole("navigation", { name: "Sidebar" })).findByRole("link", {
-      name: "People & agents",
+      name: "Members",
     }),
   );
 
-  const heading = await screen.findByRole("heading", { level: 1, name: "People & agents" });
+  const heading = await screen.findByRole("heading", { level: 1, name: "Members" });
 
-  expect([globalThis.location.hash, heading.textContent]).toStrictEqual(["#/people", "People & agents"]);
+  expect([globalThis.location.hash, heading.textContent]).toStrictEqual(["#/people", "Members"]);
 
   close();
 });

@@ -10,7 +10,8 @@
  * for one key, so a draft is still there on coming back to its box. `edit` takes the box's text
  * and caret: when the caret sits just after `@` and the start of a name, as
  * `mentionPattern` reads a mention (one space may follow the `@`, as dictation types "@ "), the suggestions are the identities whose
- * names start with it, a thread's members first (those `draft` is given,
+ * names start with it, and the roles whose names do (the board store's roles, and `my-agents`, reaching the logged-in
+ * identity's active agents that no agent brought in, #1239), a thread's members first (those `draft` is given,
  * most recent poster first), then the rest by name; a channel's box puts its `channelPosters` first (#666), a replier
  * other than a thread's latest counting as posting just after the thread's starter, as the page has no time for them. `choose` swaps that `@` and prefix for the whole
  * mention and a space (or puts it at the caret if no mention is being typed),
@@ -267,9 +268,12 @@ export function createComposer(options: ComposerOptions): Composer {
   function webhookCommands(): readonly WebhookCommand[] {
     return channelWebhookCommands(webhookCommandList(options.boardStore.snapshot()));
   }
-  function keptDraft(box: string, sources: Omit<Sources, "channels" | "identities">): Draft {
-    const kept = keptText(loggedInName(options.boardStore.snapshot()), box);
-    const all = { ...sources, channels: list.channels, identities: list.identities };
+  function me(): IdentityName | null {
+    return loggedInName(options.boardStore.snapshot());
+  }
+  function keptDraft(box: string, sources: Omit<Sources, "channels" | "identities" | "me" | "roles">): Draft {
+    const kept = keptText(me(), box);
+    const all = { ...sources, channels: list.channels, identities: list.identities, me, roles: list.roles };
     return storeIn({ key: kept.key, make: () => withAttachments(createDraft(list, all, kept)), stores: drafts });
   }
   list.onChange(readers.notify);
@@ -285,6 +289,7 @@ export function createComposer(options: ComposerOptions): Composer {
 
 export type { AvatarChoice, DisplayNameDraft } from "./lib/profile-stores.ts";
 export type { Command, CommandRun } from "./lib/snapshot.ts";
+export type { MentionSuggestion } from "./lib/mention-suggestions.ts";
 export { type Prompt, type PromptField, fieldsOf, promptOf } from "./lib/schema-fields.ts";
 export { canvasAvatarCrop } from "./lib/canvas-crop.ts";
 export { type TriggerSettings, type TriggerSnapshot, savedUrl } from "./lib/trigger-settings.ts";

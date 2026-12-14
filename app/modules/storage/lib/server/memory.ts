@@ -1,5 +1,5 @@
 import { Effect, Predicate, Ref } from "effect";
-import { memoryChannelDeletes, memoryChannels } from "./channels.ts";
+import { memoryChannelDeletes, memoryChannels, memoryRoles } from "./channels.ts";
 import { memoryIdentityLifecycle, memoryIdentitySections } from "./identity-sections.ts";
 import type { MemoryBoard } from "./service.ts";
 import type { Scope } from "effect";
@@ -40,6 +40,7 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
   (state) => {
     const { findDeletedChannel, forgetCreator, markDeleted, ...channels } = memoryChannels(state);
     const { findIdentity, placeHandler, removeIdentity, ...identities } = memoryIdentitySections(state);
+    const { forgetMember, guardCreate, ...roles } = memoryRoles({ findIdentity, state });
     const { dropAgentSessionsOf, revokeAgentSessionsOf, ...agentSessions } = memoryAgentSessionSections({
       findIdentity,
       state,
@@ -54,6 +55,8 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
       ...memoryHealth(state),
       ...memorySealedSecrets(),
       ...identities,
+      createIdentity: guardCreate(identities.createIdentity),
+      ...roles,
       ...channels,
       ...messages,
       ...agentSessions,
@@ -65,7 +68,8 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
         dropAgentSessionsOf,
         dropWebhookCommandTokensOf,
         dropWebhookCommandsOf,
-        forgetIdentity: (name) => Effect.andThen(forgetCreator(name), forgetIdentity(name)),
+        forgetIdentity: (name) =>
+          Effect.andThen(Effect.andThen(forgetCreator(name), forgetMember(name)), forgetIdentity(name)),
         removeIdentity,
         revokeAgentSessionsOf,
       }),

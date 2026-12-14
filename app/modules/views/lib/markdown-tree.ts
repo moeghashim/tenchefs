@@ -38,8 +38,14 @@ interface PlainNode {
   readonly children?: readonly PlainNode[] | undefined;
 }
 
+interface RoleShown {
+  readonly role: string;
+  readonly reached: readonly string[];
+}
+
 interface MentionsShown {
   readonly mentions: readonly string[];
+  readonly roleMentions?: readonly RoleShown[] | undefined;
   readonly noReplies?: readonly string[];
   readonly channels?: readonly string[];
   readonly me: string;
@@ -54,6 +60,17 @@ function isNoReplyIn(name: string, shown: MentionsShown): boolean {
   return (shown.noReplies ?? []).includes(name);
 }
 
+function isRoleIn(name: string, shown: MentionsShown): boolean {
+  return (shown.roleMentions ?? []).some(({ role }) => role === name);
+}
+
+function whoseRole(name: string, shown: MentionsShown): string {
+  if ((shown.roleMentions ?? []).some(({ reached, role }) => role === name && reached.includes(shown.me))) {
+    return "mine";
+  }
+  return "other";
+}
+
 function whoseMention(name: string, shown: MentionsShown): string {
   if (isNoReplyIn(name, shown)) {
     return "noReply";
@@ -65,6 +82,9 @@ function whoseMention(name: string, shown: MentionsShown): string {
 }
 
 function mentionProperties(name: string, shown: MentionsShown): Readonly<Record<string, string>> {
+  if (isRoleIn(name, shown)) {
+    return { dataMention: whoseRole(name, shown) };
+  }
   const whose = whoseMention(name, shown);
   if (shown.inLink === true) {
     return { dataMention: whose };
@@ -121,7 +141,7 @@ function splitMentions(text: string, shown: MentionsShown): readonly MarkdownNod
   let kept = START;
   for (const found of text.matchAll(mentionPattern)) {
     const [name] = found;
-    if (shown.mentions.includes(name) || isNoReplyIn(name, shown)) {
+    if (shown.mentions.includes(name) || isNoReplyIn(name, shown) || isRoleIn(name, shown)) {
       const at = found.index - AT_SIGN;
       pieces.push(textNode(text.slice(kept, at)), mentionNode(name, shown));
       kept = found.index + name.length;

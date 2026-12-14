@@ -10,7 +10,7 @@ const AGENTS = 30;
 const PAD = 2;
 const PAGE = 25;
 const ONE = 1;
-const CREW = 3;
+const CREW = 2;
 
 function rowTexts(): readonly string[] {
   const texts: string[] = [];
@@ -71,7 +71,7 @@ it("the Mine choice shows only the agents you own, and counts them like the othe
 
   const { close } = await viewOpened({
     client: await crewOf("web-people-mine"),
-    hash: "#/people",
+    hash: "#/agents",
     waitingOn: ONLY_IDENTITIES,
   });
   filterBy("web-people-mine");
@@ -86,7 +86,7 @@ it("the Mine choice shows only the agents you own, and counts them like the othe
 });
 
 async function pagesOpened(prefix: string): Promise<() => void> {
-  const { close } = await viewOpened({ client: await agentsOf(prefix), hash: "#/people", waitingOn: ONLY_IDENTITIES });
+  const { close } = await viewOpened({ client: await agentsOf(prefix), hash: "#/agents", waitingOn: ONLY_IDENTITIES });
   filterBy(prefix);
   await rowsShown(PAGE);
   return close;
@@ -98,16 +98,16 @@ it("the list shows 25 a page, and Next and Previous move through the pages, kept
   expect.hasAssertions();
 
   const close = await pagesOpened("web-people-pages");
-  const first = [inPane().getByText("1–25 of 31").textContent, pageButton("Previous").getAttribute("aria-disabled")];
+  const first = [inPane().getByText("1–25 of 30").textContent, pageButton("Previous").getAttribute("aria-disabled")];
   fireEvent.click(pageButton("Next"));
-  await rowsShown(AGENTS + ONE - PAGE);
-  const second = [globalThis.location.hash, inPane().getByText("26–31 of 31").textContent];
+  await rowsShown(AGENTS - PAGE);
+  const second = [globalThis.location.hash, inPane().getByText("26–30 of 30").textContent];
   fireEvent.click(pageButton("Previous"));
-  await hashIs("#/people");
+  await hashIs("#/agents");
 
   expect([first, second]).toStrictEqual([
-    ["1–25 of 31", "true"],
-    ["#/people?page=2", "26–31 of 31"],
+    ["1–25 of 30", "true"],
+    ["#/agents?page=2", "26–30 of 30"],
   ]);
 
   close();
@@ -118,9 +118,9 @@ it("a filter change goes back to page 1", { timeout: 10_000 }, async () => {
 
   const close = await pagesOpened("web-people-restart");
   fireEvent.click(pageButton("Next"));
-  await hashIs("#/people?page=2");
+  await hashIs("#/agents?page=2");
   filterBy("web-people-restart-aide");
-  await hashIs("#/people");
+  await hashIs("#/agents");
 
   expect(inPane().getByText("1–25 of 30").textContent).toBe("1–25 of 30");
 

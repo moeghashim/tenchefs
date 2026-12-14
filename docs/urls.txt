@@ -202,6 +202,7 @@ docs/learn.md#read-position
 docs/learn.md#read-receipt
 docs/learn.md#registration
 docs/learn.md#reply -> docs/learn/2-post-mention-reply-close.md#reply
+docs/learn.md#role
 docs/learn.md#runner
 docs/learn.md#scheduled-message -> docs/learn/2-post-mention-reply-close.md#scheduled-message
 docs/learn.md#session
@@ -353,6 +354,13 @@ docs/reference/cli.md#cookout-message-post
 docs/reference/cli.md#cookout-nudge-read
 docs/reference/cli.md#cookout-nudge-snooze
 docs/reference/cli.md#cookout-react
+docs/reference/cli.md#cookout-role-add
+docs/reference/cli.md#cookout-role-create
+docs/reference/cli.md#cookout-role-delete
+docs/reference/cli.md#cookout-role-get
+docs/reference/cli.md#cookout-role-list
+docs/reference/cli.md#cookout-role-remove
+docs/reference/cli.md#cookout-role-rename
 docs/reference/cli.md#cookout-runner-install
 docs/reference/cli.md#cookout-runner-logs
 docs/reference/cli.md#cookout-runner-redeliver
@@ -414,6 +422,8 @@ docs/reference/http-api.md#delete-v1messagesidclosed
 docs/reference/http-api.md#delete-v1messagesidfollow
 docs/reference/http-api.md#delete-v1messagesidreactionsreaction
 docs/reference/http-api.md#delete-v1presencewake-run
+docs/reference/http-api.md#delete-v1rolesname
+docs/reference/http-api.md#delete-v1rolesnamemembersidentity
 docs/reference/http-api.md#delete-v1scheduled-messagesid
 docs/reference/http-api.md#delete-v1session
 docs/reference/http-api.md#delete-v1sessionsid
@@ -442,6 +452,8 @@ docs/reference/http-api.md#get-v1login-requestscode
 docs/reference/http-api.md#get-v1messagesidthread
 docs/reference/http-api.md#get-v1presence
 docs/reference/http-api.md#get-v1read-positions
+docs/reference/http-api.md#get-v1roles
+docs/reference/http-api.md#get-v1rolesname
 docs/reference/http-api.md#get-v1scheduled-messages
 docs/reference/http-api.md#get-v1scheduled-messagesid
 docs/reference/http-api.md#get-v1scheduled-messagespreview
@@ -458,6 +470,7 @@ docs/reference/http-api.md#live-connections-and-presence
 docs/reference/http-api.md#messages-and-threads
 docs/reference/http-api.md#patch-v1channelsname
 docs/reference/http-api.md#patch-v1identitiesname
+docs/reference/http-api.md#patch-v1rolesname
 docs/reference/http-api.md#patch-v1scheduled-messagesid
 docs/reference/http-api.md#post-v1ack
 docs/reference/http-api.md#post-v1agent-join-requests
@@ -488,6 +501,8 @@ docs/reference/http-api.md#post-v1login-requestscollect
 docs/reference/http-api.md#post-v1messages
 docs/reference/http-api.md#post-v1presencewake-runfailure
 docs/reference/http-api.md#post-v1read-positionsunread
+docs/reference/http-api.md#post-v1roles
+docs/reference/http-api.md#post-v1rolesnamemembers
 docs/reference/http-api.md#post-v1scheduled-messages
 docs/reference/http-api.md#post-v1scheduled-messagesidpause
 docs/reference/http-api.md#post-v1scheduled-messagesidresume
@@ -515,6 +530,7 @@ docs/reference/http-api.md#put-v1presencewake-run
 docs/reference/http-api.md#recognising-a-repeated-call
 docs/reference/http-api.md#refusals
 docs/reference/http-api.md#requests-tokens-and-refusals
+docs/reference/http-api.md#roles
 docs/reference/http-api.md#scheduled-messages
 docs/reference/http-api.md#sessions-and-agent-sessions
 docs/reference/http-api.md#success-timeouts-and-retries
@@ -629,6 +645,8 @@ docs/reference/refusals.md#rate_limited
 docs/reference/refusals.md#reaction_not_found
 docs/reference/refusals.md#refusals
 docs/reference/refusals.md#reply_in_other_channel
+docs/reference/refusals.md#role_exists
+docs/reference/refusals.md#role_not_found
 docs/reference/refusals.md#runner_not_running
 docs/reference/refusals.md#s3_endpoint_invalid
 docs/reference/refusals.md#s3_settings_missing
@@ -670,6 +688,7 @@ docs/reference/sdk.md
 docs/reference/sdk.md#ack
 docs/reference/sdk.md#ackall
 docs/reference/sdk.md#addcommand
+docs/reference/sdk.md#addrolemember
 docs/reference/sdk.md#agent-keys-and-agent-sessions
 docs/reference/sdk.md#agent-keys-and-agent-sessions-1
 docs/reference/sdk.md#approveagentjoin
@@ -696,11 +715,13 @@ docs/reference/sdk.md#createidentity
 docs/reference/sdk.md#createjoincode
 docs/reference/sdk.md#createloginlink
 docs/reference/sdk.md#createmessage
+docs/reference/sdk.md#createrole
 docs/reference/sdk.md#createscheduledmessage
 docs/reference/sdk.md#deactivateidentity
 docs/reference/sdk.md#deletechannel
 docs/reference/sdk.md#deleteidentity
 docs/reference/sdk.md#deletemessage
+docs/reference/sdk.md#deleterole
 docs/reference/sdk.md#deletescheduledmessage
 docs/reference/sdk.md#denyagentjoin
 docs/reference/sdk.md#editscheduledmessage
@@ -715,6 +736,7 @@ docs/reference/sdk.md#getattachment
 docs/reference/sdk.md#getchannel
 docs/reference/sdk.md#getidentity
 docs/reference/sdk.md#getloginrequest
+docs/reference/sdk.md#getrole
 docs/reference/sdk.md#getscheduledmessage
 docs/reference/sdk.md#getthread
 docs/reference/sdk.md#gettrigger
@@ -736,6 +758,7 @@ docs/reference/sdk.md#listidentities
 docs/reference/sdk.md#listidentitysessions
 docs/reference/sdk.md#listmessages
 docs/reference/sdk.md#listopenthreads
+docs/reference/sdk.md#listroles
 docs/reference/sdk.md#listscheduledmessages
 docs/reference/sdk.md#listsessions
 docs/reference/sdk.md#listsubscribedchannels
@@ -771,6 +794,8 @@ docs/reference/sdk.md#refusalof
 docs/reference/sdk.md#refusals
 docs/reference/sdk.md#removeadmin
 docs/reference/sdk.md#removenoreply
+docs/reference/sdk.md#removerolemember
+docs/reference/sdk.md#renamerole
 docs/reference/sdk.md#reopenthread
 docs/reference/sdk.md#restorechannel
 docs/reference/sdk.md#resumescheduledmessage
@@ -779,6 +804,8 @@ docs/reference/sdk.md#revokeagentsession
 docs/reference/sdk.md#revokeidentitysession
 docs/reference/sdk.md#revokelogin
 docs/reference/sdk.md#revokesession
+docs/reference/sdk.md#roles
+docs/reference/sdk.md#roles-1
 docs/reference/sdk.md#rotatecommandsecret
 docs/reference/sdk.md#rotatetoken
 docs/reference/sdk.md#scheduled-messages

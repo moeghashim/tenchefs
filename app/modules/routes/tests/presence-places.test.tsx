@@ -73,7 +73,7 @@ it("when the server refuses presence, the People rows show no dot", { timeout: 5
         return answer;
       },
     },
-    hash: "#/people",
+    hash: "#/agents",
   });
   await waitFor(() => {
     expect(asked).toStrictEqual(["presence"]);

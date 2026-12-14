@@ -22,6 +22,7 @@ interface IdentityCardParts {
   readonly deactivated: boolean;
   readonly profileHref: string;
   readonly broughtInBy: IdentityCardLink | null;
+  readonly roles: readonly string[];
 }
 
 interface IdentityCardSource {

@@ -44,10 +44,10 @@ import type {
   ListIdentitiesResponse,
 } from "../identities/index.ts";
 import type { EventStream, WatchOptions } from "./lib/events.ts";
+import { channelCalls, roleCalls } from "./lib/channels.ts";
 import { eventCalls, eventOf } from "./lib/events.ts";
 import type { HealthResponse } from "../http/index.ts";
 import { agentSessionCalls } from "./lib/agent-sessions.ts";
-import { channelCalls } from "./lib/channels.ts";
 import { commandCalls } from "./lib/commands.ts";
 import { connectionFor } from "./lib/request.ts";
 import { identityCalls } from "./lib/identities.ts";
@@ -62,6 +62,13 @@ export type {
   ListChannelsResponse,
   ListedChannel,
   UpdateChannelRequest,
+  AddRoleMemberRequest,
+  CreateRoleRequest,
+  ListRolesResponse,
+  RenameRoleRequest,
+  Role,
+  RoleName,
+  RoleResponse,
 } from "./lib/channels.ts";
 export type * from "./lib/command-types.ts";
 export type { HealthResponse, SchemaProblem } from "../http/index.ts";
@@ -279,6 +286,7 @@ export function createCookoutClient(options: CookoutClientOptions = {}): Cookout
   return {
     ...identityCalls(server),
     ...channelCalls(server),
+    ...roleCalls(server),
     ...messageCalls(server),
     ...agentSessionCalls(server),
     ...inboxCalls(server),

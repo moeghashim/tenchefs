@@ -2,14 +2,14 @@
  * The `board` store: what the web knows of the board, loaded through the SDK.
  *
  * `createBoardStore` makes the one board store, the normalized cache the web's stores move into one slice at a time
- * (`docs/adr/0078-the-board-store-is-a-tested-interface-and-owns-catch-up.md`). It is a plain external store:
+ * (`docs/adr/0078-the-board-store-is-a-tested-interface-and-owns-catch-up.md`). It is an external store:
  * `subscribe` and `snapshot` (`BoardState`, a new object whenever a slice's part changes, the same one until then),
  * read through selectors such as `presences`, each returning the same object until what it reads changes. Nothing is
  * read up front: `subscribeShowing(slice)` subscribes a view that shows that slice, and the slice is read when its first
  * such reader arrives. The store is `live`'s one follower, which it becomes when a view first shows something: each
  * event on `live` is applied to every slice, in one place; an event heard while a slice is
  * being read is applied again on what the read brings, so the event wins, and an event heard twice changes nothing.
- * When the link comes back after being down, each slice someone is showing is read again, and one nobody is showing
+ * When the link comes back, each slice someone is showing is read again, and one nobody is showing
  * is read again when it is next shown, and the triggers called while the link was down are forgotten, as a fresh load
  * would have none; that is the store's one catch-up. Inbox items, and the unacked reaction items, the server replays
  * after `Last-Event-ID` (ADR `docs/adr/0071-a-resume-replays-every-unseen-reaction-item.md`) apply by message ID, so
@@ -17,6 +17,7 @@
  * again and compares (ADR 0068); the catch-up is one function (`catchUpOf`), the one place that becomes replaying events
  * if the server one day replays every kind. Its slices: `presence`, every identity's
  * presence, read with `GET /v1/presence`, changed by `presence` events and left by `identity-deleted`;
+ * `roles` (`roleList`), read with `GET /v1/roles`, kept by its events and `roleCalls`;
  * `reactions`, read through
  * `reactionsOf(state, message)`: a message arrives with its reactions, the slice holds each `reaction` event's
  * reactions by message ID, and on a link back it reads again the thread of each message it holds and corrects it.
@@ -191,6 +192,7 @@ export type { SchemaProblem } from "../sdk/index.ts";
 export type { PostState } from "./lib/failure.ts";
 export type { Outgoing } from "./lib/outgoing.ts";
 export type { SubscriptionsState } from "./lib/subscriptions-slice.ts";
+export * from "./lib/role-editing.ts";
 export {
   type BoardStore,
   type IdentityCalls,
@@ -206,6 +208,7 @@ export {
   presences,
   reactionRefusal,
   reactionsOf,
+  roleList,
 } from "./lib/part-selectors.ts";
 export type { BoardState, LoginLinkState, SessionState, SetupLinkState, WebLoginState } from "./lib/board-store.ts";
 export type { MarkAllState, MarkChannelRefusal } from "./lib/inbox-calls.ts";

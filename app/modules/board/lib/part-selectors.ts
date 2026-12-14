@@ -2,6 +2,7 @@ import type { Identities, Sessions } from "./identity-parts.ts";
 import type { IdentityName, Message, ReactionCount, Refusal } from "../../sdk/index.ts";
 import type { BoardState } from "./board-store.ts";
 import type { Presences } from "./presence-slice.ts";
+import type { Roles } from "./roles-slice.ts";
 import { reactionsIn } from "./reactions-slice.ts";
 
 function presences(state: BoardState): Presences {
@@ -19,6 +20,10 @@ function reactionsOf({ message, state }: MessageShown): readonly ReactionCount[]
 
 function reactionRefusal(state: BoardState): Refusal | null {
   return state.reactionRefusal;
+}
+
+function roleList(state: BoardState): Roles {
+  return state.roles;
 }
 
 const NO_SESSIONS = null;
@@ -45,4 +50,13 @@ function loggedInName(state: BoardState): IdentityName | null {
   return state.session.identity.name;
 }
 
-export { agentSessions, deletedIdentities, identityList, loggedInName, presences, reactionRefusal, reactionsOf };
+export {
+  agentSessions,
+  deletedIdentities,
+  identityList,
+  loggedInName,
+  presences,
+  reactionRefusal,
+  reactionsOf,
+  roleList,
+};

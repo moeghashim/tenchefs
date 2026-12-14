@@ -6,3 +6,10 @@ export function kindOf(identity: Identity): string {
   }
   return `Agent · owned by ${identity.owner}`;
 }
+
+export function memberKindOf(identity: Identity): string {
+  if (identity.kind === "human") {
+    return "Person";
+  }
+  return kindOf(identity);
+}

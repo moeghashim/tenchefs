@@ -111,7 +111,7 @@ it("a presence change made while the live link was down shows once it is back", 
   const agent = await agentNamed("web-presence-missed-bot");
   const reader = await newIdentity({ kind: "human", name: "web-presence-missed-reader" });
   const { live, report } = scriptedLive();
-  openAt({ client: reader.client, hash: "#/people", live });
+  openAt({ client: reader.client, hash: "#/agents", live });
   await rowDot({ label: "Offline", who: "web-presence-missed-bot" });
 
   report("down");

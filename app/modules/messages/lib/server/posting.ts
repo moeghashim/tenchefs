@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, DateTime, Effect, Option, Predicate, String as Str } from "effect";
 import type { Attaching, Post, StoredFiles } from "../../../attachments/server.ts";
 import type { Author, JsonValue, Message, MessageId, MessageResponse } from "../../index.ts";
 import type { Harness, Identity } from "../../../identities/index.ts";
@@ -12,16 +12,16 @@ import {
   threadDeleted,
   titleOnReply,
 } from "./refusals.ts";
-import type { ChannelName } from "../../../channels/index.ts";
+import { mentionsOf, unknownMentionsIn } from "./mentioning.ts";
+import type { Mentions } from "./mentioning.ts";
 import type { Refusal } from "./refusals.ts";
 import { channelNotFound } from "../../../channels/server.ts";
 import { isIdentityName } from "../../../identities/index.ts";
 import { isoTimeOf } from "../../../time/server.ts";
-import { mentionPattern } from "../../index.ts";
 import { refuseIfMoved } from "./thread-moved.ts";
 
 interface PostMessage {
-  readonly channel: ChannelName;
+  readonly channel: NewMessage["channel"];
   readonly text: string;
   readonly data?: JsonValue;
   readonly replyTo?: MessageId;
@@ -58,14 +58,6 @@ function withReplyTo(message: NewMessage, replyTo: MessageId | undefined): NewMe
   return { ...message, replyTo };
 }
 
-function mentionedNames(text: string): readonly string[] {
-  return pipe(text, Str.match(mentionPattern), Option.map(Arr.dedupe), Option.getOrElse(Arr.empty));
-}
-
-function unknownMentionsIn({ mentions, text }: Message): readonly string[] {
-  return Arr.filter(mentionedNames(text), (name) => !Arr.some(mentions, (mentioned) => mentioned === name));
-}
-
 function withClose(message: NewMessage, close: true | undefined): NewMessage {
   if (Predicate.isUndefined(close)) {
     return message;
@@ -87,10 +79,17 @@ function withTitle(message: NewMessage, title: string | undefined): NewMessage {
   return { ...message, title };
 }
 
-function newMessage(author: Identity, posting: PostMessage, createdAt: NewMessage["createdAt"]): NewMessage {
+interface Composing {
+  readonly author: Identity;
+  readonly posting: PostMessage;
+  readonly createdAt: NewMessage["createdAt"];
+  readonly mentioned: Mentions;
+}
+
+function newMessage({ author, createdAt, mentioned, posting }: Composing): NewMessage {
   const { close, harness, channel, data, replyTo, text, title } = posting;
-  const mentions = Arr.filter(mentionedNames(text), isIdentityName);
-  const harnessed = withHarness({ author: authorOf(author), channel, createdAt, mentions, text }, harness);
+  const message = { ...mentioned, author: authorOf(author), channel, createdAt, text };
+  const harnessed = withHarness(message, harness);
   const fields = withTitle(withClose(harnessed, close), title);
   if (Predicate.isUndefined(data)) {
     return withReplyTo(fields, replyTo);
@@ -180,9 +179,13 @@ function postWith(posting: Posting): (author: Identity, message: PostMessage) =>
         return yield* Effect.fail(unfit.value);
       }
       const { attachments = [], ...rest } = message;
+      const mentioned = yield* mentionsOf({ author, storage: posting.storage, text: rest.text });
       const files = yield* posting.attaching.store({ attachments, text: rest.text });
       const now = yield* DateTime.now;
-      const stored = withAttachments(newMessage(author, rest, isoTimeOf(now)), files);
+      const stored = withAttachments(
+        newMessage({ author, createdAt: isoTimeOf(now), mentioned, posting: rest }),
+        files,
+      );
       const result = yield* posting.hub.appendThenPublish(appendUnmoved(posting, author, rest), stored).pipe(
         Effect.flatMap(appendedOr(rest)),
         Effect.onError(() => files.remove),

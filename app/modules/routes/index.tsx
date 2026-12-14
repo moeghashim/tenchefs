@@ -55,10 +55,10 @@ function currentHash(): string {
   return globalThis.location.hash;
 }
 
-/** What the web UI reads: the stores, each made with the SDK client it talks through. The app makes the new-channel form's, the scheduling dialog's, the scheduled messages list's and the Settings sessions list's page-only stores from `boardStore`. */
+/** What the web UI reads: the stores, each made with the SDK client it talks through. The app makes the new-channel form's, the role dialogs' and Add member box's, the scheduling dialog's, the scheduled messages list's and the Settings sessions list's page-only stores from `boardStore`. */
 export type CookoutAppProps = Omit<
   Stores,
-  "approvalCode" | "channelCreation" | "scheduleList" | "scheduling" | "sessionList"
+  "approvalCode" | "channelCreation" | "roleEditing" | "scheduleList" | "scheduling" | "sessionList"
 >;
 
 /**

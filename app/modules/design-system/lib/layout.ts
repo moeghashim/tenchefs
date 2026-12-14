@@ -29,4 +29,7 @@ export { WorkspaceMain } from "./workspace-main.tsx";
 export { WorkspaceColumn } from "./workspace-column.tsx";
 export { StatusBar } from "./status-bar.tsx";
 export { ListArea } from "./list-area.tsx";
+export { ListSection } from "./list-section.tsx";
+export { DetailArea } from "./detail-area.tsx";
 export { Toolbar } from "./toolbar.tsx";
+export { PageTabs } from "./page-tabs.tsx";

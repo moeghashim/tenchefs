@@ -35,6 +35,8 @@ import {
   liveRoutes,
   mentionTriggersLayer,
   presenceLayer,
+  roleRoutes,
+  rolesLayer,
   scheduledMessageRoutes,
   scheduledMessagesLayer,
   triggerChangesLayer,
@@ -57,6 +59,7 @@ type RouteNeeds =
   | NeedsOf<typeof avatarRoutes>
   | NeedsOf<typeof agentSessionOwnerRoutes>
   | NeedsOf<typeof channelRoutes>
+  | NeedsOf<typeof roleRoutes>
   | NeedsOf<typeof messageRoutes>
   | NeedsOf<typeof agentSessionRoutes>
   | NeedsOf<typeof inboxRoutes>
@@ -77,6 +80,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...deactivationRoutes,
   ...deletionRoutes,
   ...channelRoutes,
+  ...roleRoutes,
   ...messageRoutes,
   ...agentSessionRoutes,
   ...agentSessionOwnerRoutes,
@@ -105,7 +109,14 @@ export const domainLayers = Layer.mergeAll(
   scheduledMessagesLayer,
 ).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(messagesLayer, agentSessionsLayer, deactivationOffersLayer, offlineAlertsLayer, channelsLayer),
+    Layer.mergeAll(
+      messagesLayer,
+      agentSessionsLayer,
+      deactivationOffersLayer,
+      offlineAlertsLayer,
+      channelsLayer,
+      rolesLayer,
+    ),
   ),
   Layer.provideMerge(
     Layer.mergeAll(

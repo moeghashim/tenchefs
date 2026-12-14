@@ -39,6 +39,7 @@ export function SearchBox(props: SearchBoxProps): ReactNode {
         keys={shortcut.keys}
         label={TEXT.label}
         list={list}
+        onEdit={null}
         placeholder={`${TEXT.placeholder} (${shortcut.label})`}
       />
       {lists.suggesting && (

@@ -10,12 +10,12 @@ import {
 } from "./inbox-items.ts";
 import { allChannels, channels, reactions, readReceipts, threads } from "./all-channels.ts";
 import { connected, presence } from "./connected.ts";
-import { identities, identityDeletions } from "./identities.ts";
+import { identities, identityDeletions, roles } from "./identities.ts";
 import { offlineAlerts, subscriptions, triggers } from "./subscriptions.ts";
 import type { AllChannelsNeeds } from "./all-channels.ts";
 import type { BoardChangesNeeds } from "./board-changes.ts";
 import type { EventSource } from "./source.ts";
-import type { IdentityChanges } from "../../../identities/server.ts";
+import type { IdentitySourceNeeds } from "./identities.ts";
 import type { LiveConnectionNeeds } from "./connected.ts";
 import type { TriggerNeeds } from "./subscriptions.ts";
 import { boardChanges } from "./board-changes.ts";
@@ -28,7 +28,7 @@ type SourceNeeds =
   | DeactivationOffers
   | OfflineAlerts
   | AllChannelsNeeds
-  | IdentityChanges
+  | IdentitySourceNeeds
   | BoardChangesNeeds
   | LiveConnectionNeeds
   | TriggerNeeds;
@@ -49,6 +49,7 @@ const listening: readonly EventSource<SourceNeeds>[] = [
   threads,
   identities,
   identityDeletions,
+  roles,
   channels,
   ...boardChanges,
   readReceipts,

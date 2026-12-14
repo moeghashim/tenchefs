@@ -50,8 +50,22 @@ function deactivateWarningHandler(name: string): Run<DeactivateIdentityResponse>
     Effect.andThen(warnIfHandler(name)(opened), callClient((client) => client.deactivateIdentity(name))(opened));
 }
 
-function identityAnswer(name: string): Effect.Effect<IdentityResponse, CallFailure, AgentSessionStateNeeds> {
-  return withClient(oneWithHandles(callClient((client) => client.getIdentity(name))));
+type WithRoles = IdentityResponse & { readonly identity: { readonly roles: readonly string[] } };
+
+function withRoles(run: Run<IdentityResponse>): Run<WithRoles> {
+  return (opened) =>
+    Effect.gen(function* identityWithRoles() {
+      const answer = yield* run(opened);
+      const { roles } = yield* callClient((client) => client.listRoles())(opened);
+      const holding = Arr.filter(roles, (role) => role.members.includes(answer.identity.name));
+      const names = Arr.map(holding, (role) => role.name);
+      return { ...answer, identity: { ...answer.identity, roles: names } };
+    });
+}
+
+function identityAnswer(name: string): Effect.Effect<WithRoles, CallFailure, AgentSessionStateNeeds> {
+  const found = oneWithHandles(callClient((client) => client.getIdentity(name)));
+  return withClient(withRoles(found));
 }
 
 function identitiesAnswer(

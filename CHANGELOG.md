@@ -1,5 +1,45 @@
 # @ai-hero/cookout
 
+## 0.23.5
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Role detail: rebuild it as the approved page under Members > Roles (#1251) (#1252)
+
+## 0.23.4
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Roles: admins edit roles on the Members page (#1238) (#1249)
+
+## 0.23.3
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Roles: the composer's @ suggestions offer roles (#1239) (#1248)
+  - Members page: People, Agents and Roles tabs with role chips (#1237) (#1246)
+
+## 0.23.2
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Roles: @role and @my-agents mention every identity they reach (#1236) (#1245)
+  - Roles: named sets of identities, managed by admins (#1235) (#1243)
+
+## 0.23.1
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Web: ship the Geist fonts with the app (#1240) (#1242)
+  - Web: @ suggestions show presence on the avatar, so every name lines up (#1233) (#1241)
+  - Glossary: Undelivered mention says what it is, not the CLI command (#1229) (#1230)
+  - ADR prune 2026-12-14: merge 0197 into 0190 and fix stale ADR links (#1227)
+
 ## 0.23.0
 
 ### Minor Changes

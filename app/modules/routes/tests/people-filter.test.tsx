@@ -30,10 +30,16 @@ async function filteredTo(text: string): Promise<readonly string[]> {
   for (const row of rows) {
     texts.push(row.textContent);
   }
-  return [...texts, chipText("All"), chipText("Humans"), chipText("Agents")];
+  return texts;
 }
 
-it("the name filter matches part of a display name in any case, or of owner/name, and the kind filter counts it", {
+async function agentsChosen(text: string): Promise<readonly string[]> {
+  globalThis.location.hash = "#/agents";
+  await screen.findByRole("radiogroup", { name: "Agents shown" });
+  return [...(await filteredTo(text)), chipText("All"), chipText("Mine")];
+}
+
+it("the name filter matches part of a display name in any case, or of owner/name, and the Agents shown choice counts it", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
@@ -49,10 +55,11 @@ it("the name filter matches part of a display name in any case, or of owner/name
   });
   const close = openAt({ client: human.client, hash: "#/people" });
   await screen.findByRole("list", { name: "Identities" });
+  const person = await filteredTo("ada web-PEOPLE-filter");
 
-  expect([await filteredTo("ada web-PEOPLE-filter"), await filteredTo("Filter-Human/Sc")]).toStrictEqual([
-    [expect.stringContaining("web-people-filter-boss"), "All 1", "Humans 1", "Agents 0"],
-    [expect.stringContaining("web-people-filter-human/scout"), "All 1", "Humans 0", "Agents 1"],
+  expect([person, await agentsChosen("Filter-Human/Sc")]).toStrictEqual([
+    [expect.stringContaining("web-people-filter-boss")],
+    [expect.stringContaining("web-people-filter-human/scout"), "All 1", "Mine 1"],
   ]);
 
   close();

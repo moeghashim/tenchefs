@@ -88,8 +88,8 @@ export const nudgeSnoozePath = "/v1/inbox/nudges/:id/snooze";
 export const nudgeErrorCodes = ["nudge_not_found"] as const;
 
 /**
- * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it, another
- * identity's reaction on the identity's own message, or a top-level message in a channel a person subscribes to.
+ * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it (when only a role
+ * did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
  */
 export type InboxReason = "followed-thread" | "mention" | "reaction" | "subscribed-channel";
 
@@ -99,6 +99,7 @@ export const inboxReasons: readonly InboxReason[] = ["followed-thread", "mention
 /** A message the identity hasn't read, with every reason it is there, its channel and its thread's top-level message. */
 export interface InboxItem {
   readonly reasons: readonly InboxReason[];
+  readonly via?: string;
   readonly channel: Channel;
   /** The thread's top-level message: the message itself when it is top-level. */
   readonly parent: TopLevelMessage;

@@ -27,7 +27,13 @@ import type {
 } from "../../index.ts";
 import { ChannelNameSchema, ChannelSchema } from "../../../channels/server.ts";
 import { IdentityNameSchema, IdentitySchema } from "../../../identities/server.ts";
-import { MessageIdSchema, MessageSchema, ReactionSchema, TopLevelMessageSchema } from "../../../messages/server.ts";
+import {
+  MentionedRoleSchema,
+  MessageIdSchema,
+  MessageSchema,
+  ReactionSchema,
+  TopLevelMessageSchema,
+} from "../../../messages/server.ts";
 import {
   adminActs,
   inboxReasons,
@@ -53,6 +59,7 @@ const inboxItemFields = {
   newReactions: Schema.optionalKey(Schema.Array(ReactionSchema)),
   parent: TopLevelMessageSchema,
   reasons: Schema.Array(InboxReasonSchema),
+  via: Schema.optionalKey(MentionedRoleSchema),
 };
 
 const NudgeIdSchema = Schema.Int.pipe(Schema.refine(isNudgeId, { identifier: "NudgeId" }));

@@ -6,7 +6,7 @@ import type {
   NudgeEvent,
   Reaction,
 } from "../../../sdk/index.ts";
-import { Array as Arr, String as Str, pipe } from "effect";
+import { Array as Arr, Predicate, String as Str, pipe } from "effect";
 import { printJsonLine, printStderrJsonLine, printText } from "./output-lines.ts";
 import type { Effect } from "effect";
 import { reactionSymbols } from "../../../messages/index.ts";
@@ -42,14 +42,21 @@ function joinRequestsLine({ agentJoinRequests }: AgentJoinRequestsEvent): string
   );
 }
 
-function itemLine({ item: { channel, message, newReactions = [], parent } }: InboxItemEvent): string {
+function viaText(via: InboxItemEvent["item"]["via"]): string {
+  if (Predicate.isUndefined(via)) {
+    return "";
+  }
+  return ` via @${via}`;
+}
+
+function itemLine({ item: { channel, message, newReactions = [], parent, via } }: InboxItemEvent): string {
   const shown = pipe(message.text, Str.replaceAll(/\s+/gu, " "), Str.takeLeft(SHOWN_CHARACTERS));
   const where = `#${channel.name} thread:${String(parent.id)}`;
   const at = `(msg ${String(message.id)})`;
   if (Arr.isReadonlyArrayNonEmpty(newReactions)) {
     return `${where} ${Arr.join(Arr.map(newReactions, reactedLine), ", ")} to your message: ${shown} ${at}`;
   }
-  return `${where} @${message.author.name}: ${shown} ${at}`;
+  return `${where} @${message.author.name}${viaText(via)}: ${shown} ${at}`;
 }
 
 function textLine(

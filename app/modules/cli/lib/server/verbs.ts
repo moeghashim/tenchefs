@@ -16,6 +16,7 @@ import { searchCommand, threadCommandFor } from "./thread.ts";
 import { assetCommand } from "./attachments.ts";
 import { channelCommand } from "./channel-command.ts";
 import { helpCommand } from "./help-monitor.ts";
+import { roleCommand } from "./role-command.ts";
 import { webhookCommandVerb } from "./command.ts";
 
 const threadCommand = threadCommandFor(messageIdArgument);
@@ -24,6 +25,7 @@ export const verbCommands = [
   identityCommand,
   agentKeyCommand,
   channelCommand,
+  roleCommand,
   messageCommand,
   assetCommand,
   avatarCommand,

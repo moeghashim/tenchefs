@@ -140,6 +140,7 @@ export {
   ReactionCountSchema,
   ReactionSchema,
   ReadReceiptSchema,
+  MentionedRoleSchema,
   TopLevelMessageSchema,
 } from "./lib/server/wire.ts";
 

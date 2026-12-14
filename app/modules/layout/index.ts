@@ -10,10 +10,10 @@
  * `toggleSidebar` flips it, and `closeSidebar` closes the sidebar, as after
  * following a link in it. `collapsed` is whether the sidebar is collapsed to
  * a narrow rail on a wide screen; `toggleCollapsed` flips it and keeps it in
- * the browser's storage, so a reload keeps it. `identityFilter` and `identityKind` narrow the
- * directory of identities: the text a name must contain, and `all`, `human`,
- * `agent` or `mine` (the agents the person owns); `filterIdentities` and `showKind` set them. `showDeactivated`
- * is whether it lists Deactivated identities too, which `toggleDeactivated`
+ * the browser's storage, so a reload keeps it. `identityFilter` narrows the
+ * Members page's People and Agents tabs to the identities whose name contains its text, and `agentsShown` is whether
+ * the Agents tab lists `all` agents or only the person's own (`mine`); `filterIdentities` and `showAgents` set them.
+ * `showDeactivated` is whether they list Deactivated identities too, which `toggleDeactivated`
  * flips. `threadWidth` is the width, in pixels, of the open thread panel on a
  * wide screen, whether the thread was opened from a channel or the Inbox,
  * and of a channel conversation opened from the Inbox;
@@ -30,19 +30,18 @@
  * marks the root with its attribute (`data-wrap-code`), which the CSS follows.
  */
 import type { BrowserStorage } from "../browser-storage/index.ts";
-import type { IdentityKind } from "../sdk/index.ts";
 import { storageKeys } from "../browser-storage/index.ts";
 
 const themeChoices = ["system", "light", "dark"] as const;
 
-type KindChoice = "all" | IdentityKind | "mine";
+type AgentsShown = "all" | "mine";
 
 interface LayoutState {
   readonly theme: ThemeChoice;
   readonly sidebar: boolean;
   readonly collapsed: boolean;
   readonly identityFilter: string;
-  readonly identityKind: KindChoice;
+  readonly agentsShown: AgentsShown;
   readonly showDeactivated: boolean;
   readonly threadWidth: number;
   readonly sidebarWidth: number;
@@ -123,9 +122,9 @@ interface Resizing {
 }
 
 const layoutKeys: readonly (keyof LayoutState)[] = [
+  "agentsShown",
   "collapsed",
   "identityFilter",
-  "identityKind",
   "showDeactivated",
   "sidebar",
   "sidebarWidth",
@@ -135,9 +134,9 @@ const layoutKeys: readonly (keyof LayoutState)[] = [
 
 function storedLayout(storage: LayoutOptions["storage"]): LayoutState {
   return {
+    agentsShown: "all",
     collapsed: storage.getItem(COLLAPSED_KEY) === COLLAPSED,
     identityFilter: "",
-    identityKind: "all",
     showDeactivated: false,
     sidebar: false,
     sidebarWidth: storedWidth(storage, SIDEBAR),
@@ -188,7 +187,7 @@ function resizers(
   };
 }
 
-type DirectoryControls = Pick<Layout, "filterIdentities" | "showKind" | "toggleDeactivated">;
+type DirectoryControls = Pick<Layout, "filterIdentities" | "showAgents" | "toggleDeactivated">;
 
 function directoryControls(
   publish: (next: Partial<LayoutState>) => void,
@@ -198,8 +197,8 @@ function directoryControls(
     filterIdentities: (identityFilter) => {
       publish({ identityFilter });
     },
-    showKind: (identityKind) => {
-      publish({ identityKind });
+    showAgents: (agentsShown) => {
+      publish({ agentsShown });
     },
     toggleDeactivated: () => {
       publish({ showDeactivated: !snapshot().showDeactivated });
@@ -219,8 +218,8 @@ export { sidebarWidths };
 /** One of the theme choices. */
 export type ThemeChoice = (typeof themeChoices)[number];
 
-/** Which kind of identity the directory shows: every identity, one kind, or the agents the person owns. */
-export type { KindChoice };
+/** Which agents the Members page's Agents tab lists: every agent, or the agents the person owns. */
+export type { AgentsShown };
 
 /** The layout store. `subscribe` and `snapshot` are the two halves `useSyncExternalStore` takes. */
 export interface Layout {
@@ -242,8 +241,8 @@ export interface Layout {
   readonly resizeSidebar: (width: number) => void;
   /** Sets the text the directory filters identity names by. */
   readonly filterIdentities: (text: string) => void;
-  /** Shows only identities of this kind, or every identity. */
-  readonly showKind: (kind: KindChoice) => void;
+  /** Lists every agent on the Agents tab, or only the person's own. */
+  readonly showAgents: (shown: AgentsShown) => void;
   /** Lists Deactivated identities in the directory too, or stops. */
   readonly toggleDeactivated: () => void;
 }

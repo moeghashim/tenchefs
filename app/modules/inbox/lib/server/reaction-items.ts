@@ -1,8 +1,9 @@
-import { Array as Arr, Effect, Order } from "effect";
+import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import type { Message, MessageId, Reaction } from "../../../messages/index.ts";
 import type { Storage, StorageUnavailable } from "../../../storage/server.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { InboxItem } from "../../index.ts";
+import { mentionPattern } from "../../../messages/index.ts";
 import { reactionCounter } from "../../../messages/server.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
@@ -106,4 +107,39 @@ function seenUpTo({ author, storage, upTo }: ForAuthor & { readonly upTo: Messag
   });
 }
 
-export { itemsWithReactions, reactionItemFor, reactionItems, seenUpTo, withHistoryReactions, withReactionItems };
+function reachedVia(message: Message, identity: IdentityName): Option.Option<string> {
+  if (
+    Option.exists(pipe(message.text, Str.match(mentionPattern)), (named: readonly string[]) => named.includes(identity))
+  ) {
+    return Option.none();
+  }
+  return Option.map(
+    Arr.findFirst(message.roleMentions ?? [], ({ reached }) => reached.includes(identity)),
+    ({ role }) => role,
+  );
+}
+
+interface Viewing<Item> {
+  readonly identity: IdentityName;
+  readonly item: Item;
+}
+
+function withVia<Item extends Pick<InboxItem, "message" | "reasons" | "via">>({ identity, item }: Viewing<Item>): Item {
+  if (!item.reasons.includes("mention")) {
+    return item;
+  }
+  return Option.match(reachedVia(item.message, identity), {
+    onNone: () => item,
+    onSome: (via) => ({ ...item, via }),
+  });
+}
+
+export {
+  itemsWithReactions,
+  reactionItemFor,
+  reactionItems,
+  seenUpTo,
+  withHistoryReactions,
+  withReactionItems,
+  withVia,
+};

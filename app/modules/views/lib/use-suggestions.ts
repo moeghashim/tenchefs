@@ -1,9 +1,10 @@
-import type { ChannelName, Identity } from "../../sdk/index.ts";
-import type { Command, Draft } from "../../composer/index.ts";
+import type { Command, Draft, MentionSuggestion } from "../../composer/index.ts";
 import { useCallback, useMemo } from "react";
+import type { ChannelName } from "../../sdk/index.ts";
 import type { MentionOption } from "./mention-option.ts";
 import type { Presences } from "../../board/index.ts";
 import type { WebhookCommand } from "../../webhook-commands/index.ts";
+import { counted } from "./counted.ts";
 import { mentionOptionOf } from "./mention-option.ts";
 import { usePresences } from "./use-presence.ts";
 
@@ -12,10 +13,11 @@ const SIGN = 1;
 const MENTIONS = "Mention suggestions";
 const COMMANDS = "Command suggestions";
 const CHANNELS = "Channel suggestions";
+const ROLE = { member: "member", members: "members", role: "Role" } as const;
 
 interface SuggestionsOf {
   readonly draft: Draft;
-  readonly suggestions: readonly Identity[];
+  readonly suggestions: readonly MentionSuggestion[];
   readonly channels: readonly ChannelName[];
   readonly commands: readonly Command[];
   readonly webhookCommands: readonly WebhookCommand[];
@@ -44,12 +46,33 @@ function slashOption(named: Named): MentionOption {
     identity: null,
     option: `/${named.name}`,
     presence: null,
+    role: false,
     spoken: `/${named.name}`,
   };
 }
 
 function channelOption(name: ChannelName): MentionOption {
-  return { detail: null, identity: null, option: `#${name}`, presence: null, spoken: `#${name}` };
+  return { detail: null, identity: null, option: `#${name}`, presence: null, role: false, spoken: `#${name}` };
+}
+
+interface Suggesting {
+  readonly suggestion: MentionSuggestion;
+  readonly presences: Presences;
+}
+
+function suggestionOption({ presences, suggestion }: Suggesting): MentionOption {
+  if (suggestion.kind === "identity") {
+    return mentionOptionOf({ identity: suggestion.identity, presences });
+  }
+  const members = counted({ count: suggestion.members, many: ROLE.members, one: ROLE.member });
+  return {
+    detail: `${ROLE.role} · ${members}`,
+    identity: null,
+    option: `@${suggestion.name}`,
+    presence: null,
+    role: true,
+    spoken: `${suggestion.name}, ${ROLE.role.toLowerCase()}, ${members}`,
+  };
 }
 
 function shownFor(
@@ -64,7 +87,7 @@ function shownFor(
   if (channels.length > NONE) {
     return { label: CHANNELS, onChoose: handlers.channel, options: channels.map((name) => channelOption(name)) };
   }
-  const options = suggestions.map((identity) => mentionOptionOf({ identity, presences }));
+  const options = suggestions.map((suggestion) => suggestionOption({ presences, suggestion }));
   return { label: MENTIONS, onChoose: handlers.mention, options };
 }
 

@@ -1,4 +1,5 @@
-import type { KindChoice, Layout } from "../../layout/index.ts";
+import type { AgentsShown, Layout } from "../../layout/index.ts";
+import type { IdentitiesTab } from "./members-tab.ts";
 import type { IdentityName } from "../../sdk/index.ts";
 import type { PeopleRoute } from "../../paths/index.ts";
 import { hrefOf } from "../../paths/index.ts";
@@ -10,11 +11,12 @@ interface Controlling {
   readonly layout: Layout;
   readonly open: IdentityName | null;
   readonly page: number;
+  readonly tab: IdentitiesTab;
 }
 
 interface PeopleControls {
   readonly handleEdit: (text: string) => void;
-  readonly handleShow: (kind: KindChoice) => void;
+  readonly handleShow: (shown: AgentsShown) => void;
   readonly handleToggle: () => void;
   readonly handleTurn: (page: number) => void;
 }
@@ -22,21 +24,22 @@ interface PeopleControls {
 interface Place {
   readonly open: IdentityName | null;
   readonly page: number;
+  readonly tab: IdentitiesTab;
 }
 
-function routeAt({ open, page }: Place): PeopleRoute {
+function routeAt({ open, page, tab }: Place): PeopleRoute {
   if (open === null) {
-    return { name: "people", page };
+    return { name: tab, page };
   }
   return { identity: open, name: "profile", page };
 }
 
-export function usePeopleControls({ layout, open, page }: Controlling): PeopleControls {
+export function usePeopleControls({ layout, open, page, tab }: Controlling): PeopleControls {
   const handleTurn = useCallback(
     (at: number) => {
-      globalThis.location.hash = hrefOf(routeAt({ open, page: at }));
+      globalThis.location.hash = hrefOf(routeAt({ open, page: at, tab }));
     },
-    [open],
+    [open, tab],
   );
   const restart = useCallback(() => {
     if (page !== FIRST_PAGE) {
@@ -51,8 +54,8 @@ export function usePeopleControls({ layout, open, page }: Controlling): PeopleCo
     [layout, restart],
   );
   const handleShow = useCallback(
-    (kind: KindChoice) => {
-      layout.showKind(kind);
+    (shown: AgentsShown) => {
+      layout.showAgents(shown);
       restart();
     },
     [layout, restart],

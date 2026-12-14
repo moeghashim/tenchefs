@@ -54,8 +54,13 @@ export interface MessageFields extends WithAttachments {
   readonly text: string;
   /** Any JSON value, for commands and agents to read. Absent when none was sent. */
   readonly data?: JsonValue;
-  /** Names of the identities the text mentions. */
+  /** Names of the identities the text mentions, directly or through a role, each once. */
   readonly mentions: readonly IdentityName[];
+  /**
+   * Each role the text mentions (a `RoleName`, or `my-agents`), in order, and whom it reached, sorted by name, kept as
+   * posted: renaming or deleting the role, or changing its members, later changes nothing. Absent when it mentions none.
+   */
+  readonly roleMentions?: readonly { readonly role: string; readonly reached: readonly IdentityName[] }[];
   /** The harness the message was posted from, such as `claude-code`. Absent when none was named. */
   readonly harness?: Harness;
   readonly scheduledMessage?: ScheduledMessageMarker;

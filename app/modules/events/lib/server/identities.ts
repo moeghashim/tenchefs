@@ -1,6 +1,7 @@
 import type { Connected, StreamRequest } from "./source.ts";
 import { Effect, Schema, Stream } from "effect";
 import { IdentityDeletedEventSchema, IdentityEventSchema } from "./wire.ts";
+import { RoleDeletedEventSchema, RoleEventSchema, Roles } from "../../../roles/server.ts";
 import type { Identity } from "../../../identities/index.ts";
 import { IdentityChanges } from "../../../identities/server.ts";
 import type { IdentityEvent } from "../../index.ts";
@@ -8,6 +9,10 @@ import { asksForAllChannels } from "./all-channels.ts";
 import { sseEvent } from "./source.ts";
 
 const identityDeletedEvent = sseEvent(IdentityDeletedEventSchema);
+const roleEvent = sseEvent(RoleEventSchema);
+const roleDeletedEvent = sseEvent(RoleDeletedEventSchema);
+
+type IdentitySourceNeeds = IdentityChanges | Roles;
 
 const encodeIdentityEvent = Schema.encodeEffect(Schema.fromJsonString(IdentityEventSchema));
 
@@ -44,4 +49,19 @@ function identityDeletions(request: StreamRequest): Connected<IdentityChanges> {
   });
 }
 
-export { identities, identityDeletions };
+function roles(): Connected<Roles> {
+  return Effect.gen(function* subscribeToRoles() {
+    const service = yield* Roles;
+    const changes = yield* service.changes;
+    return Stream.fromSubscription(changes).pipe(
+      Stream.mapEffect((change) => {
+        if (change.type === "role") {
+          return roleEvent(change);
+        }
+        return roleDeletedEvent(change);
+      }),
+    );
+  });
+}
+
+export { type IdentitySourceNeeds, identities, identityDeletions, roles };

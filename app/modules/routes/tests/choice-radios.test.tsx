@@ -14,14 +14,14 @@ async function radiosIn(name: string): Promise<Shown> {
   return shown;
 }
 
-it("the People kind filter and the Settings theme choice are radio groups, with the one chosen checked", {
+it("the Agents shown choice and the Settings theme choice are radio groups, with the one chosen checked", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
   const { client } = await newIdentity({ kind: "human", name: "web-choice-radios" });
-  const closePeople = openAt({ client, hash: "#/people" });
-  const kinds = await radiosIn("Kind");
+  const closePeople = openAt({ client, hash: "#/agents" });
+  const kinds = await radiosIn("Agents shown");
   closePeople();
   const closeSettings = openAt({ client, hash: "#/settings/appearance" });
   const themes = await radiosIn("Theme");
@@ -30,8 +30,6 @@ it("the People kind filter and the Settings theme choice are radio groups, with 
   expect([kinds, themes]).toStrictEqual([
     [
       ["all", true],
-      ["human", false],
-      ["agent", false],
       ["mine", false],
     ],
     [

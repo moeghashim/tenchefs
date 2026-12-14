@@ -31,7 +31,7 @@ async function openSettings(client: CookoutClient): Promise<() => void> {
 }
 
 async function openPeople(): Promise<void> {
-  fireEvent.click(inSidebar().getByRole("link", { name: "People & agents" }));
+  fireEvent.click(inSidebar().getByRole("link", { name: "Members" }));
   await screen.findByRole("list", { name: "Identities" });
 }
 

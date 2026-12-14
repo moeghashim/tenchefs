@@ -18,7 +18,7 @@ async function crewOf(prefix: string): Promise<Crew> {
 }
 
 async function toPeople(): Promise<void> {
-  fireEvent.click(await inSidebar().findByRole("link", { name: "People & agents" }));
+  fireEvent.click(await inSidebar().findByRole("link", { name: "Members" }));
   await waitFor(() => {
     expect(screen.queryByRole("complementary", { name: "Profile" })).toBeNull();
   });

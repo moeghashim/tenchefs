@@ -160,7 +160,7 @@ it("pressing Revoke key twice revokes the key once and closes the dialog", { tim
 });
 
 async function peopleAgain(): Promise<void> {
-  fireEvent.click(await inSidebar().findByRole("link", { name: "People & agents" }));
+  fireEvent.click(await inSidebar().findByRole("link", { name: "Members" }));
   await waitFor(() => {
     expect(screen.queryByRole("complementary", { name: "Profile" })).toBeNull();
   });

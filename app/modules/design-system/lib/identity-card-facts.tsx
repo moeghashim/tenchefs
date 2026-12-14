@@ -2,8 +2,10 @@ import { IdentityCardBroughtInBy } from "./identity-card-brought-in-by.tsx";
 import { IdentityCardPresence } from "./identity-card-presence.tsx";
 import type { IdentityCardShownParts } from "./identity-card-parts.ts";
 import type { ReactNode } from "react";
+import { RoleChips } from "./role-chips.tsx";
 
 const DEACTIVATED = "Deactivated";
+const ROLES = "Roles";
 
 export function IdentityCardFacts(parts: IdentityCardShownParts): ReactNode {
   const { card } = parts;
@@ -13,6 +15,7 @@ export function IdentityCardFacts(parts: IdentityCardShownParts): ReactNode {
       {!card.deactivated && <IdentityCardPresence card={card} />}
       <p className="text-[13px] leading-5 text-muted-foreground">{card.kind}</p>
       {card.broughtInBy !== null && <IdentityCardBroughtInBy bringer={card.broughtInBy} />}
+      <RoleChips label={ROLES} names={card.roles} />
     </div>
   );
 }

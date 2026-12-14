@@ -4,8 +4,9 @@
  * same with that channel's row selected and `#/inbox/<channel>/<thread id>`
  * with that thread's, `#/inbox/<channel>/<thread id>/messages/<message id>` the same
  * with that message in view and highlighted, `#/login`,
- * `#/people` the people and agents, `#/people/<name>` the same with that
- * identity's profile open (either ending in `?page=<n>` for the directory's page `n`), `#/settings` the settings page and
+ * `#/people` the Members page's People tab, `#/agents` its Agents tab, `#/people/<name>` the tab of that identity's
+ * kind with its profile open (any of the three ending in `?page=<n>` for the tab's page `n`), `#/roles` the Roles tab
+ * and `#/roles/<role>` the same with that role open, `#/settings` the settings page and
  * `#/settings/<section>` the same with the focus on that section (`account`,
  * `appearance` or `session`; the old `profile` and `agents` are `account`, and
  * `theme` and `display` are `appearance`, whose `hrefOf` is the new section's
@@ -35,12 +36,14 @@
 import type { ChannelName, IdentityName } from "../sdk/index.ts";
 import { inboxHref, messageIdOf, selectionOf } from "./lib/thread-selection.ts";
 import { isPeopleRoute, pageOf, pageQuery, pagedRouteOf, withPage } from "./lib/people-route.ts";
+import { rolesHref, rolesMatch } from "./lib/roles-route.ts";
 import { schedulesHref, schedulesMatch } from "./lib/schedules-route.ts";
 import { settingsHref, settingsMatch } from "./lib/settings-route.ts";
 import { threadHref, threadMatch } from "./lib/thread-route.ts";
 import type { InboxSelection } from "./lib/thread-selection.ts";
 import type { PeopleRoute } from "./lib/people-route.ts";
 import type { PlanRoute } from "../../../plan/src/selection.ts";
+import type { RolesRoute } from "./lib/roles-route.ts";
 import type { SchedulesRoute } from "./lib/schedules-route.ts";
 import type { SettingsRoute } from "./lib/settings-route.ts";
 import type { ThreadRoute } from "./lib/thread-route.ts";
@@ -52,6 +55,7 @@ type Route =
   | { readonly name: "login" }
   | SettingsRoute
   | PeopleRoute
+  | RolesRoute
   | { readonly name: "inbox"; readonly selected: InboxSelection | null }
   | { readonly name: "channel"; readonly channel: ChannelName }
   | ThreadRoute
@@ -64,10 +68,7 @@ type Route =
 
 type LinkRoute = Extract<Route, { readonly name: "login-link" | "setup-link" }>;
 
-type LinkedRoute = Extract<
-  Route,
-  { readonly name: "inbox" | "people" | "profile" | "settings" | "channel" | "thread" | "schedules" }
->;
+type LinkedRoute = Exclude<Route, { readonly name: "approve" | "login" | "login-link" | "missing" | "setup-link" }>;
 
 type Matcher = (hash: string) => Route | false;
 
@@ -76,6 +77,7 @@ const INBOX_THREAD = /^#\/inbox\/(?<channel>[^/]+)(?:\/(?<thread>[^/]+))?$/u;
 const INBOX_MESSAGE = /^#\/inbox\/(?<channel>[^/]+)\/(?<thread>[^/]+)\/messages\/(?<message>[^/]+)$/u;
 const LOGIN = /^#\/login$/u;
 const PEOPLE = /^#\/people$/u;
+const AGENTS = /^#\/agents$/u;
 const OLD_OPEN_THREADS = /^#\/threads(?:\/all)?$/u;
 const PROFILE = /^#\/people\/(?<identity>[^/]+(?:\/[^/]+)?)$/u;
 const CHANNEL = /^#\/channels\/(?<channel>[^/]+)$/u;
@@ -141,6 +143,8 @@ const matchers: readonly Matcher[] = [
   (hash) => LOGIN.test(hash) && { name: "login" },
   settingsMatch,
   (hash) => PEOPLE.test(hash) && { name: "people" },
+  (hash) => AGENTS.test(hash) && { name: "agents" },
+  rolesMatch,
   (hash) => OLD_OPEN_THREADS.test(hash) && { name: "inbox", selected: null },
   (hash) => PROFILE.test(hash) && profileRoute(hash.replace(PROFILE, "$<identity>")),
   (hash) => APPROVE.test(hash) && { name: "approve" },
@@ -159,7 +163,12 @@ function channelHref(route: Extract<Route, { readonly name: "channel" | "thread"
   return threadHref(route);
 }
 
-function pageHref(route: Extract<Route, { readonly name: "settings" | "channel" | "thread" | "schedules" }>): string {
+type PageRoute = Extract<Route, { readonly name: "settings" | "channel" | "thread" | "schedules" | "roles" | "role" }>;
+
+function pageHref(route: PageRoute): string {
+  if (route.name === "roles" || route.name === "role") {
+    return rolesHref(route);
+  }
   if (route.name === "settings") {
     return settingsHref(route.section);
   }
@@ -220,8 +229,8 @@ export function hrefOf(route: LinkedRoute): string {
   if (route.name === "inbox") {
     return inboxHref(route.selected);
   }
-  if (route.name === "people") {
-    return `#/people${pageQuery(route)}`;
+  if (route.name === "people" || route.name === "agents") {
+    return `#/${route.name}${pageQuery(route)}`;
   }
   if (route.name === "profile") {
     return `#/people/${route.identity}${pageQuery(route)}`;

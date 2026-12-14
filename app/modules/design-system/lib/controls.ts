@@ -34,6 +34,7 @@ export { TextField } from "./text-field.tsx";
 export { Chip } from "./chip.tsx";
 export { FilterField } from "./filter-field.tsx";
 export { ComboboxField } from "./combobox-field.tsx";
+export { LabelledBlock } from "./labelled-block.tsx";
 export { Listbox, type ListboxGroup, type ListboxOption } from "./listbox.tsx";
 export { ResultOption } from "./result-option.tsx";
 export { AvatarField } from "./avatar-field.tsx";

@@ -11,11 +11,11 @@ const test = base.extend(probeFixtures);
 
 const WIDE = { height: 900, width: 1400 };
 const NARROW = { height: 800, width: 360 };
-const CHOICES = 4;
+const CHOICES = 2;
 const NONE = 0;
 const ONE_LINE = 1;
-const EVERY_CHOICE_ONE_LINE = [ONE_LINE, ONE_LINE, ONE_LINE, ONE_LINE];
-const CHOICE_LABELS = 'main [role="radiogroup"][aria-label="Kind"] label';
+const EVERY_CHOICE_ONE_LINE = [ONE_LINE, ONE_LINE];
+const CHOICE_LABELS = 'main [role="radiogroup"][aria-label="Agents shown"] label';
 const NOWHERE = "http://127.0.0.1:9/command";
 const SCHEMA = { properties: {}, type: "object" } as const;
 
@@ -25,12 +25,12 @@ interface Edges {
 }
 
 function kindFilter(page: Page): Locator {
-  return inPane(page).getByRole("radiogroup", { exact: true, name: "Kind" });
+  return inPane(page).getByRole("radiogroup", { exact: true, name: "Agents shown" });
 }
 
 async function peopleOpen(page: Page, name: string): Promise<void> {
   const { token } = await newIdentity({ kind: "human", name });
-  await logIn({ page, token, url: "/#/people" });
+  await logIn({ page, token, url: "/#/agents" });
 
   await expect(kindFilter(page).locator("label")).toHaveCount(CHOICES);
 }
@@ -65,7 +65,7 @@ async function toolbarEdges(page: Page): Promise<readonly Edges[]> {
   return edges;
 }
 
-test("at a wide width each kind filter choice is one line high, and the toolbar's controls share a top edge and height", async ({
+test("at a wide width each Agents shown choice is one line high, and the toolbar's controls share a top edge and height", async ({
   page,
 }) => {
   await page.setViewportSize(WIDE);
@@ -77,7 +77,7 @@ test("at a wide width each kind filter choice is one line high, and the toolbar'
   expect(edges).toStrictEqual([first, first, first]);
 });
 
-test("at a narrow width each kind filter choice is still one line high", async ({ page }) => {
+test("at a narrow width each Agents shown choice is still one line high", async ({ page }) => {
   await page.setViewportSize(NARROW);
   await peopleOpen(page, unique("browser-people-toolbar-narrow"));
 

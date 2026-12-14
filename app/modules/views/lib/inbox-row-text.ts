@@ -62,6 +62,9 @@ function whyText({ item, why }: WhyOf): string {
   if (why === "subscribed-channel") {
     return `New in #${item.channel.name}`;
   }
+  if (why === "mentioned-you" && typeof item.via === "string") {
+    return `${WHY_TEXT[why]} via @${item.via}`;
+  }
   return WHY_TEXT[why];
 }
 

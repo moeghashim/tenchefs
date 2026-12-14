@@ -137,7 +137,11 @@ const SCREENS: readonly Screen[] = [
     noPresence: true,
     text: "View profile",
   },
-  { hash: "#/people", name: "people", text: "release-bot" },
+  { hash: "#/people", name: "people", text: "ada" },
+  { hash: "#/agents", name: "agents", text: "release-bot" },
+  { hash: "#/roles", name: "roles", text: "Automatic" },
+  { hash: "#/roles/my-agents", name: "role", text: "triage-agent" },
+  { admin: true, hash: "#/roles/reviewers", name: "admin-role", text: "Rename" },
   { hash: "#/people/release-bot", name: "profile", text: "Agent · owned by ada" },
   { hash: "#/people/triage-agent", name: "warning", text: "Went offline unexpectedly" },
   { hash: "#/people/release-bot", name: "wakes-on-mention", text: "Wakes on mention" },
@@ -148,7 +152,7 @@ const SCREENS: readonly Screen[] = [
   { hash: "#/settings", name: "settings", text: "Send a login link" },
   { hash: "#/settings/appearance", name: "settings-appearance", text: "Wrap code" },
   { hash: "#/settings/session", name: "settings-sessions", text: "This browser" },
-  { click: "Create an agent", hash: "#/people", name: "create-agent", text: "Its harness joins" },
+  { click: "Create an agent", hash: "#/agents", name: "create-agent", text: "Its harness joins" },
   { click: "New channel", hash: "#/channels/general", name: "new-channel", text: "Lowercase letters" },
   {
     fill: [

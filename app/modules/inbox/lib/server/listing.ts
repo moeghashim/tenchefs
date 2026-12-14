@@ -20,6 +20,7 @@ import {
   reactionItems,
   withHistoryReactions,
   withReactionItems,
+  withVia,
 } from "./reaction-items.ts";
 import type { DeactivationOffers } from "./deactivation-offers.ts";
 import type { Identity } from "../../../identities/index.ts";
@@ -91,11 +92,11 @@ function withChannel<Item extends StoredItem>(
 }
 
 function withChannels<Item extends StoredItem>(
-  storage: Store,
+  { caller, storage }: Asking,
   items: readonly Item[],
 ): Fails<readonly (Item & { readonly channel: Channel })[]> {
   return Effect.zipWith(itemsWithReactions({ items, storage }), storage.listChannels(), (counted, channels) =>
-    Arr.flatMap(counted, (item) => withChannel(channels, item)),
+    Arr.flatMap(counted, (item) => withChannel(channels, withVia({ identity: caller.name, item }))),
   );
 }
 
@@ -173,7 +174,7 @@ function historyOf(asking: Listing & Asking, query: HistoryQuery): Fails<InboxHi
   return Effect.gen(function* inboxHistory() {
     const { hasMore, items } = yield* storage.listInboxHistory(caller.name, historyPage(query));
     const reacted = yield* withHistoryReactions({ author: caller.name, items, storage });
-    const listed = yield* withChannels<StoredHistoryItem>(storage, reacted);
+    const listed = yield* withChannels<StoredHistoryItem>({ caller, storage }, reacted);
     const alerts = yield* alertsOnPage(asking, query);
     const nudges = yield* nudgesOnPage(asking, query);
     const deactivationOffers = yield* offersOnPage(asking, query);
@@ -193,7 +194,7 @@ function inboxOf(asking: Listing & Asking & Pick<JoinRequestCalls, "agentJoinReq
   return Effect.gen(function* inboxWithAlertsAndNudges() {
     const stored = yield* storage.listInbox(caller.name);
     const withReactions = yield* withReactionItems({ author: caller.name, items: stored, storage });
-    const items = yield* withChannels(storage, withReactions);
+    const items = yield* withChannels({ caller, storage }, withReactions);
     const alerts = yield* offlineAlerts.list(caller);
     const nudges = yield* unreadNudges(asking);
     const deactivationOffers = yield* offers.list(caller, "open");
@@ -241,15 +242,19 @@ function listingOn(listing: Listing): ListingCalls {
     inbox: (caller) => inboxOf({ ...listing, agentJoinRequests, caller }),
     itemFor: (caller, id) =>
       Effect.flatMap(storage.findInboxItem(caller.name, id), (stored) =>
-        withChannels(storage, Arr.fromNullishOr(stored)),
+        withChannels({ caller, storage }, Arr.fromNullishOr(stored)),
       ),
     itemsAfter: (caller, id) =>
-      Effect.flatMap(storage.listInboxAfter(caller.name, id), (stored) => withChannels(storage, stored)),
+      Effect.flatMap(storage.listInboxAfter(caller.name, id), (stored) => withChannels({ caller, storage }, stored)),
     markNudgeRead: (caller, asked) => markNudge({ caller, storage }, asked, readOne),
     reactionItemFor: (caller, id) =>
-      Effect.flatMap(reactionItemFor({ author: caller.name, id, storage }), (stored) => withChannels(storage, stored)),
+      Effect.flatMap(reactionItemFor({ author: caller.name, id, storage }), (stored) =>
+        withChannels({ caller, storage }, stored),
+      ),
     reactionItems: (caller) =>
-      Effect.flatMap(reactionItems({ author: caller.name, storage }), (stored) => withChannels(storage, stored)),
+      Effect.flatMap(reactionItems({ author: caller.name, storage }), (stored) =>
+        withChannels({ caller, storage }, stored),
+      ),
     snoozeNudge: (caller, asked) => markNudge({ caller, storage }, asked, snoozeOne),
   };
 }

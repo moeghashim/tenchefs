@@ -2,6 +2,7 @@ import type {
   ApprovalCode,
   BoardStore,
   ChannelCreation,
+  RoleEditing,
   ScheduleList,
   Scheduling,
   SessionList,
@@ -10,6 +11,7 @@ import { browserClock, browserTimeZone } from "../../format/index.ts";
 import {
   createApprovalCode,
   createChannelCreation,
+  createRoleEditing,
   createScheduleList,
   createScheduling,
   createSessionList,
@@ -20,6 +22,7 @@ const PREVIEW_PAUSE_MS = 200;
 interface BoardPageStores {
   readonly approvalCode: ApprovalCode;
   readonly channelCreation: ChannelCreation;
+  readonly roleEditing: RoleEditing;
   readonly scheduleList: ScheduleList;
   readonly scheduling: Scheduling;
   readonly sessionList: SessionList;
@@ -29,6 +32,7 @@ function boardPageStores(store: BoardStore): BoardPageStores {
   return {
     approvalCode: createApprovalCode(),
     channelCreation: createChannelCreation({ createChannel: store.calls.createChannel }),
+    roleEditing: createRoleEditing(store.roleCalls),
     scheduleList: createScheduleList({ change: store.calls.changeScheduledMessage }),
     scheduling: createScheduling({
       clock: browserClock,

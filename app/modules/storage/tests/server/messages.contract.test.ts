@@ -7,7 +7,8 @@ import {
   storageLayers,
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
-import { isHarness } from "../../../identities/index.ts";
+import { isHarness, isIdentityName } from "../../../identities/index.ts";
+import { isRoleName } from "../../../roles/index.ts";
 
 const CLAUDE_CODE = "claude-code";
 const TWO_REPLIES = 2;
@@ -68,6 +69,23 @@ it.effect.each(storageLayers)(
       const thread = yield* storage.getThread(message.id);
 
       expect(message.harness).toBe(CLAUDE_CODE);
+      expect(thread).toStrictEqual({ parent: message, replies: [] });
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a message keeps each role it mentioned and whom the role reached, as posted",
+  ({ layer }) =>
+    Effect.gen(function* storedRoleMentions() {
+      const { storage } = yield* openStore(layer);
+      yield* storage.createChannel(channel("grill"));
+      const role = Option.getOrThrow(Option.liftPredicate("reviewers", isRoleName));
+      const reached = Arr.filter(["ada", "matt-bot"], isIdentityName);
+      const roleMentions = [{ reached, role }];
+      const message = yield* appendTo(storage)({ ...newMessage("grill", "@reviewers look"), roleMentions });
+      const thread = yield* storage.getThread(message.id);
+
+      expect(message.roleMentions).toStrictEqual([{ reached: ["ada", "matt-bot"], role: "reviewers" }]);
       expect(thread).toStrictEqual({ parent: message, replies: [] });
     }),
 );

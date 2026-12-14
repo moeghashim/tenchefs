@@ -7,7 +7,7 @@ import { newIdentity } from "./identities.ts";
 import { openAt } from "./render.tsx";
 
 async function openPeople(client: CookoutClient): Promise<() => void> {
-  const close = openAt({ client, hash: "#/people" });
+  const close = openAt({ client, hash: "#/agents" });
   await screen.findByRole("list", { name: "Identities" });
   return close;
 }
@@ -28,7 +28,7 @@ async function createAgentIn(name: string, displayName: string): Promise<HTMLEle
 const JOINING =
   "Its harness joins with cookout join --as <its name>, which you approve; for CI or a service, use Make key on its profile.";
 
-it("the Create an agent button in the People & agents header makes an agent you own, with its display name, and opens its profile", {
+it("the Create an agent button in the Agents header makes an agent you own, with its display name, and opens its profile", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
@@ -73,7 +73,7 @@ it("a taken name is refused inline in the create dialog, which stays open with t
     dialog.contains(alert),
     within(dialog).getByRole("textbox", { name: /^New agent's name/u }),
     globalThis.location.hash,
-  ]).toStrictEqual([true, expect.objectContaining({ value: "web-create-taken-bot" }), "#/people"]);
+  ]).toStrictEqual([true, expect.objectContaining({ value: "web-create-taken-bot" }), "#/agents"]);
 
   close();
 });

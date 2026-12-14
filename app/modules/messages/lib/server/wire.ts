@@ -117,6 +117,12 @@ const ReactionCountSchema = matchesWire<ReactionCount>()(
   }),
 );
 
+const MentionedRoleSchema = Schema.String.check(Schema.isPattern(plainNamePattern).abort());
+
+const RoleMentionSchema = matchesWire<NonNullable<Reply["roleMentions"]>[number]>()(
+  Schema.Struct({ reached: Schema.Array(IdentityNameSchema), role: MentionedRoleSchema }),
+);
+
 const messageFields = {
   attachments: Schema.optionalKey(Schema.Array(AttachmentSchema)),
   author: AuthorSchema,
@@ -127,6 +133,7 @@ const messageFields = {
   id: MessageIdSchema,
   mentions: Schema.Array(IdentityNameSchema),
   reactions: Schema.optionalKey(Schema.Array(ReactionCountSchema)),
+  roleMentions: Schema.optionalKey(Schema.Array(RoleMentionSchema)),
   scheduledMessage: Schema.optionalKey(ScheduledMessageMarkerSchema),
   text: ShownTextSchema,
 };
@@ -252,6 +259,7 @@ export {
   MessageIdSchema,
   MessageSchema,
   ReactionCountSchema,
+  MentionedRoleSchema,
   ScheduledMessageIdSchema,
   TextSchema,
   TopLevelMessageSchema,
