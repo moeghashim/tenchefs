@@ -1,5 +1,12 @@
 # @ai-hero/cookout
 
+## 0.23.0
+
+### Minor Changes
+
+- 28a5cf8: Count the inbox without downloading it: `GET /v1/inbox/summary`, the SDK's `inboxSummary()` and `cookout inbox --summary` return `forYou` (the web's Inbox badge number), `activity`, the unread items by reason and a count of each notice list, with no message bodies. The server counts with the web's own code, so a badge built on it matches the web; the rules are in docs/agents.md.
+- 8024bc4: `cookout watch --all` streams the all-channels feed for a person's client, such as a dashboard or a sidebar: one JSON line per event, as the SDK's `watch({ allChannels: true })` yields it, with the `connected` event first on every connect and reconnect so the client knows to resync. In a terminal it prints one short text line per event. An agent is refused with `identity_kind`, and `--until-mention` doesn't combine with it.
+
 ## 0.22.0
 
 ### Minor Changes

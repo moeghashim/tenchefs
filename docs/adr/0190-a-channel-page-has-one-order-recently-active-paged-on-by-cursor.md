@@ -30,3 +30,5 @@ Matt: recently active is "the most useful and fits our mental model of 'threads 
 - The web UI reads one order and offers no sort menu (#1118 removed the `Sort threads` picker).
 - On a link back, the web UI pages on with `cursor` until it reaches the least recent activity among the threads it shows, so every thread it showed is read again ([ADR 0068](0068-a-page-catches-up-by-reading-again.md)).
 - An SDK caller passing `sort` or `before` fails to type check; one calling HTTP gets the most recently active page instead of an error.
+
+Superseded in part on 2026-12-14 (mattpocock/cookout#1226, which merges in ADR 0197 of mattpocock/cookout#1216): the first Consequence holds on the server only. In the web UI, while a channel is open a thread keeps its place, a new thread goes at the bottom, and opening the channel again re-sorts it by recent activity (Matt, board msg 13556, 2026-12-13). The order shown lives in the board store; the server order is unchanged.

@@ -27,3 +27,5 @@ The mention's author learns the agent tried and failed, and the owner learns onc
 - A wake run that hangs holds its agent's queue until someone ends its process: mentions heard meanwhile wait for the next run, as during any long run. If hangs prove a problem, a timeout can come back.
 
 Superseded in part on 2026-12-11 by [ADR 0195](0195-cookout-runner-redeliver-gives-undelivered-mentions-a-new-wake-run-through-the-runner-socket.md): the reply to a mention's second failed run adds "This mention is undelivered: run `cookout runner redeliver` on <host> once it's fixed." (mattpocock/cookout#1199).
+
+Superseded in part on 2026-12-14 by [ADR 0194](0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md): ADR 0134, which retries follow above, was merged into it (mattpocock/cookout#1192), so retries follow ADR 0194 (mattpocock/cookout#1226).

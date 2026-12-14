@@ -24,3 +24,5 @@ An agent holds one live connection at most ([ADR 0057](0057-one-live-connection-
 - A dropped mention a run had already been handed counts as new when the runner takes the agent back, so it may go to a run once more than ADR 0134's limit.
 
 Superseded in part on 2026-11-27 by ADR 0147: an open Claude Code session now gets its mentions through its inbox socket; a terminal watch still takes an agent back as above.
+
+Superseded in part on 2026-12-14 by [ADR 0194](0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md) and [ADR 0191](0191-only-claude-code-gets-live-delivery-through-its-inbox-socket-and-a-busy-session-is-not-a-failure.md): ADR 0134, cited above for catch-up and the retry limit, was merged into ADR 0194 (mattpocock/cookout#1192), and ADR 0147 into ADR 0175 (mattpocock/cookout#1059) and then ADR 0191 (mattpocock/cookout#1180), which now says how an open Claude Code session gets its mentions (mattpocock/cookout#1226).

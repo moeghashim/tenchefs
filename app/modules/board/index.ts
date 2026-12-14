@@ -55,7 +55,7 @@
  * on the read rule (`unread`'s `Reading`), calls `channelPages.ack(name, id)` (#1024); on a link back each open page reads again, paging back to what
  * it shows (`docs/adr/0068-a-page-catches-up-by-reading-again.md`). A page lists its threads by recent activity, the server's
  * only thread order (`docs/adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md`), the most recently active last,
- * when opened; while open each thread keeps its place and a new one goes last (`docs/adr/0197-an-open-channel-keeps-its-threads-places.md`).
+ * when opened; while open each thread keeps its place and a new one goes last (the same ADR's 2026-12-14 note, #1216).
  * `loadOlder` goes on from its `cursor`. The channel offers no other order and no
  * choice of one (#1118). `post` posts a
  * top-level message with any files (#377), adds it, and only then calls `posted`, so a refused post keeps its text and files; `call` calls a Webhook command
