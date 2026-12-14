@@ -68,7 +68,7 @@ type Route =
 
 type LinkRoute = Extract<Route, { readonly name: "login-link" | "setup-link" }>;
 
-type LinkedRoute = Exclude<Route, { readonly name: "approve" | "login" | "login-link" | "missing" | "setup-link" }>;
+type LinkedRoute = Exclude<Route, PlanRoute | LinkRoute | { readonly name: "approve" | "login" | "missing" }>;
 
 type Matcher = (hash: string) => Route | false;
 

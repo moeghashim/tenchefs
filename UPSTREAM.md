@@ -63,11 +63,16 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   upstream's change and re-add ours:
   - `app/modules/paths/index.ts`: imports `PlanRoute` and `planMatch` from `plan/src/selection.ts`,
     adds `PlanRoute` to the `Route` union, `"plan"` to `UNLINKED`, and `planMatch` last in `matchers`.
+    `LinkedRoute` excludes `PlanRoute` (written with `LinkRoute` to keep the line short and the file
+    under the 300-line limit), since Plan builds its own links.
   - `app/modules/routes/lib/route-panes.tsx`: an `isSection` guard (`plan` or `schedules`) renders our
     `section-panes.tsx` in place of upstream's direct `SchedulesPanes` call. `section-panes.tsx` (ours)
     renders `PlanPanes` from `plan/src/ui/plan-panes.tsx` with the board store, or `SchedulesPanes`.
   - `app/modules/page-title/index.ts`: `plan: "Plan"` in `FIXED`.
-  - `app/modules/views/lib/sidebar-links.tsx` renders our `sidebar-views.tsx`. It holds the Plan and GitHub Projects links.
+  - `app/modules/routes/tests/sidebar-keys.test.tsx` expects the board name "ten chefs" in place of "cookout".
+  - `app/modules/views/lib/sidebar-links.tsx` renders our `sidebar-views.tsx` in place of upstream's Views list,
+    passing upstream's `MEMBERS` route set. Ours holds Inbox, Members, Plan and GitHub Projects; keep its
+    Inbox and Members links in step with upstream's.
   - `app/modules/brand/index.ts` sets `GITHUB_PROJECTS_URL`.
   - `app/modules/design-system/lib/parts.ts` and `nav-anchor.tsx` define the `plan` and `projects` icons and the `external` prop for links that open in a new tab.
   - `app/modules/views/lib/column-keys.ts` skips sidebar links without a hash when moving between columns.
