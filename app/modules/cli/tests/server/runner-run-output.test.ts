@@ -92,6 +92,7 @@ it.effect("runner logs <agent> prints only that agent's events", () =>
 
     expect(Arr.map(events, ({ agent, type }) => [agent, type])).toStrictEqual([
       ["cormac", "runner-start"],
+      ["cormac", "wake-run-memory-uncapped"],
       ["cormac", "connect"],
     ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),

@@ -77,7 +77,7 @@ function bootTwiceRedeemingBetween(): Effect.Effect<FirstBoot, never, CommandLin
 }
 
 it.effect(
-  "cookout serve on a fresh SQLite store prints a setup link that makes the first admin, and a second boot prints none",
+  "cookout board start on a fresh SQLite store prints a setup link that makes the first admin, and a second boot prints none",
   () =>
     Effect.gen(function* firstBoot() {
       const seen = yield* bootTwiceRedeemingBetween();
@@ -115,7 +115,7 @@ it.effect("each boot with no admin prints a fresh setup link, and the earlier on
 );
 
 it.effect(
-  "cookout serve with the ignored COOKOUT_ADMIN_TOKEN set still prints a setup link on a board with no admin",
+  "cookout board start with the ignored COOKOUT_ADMIN_TOKEN set still prints a setup link on a board with no admin",
   () =>
     Effect.scoped(
       Effect.gen(function* tokenSet() {
@@ -210,7 +210,7 @@ function consoleLinksRunningAndStopped(): Effect.Effect<ConsoleLinks, never, Com
 }
 
 it.effect(
-  "cookout admin login-link logs a person in once, with the server running or stopped, and their Login alert names the server console",
+  "cookout board login-link logs a person in once, with the server running or stopped, and their Login alert names the server console",
   () =>
     Effect.gen(function* consoleLinks() {
       const seen = yield* consoleLinksRunningAndStopped();
@@ -244,7 +244,7 @@ function refusedNames(): Effect.Effect<readonly unknown[], never, CommandLineNee
   );
 }
 
-it.effect("cookout admin login-link exits 1 for an unknown name and for an agent, printing no link", () =>
+it.effect("cookout board login-link exits 1 for an unknown name and for an agent, printing no link", () =>
   Effect.gen(function* refused() {
     const runs = yield* refusedNames();
 
@@ -269,7 +269,7 @@ function setupLinkCommandRuns(): Effect.Effect<readonly unknown[], never, Comman
   }).pipe(Effect.scoped);
 }
 
-it.effect("cookout admin setup-link prints a fresh link while no admin exists, and refuses once one does", () =>
+it.effect("cookout board setup-link prints a fresh link while no admin exists, and refuses once one does", () =>
   Effect.gen(function* setupLinkCommand() {
     const runs = yield* setupLinkCommandRuns();
 

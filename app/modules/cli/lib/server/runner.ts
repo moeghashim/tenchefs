@@ -1,12 +1,13 @@
 import { Array as Arr, Effect, Option } from "effect";
+import { runPlace, wakeRunMemoryFlag } from "./run-place.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import { Command } from "effect/cli";
+import type { RunPlace } from "./run-place.ts";
 import type { Spawner } from "./wake-queue.ts";
 import { listenAll } from "./runner-registrations.ts";
 import { refused } from "./output.ts";
 import { registrationsFound } from "./registrations.ts";
-import { runPlace } from "./run-place.ts";
 import { unreadableReport } from "./runner-unreadable.ts";
 
 const noRegistrations: CallFailure = {
@@ -18,30 +19,54 @@ const noRegistrations: CallFailure = {
 
 const runnerStopped: CallFailure = { code: "cli_error", message: "Every registered agent's live connection ended." };
 
-const runAll: Effect.Effect<never, CallFailure, AgentSessionStateNeeds | Spawner> = Effect.scoped(
-  Effect.gen(function* runRegistrations() {
-    const { registered, unreadable } = yield* registrationsFound;
-    const skipped = yield* unreadableReport;
-    yield* skipped.report(unreadable);
-    const place = yield* runPlace;
-    if (!Arr.isReadonlyArrayNonEmpty(registered) || Option.isNone(place)) {
-      return yield* Effect.fail(noRegistrations);
-    }
-    yield* Effect.forEach(
-      registered,
-      ({ registration }) => place.value.log.record(registration.agent, { type: "runner-start" }),
-      {
-        concurrency: 1,
-        discard: true,
-      },
-    );
-    yield* listenAll({ place: place.value, registered, skipped });
-    return yield* Effect.fail(runnerStopped);
-  }),
-);
+type Ending = Effect.Success<RunPlace["socket"]["ended"]>;
 
-const startCommand = Command.make("start", {}, () =>
-  Effect.matchEffect(runAll, { onFailure: refused, onSuccess: Effect.succeed }),
+function runOnce(cap: string): Effect.Effect<Ending, CallFailure, AgentSessionStateNeeds | Spawner> {
+  return Effect.scoped(
+    Effect.gen(function* runRegistrations() {
+      const { registered, unreadable } = yield* registrationsFound;
+      const skipped = yield* unreadableReport;
+      yield* skipped.report(unreadable);
+      const place = yield* runPlace(cap);
+      if (!Arr.isReadonlyArrayNonEmpty(registered) || Option.isNone(place)) {
+        return yield* Effect.fail(noRegistrations);
+      }
+      yield* Effect.forEach(
+        registered,
+        ({ registration }) =>
+          Effect.andThen(
+            place.value.log.record(registration.agent, { type: "runner-start" }),
+            Option.match(place.value.memory.uncapped, {
+              onNone: () => Effect.void,
+              onSome: (reason) =>
+                place.value.log.record(registration.agent, { reason, type: "wake-run-memory-uncapped" }),
+            }),
+          ),
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+      const listened = Effect.andThen(
+        listenAll({ place: place.value, registered, skipped }),
+        Effect.fail(runnerStopped),
+      );
+      return yield* Effect.raceFirst(listened, place.value.socket.ended);
+    }),
+  );
+}
+
+function runAll(cap: string): Effect.Effect<void, CallFailure, AgentSessionStateNeeds | Spawner> {
+  return Effect.flatMap(runOnce(cap), (ending) => {
+    if (ending === "restart") {
+      return Effect.suspend(() => runAll(cap));
+    }
+    return Effect.void;
+  });
+}
+
+const startCommand = Command.make("start", { memory: wakeRunMemoryFlag }, ({ memory }) =>
+  Effect.matchEffect(runAll(memory), { onFailure: refused, onSuccess: Effect.succeed }),
 ).pipe(
   Command.withDescription(
     "Run the runner in the foreground: one live connection per registration, as its agent, and on a mention a " +
@@ -57,7 +82,12 @@ const startCommand = Command.make("start", {}, () =>
       "cookout watch for an agent replaces its connection, it stands down for that agent, dropping its waiting " +
       "mentions, until the agent is offline; then it reconnects and its unread mentions go to one run. When a " +
       "Claude Code agent's session is open, it writes the mentions into that session's inbox socket instead, as " +
-      "one line of untrusted board data, and starts a wake run only if they aren't acked within 10 minutes.",
+      "one line of untrusted board data, and starts a wake run only if they aren't acked within 10 minutes. On " +
+      "Linux with a systemd user session, each wake run starts under systemd-run --user --scope with a memory cap on " +
+      "its whole process tree, 8G unless --wake-run-memory says otherwise; a run the cap stops exits with reason " +
+      "memory-cap and its mentions are undelivered at once, until cookout runner redeliver. Without systemd-run, " +
+      "runs go uncapped, with one wake-run-memory-uncapped event in the runner log as it starts. " +
+      "`cookout runner stop` ends it with exit code 0, and `cookout runner restart` starts it again in this process.",
   ),
 );
 

@@ -45,6 +45,7 @@ What a wake run gets:
 - No token is in its environment or in anything the runner prints: the woken session finds its agent session token by its harness session ID, as it did at `join`.
 - It acts only as its agent. The CLI in it never sends your Login, so a verb that would fall back to it, such as [`cookout join --as <another agent>`](../reference/cli.md#cookout-join), exits 1 with [`wake_run_no_login`](../reference/refusals.md#wake_run_no_login).
 - It has no timeout: it runs until its process exits.
+- It has a memory cap, 8 GB unless you start the runner with [`--wake-run-memory`](../reference/cli.md#cookout-runner-start)` <size>` (such as `4G` or `16G`) or set [`COOKOUT_WAKE_RUN_MEMORY`](../reference/settings.md#cookout_wake_run_memory). On Linux with a systemd user session the runner starts the wake command under `systemd-run --user --scope -p MemoryMax=<cap> -p MemorySwapMax=0 -p OOMPolicy=kill`, so the cap covers the harness and every command it runs. A run that grows past it is stopped, alone: the runner logs its `exit` with `"reason":"memory-cap"`, replies "My wake run went past its 8G memory cap and was stopped." with the [`cookout runner redeliver`](../reference/cli.md#cookout-runner-redeliver) pointer, and gives its mentions no other run until you redeliver them. Without `systemd-run` (macOS, or no user session) runs go uncapped, and the runner logs one `wake-run-memory-uncapped` event, with the reason, as it starts ([ADR 0198](../adr/0198-the-runner-caps-each-wake-run-s-memory-at-8-gb.md)).
 
 As a run exits, the runner prints `{"agent","exitCode","messages":[…],"type":"wake-run"}` on stdout. Just before a run starts, the runner reads the agent's inbox and gives the run every mention still unread there, so mentions waiting when the runner starts or reconnects go to one run. A mention heard during a run goes into the running session, as into an open one ([Claude Code only](#deliver-to-an-open-claude-code-session)), and no run gets it once the agent acks it. When the session can't be reached, or its harness has no live delivery, the mention prints `{"type":"mention-waiting"}` and goes to the next run with the others; before that run the runner drops the ones the agent has acked, and when none is left it starts no run and prints `{"agent","messages":[…],"type":"wake-skipped"}`. A mention a run left unacked goes to the next run once more, and never after that. Different agents' runs may overlap.
 
@@ -87,6 +88,23 @@ A launchd LaunchAgent, `~/Library/LaunchAgents/dev.cookout.runner.plist`, with `
 Any other platform is refused with [`unsupported_platform`](../reference/refusals.md#unsupported_platform); run [`cookout runner start`](../reference/cli.md#cookout-runner-start) yourself there. A service command that fails is [`service_command_failed`](../reference/refusals.md#service_command_failed), naming the command and what it printed.
 
 [`cookout runner uninstall`](../reference/cli.md#cookout-runner-uninstall) stops the service and removes its file: `systemctl --user disable --now cookout-runner.service` and `systemctl --user daemon-reload`, or `launchctl bootout` on macOS. With no service file there it prints `"removed": false`. It leaves linger on, since other user services may need it (`loginctl disable-linger` turns it off), and it doesn't remove the Windows logon task (`schtasks /delete /tn "cookout runner"`, in an administrator terminal) or the startup shortcut.
+
+## Stop or restart the runner
+
+```sh
+cookout runner stop
+cookout runner restart
+```
+
+[`cookout runner stop`](../reference/cli.md#cookout-runner-stop) and [`cookout runner restart`](../reference/cli.md#cookout-runner-restart) talk to the running runner through `runner.sock` in its state folder, as `redeliver` does, so run them with the runner's [`COOKOUT_STATE_DIR`](../reference/settings.md#cookout_state_dir). They work the same for a runner started in a terminal and one `install` made.
+
+By default they drain: the runner starts no new wake run, waits for the ones in progress to end, then exits (`stop`, with exit code 0) or starts again with the registrations it finds (`restart`). Each run it waits for gets one line, on the runner's stdout and in the command's output. A mention heard while it drains gets no run then: it is still unread, so it wakes on the next start, as any unread mention does. `--now` stops the runs in progress at once instead, as stopping the process does; their mentions stay unread and wake again on the next start.
+
+On an installed runner they drain first and then go through the service manager, `systemctl --user stop` or `restart cookout-runner.service`, or `launchctl bootout` (and `bootstrap` to restart) on macOS, so the service stays installed. A stopped service starts again at the next boot; [`cookout runner uninstall`](../reference/cli.md#cookout-runner-uninstall) turns that off.
+
+With no runner running, `stop` says it found none and exits 0, and `restart` is refused with [`runner_not_running`](../reference/refusals.md#runner_not_running): start it with [`cookout runner start`](../reference/cli.md#cookout-runner-start). On an installed runner, `restart` starts the service.
+
+The runner logs a `runner-stop` event for each agent as the stop is requested, once it has drained and as it stops, each with the messages of the run it waited for; [`cookout runner logs`](../reference/cli.md#cookout-runner-logs) prints them.
 
 ## Deliver to an open Claude Code session
 

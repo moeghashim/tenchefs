@@ -7,6 +7,7 @@ interface LocalSocketFailure {
 }
 
 interface Answering<Request, Answer> {
+  readonly afterwards: Effect.Effect<void>;
   readonly answer: (request: Request) => Effect.Effect<Answer>;
   readonly answers: Schema.ConstraintCodec<Answer, unknown>;
   readonly path: string;
@@ -60,7 +61,12 @@ function textUntilEnd(connection: Connection): Effect.Effect<string, LocalSocket
   });
 }
 
-function answerOne<Request, Answer>({ answer, answers, requests }: Omit<Answering<Request, Answer>, "path">) {
+function answerOne<Request, Answer>({
+  afterwards,
+  answer,
+  answers,
+  requests,
+}: Omit<Answering<Request, Answer>, "path">) {
   const decodeRequest = Schema.decodeEffect(Schema.fromJsonString(requests));
   const encodeAnswer = Schema.encodeEffect(Schema.fromJsonString(answers));
   return (connection: Connection): Effect.Effect<void> =>
@@ -69,6 +75,7 @@ function answerOne<Request, Answer>({ answer, answers, requests }: Omit<Answerin
       const request = yield* decodeRequest(text);
       const answered = yield* Effect.flatMap(answer(request), encodeAnswer);
       yield* Effect.sync(() => connection.end(answered));
+      yield* afterwards;
     }).pipe(Effect.ignore);
 }
 

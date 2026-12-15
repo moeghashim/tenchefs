@@ -26,10 +26,10 @@ it.effect(
     }).pipe(Effect.provide(commandLineServices)),
 );
 
-it.effect("cookout serve interrupted, as SIGTERM stops it, exits 0 and prints no error", () =>
+it.effect("cookout board start interrupted, as SIGTERM stops it, exits 0 and prints no error", () =>
   Effect.gen(function* interruptedServe() {
     const stopped = yield* interruptCookout({
-      args: ["serve", "--port", ANY_FREE_PORT, "--host", "127.0.0.1"],
+      args: ["board", "start", "--port", ANY_FREE_PORT, "--host", "127.0.0.1"],
       asked: TestClock.withLive(Effect.sleep("200 millis")),
       env: { COOKOUT_SECRETS_KEY: testSecretsKey },
     });

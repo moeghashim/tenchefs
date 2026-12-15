@@ -7,15 +7,16 @@ import {
   loginAlertOf,
   loginColumnValues,
 } from "./login-alert-rows.ts";
+import type { NewUpdateAlert, StoredInboxAlert, StoredLoginAlert, StoredUpdateAlert } from "./inbox-alerts.ts";
 import type { SqlDatabase, SqlValue } from "./adapters/sql-database.ts";
-import type { StoredInboxAlert, StoredLoginAlert } from "./inbox-alerts.ts";
-import { TRIGGER_FAILED, isOfflineAlert, offlineOnly, sortedById } from "./offline-alerts.ts";
+import { TRIGGER_FAILED, isOfflineAlert, isStoredUpdateAlert, offlineOnly, sortedById } from "./offline-alerts.ts";
 import { isOfflineAlertId, offlineReasons } from "../../../presence/index.ts";
 import type { Fails } from "./errors.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import type { OfflineAlert } from "../../../presence/index.ts";
 import type { OfflineAlertsSection } from "./offline-alerts.ts";
 import { isMessageId } from "../../../messages/index.ts";
+import { releaseTracks } from "../../../releases/index.ts";
 import { unreadable } from "./errors.ts";
 
 type TriggerFailure = NonNullable<OfflineAlert["trigger"]>;
@@ -38,6 +39,9 @@ const AlertRow = Schema.Struct({
   trigger_error: Schema.NullOr(Schema.String),
   trigger_message: Schema.NullOr(MessageIdColumn),
   trigger_status: Schema.NullOr(Schema.Int),
+  update_running: Schema.NullOr(Schema.String),
+  update_track: Schema.NullOr(Schema.Literals(releaseTracks)),
+  update_version: Schema.NullOr(Schema.String),
 });
 
 type Row = typeof AlertRow.Type;
@@ -75,8 +79,22 @@ function offlineAlertOf(row: Row, fields: Pick<OfflineAlert, "id" | "raisedAt" |
   }).pipe(Option.map((offline) => ({ ...offline, ...fields, ...triggerOf(row), ...backOnlineOf(row) })));
 }
 
+function updateAlertOf(
+  row: Row,
+  fields: Pick<StoredUpdateAlert, "id" | "raisedAt" | "read">,
+): Option.Option<StoredUpdateAlert> {
+  return Option.all({
+    running: Option.fromNullOr(row.update_running),
+    track: Option.fromNullOr(row.update_track),
+    version: Option.fromNullOr(row.update_version),
+  }).pipe(Option.map((update) => ({ ...fields, update })));
+}
+
 function alertOf(row: Row): Option.Option<StoredInboxAlert> {
   const fields = { id: row.id, raisedAt: row.raised_at, read: row.read === READ };
+  if (Predicate.isNotNull(row.update_version)) {
+    return updateAlertOf(row, fields);
+  }
   if (Predicate.isNull(row.login_kind)) {
     return offlineAlertOf(row, fields);
   }
@@ -109,7 +127,7 @@ function isStoredLoginAlert(alert: StoredInboxAlert): alert is StoredLoginAlert 
 }
 
 const COLUMNS = `id, agent_name, offline_reason, raised_at, read, back_online_at, trigger_message, trigger_status,
-  trigger_error, ${LOGIN_COLUMNS}`;
+  trigger_error, ${LOGIN_COLUMNS}, update_version, update_running, update_track`;
 
 type TriggerColumns = readonly [SqlValue, SqlValue, SqlValue];
 
@@ -153,6 +171,38 @@ function recordedOffline(db: SqlDatabase): OfflineAlertsSection["recordOfflineAl
     ).pipe(Effect.flatMap(firstOf(isOfflineAlert)));
 }
 
+function raisedUpdate(db: SqlDatabase): OfflineAlertsSection["raiseUpdateAlert"] {
+  return ({ owner, raisedAt, update }: NewUpdateAlert) =>
+    db.transaction(
+      Effect.gen(function* raiseUpdateAlert() {
+        const earlier = yield* Effect.flatMap(
+          db.all(
+            `SELECT ${COLUMNS} FROM offline_alerts WHERE owner_name = ? AND update_version IS NOT NULL ORDER BY id`,
+            owner,
+          ),
+          alertsOf,
+        ).pipe(Effect.map((alerts) => Arr.filter(alerts, isStoredUpdateAlert)));
+        if (Arr.some(earlier, (alert) => alert.update.version === update.version)) {
+          return { raised: null, replaced: [] };
+        }
+        yield* db.run("DELETE FROM offline_alerts WHERE owner_name = ? AND update_version IS NOT NULL", owner);
+        const raised = yield* Effect.flatMap(
+          db.all(
+            `INSERT INTO offline_alerts (owner_name, raised_at, read, update_version, update_running, update_track)
+             VALUES (?, ?, ${FALSE[db.dialect]}, ?, ?, ?) RETURNING ${COLUMNS}`,
+            owner,
+            raisedAt,
+            update.version,
+            update.running,
+            update.track,
+          ),
+          alertsOf,
+        ).pipe(Effect.flatMap(firstOf(isStoredUpdateAlert)));
+        return { raised, replaced: earlier };
+      }),
+    );
+}
+
 function sqlOfflineAlerts(db: SqlDatabase): OfflineAlertsSection {
   return {
     listAlerts: (owner) =>
@@ -177,6 +227,7 @@ function sqlOfflineAlerts(db: SqlDatabase): OfflineAlertsSection {
       ).pipe(Effect.map(sortedById)),
     markBackOnline: markedBack(db, "<>"),
     markTriggerAlertsCleared: markedBack(db, "="),
+    raiseUpdateAlert: raisedUpdate(db),
     recordLoginAlert: ({ login, owner, raisedAt }) =>
       Effect.flatMap(
         db.all(

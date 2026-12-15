@@ -7,19 +7,21 @@ type HostKind = "linux" | "macos" | "wsl2";
 const BOOT_SECTION = "[boot]";
 const SYSTEMD_ON = /^systemd\s*=\s*true$/iu;
 
-function unsupported(platform: string): CallFailure {
+type ServiceName = "board" | "runner";
+
+function unsupported(platform: string, name: ServiceName): CallFailure {
   return {
     code: "unsupported_platform",
-    message: `cookout runner install knows systemd (Linux, WSL2) and launchd (macOS), not ${platform}. Run cookout runner start yourself.`,
+    message: `cookout ${name} install knows systemd (Linux, WSL2) and launchd (macOS), not ${platform}. Run cookout ${name} start yourself.`,
   };
 }
 
-function systemdOff(wslConf: string): CallFailure {
+function systemdOff(wslConf: string, name: ServiceName): CallFailure {
   return {
     code: "wsl_systemd_off",
     message:
       `systemd is off in ${wslConf}. Add the two lines "[boot]" and "systemd=true" to it (with sudo), run ` +
-      "`wsl.exe --shutdown` in Windows, open WSL again, and run cookout runner install again.",
+      `\`wsl.exe --shutdown\` in Windows, open WSL again, and run cookout ${name} install again.`,
   };
 }
 
@@ -53,24 +55,28 @@ function kindOfLinux(host: RunnerHost): Effect.Effect<HostKind, never, FileSyste
   });
 }
 
-const wslSystemdOn: Effect.Effect<void, CallFailure, FileSystem.FileSystem> = Effect.gen(function* checkWslConf() {
-  const host = yield* RunnerHost;
-  const text = yield* readIfThere(host.wslConf);
-  if (!systemdOnIn(text)) {
-    return yield* Effect.fail(systemdOff(host.wslConf));
-  }
-  return yield* Effect.void;
-});
+function wslSystemdOn(name: ServiceName): Effect.Effect<void, CallFailure, FileSystem.FileSystem> {
+  return Effect.gen(function* checkWslConf() {
+    const host = yield* RunnerHost;
+    const text = yield* readIfThere(host.wslConf);
+    if (!systemdOnIn(text)) {
+      return yield* Effect.fail(systemdOff(host.wslConf, name));
+    }
+    return yield* Effect.void;
+  });
+}
 
-const hostKind: Effect.Effect<HostKind, CallFailure, FileSystem.FileSystem> = Effect.gen(function* findHostKind() {
-  const host = yield* RunnerHost;
-  if (host.platform === "darwin") {
-    return "macos";
-  }
-  if (host.platform !== "linux") {
-    return yield* Effect.fail(unsupported(host.platform));
-  }
-  return yield* kindOfLinux(host);
-});
+function hostKind(name: ServiceName): Effect.Effect<HostKind, CallFailure, FileSystem.FileSystem> {
+  return Effect.gen(function* findHostKind() {
+    const host = yield* RunnerHost;
+    if (host.platform === "darwin") {
+      return "macos";
+    }
+    if (host.platform !== "linux") {
+      return yield* Effect.fail(unsupported(host.platform, name));
+    }
+    return yield* kindOfLinux(host);
+  });
+}
 
-export { type HostKind, hostKind, wslSystemdOn };
+export { type HostKind, type ServiceName, hostKind, wslSystemdOn };

@@ -8,8 +8,8 @@ import type { Scope } from "effect";
 import type { Serving } from "../../../http/server.ts";
 import { adjustableClock } from "./adjustable-clock.ts";
 import { cookoutServer } from "../../../cli/server.ts";
+import { devCallsOut } from "./calls-out.ts";
 import { firstAdminName } from "../../../identities/index.ts";
-import { triggerCallerLive } from "../../../triggers/server.ts";
 
 interface DevCookout {
   readonly clockUrl: string;
@@ -73,7 +73,7 @@ function devCookoutOn(options: DevCookoutOptions): Effect.Effect<Omit<DevCookout
         sqliteStorage({ cipher: yield* devSecretsCipher, path: database }),
         diskAssetStore(`${database}-assets`),
         secretsLive,
-        triggerCallerLive,
+        devCallsOut,
       ),
     );
     yield* Effect.provideContext(adminWithoutToken(firstAdminName), live);

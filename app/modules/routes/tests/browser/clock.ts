@@ -18,14 +18,15 @@ interface ClockFixtures {
 
 interface ClockOptions {
   readonly webFolder: string;
+  readonly ownCookoutEnv: Readonly<Record<string, string>>;
 }
 
 const clockFixtures: Fixtures<ClockFixtures & ClockOptions, object, PlaywrightTestArgs & PlaywrightTestOptions> = {
   baseURL: async ({ ownCookout }, provide) => {
     await provide(ownCookout.webUrl);
   },
-  ownCookout: async ({ webFolder }, provide) => {
-    const cookout = await startDevCookout({ webFolder });
+  ownCookout: async ({ ownCookoutEnv, webFolder }, provide) => {
+    const cookout = await startDevCookout({ env: ownCookoutEnv, webFolder });
     const { adminSession, clockUrl, webUrl } = cookout;
     const admin = testClient({ token: adminSession, url: webUrl });
     async function newIdentity(request: CreateIdentityRequest): Promise<Person> {
@@ -41,6 +42,7 @@ const clockFixtures: Fixtures<ClockFixtures & ClockOptions, object, PlaywrightTe
       await cookout.stop();
     }
   },
+  ownCookoutEnv: [{}, { option: true }],
   webFolder: ["", { option: true }],
 };
 

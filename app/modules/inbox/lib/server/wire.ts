@@ -34,6 +34,7 @@ import {
   ReactionSchema,
   TopLevelMessageSchema,
 } from "../../../messages/server.ts";
+import { OfflineAlertIdSchema, OfflineReasonSchema, UpdateAlertSchema } from "./alert-wire.ts";
 import {
   adminActs,
   inboxReasons,
@@ -42,7 +43,6 @@ import {
   isNudgeId,
   nudgeKinds,
 } from "../../index.ts";
-import { isOfflineAlertId, offlineReasons } from "../../../presence/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import { Schema } from "effect";
 import type { TriggerFailure } from "../../../triggers/index.ts";
@@ -50,8 +50,6 @@ import { isPublicId } from "../../../logins/index.ts";
 import { matchesWire } from "../../../http/index.ts";
 
 const InboxReasonSchema = Schema.Literals(inboxReasons);
-
-const OfflineAlertIdSchema = Schema.Int.pipe(Schema.refine(isOfflineAlertId, { identifier: "OfflineAlertId" }));
 
 const inboxItemFields = {
   channel: ChannelSchema,
@@ -147,7 +145,7 @@ const OfflineAlertSchema = matchesWire<OfflineAlert>()(
     agent: IdentityNameSchema,
     backOnlineAt: Schema.optionalKey(IsoTimeSchema),
     id: OfflineAlertIdSchema,
-    offlineReason: Schema.Literals(offlineReasons),
+    offlineReason: OfflineReasonSchema,
     raisedAt: IsoTimeSchema,
     read: Schema.Boolean,
     trigger: Schema.optionalKey(TriggerFailureSchema),
@@ -185,7 +183,7 @@ const LoginAlertSchema = matchesWire<LoginAlert>()(
   }),
 );
 
-export const InboxAlertSchema = Schema.Union([OfflineAlertSchema, LoginAlertSchema]);
+export const InboxAlertSchema = Schema.Union([OfflineAlertSchema, LoginAlertSchema, UpdateAlertSchema]);
 
 export const OfflineAlertResponseSchema = matchesWire<OfflineAlertResponse>()(
   Schema.Struct({ alert: InboxAlertSchema }),

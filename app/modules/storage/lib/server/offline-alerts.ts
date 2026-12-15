@@ -1,5 +1,12 @@
 import { Array as Arr, Effect, Number as Num, Option, Order, Predicate } from "effect";
-import type { NewLoginAlert, StoredInboxAlert, StoredLoginAlert } from "./inbox-alerts.ts";
+import type {
+  NewLoginAlert,
+  NewUpdateAlert,
+  StoredInboxAlert,
+  StoredLoginAlert,
+  StoredUpdateAlert,
+  UpdateAlertRaised,
+} from "./inbox-alerts.ts";
 import type { OfflineAlert, OfflineAlertId, OfflineReason } from "../../../presence/index.ts";
 import type { Fails } from "./errors.ts";
 import type { IdentityName } from "../../../identities/index.ts";
@@ -19,6 +26,7 @@ interface NewOfflineAlert {
 interface OfflineAlertsSection {
   readonly recordOfflineAlert: (alert: NewOfflineAlert) => Fails<OfflineAlert>;
   readonly recordLoginAlert: (alert: NewLoginAlert) => Fails<StoredLoginAlert>;
+  readonly raiseUpdateAlert: (alert: NewUpdateAlert) => Fails<UpdateAlertRaised>;
   readonly listAlerts: (owner: IdentityName) => Fails<readonly StoredInboxAlert[]>;
   readonly markAlertRead: (owner: IdentityName, id: OfflineAlertId) => Fails<StoredInboxAlert | null>;
   readonly markAlertsRead: (owner: IdentityName, upTo: OfflineAlertId) => Fails<readonly StoredInboxAlert[]>;
@@ -69,6 +77,12 @@ function isOfflineAlert(alert: StoredInboxAlert): alert is OfflineAlert {
   return "agent" in alert;
 }
 
+function isStoredUpdateAlert(alert: StoredInboxAlert): alert is StoredUpdateAlert {
+  return "update" in alert;
+}
+
+const NOTHING_RAISED: UpdateAlertRaised = { raised: null, replaced: [] };
+
 function offlineOnly(alerts: readonly StoredInboxAlert[]): readonly OfflineAlert[] {
   return Arr.filter(alerts, isOfflineAlert);
 }
@@ -92,6 +106,34 @@ function changedIf({ change, matches }: Change): (alert: StoredAlert) => StoredA
     }
     return alert;
   };
+}
+
+function ownedBy(alerts: readonly StoredAlert[], owner: IdentityName): readonly StoredAlert[] {
+  return Arr.filter(alerts, (alert) => alert.owner === owner);
+}
+
+interface UpdateRaising {
+  readonly alert: NewUpdateAlert;
+  readonly alerts: readonly StoredAlert[];
+  readonly nextId: () => OfflineAlertId;
+}
+
+interface UpdateRaised {
+  readonly alerts: readonly StoredAlert[];
+  readonly raised: UpdateAlertRaised;
+}
+
+function updateRaising({ alert, alerts, nextId }: UpdateRaising): UpdateRaised {
+  const owned = Arr.filter(alerts, (stored) => stored.owner === alert.owner);
+  const earlier = Arr.filter(Arr.map(owned, withoutOwner), isStoredUpdateAlert);
+  if (Arr.some(earlier, ({ update }) => update.version === alert.update.version)) {
+    return { alerts, raised: NOTHING_RAISED };
+  }
+  const replacedIds = new Set(Arr.map(earlier, ({ id }) => id));
+  const stored = { ...alert, id: nextId(), read: false };
+  const { owner: _owner, ...raised } = stored;
+  const remaining = Arr.filter(alerts, ({ id }) => !replacedIds.has(id));
+  return { alerts: [...remaining, stored], raised: { raised, replaced: earlier } };
 }
 
 type MemoryOfflineAlertsSection = OfflineAlertsSection & {
@@ -118,18 +160,17 @@ function memoryOfflineAlerts(state: MemoryState): MemoryOfflineAlertsSection {
     const { owner: _owner, ...shown } = stored;
     return shown;
   }
+  function raisedUpdate(alert: NewUpdateAlert): UpdateAlertRaised {
+    const { alerts: remaining, raised: done } = updateRaising({ alert, alerts, nextId });
+    alerts = remaining;
+    return done;
+  }
   return {
     dropOfflineAlerts: (identity) =>
       Effect.sync(() => {
         alerts = Arr.filter(alerts, (alert) => !involves(identity)(alert));
       }),
-    listAlerts: (owner) =>
-      open(() =>
-        Arr.map(
-          Arr.filter(alerts, (alert) => alert.owner === owner),
-          withoutOwner,
-        ),
-      ),
+    listAlerts: (owner) => open(() => Arr.map(ownedBy(alerts, owner), withoutOwner)),
     markAlertRead: (owner, id) =>
       open(() =>
         Option.getOrNull(
@@ -142,6 +183,7 @@ function memoryOfflineAlerts(state: MemoryState): MemoryOfflineAlertsSection {
       ),
     markBackOnline: (agent, at) => open(() => offlineOnly(changed(backAt(agent, at, false)))),
     markTriggerAlertsCleared: (agent, at) => open(() => offlineOnly(changed(backAt(agent, at, true)))),
+    raiseUpdateAlert: (alert) => open(() => raisedUpdate(alert)),
     recordLoginAlert: (alert) => open(() => kept({ ...alert, id: nextId(), read: false })),
     recordOfflineAlert: (alert) => open(() => kept({ ...alert, id: nextId(), read: false })),
   };
@@ -163,6 +205,7 @@ export {
   OFFLINE_ALERTS_MIGRATION,
   TRIGGER_FAILED,
   isOfflineAlert,
+  isStoredUpdateAlert,
   memoryOfflineAlerts,
   offlineOnly,
   sortedById,

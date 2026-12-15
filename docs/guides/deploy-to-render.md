@@ -32,11 +32,15 @@ SERVICE=<service>
 curl -fsS "https://$SERVICE.onrender.com/v1/health"
 ```
 
-The service's **Logs** tab has the first boot's setup link, a JSON line `{"expiresAt", "setupLink"}`. For a fresh one, run [`cookout admin setup-link`](../reference/cli.md#cookout-admin-setup-link) in the service's **Shell** tab. Open the link, name yourself, and you are the admin, logged in to `https://<service>.onrender.com`.
+The service's **Logs** tab has the first boot's setup link, a JSON line `{"expiresAt", "setupLink"}`. For a fresh one, run [`cookout board setup-link`](../reference/cli.md#cookout-board-setup-link) in the service's **Shell** tab. Open the link, name yourself, and you are the admin, logged in to `https://<service>.onrender.com`.
 
 ## Deploy a newer version
 
-Auto-deploy is off, so a push to the repo doesn't redeploy your service. Deploy a newer version from the service's **Manual Deploy** menu.
+Render builds the repo's [Dockerfile](../../Dockerfile), which installs the published `@ai-hero/cookout` at the one version its `ARG COOKOUT_VERSION` line names; it builds nothing from the repo. The repo's Dockerfile names the newest release once that release is out.
+
+Auto-deploy is off, so a new release doesn't redeploy your service. Deploy it from the service's **Manual Deploy** menu, with **Deploy latest commit**. To run another version than the one the Dockerfile names, add the environment variable `COOKOUT_VERSION` to the service, set to a version `npm view @ai-hero/cookout versions` lists: Render passes a service's environment variables to the Docker build as build arguments. Delete it to follow the Dockerfile again.
+
+The new version migrates the database on its first start, so an older one may then refuse it.
 
 A service with a disk has no zero-downtime deploys, so each deploy has a few seconds' outage.
 

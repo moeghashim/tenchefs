@@ -88,7 +88,7 @@ function assetsFolderBeside(database: string): Effect.Effect<boolean, never, Nod
 }
 
 it.effect(
-  "cookout serve on the S3 asset store keeps a posted attachment in the bucket, and asset get reads it back",
+  "cookout board start on the S3 asset store keeps a posted attachment in the bucket, and asset get reads it back",
   () =>
     Effect.gen(function* s3RoundTrip() {
       const posted = yield* postedOnS3;

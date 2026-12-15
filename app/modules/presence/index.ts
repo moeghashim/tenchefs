@@ -193,7 +193,7 @@ export const adminActs = [
  * What a Login alert reports: a new session (its kind, where it was made, the IP when known, `via` when a login link
  * made it, and whether it has ended), or an admin acting on the person's credentials (ADR 0161): the admin, what they
  * did, the credential when the act names one, and the agent when it was one of the person's agents. An admin act with
- * no `admin` was done from the server console, as `cookout admin login-link` does (#913, ADR 0162).
+ * no `admin` was done from the server console, as `cookout board login-link` does (#913, ADR 0162).
  */
 export type LoginAlertEvent =
   | {
@@ -221,8 +221,38 @@ export interface LoginAlert {
   readonly read: boolean;
 }
 
-/** Any alert an Inbox holds: an offline alert or a Login alert. */
-export type InboxAlert = OfflineAlert | LoginAlert;
+/** A Release track: `latest`, each released version, or `next`, each gated commit on main (ADR 0197). */
+export type ReleaseTrack = "latest" | "next";
+
+/**
+ * What an update alert reports (mattpocock/cookout#1263): the newer `version` the board's Release track names, the
+ * `running` version, the `track`, `whatsNew` (a link to that version's CHANGELOG section, or for a `next` snapshot
+ * the commit comparison), the `command` that updates the board, and `database`, `postgres` on a board that can't back
+ * up its database, so the admin takes their own backup first (Q132, board msg 14179).
+ */
+export interface UpdateAlertRelease {
+  readonly version: string;
+  readonly running: string;
+  readonly track: ReleaseTrack;
+  readonly whatsNew: string;
+  readonly command: string;
+  readonly database: "sqlite" | "postgres";
+}
+
+/**
+ * An update alert in an admin's Inbox (the name is proposed, not approved): the board's Release track names a newer
+ * version than the board runs. Each admin has at most one; a newer version replaces it. Read and cleared like the
+ * other alerts.
+ */
+export interface UpdateAlert {
+  readonly id: OfflineAlertId;
+  readonly update: UpdateAlertRelease;
+  readonly raisedAt: IsoTime;
+  readonly read: boolean;
+}
+
+/** Any alert an Inbox holds: an offline alert, a Login alert or an update alert. */
+export type InboxAlert = OfflineAlert | LoginAlert | UpdateAlert;
 
 /** The answer to marking one alert read. */
 export interface OfflineAlertResponse {
@@ -230,10 +260,23 @@ export interface OfflineAlertResponse {
 }
 
 /**
- * Whether an Inbox alert is an offline alert rather than a Login alert.
+ * Whether an Inbox alert is an offline alert rather than a Login alert or an update alert.
  * @param alert - The alert to tell apart.
  * @returns True for an offline alert.
  */
-export function isOfflineAlert(alert: OfflineAlert | { readonly login: unknown }): alert is OfflineAlert {
-  return !("login" in alert);
+export function isOfflineAlert(
+  alert: OfflineAlert | { readonly login: unknown } | { readonly update: unknown },
+): alert is OfflineAlert {
+  return "agent" in alert;
+}
+
+/**
+ * Whether an Inbox alert is an update alert.
+ * @param alert - The alert to tell apart.
+ * @returns True for an update alert.
+ */
+export function isUpdateAlert<Alert extends object>(
+  alert: Alert,
+): alert is Extract<Alert, { readonly update: unknown }> {
+  return "update" in alert;
 }

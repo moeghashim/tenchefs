@@ -1,5 +1,26 @@
 # @ai-hero/cookout
 
+## 0.24.0
+
+### Minor Changes
+
+- 6cc4174: Every board command is now under `cookout board`, with no aliases for the old names: `cookout serve` is `cookout board start`, and `cookout admin setup-link` and `cookout admin login-link` are `cookout board setup-link` and `cookout board login-link`. Update any script, unit or Dockerfile that runs the old names. New: `cookout board install` runs the board as a user service (systemd with linger, or launchd) from the npm package, with `--port`, `--public-url` and `--track`, refusing with `npm_folder_unwritable` when npm's global folder isn't yours, and printing the Caddy lines for HTTPS; `cookout board uninstall` removes the service and keeps the data.
+
+## 0.23.7
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Runner: cap each wake run's memory (8 GB by default) (#1255) (#1271)
+  - Release track: Release publishes each gated main commit as a next snapshot (#1260) (#1270)
+
+## 0.23.6
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Cookout skill: rename 'Act as a chief of staff' to 'Act as an EA' (#1256)
+
 ## 0.23.5
 
 ### Patch Changes

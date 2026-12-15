@@ -68,7 +68,7 @@ const isSetupLine = Schema.is(Schema.Struct({ setupLink: Schema.String }));
 const jsonLineIn = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 function serveArgs(bin: string, database: string): readonly string[] {
-  return [bin, "serve", "--port", "0", "--host", "127.0.0.1", "--db", database];
+  return [bin, "board", "start", "--port", "0", "--host", "127.0.0.1", "--db", database];
 }
 
 function startupLines<Failure>(stdout: Stream.Stream<Uint8Array, Failure>): Effect.Effect<readonly unknown[], Failure> {

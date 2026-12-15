@@ -19,7 +19,7 @@ const REFUSED_VALUES = [
   "ftp://hub.example.ts.net",
 ] as const;
 
-it.effect.each(REFUSED_VALUES)("cookout serve refuses to start with COOKOUT_FRAME_ANCESTORS=%s", (value) =>
+it.effect.each(REFUSED_VALUES)("cookout board start refuses to start with COOKOUT_FRAME_ANCESTORS=%s", (value) =>
   Effect.gen(function* refusesFrameAncestors() {
     const database = yield* freshDatabasePath;
     const refused = yield* runServe({ database, env: { COOKOUT_FRAME_ANCESTORS: value } });
@@ -32,16 +32,18 @@ it.effect.each(REFUSED_VALUES)("cookout serve refuses to start with COOKOUT_FRAM
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve with COOKOUT_FRAME_ANCESTORS lets those origins frame it and sends no X-Frame-Options", () =>
-  Effect.gen(function* servesFramed() {
-    const database = yield* freshDatabasePath;
-    const server = yield* startServe({
-      database,
-      env: { COOKOUT_FRAME_ANCESTORS: `  ${HUB}   http://localhost:5301 ` },
-    });
-    const health = yield* answer(() => request({ baseUrl: server.url, method: "GET", path: healthPath }));
+it.effect(
+  "cookout board start with COOKOUT_FRAME_ANCESTORS lets those origins frame it and sends no X-Frame-Options",
+  () =>
+    Effect.gen(function* servesFramed() {
+      const database = yield* freshDatabasePath;
+      const server = yield* startServe({
+        database,
+        env: { COOKOUT_FRAME_ANCESTORS: `  ${HUB}   http://localhost:5301 ` },
+      });
+      const health = yield* answer(() => request({ baseUrl: server.url, method: "GET", path: healthPath }));
 
-    expect(health.headers.get("x-frame-options")).toBeNull();
-    expect(health.headers.get("content-security-policy")).toContain(`; frame-ancestors ${HUB} http://localhost:5301`);
-  }).pipe(Effect.scoped, Effect.provide([NodeServices.layer, secretsLive])),
+      expect(health.headers.get("x-frame-options")).toBeNull();
+      expect(health.headers.get("content-security-policy")).toContain(`; frame-ancestors ${HUB} http://localhost:5301`);
+    }).pipe(Effect.scoped, Effect.provide([NodeServices.layer, secretsLive])),
 );

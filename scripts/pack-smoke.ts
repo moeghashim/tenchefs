@@ -94,7 +94,8 @@ async function closeCode(closing: Promise<readonly unknown[]>): Promise<number> 
 
 function startServer(): Started {
   const args = withEnv({ COOKOUT_DB: database, COOKOUT_SECRETS_KEY: secretsKey }, bin, [
-    "serve",
+    "board",
+    "start",
     "--port",
     "0",
     "--host",
@@ -127,7 +128,7 @@ async function serve(): Promise<Server> {
   }
   return fail(
     SCRIPT,
-    `cookout serve exited (${String(await exited)}) before listening. Output: ${JSON.stringify(lines)}`,
+    `cookout board start exited (${String(await exited)}) before listening. Output: ${JSON.stringify(lines)}`,
   );
 }
 
@@ -171,11 +172,11 @@ function printsPackageVersion(): void {
 }
 
 function refusesWithoutSecretsKey(): void {
-  const args = withEnv({ COOKOUT_DB: database, COOKOUT_SECRETS_KEY: "" }, bin, ["serve", "--port", "0"]);
+  const args = withEnv({ COOKOUT_DB: database, COOKOUT_SECRETS_KEY: "" }, bin, ["board", "start", "--port", "0"]);
   const result = spawnSync("env", args, { cwd: install, encoding: "utf8" });
   check(
     result.status === EXIT_FAILURE && result.stderr.includes("secrets_key_invalid"),
-    "cookout serve without COOKOUT_SECRETS_KEY refuses to start with secrets_key_invalid",
+    "cookout board start without COOKOUT_SECRETS_KEY refuses to start with secrets_key_invalid",
   );
 }
 
@@ -197,10 +198,13 @@ async function boot(): Promise<string> {
   const link = setupLinkOf(first);
   check(link !== "", "the first boot prints a setup link");
   const adminSession = await sessionFromLoginLink({ link, name: "admin", url: first.url });
-  check(typeof parseJson(health(first.url)) === "object", `curl -fsS ${first.url}/v1/health succeeds`);
+  check(
+    typeof parseJson(health(first.url)) === "object",
+    `cookout board start from the packed package serves ${first.url}/v1/health`,
+  );
   check(webPage(first.url).includes('<div id="root">'), `curl -fsS ${first.url}/ answers with the built web UI`);
   seed(first.url, adminSession);
-  check((await first.stop()) === EXIT_SUCCESS, "cookout serve exits 0 on SIGTERM");
+  check((await first.stop()) === EXIT_SUCCESS, "cookout board start exits 0 on SIGTERM");
   return adminSession;
 }
 

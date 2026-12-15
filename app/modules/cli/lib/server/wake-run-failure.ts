@@ -1,18 +1,29 @@
+import { Effect, Option } from "effect";
 import type { InboxItem, MessageId } from "../../../sdk/index.ts";
 import type { ClientWithAgentSessionState } from "./adapters/sdk.ts";
-import { Effect } from "effect";
 import type { WakeRunFailure } from "../../../presence/index.ts";
 import { callClient } from "./adapters/sdk.ts";
 import { machineName } from "./adapters/machine.ts";
 
+interface RunFailure extends WakeRunFailure {
+  readonly memoryCap: Option.Option<string>;
+}
+
 interface Reply {
-  readonly failure: WakeRunFailure;
+  readonly failure: RunFailure;
   readonly host: string;
   readonly undelivered: boolean;
 }
 
+function exitText(failure: RunFailure): string {
+  return Option.match(failure.memoryCap, {
+    onNone: () => `My wake run exited ${String(failure.exitCode)}.`,
+    onSome: (cap) => `My wake run went past its ${cap} memory cap and was stopped.`,
+  });
+}
+
 function failureText({ failure, host, undelivered }: Reply): string {
-  const exited = `My wake run exited ${String(failure.exitCode)}.`;
+  const exited = exitText(failure);
   if (!undelivered) {
     return exited;
   }
@@ -21,7 +32,7 @@ function failureText({ failure, host, undelivered }: Reply): string {
 
 interface FailedRun {
   readonly asAgent: ClientWithAgentSessionState;
-  readonly failure: WakeRunFailure;
+  readonly failure: RunFailure;
   readonly given: readonly InboxItem[];
   readonly undelivered: ReadonlySet<MessageId>;
 }
@@ -48,8 +59,10 @@ function repliedTo({ asAgent, failure, given, undelivered }: FailedRun): Effect.
 function saidFailed(failedRun: FailedRun): Effect.Effect<void> {
   return Effect.andThen(
     repliedTo(failedRun),
-    Effect.ignore(callClient((client) => client.failWakeRun(failedRun.failure))(failedRun.asAgent)),
+    Effect.ignore(
+      callClient((client) => client.failWakeRun({ exitCode: failedRun.failure.exitCode }))(failedRun.asAgent),
+    ),
   );
 }
 
-export { saidFailed };
+export { type RunFailure, saidFailed };

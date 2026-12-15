@@ -152,6 +152,7 @@ const frameAncestorsOrRefuse: Effect.Effect<readonly string[], CommandFailed> = 
 interface ServeLayers {
   readonly runnerHost?: RunnerHost;
   readonly storage: ServeStorage;
+  readonly updateNotices?: boolean;
   readonly webFolder?: string;
 }
 

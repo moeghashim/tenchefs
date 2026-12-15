@@ -1,6 +1,7 @@
 import { Array as Arr, Context, Effect, Layer, Ref } from "effect";
 import { AssetStore, StorageUnavailable, diskAssetStore, memoryStorage } from "../../../storage/server.ts";
 import type { FileSystem, Path, Scope } from "effect";
+import type { Registry, RegistryOptions } from "./release-registry.ts";
 import {
   ScriptedTriggers,
   scriptedTriggers,
@@ -23,12 +24,13 @@ import type { TriggerCaller } from "../../../triggers/server.ts";
 import type { WebhookFake } from "../../../webhook-fake/server.ts";
 import { agedLoginsOn } from "./aged-logins.ts";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { releaseRegistryFor } from "./release-registry.ts";
 import { secretsOf } from "./secrets.ts";
 import { triggerCallerLive } from "../../../triggers/server.ts";
 
 type StorageKind = "memory" | "unusable" | "sqlite" | "paused-mid-run" | "deactivated-mid-run" | "edited-mid-run";
 
-interface BackingOptions {
+interface BackingOptions extends RegistryOptions {
   readonly storage?: StorageKind;
   readonly secrets?: "test" | "live";
   readonly triggers?: "receiver" | "scripted";
@@ -101,7 +103,7 @@ function agedStorageFor(options: BackingOptions): Effect.Effect<AgedLogins, neve
   return Effect.flatMap(storageFor(options), agedLoginsOn);
 }
 
-type Backing = Secrets | WebhookFake | TriggerCaller | ScriptedTriggers;
+type Backing = Secrets | WebhookFake | TriggerCaller | ScriptedTriggers | Registry;
 
 function triggersOf(kind: BackingOptions["triggers"]): Layer.Layer<TriggerCaller | ScriptedTriggers> {
   if (kind === "scripted") {
@@ -111,7 +113,12 @@ function triggersOf(kind: BackingOptions["triggers"]): Layer.Layer<TriggerCaller
 }
 
 function backingServices(options: BackingOptions): Layer.Layer<Backing> {
-  return Layer.mergeAll(secretsOf(options.secrets ?? "test"), webhookFake, triggersOf(options.triggers));
+  return Layer.mergeAll(
+    secretsOf(options.secrets ?? "test"),
+    webhookFake,
+    triggersOf(options.triggers),
+    releaseRegistryFor(options),
+  );
 }
 
 function scriptedTriggersIn(store: Context.Context<ScriptedTriggers>): ScriptedTriggers["Service"] {
@@ -119,3 +126,4 @@ function scriptedTriggersIn(store: Context.Context<ScriptedTriggers>): ScriptedT
 }
 
 export { type StorageKind, agedStorageFor, backingServices, scriptedTriggersIn, storageFor };
+export { ReleaseRegistryFake } from "./release-registry.ts";

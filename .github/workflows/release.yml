@@ -9,7 +9,8 @@ name: Release
 # updates the Version Packages pull request against v1 for any pending changesets, and whenever the
 # chosen commit's version isn't on npm yet, even with changesets pending, publishes @ai-hero/cookout
 # to npm by trusted publishing (OIDC), with provenance and no npm token
-# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0172). A failing gate job publishes nothing,
+# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0172), and publishes the commit as a
+# snapshot under the dist-tag `next` (docs/adr/0197). A failing gate job publishes nothing,
 # deploys nothing, and the verdict job names it in the run summary. `dry-run` runs the choice and
 # the gate, then only prints what it would publish and deploy.
 #
@@ -222,10 +223,14 @@ jobs:
         with:
           ref: ${{ needs.choose.outputs.sha }}
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - env:
           SHA: ${{ needs.choose.outputs.sha }}
         run: |
           main="$(git rev-parse origin/main)"
+          snapshot="$(node scripts/release-snapshot.ts --gated | sed -n 's/^version=//p')"
           version="$(jq -r .version package.json)"
           changesets="$(find .changeset -name '*.md' ! -name README.md | wc -l)"
           {
@@ -237,6 +242,7 @@ jobs:
             else
               echo "- would publish @ai-hero/cookout@$version to npm"
             fi
+            echo "- would publish @ai-hero/cookout@$snapshot to npm under the dist-tag next"
             if [ "$changesets" -gt 0 ]; then
               echo "- would open or update the Version Packages pull request against v1 from $changesets changesets"
             fi
@@ -332,6 +338,23 @@ jobs:
       - name: Publish to npm
         if: steps.publish.outputs.publish == 'true'
         run: pnpm release
+      # Every gated move of main also goes out as a `next` snapshot of the chosen commit, such as
+      # 0.23.7-next-20261215124400-7677c30a1b2c, so a board or CLI on the `next` Release track runs
+      # what main runs (docs/adr/0197-release-publishes-each-gated-main-commit-as-a-next-snapshot.md).
+      # A move of main without the gate never reaches this job. The version is set only to publish,
+      # and package.json is put back before changesets commits the tree.
+      - name: Decide the next snapshot
+        id: snapshot
+        run: node scripts/release-snapshot.ts --ci ${{ needs.choose.outputs.go == 'true' && '--gated' || '' }} >> "$GITHUB_OUTPUT"
+      - name: Publish the next snapshot to npm
+        if: steps.snapshot.outputs.publish == 'true'
+        env:
+          SNAPSHOT: ${{ steps.snapshot.outputs.version }}
+        run: |
+          npm pkg set version="$SNAPSHOT"
+          pnpm build
+          pnpm publish --tag next --no-git-checks
+          git checkout -- package.json
       - name: Add a patch changeset for shipping code that landed without one
         run: node scripts/release-changeset.ts
       # With `branch: v1` (an automatic run starts on the default branch, main), the action opens the

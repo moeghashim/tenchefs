@@ -1,7 +1,7 @@
 import type { LoginAlert, LoginAlertEvent } from "../../../inbox/index.ts";
+import type { OfflineAlert, UpdateAlert, UpdateAlertRelease } from "../../../presence/index.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { IsoTime } from "../../../time/index.ts";
-import type { OfflineAlert } from "../../../presence/index.ts";
 
 type NewSessionEvent = Extract<LoginAlertEvent, { readonly kind: "new session" }>;
 
@@ -11,7 +11,13 @@ interface StoredLoginAlert extends Omit<LoginAlert, "login"> {
   readonly login: StoredLoginEvent;
 }
 
-type StoredInboxAlert = OfflineAlert | StoredLoginAlert;
+type StoredUpdate = Pick<UpdateAlertRelease, "version" | "running" | "track">;
+
+interface StoredUpdateAlert extends Omit<UpdateAlert, "update"> {
+  readonly update: StoredUpdate;
+}
+
+type StoredInboxAlert = OfflineAlert | StoredLoginAlert | StoredUpdateAlert;
 
 interface NewLoginAlert {
   readonly owner: IdentityName;
@@ -19,4 +25,24 @@ interface NewLoginAlert {
   readonly raisedAt: IsoTime;
 }
 
-export type { NewLoginAlert, StoredInboxAlert, StoredLoginAlert, StoredLoginEvent };
+interface NewUpdateAlert {
+  readonly owner: IdentityName;
+  readonly update: StoredUpdate;
+  readonly raisedAt: IsoTime;
+}
+
+interface UpdateAlertRaised {
+  readonly raised: StoredUpdateAlert | null;
+  readonly replaced: readonly StoredUpdateAlert[];
+}
+
+export type {
+  NewLoginAlert,
+  NewUpdateAlert,
+  StoredInboxAlert,
+  StoredLoginAlert,
+  StoredLoginEvent,
+  StoredUpdate,
+  StoredUpdateAlert,
+  UpdateAlertRaised,
+};

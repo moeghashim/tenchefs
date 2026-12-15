@@ -4,13 +4,13 @@ import type { Identity, IdentityName, TokenHash } from "../../../identities/inde
 import { IdentityChanges, offlineAlertsOn } from "../../../identities/server.ts";
 import type { InboxAlert, LoginAlert } from "../../index.ts";
 import type { OfflineAlertId, OfflineReason, Presence } from "../../../presence/index.ts";
-import type { StorageUnavailable, StoredInboxAlert, StoredLoginAlert } from "../../../storage/server.ts";
+import type { StorageUnavailable, StoredInboxAlert, StoredLoginAlert, StoredUpdate } from "../../../storage/server.ts";
+import { databaseOf, shownWith } from "./alerts-shown.ts";
 import { isOfflineAlertId, offlineAlertNotFound } from "../../../presence/index.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { Scope } from "effect";
 import { Storage } from "../../../storage/server.ts";
-import type { TriggerFailure } from "../../../triggers/index.ts";
 import { isOfflineAlert } from "../../index.ts";
 import { isoTimeOf } from "../../../time/server.ts";
 
@@ -34,6 +34,7 @@ interface OfflineAlertsService {
   ) => Effect.Effect<readonly InboxAlert[], StorageUnavailable>;
   readonly changed: Effect.Effect<PubSub.Subscription<OwnedAlert>, never, Scope.Scope>;
   readonly warningsFor: (viewer: IdentityName) => Effect.Effect<(presence: Presence) => Presence, StorageUnavailable>;
+  readonly raiseUpdate: (admins: readonly IdentityName[], update: StoredUpdate) => Effect.Effect<void>;
 }
 
 class OfflineAlerts extends Context.Service<OfflineAlerts, OfflineAlertsService>()(
@@ -87,6 +88,8 @@ function ownerToAlert(storage: Storage["Service"], agent: IdentityName): Effect.
 type Raising = Pick<NewOfflineAlert, "agent" | "offlineReason" | "trigger">;
 
 type NewOfflineAlert = Parameters<Storage["Service"]["recordOfflineAlert"]>[typeof FIRST_PARAMETER];
+
+type TriggerFailure = NonNullable<NewOfflineAlert["trigger"]>;
 
 function raised({ publish, storage }: On, raising: Raising): Effect.Effect<void> {
   return Effect.gen(function* raiseAlert() {
@@ -169,29 +172,12 @@ function publisher(publishOne: (owned: OwnedAlert) => Effect.Effect<boolean>): P
   return (owner) => (alerts) => Effect.forEach(alerts, (alert) => publishOne({ alert, owner }), ONE_AT_A_TIME);
 }
 
-function loginShown(alert: StoredLoginAlert, live: ReadonlySet<string>): LoginAlert {
-  const { login } = alert;
-  if (login.kind === "admin act") {
-    return { ...alert, login };
-  }
-  return { ...alert, login: { ...login, ended: !live.has(login.session) } };
-}
-
-function endedIn(live: ReadonlySet<string>): (alert: StoredInboxAlert) => InboxAlert {
-  return (alert) => {
-    if (isOfflineAlert(alert)) {
-      return alert;
-    }
-    return loginShown(alert, live);
-  };
-}
-
 function showsBy(storage: Storage["Service"]): Shows {
   return (owner) =>
     Effect.gen(function* showAlerts() {
       const at = yield* now;
       const sessions = yield* storage.listSessions({ current: NO_CURRENT, identity: owner, now: at });
-      return endedIn(new Set(Arr.map(sessions, ({ id }) => id)));
+      return shownWith({ database: databaseOf(storage), live: new Set(Arr.map(sessions, ({ id }) => id)) });
     });
 }
 
@@ -236,7 +222,17 @@ function raisedAdminAct(on: On, { identity, ...act }: AdminActed): Effect.Effect
 }
 
 function isEndedSession(alert: InboxAlert): alert is LoginAlert {
-  return !isOfflineAlert(alert) && alert.login.kind === "new session" && alert.login.ended;
+  return "login" in alert && alert.login.kind === "new session" && alert.login.ended;
+}
+
+function raisedUpdateFor(on: On, update: StoredUpdate): (admin: IdentityName) => Effect.Effect<void> {
+  return (admin) =>
+    Effect.gen(function* raiseUpdateAlert() {
+      const raisedAt = yield* now;
+      const { raised: raisedAlert, replaced } = yield* on.storage.raiseUpdateAlert({ owner: admin, raisedAt, update });
+      const gone = Arr.map(replaced, (alert) => ({ ...alert, read: true }));
+      yield* shownThenPublished(on, admin, [...gone, ...Arr.fromNullishOr(raisedAlert)]);
+    }).pipe(Effect.ignore);
 }
 
 function republishedEnded(on: On, { identity }: TokensEnded): Effect.Effect<void> {
@@ -267,6 +263,7 @@ const offlineAlertsLayer: Layer.Layer<OfflineAlerts, never, Storage | IdentityCh
       markRead: (caller, asked) => markedRead(on, caller, asked),
       raise: (agent, offlineReason) => raised(on, { agent, offlineReason }),
       raiseTriggerFailure: (agent, trigger) => raised(on, { agent, offlineReason: "trigger failed", trigger }),
+      raiseUpdate: (admins, update) => Effect.forEach(admins, raisedUpdateFor(on, update), ONE_AT_A_TIME),
       triggerCleared: (agent) => wasBack(on, agent, storage.markTriggerAlertsCleared),
       warningsFor: (viewer) => warnings(storage, viewer),
     } satisfies OfflineAlertsService;

@@ -176,7 +176,7 @@ it("in a channel, a thread's summary says how many new replies are to you, after
   close();
 });
 
-const STRIPED = "grey bar: true, stripes: true, filled: false";
+const CLOSED_PLAIN = "grey bar: false, stripes: false, filled: false";
 
 function closedForYouShown(): readonly string[] {
   const looks: string[] = [];
@@ -203,7 +203,7 @@ async function closedForYou(channel: string): Promise<CookoutClient> {
   return reader;
 }
 
-it("in a channel, a closed thread's message for you, titled or not, has a grey bar and amber stripes in place of the filled block", {
+it("in a channel, a closed thread's message for you, titled or not, has the plain closed look: no grey bar, no stripes and no filled block", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
@@ -214,7 +214,7 @@ it("in a channel, a closed thread's message for you, titled or not, has a grey b
   fireEvent.click(await inPane().findByRole("button", { name: "2 closed threads" }));
   await inPane().findByText("Snack rota");
 
-  expect(closedForYouShown()).toStrictEqual([STRIPED, STRIPED]);
+  expect(closedForYouShown()).toStrictEqual([CLOSED_PLAIN, CLOSED_PLAIN]);
 
   close();
 });

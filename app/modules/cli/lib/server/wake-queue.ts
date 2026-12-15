@@ -13,18 +13,20 @@ import {
   unreadAmong,
   withHeard,
   withHeld,
+  withInRun,
   withLeft,
   withRedelivered,
   withReleased,
   withRetried,
   withRun,
+  withSpent,
 } from "./wake-waiting.ts";
 import { intoRunning, liveFirst, refusedAsBusy } from "./live-delivery.ts";
 import { printLine, stillJson } from "./output.ts";
 import type { Registration } from "./registrations.ts";
+import type { RunFailure } from "./wake-run-failure.ts";
 import type { RunPlace } from "./run-place.ts";
 import type { Scope } from "effect";
-import type { WakeRunFailure } from "../../../presence/index.ts";
 import { callClient } from "./adapters/sdk.ts";
 import { wakeRun } from "./wake-run.ts";
 
@@ -41,6 +43,7 @@ interface Waking {
 interface WakeQueue {
   readonly catchUp: Effect.Effect<void, CallFailure>;
   readonly hear: (item: InboxItem) => Effect.Effect<void>;
+  readonly inRun: Effect.Effect<readonly MessageId[]>;
   readonly redeliver: Effect.Effect<number>;
   readonly standDown: Effect.Effect<void>;
   readonly stop: Effect.Effect<void>;
@@ -85,20 +88,25 @@ function runGiven(queued: Queued) {
       if (!Arr.isReadonlyArrayNonEmpty(given)) {
         return;
       }
-      function settle(failure: Option.Option<WakeRunFailure>): Effect.Effect<void> {
+      function settle(failure: Option.Option<RunFailure>): Effect.Effect<void> {
         return Option.match(failure, {
           onNone: () => during.ended,
-          onSome: (failed) =>
-            Effect.flatMap(Effect.map(change(Function.identity), undeliveredAmong(given)), (undelivered) =>
+          onSome: (failed) => {
+            const spent = Option.match(failed.memoryCap, {
+              onNone: () => Function.identity<Waiting>,
+              onSome: () => withSpent(given),
+            });
+            return Effect.flatMap(Effect.map(change(spent), undeliveredAmong(given)), (undelivered) =>
               during.failed(failed, given, undelivered),
-            ),
+            );
+          },
         });
       }
       const run = Effect.ensuring(
         wakeRun({ items: given, place, refusedAsBusy: refusedAsBusy(registration), registration, settle }),
         change(doneRunning),
       );
-      yield* during.started;
+      yield* Effect.andThen(change(withInRun(given)), during.started);
       yield* Effect.onInterrupt(run, () => during.ended);
       const unread = yield* stillUnread(asAgent, given);
       yield* change(withRetried(unread));
@@ -262,6 +270,7 @@ function wakeQueue(waking: Waking): Effect.Effect<WakeQueue, never, Scope.Scope 
     return {
       catchUp: Effect.andThen(change(withReleased), Effect.flatMap(mentionsOf(waking.asAgent), hearAll)),
       hear: (item: InboxItem) => hearAll([item]),
+      inRun: Effect.map(Ref.get(state), ({ inRun }) => inRun),
       redeliver: Effect.gen(function* forgetRunCounts() {
         const mentions = yield* Effect.orElseSucceed(mentionsOf(waking.asAgent), Arr.empty);
         const count = yield* Ref.modify(state, withRedelivered(mentions));

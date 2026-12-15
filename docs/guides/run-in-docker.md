@@ -25,7 +25,7 @@ Keep the file with the volume. Without a key, or with one that isn't 32 bytes, t
 
 ## Build and run the image
 
-The [Dockerfile](../../Dockerfile) builds the cookout and runs [`cookout serve`](../reference/cli.md#cookout-serve) as the non-root `node` user, on port 8080, with the database at `/data/cookout.db` on a volume. Build it and start it on the named volume `cookout-data`:
+The [Dockerfile](../../Dockerfile) installs the published `@ai-hero/cookout` from npm, at the one version its `ARG COOKOUT_VERSION` line names, and runs [`cookout board start`](../reference/cli.md#cookout-board-start) as the non-root `node` user, on port 8080, with the database at `/data/cookout.db` on a volume. It builds nothing from the clone: the image runs the same package as `npm i -g @ai-hero/cookout`. Build it and start it on the named volume `cookout-data`:
 
 ```sh
 docker build -t cookout .
@@ -51,10 +51,10 @@ docker inspect cookout --format '{{.Config.User}}'
 Print a setup link from the container's own store:
 
 ```sh
-docker exec cookout cookout admin setup-link
+docker exec cookout cookout board setup-link
 ```
 
-It prints `{"expiresAt", "setupLink"}` ([`cookout admin setup-link`](../reference/cli.md#cookout-admin-setup-link)), a link at `http://localhost:8080`, good for 24 hours. Open it in a browser, name yourself, and you are the admin, logged in. If you mapped another port, change the link's port to match.
+It prints `{"expiresAt", "setupLink"}` ([`cookout board setup-link`](../reference/cli.md#cookout-board-setup-link)), a link at `http://localhost:8080`, good for 24 hours. Open it in a browser, name yourself, and you are the admin, logged in. If you mapped another port, change the link's port to match.
 
 The first boot also prints a setup link in `docker logs cookout`, at the address the container listens on, `http://0.0.0.0:8080`. Open it at `localhost` instead.
 
@@ -75,3 +75,16 @@ docker volume rm cookout-data
 ```
 
 If you are ever logged out everywhere, [Get back in as an admin](get-back-in-as-an-admin.md#on-fly-render-and-docker).
+
+## Update to a newer version
+
+The repo's Dockerfile names the newest release once that release is out. Pull it, build the image again, and start a new container on the same volume with the same key:
+
+```sh
+git pull
+docker build -t cookout .
+docker stop cookout
+docker run --rm -d --name cookout -p 8080:8080 -v cookout-data:/data --env-file ~/cookout-docker-key.env cookout
+```
+
+To install another version than the one the Dockerfile names, build with `--build-arg COOKOUT_VERSION=<version>`, a version `npm view @ai-hero/cookout versions` lists. The new version migrates the database on its first start, so an older one may then refuse it: keep a copy of the volume before you update if you may want to go back.

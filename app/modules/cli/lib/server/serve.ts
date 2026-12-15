@@ -1,5 +1,13 @@
 import { Array as Arr, Cause, Effect, Function, Layer, Option, Predicate, Schema, String as Str } from "effect";
-import { BoardUrl, boardUrlLayer, domainLayers, openRoutes, routes, triggerCallerLive } from "./route-list.ts";
+import {
+  BoardUrl,
+  boardUrlLayer,
+  domainLayers,
+  openRoutes,
+  releaseRegistryLive,
+  routes,
+  triggerCallerLive,
+} from "./route-list.ts";
 import { Command, Flag } from "effect/cli";
 import { CommandFailed, printStderrText } from "./output.ts";
 import type { ServeLayers, ServedStorage } from "./serve-stores.ts";
@@ -83,7 +91,7 @@ function firstStackFrame(failure: unknown): string {
 
 function startFailureLine(cause: Cause.Cause<unknown>, redact: (text: string) => string): string {
   const failure = Cause.squash(cause);
-  let line = `cookout serve failed to start: ${tagOf(failure)}: ${messageOf(failure)}`;
+  let line = `cookout board start failed to start: ${tagOf(failure)}: ${messageOf(failure)}`;
   if (!Cause.hasFails(cause)) {
     line += firstStackFrame(failure);
   }
@@ -119,7 +127,9 @@ const startOn = Effect.fnUntraced(function* startOnStorage(
     behindFly: onFly,
     frameAncestors,
   });
-  const services = yield* Layer.build(Layer.provideMerge(server, stores).pipe(Layer.provide(triggerCallerLive))).pipe(
+  const services = yield* Layer.build(
+    Layer.provideMerge(server, stores).pipe(Layer.provide(Layer.merge(triggerCallerLive, releaseRegistryLive))),
+  ).pipe(
     Effect.catchTags({
       SecretsKeyMismatch: () => otherSecretsKey,
       StorageUnavailable: storageUnavailable(served.redact),
@@ -135,7 +145,7 @@ const runServer = (layers: ServeLayers, listen: Omit<Serving, "webFolder">, path
     yield* Effect.catchCause(started, failedToStart(served.redact));
   }).pipe(Effect.andThen(Effect.never), Effect.scoped);
 
-export const serveSyntax = Command.make("serve", {
+export const startSyntax = Command.make("start", {
   db: Flag.String("db").pipe(
     Flag.withFallbackConfig(databasePath),
     Flag.withDescription("The SQLite file (COOKOUT_DB), when DATABASE_URL is unset."),
@@ -149,10 +159,14 @@ export const serveSyntax = Command.make("serve", {
     Flag.withFallbackConfig(publicUrl),
     Flag.withDescription("The address it is deployed at, whose host it also answers (COOKOUT_PUBLIC_URL)."),
   ),
-}).pipe(Command.withDescription("Start the cookout server, on Postgres at DATABASE_URL or else SQLite."));
+}).pipe(
+  Command.withDescription(
+    "Run the board's server in the foreground, on Postgres at DATABASE_URL or else SQLite. `cookout board install` runs it as a service.",
+  ),
+);
 
-export const serveCommand = (layers: ServeLayers) =>
-  serveSyntax.pipe(
+export const startCommand = (layers: ServeLayers) =>
+  startSyntax.pipe(
     Command.withHandler((flags) =>
       runServer(layers, { host: flags.host, port: flags.port, publicUrl: flags.publicUrl }, flags.db),
     ),

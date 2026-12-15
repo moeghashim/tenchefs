@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The `cookout` program: the one place effects run in production. It provides
- * the live Layers and runs the command line. `serve` serves the web UI that
+ * the live Layers and runs the command line. `board start` serves the web UI that
  * `pnpm build` puts in `web/` next to the built file (`dist/web/`).
  */
 import { Effect, Exit, Layer, Runtime } from "effect";

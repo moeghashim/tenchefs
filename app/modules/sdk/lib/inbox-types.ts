@@ -36,6 +36,7 @@ export type {
   ReadPositionsResponse,
   SubscriptionResponse,
 } from "../../inbox/index.ts";
+export type { UpdateAlert, UpdateAlertRelease } from "../../presence/index.ts";
 export type {
   AgentKeyView,
   CreateAgentKeyResponse,

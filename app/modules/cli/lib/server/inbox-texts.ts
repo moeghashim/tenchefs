@@ -12,6 +12,7 @@ import { fields, shown, table, timeText } from "./text-shapes.ts";
 import type { InboxAlert } from "../../../presence/index.ts";
 import type { InboxSummaryResponse } from "../../../inbox/client.ts";
 import { textLine } from "./watch-lines.ts";
+import { updateAvailableText } from "../../../releases/index.ts";
 
 type Inbox = Pick<InboxResponse, "alerts" | "deactivatedQuietAgents" | "deactivationOffers" | "items" | "nudges"> &
   Partial<Pick<InboxResponse, "agentJoinRequests">>;
@@ -19,6 +20,9 @@ type Inbox = Pick<InboxResponse, "alerts" | "deactivatedQuietAgents" | "deactiva
 function alertLine(alert: InboxAlert): string {
   if ("agent" in alert) {
     return `@${alert.agent} went offline: ${alert.offlineReason} (alert ${String(alert.id)})`;
+  }
+  if ("update" in alert) {
+    return `${updateAvailableText(alert.update)}: ${alert.update.command} (alert ${String(alert.id)})`;
   }
   return `Login alert: ${alert.login.kind} (alert ${String(alert.id)})`;
 }

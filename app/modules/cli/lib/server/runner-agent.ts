@@ -77,7 +77,13 @@ function redeliveringQueue({
       place: listening.place,
       registration,
     }),
-    (queue) => listening.place.redeliverers.add({ agent: registration.agent, redeliver: queue.redeliver }),
+    (queue) =>
+      listening.place.socket.add({
+        agent: registration.agent,
+        drain: queue.stop,
+        inRun: queue.inRun,
+        redeliver: queue.redeliver,
+      }),
   );
 }
 

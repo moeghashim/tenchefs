@@ -9,11 +9,11 @@ import type { Secrets } from "../../../secrets/server.ts";
 import type { ServedStorage } from "./serve-stores.ts";
 import { Storage } from "../../../storage/server.ts";
 import type { StorageUnavailable } from "../../../storage/server.ts";
-import { isRefusal } from "./admin.ts";
+import { isRefusal } from "./board-links.ts";
 import { serverUrl } from "../../../http/server.ts";
 
 const retiredAdminSettingWarning =
-  "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout admin login-link <name>), so unset them.";
+  "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout board login-link <name>), so unset them.";
 
 function retiredAdminSettingWarned(set: boolean): Effect.Effect<void> {
   return Effect.when(printStderrText(retiredAdminSettingWarning), Effect.succeed(set)).pipe(Effect.asVoid);

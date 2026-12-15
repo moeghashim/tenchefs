@@ -133,7 +133,7 @@
  * `session.loginLink` logs in by a one-time login link (#969): `redeem(secret)` redeems it once (`redeemLoginLink`,
  * which sets the session cookie), so the session is logged in as its person at once; a link the server doesn't have
  * (used, expired or never made) is `gone`, and any other refusal is kept to show. Asking again for the same secret
- * does nothing. `session.setupLink` makes the first admin from the setup link `cookout serve` prints (#913): it holds
+ * does nothing. `session.setupLink` makes the first admin from the setup link the server prints (#913): it holds
  * the name and optional display name typed, and `redeem(secret)` sends them (`redeemSetupLink`, which sets the session
  * cookie), so the session is logged in as the new admin; a link the server doesn't have is `gone`, and any other
  * refusal, such as a taken name, is kept to show beside the form.

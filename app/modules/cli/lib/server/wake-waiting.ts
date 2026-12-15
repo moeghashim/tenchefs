@@ -3,7 +3,7 @@ import type { InboxItem, MessageId } from "../../../sdk/index.ts";
 import type { ChildProcessSpawner } from "effect/process";
 import type { Effect } from "effect";
 import type { LiveDeliveryNeeds } from "./live-delivery-seam.ts";
-import type { WakeRunFailure } from "../../../presence/index.ts";
+import type { RunFailure } from "./wake-run-failure.ts";
 
 const RUNS_PER_MENTION = 2;
 const NONE = 0;
@@ -15,7 +15,7 @@ interface During {
   readonly started: Effect.Effect<void>;
   readonly ended: Effect.Effect<void>;
   readonly failed: (
-    failure: WakeRunFailure,
+    failure: RunFailure,
     given: readonly InboxItem[],
     undelivered: ReadonlySet<MessageId>,
   ) => Effect.Effect<void>;
@@ -24,6 +24,7 @@ interface During {
 interface Waiting {
   readonly delivering: ReadonlySet<MessageId>;
   readonly held: boolean;
+  readonly inRun: readonly MessageId[];
   readonly queued: readonly InboxItem[];
   readonly runs: ReadonlyMap<MessageId, number>;
   readonly running: boolean;
@@ -34,7 +35,14 @@ interface Heard {
   readonly running: boolean;
 }
 
-const nothingWaiting: Waiting = { delivering: new Set(), held: false, queued: [], running: false, runs: new Map() };
+const nothingWaiting: Waiting = {
+  delivering: new Set(),
+  held: false,
+  inRun: [],
+  queued: [],
+  running: false,
+  runs: new Map(),
+};
 
 const byMessage = Order.mapInput(Order.Number, (item: InboxItem): number => item.message.id);
 
@@ -93,6 +101,13 @@ function forgetting(waiting: Waiting, items: readonly InboxItem[]): ReadonlyMap<
   return new Map(Arr.filter([...waiting.runs], ([id]: readonly [MessageId, number]) => !ids.has(id)));
 }
 
+function withSpent(given: readonly InboxItem[]) {
+  return (waiting: Waiting): Waiting => {
+    const spent = Arr.map(idsOf(given), (id) => [id, RUNS_PER_MENTION] as const);
+    return { ...waiting, runs: new Map([...waiting.runs, ...spent]) };
+  };
+}
+
 function withRetried(unread: readonly InboxItem[]) {
   return (waiting: Waiting): Waiting => {
     const again = Arr.filter(unread, ({ message }) => runsOf(waiting, message.id) < RUNS_PER_MENTION);
@@ -116,7 +131,11 @@ function takeQueued(waiting: Waiting): readonly [readonly InboxItem[], Waiting] 
 }
 
 function doneRunning(waiting: Waiting): Waiting {
-  return { ...waiting, running: false };
+  return { ...waiting, inRun: [], running: false };
+}
+
+function withInRun(given: readonly InboxItem[]) {
+  return (waiting: Waiting): Waiting => ({ ...waiting, inRun: idsOf(given) });
 }
 
 function unreadAmong(items: readonly InboxItem[]) {
@@ -186,9 +205,11 @@ export {
   unreadAmong,
   withHeard,
   withHeld,
+  withInRun,
   withLeft,
   withRedelivered,
   withReleased,
   withRetried,
   withRun,
+  withSpent,
 };

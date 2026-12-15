@@ -3,8 +3,8 @@ import type { Booted, HeldAssets, LastEnd, LoggedLine } from "./booted.ts";
 import type { CookoutClient, Identity, Message, Token } from "../../../sdk/index.ts";
 import type { CredentialNeeds, IdentityFixtureOptions } from "./identities.ts";
 import type { NewMessage, StorageUnavailable, StoredDelivery, StoredWebhookCommand } from "../../../storage/server.ts";
+import { ReleaseRegistryFake, agedStorageFor, backingServices, scriptedTriggersIn } from "./backing.ts";
 import { adminLoggedInAgain, firstAdminLogIn, personLoggedIn } from "./first-admin.ts";
-import { agedStorageFor, backingServices, scriptedTriggersIn } from "./backing.ts";
 import { booted, capturedLogs, heldAssetsOn, lastEndOn, liveConnectionsClosedOn, restartable } from "./booted.ts";
 import { currentTime, startTestClock } from "./time.ts";
 import { identityFixture, ownedByAdminUnlessNamed, seededIdentity, testCookoutAdminName } from "./identities.ts";
@@ -56,6 +56,7 @@ export type TestCookoutService = {
   readonly logs: Effect.Effect<readonly LoggedLine[]>;
   readonly webhook: WebhookFake["Service"];
   readonly triggers: ReturnType<typeof scriptedTriggersIn>;
+  readonly registry: ReleaseRegistryFake["Service"];
 };
 
 export class TestCookout extends Context.Service<TestCookout, TestCookoutService>()(
@@ -77,6 +78,10 @@ export type TestCookoutOptions = {
   readonly streamsPerIdentity?: number;
   readonly triggers?: "receiver" | "scripted";
   readonly allowLocalTriggers?: false;
+  readonly updateCheck?: false;
+  readonly releaseTrack?: "latest" | "next";
+  readonly releaseRegistryUrl?: string;
+  readonly runningVersion?: string;
 };
 
 type Setting =
@@ -84,7 +89,9 @@ type Setting =
   | "maxIdleExpiry"
   | "noTokenRequestsPerMinute"
   | "requestsPerMinute"
+  | "releaseTrack"
   | "streamsPerIdentity"
+  | "updateCheck"
   | "webhookTimeoutSeconds";
 
 const settingNames: readonly (readonly [Setting, string])[] = [
@@ -92,7 +99,9 @@ const settingNames: readonly (readonly [Setting, string])[] = [
   ["maxIdleExpiry", "COOKOUT_MAX_IDLE_EXPIRY"],
   ["noTokenRequestsPerMinute", "COOKOUT_NO_TOKEN_REQUESTS_PER_MINUTE"],
   ["requestsPerMinute", "COOKOUT_REQUESTS_PER_MINUTE"],
+  ["releaseTrack", "COOKOUT_RELEASE_TRACK"],
   ["streamsPerIdentity", "COOKOUT_STREAMS_PER_IDENTITY"],
+  ["updateCheck", "COOKOUT_UPDATE_CHECK"],
   ["webhookTimeoutSeconds", "COOKOUT_WEBHOOK_TIMEOUT_SECONDS"],
 ];
 
@@ -182,6 +191,7 @@ interface Boot {
   readonly logIn: (started: Booted) => Effect.Effect<Token>;
   readonly ageLogin: TestCookoutService["ageLogin"];
   readonly triggers: ReturnType<typeof scriptedTriggersIn>;
+  readonly registry: ReleaseRegistryFake["Service"];
   readonly logs: Effect.Effect<readonly LoggedLine[]>;
   readonly boot: Effect.Effect<Booted, never, Scope.Scope>;
 }
@@ -219,7 +229,14 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
       ),
     );
     const logIn = firstAdminLogIn(services);
-    return { ageLogin, boot, logIn, logs: logs.lines, triggers: scriptedTriggersIn(services) };
+    return {
+      ageLogin,
+      boot,
+      logIn,
+      logs: logs.lines,
+      registry: Context.get(services, ReleaseRegistryFake),
+      triggers: scriptedTriggersIn(services),
+    };
   });
 }
 
@@ -229,7 +246,7 @@ export const testCookout = (options: TestCookoutOptions = {}): Layer.Layer<TestC
     Effect.gen(function* startTestCookout() {
       yield* startTestClock;
       const scope = yield* Effect.scope;
-      const { ageLogin: aged, boot, logIn, logs, triggers } = yield* bootOn(options);
+      const { ageLogin: aged, boot, logIn, logs, registry, triggers } = yield* bootOn(options);
       const { first, restartServerAfter, running } = yield* restartable(boot);
       const adminSession = yield* logIn(first);
       const onFirst = Effect.provideContext(first.server);
@@ -247,6 +264,7 @@ export const testCookout = (options: TestCookoutOptions = {}): Layer.Layer<TestC
         logs,
         logsIn: (name) => Effect.flatMap(Ref.get(running), (now) => personLoggedIn(now)(name)),
         pendingDeliveries: onFirst(pendingDeliveries),
+        registry,
         restart: Effect.map(restartServerAfter(Effect.void), ({ url }) => clientAt(url)(adminSession)),
         restartServer: restartServerAfter(Effect.void),
         restartServerAfter,

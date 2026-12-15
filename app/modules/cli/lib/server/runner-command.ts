@@ -1,6 +1,7 @@
 import { answered, stillJson } from "./output.ts";
 import { install, uninstall } from "./runner-service.ts";
 import { logsCommand, redeliverCommand, registerCommand, statusCommand, unregisterCommand } from "./runner-commands.ts";
+import { restartCommand, stopCommand } from "./runner-stop.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { ChildProcessSpawner } from "effect/process";
 import { Command } from "effect/cli";
@@ -32,6 +33,8 @@ const runnerCommand: Command.Command<"runner", object, object, CommandFailed, Ag
     Command.withSubcommands([
       registerCommand,
       startCommand,
+      stopCommand,
+      restartCommand,
       unregisterCommand,
       statusCommand,
       logsCommand,

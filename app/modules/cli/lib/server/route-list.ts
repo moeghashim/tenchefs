@@ -40,6 +40,7 @@ import {
   scheduledMessageRoutes,
   scheduledMessagesLayer,
   triggerChangesLayer,
+  updateCheckLayer,
 } from "./live-routes.ts";
 import { messageRoutes, messagesLayer, reactionsLayer, readReceiptsLayer } from "../../../messages/server.ts";
 import {
@@ -107,6 +108,7 @@ export const domainLayers = Layer.mergeAll(
   addressLimitLayer,
   presenceLayer,
   scheduledMessagesLayer,
+  updateCheckLayer,
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -130,4 +132,4 @@ export const domainLayers = Layer.mergeAll(
   (board) => Layer.provideMerge(mentionTriggersLayer, board),
 );
 
-export { BoardUrl, boardUrlLayer, triggerCallerLive } from "./live-routes.ts";
+export { BoardUrl, boardUrlLayer, releaseRegistryLive, triggerCallerLive } from "./live-routes.ts";

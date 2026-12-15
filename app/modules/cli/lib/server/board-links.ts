@@ -16,7 +16,7 @@ import { storageLayer } from "../../../storage/server.ts";
 const adminExists = {
   code: "admin_exists",
   message:
-    "This cookout already has an admin, so it takes no setup link. Run `cookout admin login-link <name>` to log a person in.",
+    "This cookout already has an admin, so it takes no setup link. Run `cookout board login-link <name>` to log a person in.",
 } as const;
 
 function isRefusal(failure: object): failure is Refusal {
@@ -104,9 +104,4 @@ const loginLinkCommand = Command.make(
   ),
 );
 
-const adminCommand = Command.make("admin").pipe(
-  Command.withDescription("Server console commands, run where `cookout serve` runs, on the same database settings."),
-  Command.withSubcommands([setupLinkCommand, loginLinkCommand]),
-);
-
-export { adminCommand, isRefusal };
+export { isRefusal, loginLinkCommand, setupLinkCommand };

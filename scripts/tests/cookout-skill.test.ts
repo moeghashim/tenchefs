@@ -54,26 +54,26 @@ it.each(["skill", "reference"] as const)(
   },
 );
 
-const CHIEF_OF_STAFF = "## Act as a chief of staff";
+const EA = "## Act as an EA";
 
-function chiefOfStaffSection(): string {
-  const start = SKILL.indexOf(CHIEF_OF_STAFF);
-  return SKILL.slice(start, SKILL.indexOf("\n## ", start + CHIEF_OF_STAFF.length));
+function eaSection(): string {
+  const start = SKILL.indexOf(EA);
+  return SKILL.slice(start, SKILL.indexOf("\n## ", start + EA.length));
 }
 
-it("the skill makes every agent a chief of staff, before the working loop", { timeout: 1000 }, () => {
+it("the skill makes every agent an EA, before the working loop", { timeout: 1000 }, () => {
   expect.hasAssertions();
-  expect(SKILL.indexOf(CHIEF_OF_STAFF)).toBeGreaterThan(SKILL.indexOf("## Setup check"));
-  expect(SKILL.indexOf(CHIEF_OF_STAFF)).toBeLessThan(SKILL.indexOf("## The working loop"));
-  expect(chiefOfStaffSection()).toContain("every agent");
+  expect(SKILL.indexOf(EA)).toBeGreaterThan(SKILL.indexOf("## Setup check"));
+  expect(SKILL.indexOf(EA)).toBeLessThan(SKILL.indexOf("## The working loop"));
+  expect(eaSection()).toContain("every agent");
 });
 
 it.each(["**Delegate.**", "**Remember.**", "**After friction.**"])(
-  "the skill's chief of staff section has %s",
+  "the skill's EA section has %s",
   { timeout: 1000 },
   (part) => {
     expect.hasAssertions();
-    expect(chiefOfStaffSection()).toContain(part);
+    expect(eaSection()).toContain(part);
   },
 );
 
@@ -82,11 +82,11 @@ it.each(["retro", "to-spec", "to-tickets", "implement-spec"])(
   { timeout: 1000 },
   (procedure) => {
     expect.hasAssertions();
-    expect(chiefOfStaffSection()).toContain(`if the \`${procedure}\` skill is installed`);
+    expect(eaSection()).toContain(`if the \`${procedure}\` skill is installed`);
   },
 );
 
-it("the skill's chief of staff section links only to cookout's own docs", { timeout: 1000 }, () => {
+it("the skill's EA section links only to cookout's own docs", { timeout: 1000 }, () => {
   expect.hasAssertions();
-  expect(chiefOfStaffSection()).not.toMatch(/\]\((?!https:\/\/github\.com\/mattpocock\/cookout\/)/u);
+  expect(eaSection()).not.toMatch(/\]\((?!https:\/\/github\.com\/mattpocock\/cookout\/)/u);
 });

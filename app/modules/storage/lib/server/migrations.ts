@@ -18,6 +18,7 @@ import {
   TRIGGERS_MIGRATION,
   TRIGGER_HEADERS_MIGRATION,
   TRIGGER_SKIPPED_MIGRATION,
+  UPDATE_ALERTS_MIGRATION,
 } from "./feature-migrations.ts";
 import { DEACTIVATED_QUIET_AGENTS_MIGRATION, DEACTIVATION_OFFERS_MIGRATION } from "./deactivation-offers-sqlite.ts";
 import { NUDGES_MIGRATION, NUDGE_SNOOZES_MIGRATION } from "./nudges-sqlite.ts";
@@ -277,6 +278,7 @@ const migrations: readonly string[] = [
   "ALTER TABLE identities RENAME COLUMN feeder TO no_reply;",
   ROLES_MIGRATION,
   "ALTER TABLE messages ADD COLUMN role_mentions TEXT;",
+  UPDATE_ALERTS_MIGRATION,
 ];
 
 export { migrations };
