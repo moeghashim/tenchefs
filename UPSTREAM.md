@@ -44,9 +44,15 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   commits). Re-enable or replace them when tenchefs has its own deploy and package name
   (`fly.toml`, `package.json`). A workflow new in a pull from upstream starts active: read it, and
   disable it the same way if it acts on cookout's accounts or pushes to our branches.
-- `render.yaml` differs from upstream in one setting: `autoDeployTrigger: "checksPass"`. Our board on Render
-  redeploys each new `main` commit once its GitHub checks pass, so it always runs the newest tenchefs.
-  On a merge conflict there, keep ours.
+- `render.yaml` differs from upstream in two settings: `autoDeployTrigger: "checksPass"`, and
+  `dockerfilePath: ./render.Dockerfile`. On a merge conflict there, keep ours.
+- Our board on Render builds from `render.Dockerfile`, our own file, which upstream doesn't have. Since
+  upstream 0.24.0 (#1262), upstream's `Dockerfile` installs the published `@ai-hero/cookout` from npm, which
+  has none of our code (the Plan section, Dashboards, the brand, the CSP line). `render.Dockerfile` instead
+  packs this repo's commit and installs that, running `cookout board start` as upstream's image does. Leave
+  upstream's `Dockerfile` as upstream has it: the `e2e-docker` Check job builds it from a packed tarball of
+  the commit. The Render service's Dockerfile Path setting (Settings, Build & Deploy) must be
+  `./render.Dockerfile`, since the service isn't managed by `render.yaml`.
 - The web UI's display name is `"ten chefs"`, set in one constant (`PRODUCT_NAME` in `app/modules/brand/index.ts`) and in `index.html`. On a merge conflict there, keep ours.
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
