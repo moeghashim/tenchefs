@@ -18,7 +18,7 @@ const docs = [
   ...readdirSync("packages")
     .map((name) => `packages/${name}/README.md`)
     .filter((path) => existsSync(path)),
-  ...walk("docs", (path) => path.endsWith(".md") && !path.startsWith("docs/adr/")),
+  ...walk("docs", (path) => path.endsWith(".md")),
   ...walk("skills", (path) => path.endsWith(".md")),
 ];
 const source = ["app", "packages/handler-example/app"]

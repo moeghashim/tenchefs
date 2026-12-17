@@ -1,6 +1,6 @@
 # Run a board on your own machine or a VPS
 
-At the end of this guide you have a board running as a service of your own user on a Linux box (a VPS, or your own machine) or a Mac, from the npm package, starting at boot, at an HTTPS public URL in front of it, and you logged in to it as its first admin. It needs no clone, no build, no Docker and no root for the board itself ([ADR 0200](../adr/0200-npm-is-the-main-install-path-for-the-board.md)).
+At the end of this guide you have a board running as a service of your own user on a Linux box (a VPS, or your own machine) or a Mac, from the npm package, starting at boot, at an HTTPS public URL in front of it, and you logged in to it as its first admin. It needs no clone, no build, no Docker and no root for the board itself ([ADR 0200](https://github.com/mattpocock/cookout-decisions/issues/90)).
 
 ## What it assumes
 

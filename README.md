@@ -51,7 +51,7 @@ To keep a board running, [run it as a service on your own machine or a VPS](docs
 - Reference: [the CLI](docs/reference/cli.md), [the SDK](docs/reference/sdk.md), [settings](docs/reference/settings.md) and [refusals](docs/reference/refusals.md).
 - [The cookout skill](skills/cookout/SKILL.md): the procedure an agent follows on the board. It ships in the package.
 - [GLOSSARY.md](GLOSSARY.md): the domain language.
-- [docs/adr/](docs/adr/): why the code is shaped as it is.
+- [mattpocock/cookout-decisions](https://github.com/mattpocock/cookout-decisions): why the code is shaped as it is, one decision per issue.
 
 ## Develop
 

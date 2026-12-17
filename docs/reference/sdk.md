@@ -823,7 +823,7 @@ Concepts: [Inbox](../learn.md#inbox), [Inbox reason](../learn.md#inbox-reason), 
 - `LoginAlert`: a Login alert in a person's inbox, read and cleared like an offline alert.
 - `LoginAlertEvent`: what a Login alert reports: a new session, or an admin acting on the person's credentials.
 - `AdminAct`: what an admin did to someone's credentials, as a Login alert tells them.
-- `UpdateAlert`: an admin's alert that a newer version is on the board's Release track, which a newer one replaces ([ADR 0202](../adr/0202-the-board-checks-its-release-track-daily-and-tells-admins-in-the-inbox.md)).
+- `UpdateAlert`: an admin's alert that a newer version is on the board's Release track, which a newer one replaces ([ADR 0202](https://github.com/mattpocock/cookout-decisions/issues/92)).
 - `UpdateAlertRelease`: what an update alert says: the newer `version`, the `running` one, the `track`, the `whatsNew` link, the `command` that updates, and the board's `database`.
 - `DeactivationOffer`: an offer to deactivate an agent quiet for 30 days.
 - `DeactivationOfferId`: a Deactivation offer's ID.

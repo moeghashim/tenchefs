@@ -1,16 +1,16 @@
 name: Release
 
-# Release is the gate (#636, docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md). Its
+# Release is the gate (#636, ADR 0172, https://github.com/mattpocock/cookout-decisions/issues/73). Its
 # first job picks the newest v1 commit whose Check push run is green (on v1's head, a newest Check
-# run started by workflow_dispatch counts too, docs/adr/0172), reusing that run's static checks and
+# run started by workflow_dispatch counts too, ADR 0172, https://github.com/mattpocock/cookout-decisions/issues/73), reusing that run's static checks and
 # unit tests. On that commit it runs every browser test (6 shards, moved from Check),
 # pack smoke, the published client and the e2e suite on the Docker image. Only when all of them
 # pass does it fast-forward main to that commit, call Deploy, and run changesets: it opens or
 # updates the Version Packages pull request against v1 for any pending changesets, and whenever the
 # chosen commit's version isn't on npm yet, even with changesets pending, publishes @ai-hero/cookout
 # to npm by trusted publishing (OIDC), with provenance and no npm token
-# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0172), and publishes the commit as a
-# snapshot under the dist-tag `next` (docs/adr/0197). A failing gate job publishes nothing,
+# (ADR 0050, https://github.com/mattpocock/cookout-decisions/issues/27, ADR 0172, https://github.com/mattpocock/cookout-decisions/issues/73), and publishes the commit as a
+# snapshot under the dist-tag `next` (ADR 0197, https://github.com/mattpocock/cookout-decisions/issues/87). A failing gate job publishes nothing,
 # deploys nothing, and the verdict job names it in the run summary. `dry-run` runs the choice and
 # the gate, then only prints what it would publish and deploy.
 #
@@ -18,7 +18,7 @@ name: Release
 # ahead (scripts/lib/release-go.ts): only when the chosen commit isn't at or behind the newest
 # deploy/* tag, something user-facing changed since that tag, and no Release run started its gate
 # in the last 30 minutes. When nothing user-facing changed and main lacks the commit, it only moves
-# main to it: no gate, no deploy, no changesets (docs/adr/0172). When a gate run is the only reason, it waits until that run is 30 minutes
+# main to it: no gate, no deploy, no changesets (ADR 0172, https://github.com/mattpocock/cookout-decisions/issues/73). When a gate run is the only reason, it waits until that run is 30 minutes
 # old, fetches v1 and decides again (#744). There is no schedule: GitHub registers a schedule only
 # from a push that isn't the workflow's token, and only Release's own token moves main, so a cron
 # here never fired. Otherwise it prints one line saying why, every other job is skipped, and the
@@ -103,7 +103,7 @@ jobs:
         with:
           ref: ${{ needs.choose.outputs.sha }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -152,7 +152,7 @@ jobs:
         with:
           ref: ${{ needs.choose.outputs.sha }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -178,7 +178,7 @@ jobs:
         with:
           ref: ${{ needs.choose.outputs.sha }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -252,7 +252,7 @@ jobs:
   # if main had commits the chosen one lacks. It also runs, with the gate skipped and no deploy or
   # changesets after it, when the chosen commit changed nothing user-facing since the newest deploy/*
   # tag: an automatic run starts from main's workflow files, so main keeps up with v1's (#753,
-  # docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md).
+  # ADR 0172, https://github.com/mattpocock/cookout-decisions/issues/73).
   promote:
     name: move main
     needs: [choose, gate]
@@ -302,10 +302,10 @@ jobs:
           ref: ${{ needs.choose.outputs.sha }}
           fetch-depth: 0
           # changesets/action pushes changeset-release/v1 with the token it is given, through ~/.netrc,
-          # and a checkout's persisted GITHUB_TOKEN header would win over it (docs/adr/0167).
+          # and a checkout's persisted GITHUB_TOKEN header would win over it (ADR 0167, https://github.com/mattpocock/cookout-decisions/issues/68).
           persist-credentials: false
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -328,7 +328,7 @@ jobs:
         run: npm install -g npm@^11.5.1
       # Keyed on the chosen commit's version not being on npm, not on there being no pending
       # changesets: a changeset that lands between a Version Packages merge and the run that would
-      # publish it no longer puts the publish off (#936, docs/adr/0172). It runs before the action,
+      # publish it no longer puts the publish off (#936, ADR 0172, https://github.com/mattpocock/cookout-decisions/issues/73). It runs before the action,
       # which leaves the tree on changeset-release/v1 with the next version. `changeset publish`
       # also publishes only a version npm doesn't have yet. This step is the only publisher:
       # passing `publish:` to the action as well would publish twice.
@@ -340,7 +340,7 @@ jobs:
         run: pnpm release
       # Every gated move of main also goes out as a `next` snapshot of the chosen commit, such as
       # 0.23.7-next-20261215124400-7677c30a1b2c, so a board or CLI on the `next` Release track runs
-      # what main runs (docs/adr/0197-release-publishes-each-gated-main-commit-as-a-next-snapshot.md).
+      # what main runs (ADR 0197, https://github.com/mattpocock/cookout-decisions/issues/87).
       # A move of main without the gate never reaches this job. The version is set only to publish,
       # and package.json is put back before changesets commits the tree.
       - name: Decide the next snapshot
@@ -366,7 +366,7 @@ jobs:
       # GitHub holds every run on a pull request pushed with the workflow's GITHUB_TOKEN for approval,
       # so changesets opens and pushes Version Packages with the Release App's installation token,
       # and only it: moving main, deploying and tagging keep the workflow's own token
-      # (docs/adr/0167-release-opens-version-packages-with-a-github-app-token.md). A missing secret
+      # (ADR 0167, https://github.com/mattpocock/cookout-decisions/issues/68). A missing secret
       # fails here, naming it, and never falls back to GITHUB_TOKEN.
       - name: Check the Release App's secrets
         env:
@@ -376,7 +376,7 @@ jobs:
           missing=0
           for name in RELEASE_APP_ID RELEASE_APP_PRIVATE_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::error::the repository secret $name is not set, so Release can't open the Version Packages pull request (docs/adr/0167)"
+              echo "::error::the repository secret $name is not set, so Release can't open the Version Packages pull request (ADR 0167, https://github.com/mattpocock/cookout-decisions/issues/68)"
               missing=1
             fi
           done

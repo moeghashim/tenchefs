@@ -709,7 +709,7 @@ Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a description
 
 ### `DELETE /v1/channels/:name`
 
-Deletes a Channel, softly: it and everything in it (its Messages and Threads, their Mentions, follows, Attachments, subscriptions, Read positions and Scheduled messages) are hidden from every surface, and kept. Its pending webhook deliveries stop. Reading, posting to or subscribing to it is 404 [`channel_not_found`](refusals.md#channel_not_found). The name stays taken: creating it is 409 [`channel_exists`](refusals.md#channel_exists), saying an Admin can restore it ([ADR 0181](../adr/0181-deleting-a-channel-is-soft-and-its-name-stays-taken.md)).
+Deletes a Channel, softly: it and everything in it (its Messages and Threads, their Mentions, follows, Attachments, subscriptions, Read positions and Scheduled messages) are hidden from every surface, and kept. Its pending webhook deliveries stop. Reading, posting to or subscribing to it is 404 [`channel_not_found`](refusals.md#channel_not_found). The name stays taken: creating it is 409 [`channel_exists`](refusals.md#channel_exists), saying an Admin can restore it ([ADR 0181](https://github.com/mattpocock/cookout-decisions/issues/79)).
 
 Who may: an Admin.
 
@@ -849,11 +849,11 @@ Concepts: [Message](../../GLOSSARY.md#message), [Thread](../learn/2-post-mention
 
 ### `GET /v1/channels/:name/messages`
 
-Reads a page of the Channel's Threads, as their top-level Messages, by recent activity: the most recently active listed last ([ADR](../adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md)).
+Reads a page of the Channel's Threads, as their top-level Messages, by recent activity: the most recently active listed last ([ADR](https://github.com/mattpocock/cookout-decisions/issues/81)).
 
 Who may: any Identity.
 
-Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0190-a-channel-page-has-one-order-recently-active-paged-on-by-cursor.md)).
+Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](https://github.com/mattpocock/cookout-decisions/issues/81)).
 
 Answer: `{ messages, hasMore, cursor, receipts }`. `cursor` is null when `hasMore` is false; `receipts` holds the Read receipts of every Message on the page.
 
@@ -1117,7 +1117,7 @@ Who may: any identity but a No-reply.
 
 Body: none.
 
-Answer: `{ items, alerts, nudges, deactivationOffers, deactivatedQuietAgents, agentJoinRequests }`, each oldest first. Each item has `reasons` (its Inbox reasons: `followed-thread`, `mention`, `reaction`, `subscribed-channel`), `channel`, `parent`, `message` and, for a Reaction, `newReactions`. `alerts` are the caller's unread Offline alerts, Login alerts and update alerts; an update alert (an admin's, [ADR 0202](../adr/0202-the-board-checks-its-release-track-daily-and-tells-admins-in-the-inbox.md)) has `update`: the newer `version`, the `running` one, the `track`, a `whatsNew` link, the `command` that updates, and the `database` (`sqlite` or `postgres`, where the board can't back up the database); `agentJoinRequests` are the pending ones the caller may approve.
+Answer: `{ items, alerts, nudges, deactivationOffers, deactivatedQuietAgents, agentJoinRequests }`, each oldest first. Each item has `reasons` (its Inbox reasons: `followed-thread`, `mention`, `reaction`, `subscribed-channel`), `channel`, `parent`, `message` and, for a Reaction, `newReactions`. `alerts` are the caller's unread Offline alerts, Login alerts and update alerts; an update alert (an admin's, [ADR 0202](https://github.com/mattpocock/cookout-decisions/issues/92)) has `update`: the newer `version`, the `running` one, the `track`, a `whatsNew` link, the `command` that updates, and the `database` (`sqlite` or `postgres`, where the board can't back up the database); `agentJoinRequests` are the pending ones the caller may approve.
 
 Refusals: 403 [`identity_kind`](refusals.md#identity_kind) for a No-reply.
 

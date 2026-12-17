@@ -1,6 +1,6 @@
 # Lint opt-outs
 
-Every Oxlint category is `"error"` in `.oxlintrc.json`, and every Oxlint plugin for the stack is on ([ADR 0012](adr/0012-lint-opt-outs.md)). A rule is off or loosened only for a contradiction: two rules that can't both pass, a rule that fights the cookout's layout, or a false positive on a library's documented API. A rule that is only harsh stays on. This file lists every opt-out with its reason. A commit that turns a rule off or loosens it adds its entry here, with the reason, in the same commit.
+Every Oxlint category is `"error"` in `.oxlintrc.json`, and every Oxlint plugin for the stack is on ([ADR 0012](https://github.com/mattpocock/cookout-decisions/issues/10)). A rule is off or loosened only for a contradiction: two rules that can't both pass, a rule that fights the cookout's layout, or a false positive on a library's documented API. A rule that is only harsh stays on. This file lists every opt-out with its reason. A commit that turns a rule off or loosens it adds its entry here, with the reason, in the same commit.
 
 ## Off everywhere
 

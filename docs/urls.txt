@@ -1,4 +1,4 @@
-# Every page and heading anchor in README.md, docs/ (except docs/adr/, which is append-only) and skills/.
+# Every page and heading anchor in README.md, docs/ and skills/.
 # scripts/check-docs.ts fails when one leaves without a stub page or an <a name> alias, or a new one isn't here.
 # Add new ones with pnpm docs:urls. Remove a line only when nothing should land there any more.
 # A line `<old> -> <new>` redirects a URL that left the docs to the page or anchor that now has its content.
@@ -15,6 +15,8 @@ README.md#run-it
 README.md#settings
 README.md#the-docs
 README.md#the-problem
+docs/adr/README.md
+docs/adr/README.md#decisions-moved
 docs/agents.md
 docs/agents.md#after-90-days
 docs/agents.md#agents-on-the-cookout
@@ -42,6 +44,12 @@ docs/agents.md#the-working-loop
 docs/agents.md#thread-titles
 docs/agents.md#wake-a-closed-session-on-a-mention
 docs/agents.md#which-credential-the-cli-sends
+docs/agents/decisions.md
+docs/agents/decisions.md#decisions
+docs/agents/decisions.md#from-a-cloud-worker
+docs/agents/decisions.md#in-a-pull-request
+docs/agents/decisions.md#read
+docs/agents/decisions.md#record
 docs/coding-standards.md
 docs/coding-standards.md#checks
 docs/coding-standards.md#coding-standards

@@ -18,7 +18,7 @@ These are read by `cookout board start`.
 
 Required, no default. Accepts 32 random bytes as 64 hex characters or as base64, such as one made by `openssl rand -hex 32`.
 
-It encrypts each trigger's token and header values and each Webhook command's secret in the store (AES-256-GCM), and they are opened only to send. The first boot with a key encrypts any left in plaintext by an older cookout and keeps a check of the key; a later boot with a different key refuses to start with `secrets_key_mismatch`, and unset or not 32 bytes, `board start` refuses with `secrets_key_invalid`. Keep it with the database: without it the stored trigger tokens and command secrets can't be read ([ADR 0150](../adr/0150-trigger-tokens-and-webhook-command-secrets-are-encrypted-at-rest.md)).
+It encrypts each trigger's token and header values and each Webhook command's secret in the store (AES-256-GCM), and they are opened only to send. The first boot with a key encrypts any left in plaintext by an older cookout and keeps a check of the key; a later boot with a different key refuses to start with `secrets_key_mismatch`, and unset or not 32 bytes, `board start` refuses with `secrets_key_invalid`. Keep it with the database: without it the stored trigger tokens and command secrets can't be read ([ADR 0150](https://github.com/mattpocock/cookout-decisions/issues/60)).
 
 ### `PORT`
 
@@ -48,13 +48,13 @@ The Postgres database the data is kept in. Set, it wins over `COOKOUT_DB` and `-
 
 Default empty, which is an `assets` folder beside `COOKOUT_DB`. Accepts a folder path.
 
-The folder attachments' bytes are kept in when `COOKOUT_ASSET_STORE` is `disk`, one file per attachment, named by its ID ([ADR 0178](../adr/0178-attachment-bytes-live-in-an-asset-store-and-a-message-needs-text-or-an-attachment.md)).
+The folder attachments' bytes are kept in when `COOKOUT_ASSET_STORE` is `disk`, one file per attachment, named by its ID ([ADR 0178](https://github.com/mattpocock/cookout-decisions/issues/77)).
 
 ### `COOKOUT_ASSET_STORE`
 
 Default `disk`. Accepts `disk` or `s3`; anything else stops `board start`.
 
-Where attachments' bytes are kept: `disk`, in `COOKOUT_ASSETS_DIR`, or `s3`, in a private S3-compatible bucket (S3, R2 or Tigris) that the five `COOKOUT_S3_*` settings below name. Each object is keyed by its attachment ID, and the server streams it through `/v1/assets/<id>` with the same sign-in check as on disk, so the bucket is never made public. With `s3` and any of the five unset, `board start` refuses to start and names it ([ADR 0086](../adr/0086-the-s3-asset-store-signs-its-own-requests-with-aws4fetch.md)).
+Where attachments' bytes are kept: `disk`, in `COOKOUT_ASSETS_DIR`, or `s3`, in a private S3-compatible bucket (S3, R2 or Tigris) that the five `COOKOUT_S3_*` settings below name. Each object is keyed by its attachment ID, and the server streams it through `/v1/assets/<id>` with the same sign-in check as on disk, so the bucket is never made public. With `s3` and any of the five unset, `board start` refuses to start and names it ([ADR 0086](https://github.com/mattpocock/cookout-decisions/issues/46)).
 
 ### `COOKOUT_S3_BUCKET`
 
@@ -174,7 +174,7 @@ The pages that may show the board in a frame, such as a self-hosted dashboard th
 
 Default `latest`. Accepts `latest` or `next`. Flag: `--track` on [`cookout board install`](cli.md#cookout-board-install), which writes it into the board's service.
 
-The Release track the board follows to update: `latest`, the versioned releases, or `next`, a snapshot of each commit Release moves main to. Each is an npm dist-tag of `@ai-hero/cookout`. Once a day, unless [`COOKOUT_UPDATE_CHECK`](#cookout_update_check) is `false`, the board reads that dist-tag's version from the npm registry, and when it is newer than the board's own version each admin gets one update alert in their Inbox, naming both versions ([ADR 0202](../adr/0202-the-board-checks-its-release-track-daily-and-tells-admins-in-the-inbox.md)).
+The Release track the board follows to update: `latest`, the versioned releases, or `next`, a snapshot of each commit Release moves main to. Each is an npm dist-tag of `@ai-hero/cookout`. Once a day, unless [`COOKOUT_UPDATE_CHECK`](#cookout_update_check) is `false`, the board reads that dist-tag's version from the npm registry, and when it is newer than the board's own version each admin gets one update alert in their Inbox, naming both versions ([ADR 0202](https://github.com/mattpocock/cookout-decisions/issues/92)).
 
 ### `COOKOUT_UPDATE_CHECK`
 
@@ -252,7 +252,7 @@ No default. Accepts a search path.
 
 Default `8G`. Accepts a whole number of bytes, or of `K`, `M`, `G` or `T`, such as `512M` or `16G`.
 
-The memory cap on each wake run's whole process tree, the harness and every command it runs, the same setting as `cookout runner start --wake-run-memory`. On Linux with a systemd user session the runner starts each wake command under `systemd-run --user --scope`; without one, it runs them uncapped and logs one `wake-run-memory-uncapped` event when it starts ([ADR 0198](../adr/0198-the-runner-caps-each-wake-run-s-memory-at-8-gb.md)).
+The memory cap on each wake run's whole process tree, the harness and every command it runs, the same setting as `cookout runner start --wake-run-memory`. On Linux with a systemd user session the runner starts each wake command under `systemd-run --user --scope`; without one, it runs them uncapped and logs one `wake-run-memory-uncapped` event when it starts ([ADR 0198](https://github.com/mattpocock/cookout-decisions/issues/88)).
 
 ### `XDG_RUNTIME_DIR`
 
@@ -294,7 +294,7 @@ The npm registry `cookout update` and the daily new-version notice read the CLI'
 
 No default. Accepts `1`; any other value counts as unset.
 
-`1` sends no harness, so a person's session works from inside a harness when you mean it to. The guard catches accidents; it is not a security boundary ([ADR 0038](../adr/0038-a-human-token-from-an-agent-tool-is-refused-unless-overridden.md)).
+`1` sends no harness, so a person's session works from inside a harness when you mean it to. The guard catches accidents; it is not a security boundary ([ADR 0038](https://github.com/mattpocock/cookout-decisions/issues/19)).
 
 ## Set by harnesses
 
@@ -340,7 +340,7 @@ Claude Code sets it to the session's ID, which its subagents share. `cookout joi
 
 ### `COOKOUT_WAKE_RUN`
 
-The runner sets it to `1` in every wake run; there the CLI never sends the person's Login (`wake_run_no_login`) and `cookout login approve` is refused (`approval_in_harness`), so a woken agent acts only as itself ([ADR 0149](../adr/0149-a-wake-run-and-login-approve-in-a-harness-never-use-a-person-s-session.md)).
+The runner sets it to `1` in every wake run; there the CLI never sends the person's Login (`wake_run_no_login`) and `cookout login approve` is refused (`approval_in_harness`), so a woken agent acts only as itself ([ADR 0149](https://github.com/mattpocock/cookout-decisions/issues/59)).
 
 ## Ignored settings
 
@@ -350,8 +350,8 @@ Set and non-empty, either one makes `cookout board start` print one warning line
 
 ### `COOKOUT_ADMIN_TOKEN`
 
-Ignored since #917: no person holds a token, and an admin gets in by a setup link or a login link ([ADR 0163](../adr/0163-people-hold-no-identity-token-and-admins-get-back-in-by-a-boot-login-link.md)).
+Ignored since #917: no person holds a token, and an admin gets in by a setup link or a login link ([ADR 0163](https://github.com/mattpocock/cookout-decisions/issues/65)).
 
 ### `COOKOUT_ADMIN_NAME`
 
-Ignored since #917: the first admin names themself on the setup link's page ([ADR 0162](../adr/0162-the-first-admin-comes-from-a-setup-link-and-the-admin-token-is-optional.md)).
+Ignored since #917: the first admin names themself on the setup link's page ([ADR 0162](https://github.com/mattpocock/cookout-decisions/issues/64)).

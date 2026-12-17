@@ -4,7 +4,7 @@
 # workflow_dispatch on main after `pnpm e2e:docker` passes. Then it checks only what needs the real
 # deployment: the cookout answers health, the deployed stream stays open and hears heartbeats, and a
 # command call gets the handler's reply; then it tags the deployed commit deploy/<short-sha>. It runs no
-# e2e suite against the deployed board: e2e-docker already passed on the same image (docs/adr/0168).
+# e2e suite against the deployed board: e2e-docker already passed on the same image (ADR 0168, https://github.com/mattpocock/cookout-decisions/issues/69).
 # A push to main starts nothing: Release moves main with its own token, which starts no workflow.
 # A workflow_dispatch on any other branch runs the same e2e-docker and the deployed checks without
 # deploying the cookout; `restart: true` also restarts its machine first, and `handler: true`
@@ -54,7 +54,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -98,7 +98,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -150,7 +150,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -186,7 +186,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}

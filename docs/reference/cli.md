@@ -11,7 +11,7 @@ A verb's answer goes on stdout and it exits 0. Like errors, how the answer print
 
 `cookout watch` prints text lines unless given `--json`, which makes it print one JSON object per line ([`cookout watch`](#cookout-watch)). A script that parses a watch's stdout passes `--json`.
 
-Errors and warnings go on stderr, and how they print depends on who reads stderr ([ADR 0196](../adr/0196-cli-errors-print-as-text-in-a-terminal-and-json-when-piped-or-run-by-an-agent.md)):
+Errors and warnings go on stderr, and how they print depends on who reads stderr ([ADR 0196](https://github.com/mattpocock/cookout-decisions/issues/86)):
 
 - **Piped, redirected, or run by an agent: JSON.** A refusal prints one line, `{ "error": { "code", "message", "status", "details" } }`, and exits 1. `status` and `details` are there only when the server sent them. Arguments the CLI can't parse are refused with `usage`, whose message holds the verb's help. A warning that doesn't stop a verb is one line, `{ "warning": "…" }`. "Run by an agent" means inside a harness session (the detection `cookout join` uses), so an agent gets JSON even when its harness gives commands a terminal.
 - **`--json`**, on any verb, forces that JSON. On `cookout watch` and `cookout runner status` it also keeps its own meaning for stdout.

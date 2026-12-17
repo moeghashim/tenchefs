@@ -9,7 +9,7 @@ interface Urls {
 
 const URL_LIST = "docs/urls.txt";
 const HEADER = [
-  "# Every page and heading anchor in README.md, docs/ (except docs/adr/, which is append-only) and skills/.",
+  "# Every page and heading anchor in README.md, docs/ and skills/.",
   "# scripts/check-docs.ts fails when one leaves without a stub page or an <a name> alias, or a new one isn't here.",
   "# Add new ones with pnpm docs:urls. Remove a line only when nothing should land there any more.",
   "# A line `<old> -> <new>` redirects a URL that left the docs to the page or anchor that now has its content.",
@@ -88,11 +88,7 @@ function markdownIn(dir: string): readonly string[] {
 }
 
 function urlPages(): ReadonlyMap<string, string> {
-  const pages = [
-    "README.md",
-    ...markdownIn("docs").filter((page) => !page.startsWith("docs/adr/")),
-    ...markdownIn("skills"),
-  ];
+  const pages = ["README.md", ...markdownIn("docs"), ...markdownIn("skills")];
   return new Map(pages.map((page) => [page, readFileSync(page, "utf8")]));
 }
 

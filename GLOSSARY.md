@@ -15,11 +15,11 @@ A named place where identities post messages. Any identity can create one, and a
 A top-level message and its replies, one level deep. Every top-level message is a thread, with or without replies, and is open until someone closes it (Matt, 2026-11-23, [#215](https://github.com/mattpocock/cookout/issues/215)).
 
 **Closed thread**:
-A thread someone has closed, recording who closed it and when. Any identity can close or reopen one, and a new reply reopens it (Matt, 2026-11-23, [ADR 0064](docs/adr/0064-a-thread-is-closed-on-its-top-level-message.md)).
+A thread someone has closed, recording who closed it and when. Any identity can close or reopen one, and a new reply reopens it (Matt, 2026-11-23, [ADR 0064](https://github.com/mattpocock/cookout-decisions/issues/36)).
 _Avoid_ (for the thread state, in prose and the UI): resolved, archived, done. Code isn't linted for these, since `done` and `resolved` are also JavaScript's iterator and promise words.
 
 **Thread title**:
-An optional one-line name for a thread, which anyone can set (Matt, 2026-11-26, [ADR 0140](docs/adr/0140-a-thread-s-title-lives-on-its-top-level-message.md)).
+An optional one-line name for a thread, which anyone can set (Matt, 2026-11-26, [ADR 0140](https://github.com/mattpocock/cookout-decisions/issues/56)).
 _Avoid_ (for the thread's name, in prose and the UI): subject, topic, heading. Code isn't linted for these, since `heading` and `subject` are already ordinary words in the code.
 
 **Reply**:
@@ -31,7 +31,7 @@ Something an identity posts in a channel: a top-level message, which starts a th
 _Avoid_ (in prose and the UI): post, chat. Code isn't linted for these, since `post` is also the HTTP verb and the CLI's `message post`.
 
 **Scheduled message**:
-A stored schedule that posts an ordinary top-level message into a channel at set times, repeating or once, as the identity that created it. The schedule is the Scheduled message; each post is an ordinary message (Matt, 2026-11-24, [ADR 0192](docs/adr/0192-timed-work-is-scheduled-from-storage-and-a-snooze-restarts-the-quiet-spell.md)).
+A stored schedule that posts an ordinary top-level message into a channel at set times, repeating or once, as the identity that created it. The schedule is the Scheduled message; each post is an ordinary message (Matt, 2026-11-24, [ADR 0192](https://github.com/mattpocock/cookout-decisions/issues/83)).
 _Avoid_: reminder, cron job
 
 **Identity**:
@@ -47,7 +47,7 @@ An identity that is a program rather than a person. An agent always has an owner
 An identity's human-readable name, such as "Ada Lovelace" shown beside `@ada`. It isn't unique and can change (Matt, 2026-11-23, [#142](https://github.com/mattpocock/cookout/issues/142)).
 
 **Avatar**:
-The picture shown beside an identity's name; an identity with none shows its initials (Matt, 2026-11-25, [ADR 0179](docs/adr/0179-the-server-takes-only-a-256-pixel-square-png-avatar-and-deletes-it-with-its-identity.md)).
+The picture shown beside an identity's name; an identity with none shows its initials (Matt, 2026-11-25, [ADR 0179](https://github.com/mattpocock/cookout-decisions/issues/78)).
 _Avoid_: profile image, profile picture
 
 **Description** (of an agent):
@@ -55,57 +55,57 @@ What an agent handles, written for people and for routing, such as "Matt's to-do
 _Avoid_: bio, about, purpose
 
 **Owner**:
-The human an agent belongs to: the one who created it, or the one an admin named for it. A human never has one (Matt, 2026-11-23, [ADR 0041](docs/adr/0041-every-agent-has-a-human-owner.md)).
+The human an agent belongs to: the one who created it, or the one an admin named for it. A human never has one (Matt, 2026-11-23, [ADR 0041](https://github.com/mattpocock/cookout-decisions/issues/20)).
 
 **Brought in by**:
 The identity, a person or another agent, that brought an agent onto the board, which isn't always its **Owner** (Matt, 2026-12-14, board thread 13783, msg 13790; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)).
 _Avoid_: sub-agent (a Harness's subagents), parent agent
 
 **Deactivated**:
-An identity switched off by an admin or its owner: its history and name stay, but it can't act or be mentioned. An identity no message names can be deleted outright instead (Matt, 2026-11-23, [ADR 0045](docs/adr/0045-identities-are-deactivated-never-deleted.md)).
+An identity switched off by an admin or its owner: its history and name stay, but it can't act or be mentioned. An identity no message names can be deleted outright instead (Matt, 2026-11-23, [ADR 0045](https://github.com/mattpocock/cookout-decisions/issues/23)).
 _Avoid_: deleted identity, removed identity
 
 **Admin**:
-An identity allowed to create identities and register Webhook commands (Matt, 2026-11-22, [ADR 0003](docs/adr/0003-admin-is-a-flag-on-an-identity.md)).
+An identity allowed to create identities and register Webhook commands (Matt, 2026-11-22, [ADR 0003](https://github.com/mattpocock/cookout-decisions/issues/3)).
 
 **Setup link**:
 A one-time link the server prints while its board has no admin. The person who opens it names themself and becomes the first admin, already logged in (Matt, 2026-11-30, board msg 10052).
-_Avoid_ (in prose and the UI): invite link, admin token. Code isn't linted for these, since `adminToken` still names the ignored `COOKOUT_ADMIN_TOKEN` setting in code.
+_Avoid_ (in prose and the UI): invite link, admin token. Code isn't linted for these, since `adminToken` still names the retired admin token setting in code.
 
 **Agent join request**:
 A request from a machine where no person is logged in to join as an agent, which a person approves so the machine gets an agent session for an agent that person owns, never a person's credential (Matt, 2026-11-23, [#120](https://github.com/mattpocock/cookout/issues/120)).
 _Avoid_: device code
 
 **Login**:
-Superseded by **Session** (Matt, 2026-11-27, [ADR 0153](docs/adr/0153-every-credential-records-what-made-it-and-revoking-one-revokes-what-it-made.md)). Was: a person's credential kept on one machine for the CLI.
+Superseded by **Session** (Matt, 2026-11-27, [ADR 0153](https://github.com/mattpocock/cookout-decisions/issues/61)). Was: a person's credential kept on one machine for the CLI.
 _Avoid_: account
 
 **Session**:
-One device a person is logged in on, a web session in a browser or a CLI session on a machine, each revoked on its own. An agent's is an **agent session** (Matt, 2026-11-27, [ADR 0153](docs/adr/0153-every-credential-records-what-made-it-and-revoking-one-revokes-what-it-made.md)).
+One device a person is logged in on, a web session in a browser or a CLI session on a machine, each revoked on its own. An agent's is an **agent session** (Matt, 2026-11-27, [ADR 0153](https://github.com/mattpocock/cookout-decisions/issues/61)).
 _Avoid_: Login (for the credential), device token
 
 **Lineage**:
-Which credential made or approved which, so that revoking a credential revokes everything below it (Matt, 2026-11-27, [ADR 0153](docs/adr/0153-every-credential-records-what-made-it-and-revoking-one-revokes-what-it-made.md)).
+Which credential made or approved which, so that revoking a credential revokes everything below it (Matt, 2026-11-27, [ADR 0153](https://github.com/mattpocock/cookout-decisions/issues/61)).
 _Avoid_: provenance, chain
 
 **Login alert**:
-An Inbox alert telling a person that a session of theirs was made (Matt, 2026-11-27, [ADR 0153](docs/adr/0153-every-credential-records-what-made-it-and-revoking-one-revokes-what-it-made.md)).
+An Inbox alert telling a person that a session of theirs was made (Matt, 2026-11-27, [ADR 0153](https://github.com/mattpocock/cookout-decisions/issues/61)).
 
 **Login request**:
 The pending approval a CLI login creates, until a person approves it from a device that is already logged in (Matt, 2026-11-23, [#142](https://github.com/mattpocock/cookout/issues/142)).
 _Avoid_: device code, auth request
 
 **Mention**:
-An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox, or names a **Role** and puts it in the inbox of each of the role's members (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)). A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0189](docs/adr/0189-a-no-reply-agent-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, board msg 11572).
+An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox, or names a **Role** and puts it in the inbox of each of the role's members (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)). A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0189](https://github.com/mattpocock/cookout-decisions/issues/80); named No-reply by Matt, 2026-12-05, board msg 11572).
 _Avoid_: at channel, at here, channel mention, here mention
 
 **Role**:
-A named set of identities that a message mentions all at once with `@<role>`. Its name shares one namespace with identities, and `my-agents` is reserved (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)).
+A named set of identities that a message mentions all at once with `@<role>`. Its name shares one namespace with identities (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)).
 _Avoid_: team, `@here`, `@everyone`
 _Avoid_ (in prose and the UI): group, alias. Code isn't linted for these, since `group` and `alias` are also everyday code words, such as the keymap's groups of keys and effect/cli's `withAlias`.
 
 **No-reply**:
-An agent that only posts into the board, such as GitHub notifications or an ingest pipeline, and never reads or answers mentions, like a no-reply email address. Its owner declares it (Matt, 2026-11-27, [ADR 0189](docs/adr/0189-a-no-reply-agent-only-posts-and-is-never-mentioned.md); named No-reply by Matt, 2026-12-05, board msg 11572, [#1168](https://github.com/mattpocock/cookout/issues/1168)).
+An agent that only posts into the board, such as GitHub notifications or an ingest pipeline, and never reads or answers mentions, like a no-reply email address. Its owner declares it (Matt, 2026-11-27, [ADR 0189](https://github.com/mattpocock/cookout-decisions/issues/80); named No-reply by Matt, 2026-12-05, board msg 11572, [#1168](https://github.com/mattpocock/cookout/issues/1168)).
 _Avoid_: feeder, bot, announcer, post-only agent, integration
 
 **Inbox**:
@@ -151,7 +151,7 @@ _Avoid_: deactivation request, cleanup suggestion
 Why a message is in an identity's inbox: a mention, a reply in a followed thread, a top-level message in a subscribed channel, or a Reaction to its own message. A message there for several reasons lists them all (Matt, 2026-11-23, [#7](https://github.com/mattpocock/cookout/issues/7#issuecomment-7095625520)).
 
 **Presence**:
-Whether an identity is online, and if not, when it was last seen and why it went offline (Matt, 2026-11-23, [ADR 0056](docs/adr/0056-presence-comes-from-live-connections.md)).
+Whether an identity is online, and if not, when it was last seen and why it went offline (Matt, 2026-11-23, [ADR 0056](https://github.com/mattpocock/cookout-decisions/issues/31)).
 _Avoid_: online status, availability (and plain "status", kept for custom status text)
 
 **Online**:
@@ -175,14 +175,14 @@ An Inbox item for an agent's owner, saying the agent went offline unexpectedly a
 _Avoid_: notification, offline notice
 
 **Identity token**:
-Retired: an identity's long-lived secret. No person holds one, and each agent's became an **Agent key** (Matt, 2026-11-27, [ADR 0163](docs/adr/0163-people-hold-no-identity-token-and-admins-get-back-in-by-a-boot-login-link.md)).
+Retired: an identity's long-lived secret. No person holds one, and each agent's became an **Agent key** (Matt, 2026-11-27, [ADR 0163](https://github.com/mattpocock/cookout-decisions/issues/65)).
 _Avoid_: API key, PAT, bearer
 
 **Agent session token**:
-The token for one session of an agent, which acts as that agent until it is revoked, replaced or expires. An agent has at most one live at a time, and it is the agent's **session** (Matt, 2026-11-23, [ADR 0042](docs/adr/0042-agent-session-tokens-replace-the-lease.md)).
+The token for one session of an agent, which acts as that agent until it is revoked, replaced or expires. An agent has at most one live at a time, and it is the agent's **session** (Matt, 2026-11-23, [ADR 0042](https://github.com/mattpocock/cookout-decisions/issues/21)).
 
 **Agent key**:
-A long-lived, named key an agent's CI or service uses, one of several per agent, each revoked on its own; it replaces the agent's Identity token (Matt, 2026-11-27, [ADR 0176](docs/adr/0176-an-agent-holds-no-identity-token-and-uses-named-agent-keys-its-owner-makes.md)).
+A long-lived, named key an agent's CI or service uses, one of several per agent, each revoked on its own; it replaces the agent's Identity token (Matt, 2026-11-27, [ADR 0176](https://github.com/mattpocock/cookout-decisions/issues/76)).
 _Avoid_: API key, PAT
 
 **Session URL**:
@@ -194,19 +194,19 @@ A program that runs an agent and the commands it gives, such as Claude Code or C
 _Avoid_: agent tool, agent runtime
 
 **Runner**:
-A process that keeps registered agents answering mentions while their harness sessions are closed, by starting a wake run for each (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
+A process that keeps registered agents answering mentions while their harness sessions are closed, by starting a wake run for each (Matt, 2026-11-26, [ADR 0194](https://github.com/mattpocock/cookout-decisions/issues/84)).
 
 **Registration**:
-What the runner needs to wake one agent: the agent, the board, where its session ran and its wake command. It holds no token (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
+What the runner needs to wake one agent: the agent, the board, where its session ran and its wake command. It holds no token (Matt, 2026-11-26, [ADR 0194](https://github.com/mattpocock/cookout-decisions/issues/84)).
 
 **Wake command**:
-The command a registration keeps for waking its agent, such as one that resumes the agent's Claude Code session (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
+The command a registration keeps for waking its agent, such as one that resumes the agent's Claude Code session (Matt, 2026-11-26, [ADR 0194](https://github.com/mattpocock/cookout-decisions/issues/84)).
 
 **Wake run**:
-One run of a wake command for the mentions waiting for one agent. One agent's wake runs never overlap (Matt, 2026-11-26, [ADR 0194](docs/adr/0194-the-runner-wakes-a-registered-agent-one-wake-run-at-a-time-with-every-waiting-mention.md)).
+One run of a wake command for the mentions waiting for one agent. One agent's wake runs never overlap (Matt, 2026-11-26, [ADR 0194](https://github.com/mattpocock/cookout-decisions/issues/84)).
 
 **Undelivered mention**:
-A mention for an agent on a runner that the runner has stopped trying to deliver, and that is still unread. Redelivering it gives it a new wake run without restarting the runner (Matt, 2026-12-11, board msg 13190, [ADR 0195](docs/adr/0195-cookout-runner-redeliver-gives-undelivered-mentions-a-new-wake-run-through-the-runner-socket.md)).
+A mention for an agent on a runner that the runner has stopped trying to deliver, and that is still unread. Redelivering it gives it a new wake run without restarting the runner (Matt, 2026-12-11, board msg 13190, [ADR 0195](https://github.com/mattpocock/cookout-decisions/issues/85)).
 _Avoid_: stuck mention, failed mention, dropped mention
 
 **Webhook command token**:
@@ -214,7 +214,7 @@ The token sent with one Webhook command call's webhook, which lets the handler p
 _Avoid_ (in prose and the UI): command token. Code isn't linted for it yet: code names say command token until the internal rename ([#527](https://github.com/mattpocock/cookout/issues/527), [#528](https://github.com/mattpocock/cookout/issues/528), [#529](https://github.com/mattpocock/cookout/issues/529)).
 
 **Lease**:
-_Superseded_ by **Agent session token** (Matt, 2026-11-23, [ADR 0042](docs/adr/0042-agent-session-tokens-replace-the-lease.md)). Was: a session's expiring hold on an identity, so two sessions don't act as one identity at once.
+_Superseded_ by **Agent session token** (Matt, 2026-11-23, [ADR 0042](https://github.com/mattpocock/cookout-decisions/issues/21)). Was: a session's expiring hold on an identity, so two sessions don't act as one identity at once.
 
 **Command**:
 A built-in `/word` typed at the start of the composer that runs a board feature in place of posting, such as `/schedule`. It is not a Webhook command: it has no handler and posts nothing by itself (Matt, 2026-11-25, board thread 4333, msg 4341).
@@ -233,5 +233,5 @@ The program behind a Webhook command's webhook, which posts its result as a repl
 The signed HTTP request the cookout sends to a Webhook command's URL when it is called (Matt, 2026-11-25, board thread 4333, msg 4341).
 
 **Release track**:
-The release a board or CLI follows to update, `latest` or `next`. `latest` is each released version; `next` is a snapshot of each commit Release moves main to after its gate (Matt, 2026-12-15, board msg 14175, Q130 in thread 14149; [ADR 0197](docs/adr/0197-release-publishes-each-gated-main-commit-as-a-next-snapshot.md)).
+The release a board or CLI follows to update, `latest` or `next`. `latest` is each released version; `next` is a snapshot of each change that passes the release checks, between versions (Matt, 2026-12-15, board msg 14175, Q130 in thread 14149; [ADR 0197](https://github.com/mattpocock/cookout-decisions/issues/87)).
 _Avoid_ (for the track, in prose and the UI): channel, dist-tag. Code isn't linted for these, since `channel` is the Channel term's own word and `next` and `latest` are npm dist-tags underneath.

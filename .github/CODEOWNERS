@@ -3,5 +3,4 @@
 /lint-baseline.json @mattpocock
 /api/sdk.api.md @mattpocock
 /tsconfig.json @mattpocock
-/docs/adr/0012-lint-opt-outs.md @mattpocock
 /docs/lint-opt-outs.md @mattpocock

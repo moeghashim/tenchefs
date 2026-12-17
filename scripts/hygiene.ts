@@ -1,9 +1,7 @@
 import { SETTINGS_PAGE, configReads, settingsReferenceFindings } from "./lib/settings-reference.ts";
-import { duplicateNumbers, takenOnV1 } from "./lib/adr-numbers.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { MIGRATION_LISTS } from "./lib/migration-lists.ts";
 import type { SpawnSyncReturns } from "node:child_process";
-import { adrEdits } from "./lib/adr-append-only.ts";
 import { migrationsInserted } from "./lib/migrations-append-only.ts";
 import { mixedLocalActions } from "./lib/workflow-actions.ts";
 import { spawnSync } from "node:child_process";
@@ -76,63 +74,13 @@ const wikiCitations = () =>
     (file) => `${file} names the ${WIKI}. Cite a GitHub issue or PR instead.`,
   );
 
-function adrNumbers(): readonly string[] {
-  return duplicateNumbers(git(["ls-files", "docs/adr"]));
-}
-
-const STAGED = process.argv.includes("--staged");
-
-function stagedBase(): string {
-  const merging = git(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"]);
-  const [mergeBase = ""] = git(["merge-base", "origin/v1", "HEAD", ...merging]);
-  return mergeBase;
-}
-
 function comparedBase(): string {
-  if (STAGED) {
-    return stagedBase();
-  }
   const [mergeBase = ""] = git(["merge-base", "HEAD", "origin/v1"]);
   const [head = ""] = git(["rev-parse", "HEAD"]);
   if (mergeBase === head) {
     return "HEAD~";
   }
   return mergeBase;
-}
-
-function adrSides(): readonly string[] {
-  if (STAGED) {
-    return ["--cached", comparedBase()];
-  }
-  return [comparedBase()];
-}
-
-const ADRS = "docs/adr/*.md";
-
-function originalLines(file: string): readonly string[] {
-  const [added = ""] = git(["log", "--reverse", "--diff-filter=A", "--format=%H", "--", file]);
-  if (added === "") {
-    return [];
-  }
-  return git(["show", `${added}:${file}`]);
-}
-
-function appendOnlyAdrs(): readonly string[] {
-  const base = adrSides();
-  const changed = git(["diff", "--name-only", "--no-renames", "--diff-filter=M", ...base, "--", ADRS]);
-  const diff = git(["diff", "--no-renames", "--unified=0", "--no-color", ...base, "--", ADRS]);
-  return adrEdits({
-    diff: diff.join("\n"),
-    locked: new Set(git(["ls-tree", "--name-only", "origin/v1", "--", "docs/adr/"])),
-    originals: new Map(changed.map((file) => [file, originalLines(file)])),
-  });
-}
-
-function adrsTakenOnV1(): readonly string[] {
-  return takenOnV1({
-    added: git(["diff", "--name-only", "--no-renames", "--diff-filter=A", ...adrSides(), "--", ADRS]),
-    v1: git(["ls-tree", "--name-only", "origin/v1", "--", "docs/adr/"]),
-  });
 }
 
 function headList(file: string): string {
@@ -189,9 +137,6 @@ const failures = [
   ...envExample(),
   ...settingsPage(),
   ...wikiCitations(),
-  ...adrNumbers(),
-  ...appendOnlyAdrs(),
-  ...adrsTakenOnV1(),
   ...deployedMigrations(),
   ...v1Migrations(),
   ...workflowActions(),
