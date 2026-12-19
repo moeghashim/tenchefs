@@ -1,12 +1,14 @@
 # The Shirtat board on Render: one web service in frankfurt, SQLite on a 1 GB disk at /data.
 # Deployed from the deploy/chatat-board branch, which carries the "Shirtat board" name. Same shape as render.yaml.
+# Built from render.Dockerfile, as render.yaml is: upstream's Dockerfile installs the published npm package,
+# which has neither this board's name nor its Plan section. Render's Dockerfile Path setting must match.
 services:
   - type: web
     name: chatat-board
     runtime: docker
     repo: https://github.com/moeghashim/tenchefs
     branch: deploy/chatat-board
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./render.Dockerfile
     plan: 0.5c-512mb
     region: frankfurt
     numInstances: 1
