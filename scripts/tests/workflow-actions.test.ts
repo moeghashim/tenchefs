@@ -41,7 +41,7 @@ it("the repo's workflows run every local action from the workflow's own commit",
 it("refuses a local action run after checking out the chosen commit", { timeout: 10_000 }, () => {
   expect.hasAssertions();
   expect(mixedLocalActions([workflow(`${CHOSEN}${SETUP}`)])).toStrictEqual([
-    `release.yml: job pack, step 2 uses ./.github/actions/setup from the commit it checked out (ref: \${{ needs.choose.outputs.sha }}), not from the workflow's own commit. Add the step "Local actions from the workflow's commit" right after the checkout (docs/adr/0122-local-actions-come-from-the-workflows-own-commit.md).`,
+    `release.yml: job pack, step 2 uses ./.github/actions/setup from the commit it checked out (ref: \${{ needs.choose.outputs.sha }}), not from the workflow's own commit. Add the step "Local actions from the workflow's commit" right after the checkout (ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).`,
   ]);
 });
 

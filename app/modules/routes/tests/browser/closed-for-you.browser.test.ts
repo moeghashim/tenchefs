@@ -78,13 +78,13 @@ async function opened(page: Page): Promise<void> {
   await expect(rowOf(page, TEXTS.closed)).toBeVisible();
 }
 
-test("a closed thread's message for you has a grey bar and faint amber hazard stripes, and an open one keeps the accent bar and tint", async ({
+test("a closed thread's message for you has the plain closed look with no bar, stripes or tint, and an open one keeps the accent bar and tint", async ({
   page,
 }) => {
   await opened(page);
 
   expect([await lookOf(rowOf(page, TEXTS.closed)), await lookOf(rowOf(page, TEXTS.open))]).toStrictEqual([
-    { bar: "border", stripes: true, tint: false },
+    { bar: "none", stripes: false, tint: false },
     { bar: "mention-bar", stripes: false, tint: true },
   ]);
 });

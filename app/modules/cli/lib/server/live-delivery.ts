@@ -51,26 +51,44 @@ interface Asked {
   readonly unreadOf: Delivering["unreadOf"];
 }
 
-function liveFirst(asked: Asked) {
-  const { log, registration } = asked;
+type Attempt = Effect.Effect<Effect.Effect<Given>, never, LiveDeliveryNeeds>;
+
+function now(left: Effect.Effect<Given>): Effect.Effect<Effect.Effect<Given>> {
+  return Effect.map(left, Effect.succeed);
+}
+
+function attempted(asked: Asked, unreachable: (given: Given) => Effect.Effect<Given>) {
+  const { registration } = asked;
   const delivering = { ...asked, harness: liveDeliveryFor(registration) };
-  return (given: Given): Effect.Effect<Given, never, LiveDeliveryNeeds> =>
+  return (given: Given): Attempt =>
     Effect.flatMap(delivering.harness.reachOf(registration), (reach) => {
       if (reach.kind === "none") {
-        return Effect.as(log.record(registration.agent, { messages: idsOf(given), type: "woken" }), given);
+        return now(unreachable(given));
       }
       if (reach.kind === "closed") {
-        return fellBack(delivering, given)(reach.reason);
+        return now(fellBack(delivering, given)(reach.reason));
       }
       return Effect.matchEffect(reach.post(given), {
-        onFailure: fellBack(delivering, given),
-        onSuccess: () => afterPosting(delivering, given),
+        onFailure: (reason) => now(fellBack(delivering, given)(reason)),
+        onSuccess: () => Effect.succeed(afterPosting(delivering, given)),
       });
     });
+}
+
+function liveFirst(asked: Asked) {
+  function woken(given: Given): Effect.Effect<Given> {
+    return Effect.as(asked.log.record(asked.registration.agent, { messages: idsOf(given), type: "woken" }), given);
+  }
+  const attempt = attempted(asked, woken);
+  return (given: Given): Effect.Effect<Given, never, LiveDeliveryNeeds> => Effect.flatten(attempt(given));
+}
+
+function intoRunning(asked: Asked): (given: Given) => Attempt {
+  return attempted(asked, Effect.succeed);
 }
 
 function refusedAsBusy(registration: Registration): (output: string) => boolean {
   return liveDeliveryFor(registration).refusedAsBusy;
 }
 
-export { liveFirst, refusedAsBusy };
+export { intoRunning, liveFirst, refusedAsBusy };

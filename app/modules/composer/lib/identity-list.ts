@@ -1,8 +1,8 @@
 import type { BoardStore, IdentityCalls } from "../../board/index.ts";
-import type { ChannelName, Identity, IdentityName } from "../../sdk/index.ts";
+import type { ChannelName, Identity, IdentityName, Role } from "../../sdk/index.ts";
+import { identityList, roleList } from "../../board/index.ts";
 import { channelNamesOf } from "./channel-names.ts";
 import { channelPosters } from "./channel-posters.ts";
-import { identityList } from "../../board/index.ts";
 
 type IdentityStore = Pick<
   BoardStore,
@@ -12,6 +12,7 @@ type IdentityStore = Pick<
 interface IdentityList {
   readonly identities: () => readonly Identity[];
   readonly channels: () => readonly ChannelName[];
+  readonly roles: () => readonly Role[];
   readonly show: () => () => void;
   readonly onChange: (refresh: () => void) => void;
   readonly refresh: () => void;
@@ -52,12 +53,14 @@ function createIdentityList(boardStore: IdentityStore): IdentityList {
     },
     posters: (channel) => channelPosters({ channel, store: boardStore }),
     refresh,
+    roles: () => roleList(boardStore.snapshot()),
     show: () => {
       if (!watchingWebhookCommands) {
         watchingWebhookCommands = true;
         boardStore.subscribeShowing("webhookCommands")(refresh);
         boardStore.subscribeShowing("channels")(refresh);
         boardStore.subscribeShowing("subscriptions")(refresh);
+        boardStore.subscribeShowing("roles")(refresh);
       }
       return boardStore.subscribeShowing("identities")(() => {
         checked();

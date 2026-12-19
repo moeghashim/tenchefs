@@ -7,7 +7,7 @@
  * sit behind the server's token gate.
  */
 import { Caller, requireAdmin } from "../identities/server.ts";
-import type { Channel, ChannelName } from "./index.ts";
+import type { Channel, ChannelName, ListedChannel } from "./index.ts";
 import {
   ChannelResponseSchema,
   CreateChannelRequestSchema,
@@ -18,7 +18,7 @@ import {
 } from "./lib/server/wire.ts";
 import { Context, DateTime, Effect, Layer, PubSub } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import { channelExists, deletedChannelName, describing, missingChannel } from "./lib/server/rules.ts";
+import { channelExists, deletedChannelName, describing, listedFrom, missingChannel } from "./lib/server/rules.ts";
 import { channelPath, channelRestorePath, channelsPath, isChannelName } from "./index.ts";
 import type { Refusal } from "../http/index.ts";
 import type { Route } from "../http/server.ts";
@@ -99,8 +99,15 @@ function channelsOn({
         }
         return yield* Effect.fail(missingChannel(name));
       }),
-    list: Effect.suspend(() => storage.listChannels()),
-    listSubscribed: (identity) => storage.listSubscribedChannels(identity.name),
+    list: (caller, query) =>
+      Effect.gen(function* listChannels() {
+        const subscribed = yield* storage.listSubscribedChannels(caller.name);
+        if (query.subscribed === "true") {
+          return listedFrom({ channels: subscribed, subscribed });
+        }
+        const channels = yield* storage.listChannels();
+        return listedFrom({ channels, subscribed });
+      }),
     remove: (name) =>
       changing(name, (channel) =>
         Effect.flatMap(DateTime.now, (now) => storage.deleteChannel(channel, isoTimeOf(now))),
@@ -135,10 +142,14 @@ export interface ChannelsService {
   readonly created: Effect.Effect<PubSub.Subscription<CreatedChannel>, never, Scope.Scope>;
   /** Every channel deleted from now on, for as long as the scope lasts: the live stream sends each as a `channel-deleted` event. */
   readonly deleted: Effect.Effect<PubSub.Subscription<Channel>, never, Scope.Scope>;
-  /** Every channel, sorted by name. */
-  readonly list: Effect.Effect<readonly Channel[], StorageUnavailable>;
-  /** The channels `identity` subscribes to, sorted by name. */
-  readonly listSubscribed: (identity: Caller["Service"]) => Effect.Effect<readonly Channel[], StorageUnavailable>;
+  /**
+   * Every channel, or for `subscribed: "true"` only the ones `caller` subscribes to, sorted by name, each with whether
+   * `caller` subscribes to it.
+   */
+  readonly list: (
+    caller: Caller["Service"],
+    query: typeof ListChannelsQuerySchema.Type,
+  ) => Effect.Effect<readonly ListedChannel[], StorageUnavailable>;
   /** The channel named `name`. Refuses with 404 `channel_not_found` when there is none. */
   readonly get: (name: string) => Effect.Effect<Channel, Refusal | StorageUnavailable>;
   /**
@@ -224,12 +235,9 @@ export const channelRoutes: readonly Route<Caller | Channels>[] = [
           Effect.provideService(HttpServerRequest.ParsedSearchParams, search),
         );
         const service = yield* Channels;
-        const respond = HttpServerResponse.schemaJson(ListChannelsResponseSchema);
-        if (query.subscribed === "true") {
-          const caller = yield* Caller;
-          return yield* respond({ channels: yield* service.listSubscribed(caller) });
-        }
-        return yield* respond({ channels: yield* service.list });
+        const caller = yield* Caller;
+        const channels = yield* service.list(caller, query);
+        return yield* HttpServerResponse.schemaJson(ListChannelsResponseSchema)({ channels });
       }),
     method: "GET",
     path: channelsPath,

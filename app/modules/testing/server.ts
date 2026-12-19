@@ -5,9 +5,9 @@
  * admin made with no Identity token and logged in by a session from a login link (`adminSession`, and
  * `adminLogsInAgain` for a fresh one after the clock has moved past its expiry), and identities seeded through `Storage`, both storage
  * Layers on fresh stores, a store that is unusable). `assetStoreLayers` are the asset store Layers on fresh stores, S3 on
- * a fresh bucket in the `s3` project's throwaway container, and `s3ServeSettings` puts `cookout serve` on one. `freshSqliteQueryPlans` and `freshPostgresQueryPlans` run work on a fresh
+ * a fresh bucket in the `s3` project's throwaway container, and `s3ServeSettings` puts `cookout board start` on one. `freshSqliteQueryPlans` and `freshPostgresQueryPlans` run work on a fresh
  * SQLite or Postgres store and return the query plan of each statement it ran. It runs `cookout`
- * command lines in the test's own process, `serve` included, with their
+ * command lines in the test's own process, `board start` included, with their
  * output captured, and runs the `cookout` binary as a process only where a
  * test is about the process itself, since each spawn costs a cold start. That process, and the fake wake command's,
  * is a bundle the `server` project's global setup builds from the current source once per test run (#1158), not the package's `dist/`, which a run can't tell is current, nor the web tests' server bundle, which the two projects' setups would race to build, nor only on CI, which would let a local run and a CI run differ;
@@ -20,7 +20,7 @@
  * `cliLogIn` runs `cookout login` and approves its code as a given person, and
  * `freshStateFolder`, `agentSessionStateFiles` and `writeAgentSessionStates` make and
  * read a CLI session's agent session state folder. `builtWebFolder` stands in for
- * the Vite build that `cookout serve` serves at `/`. A test cookout comes
+ * the Vite build that `cookout board start` serves at `/`. A test cookout comes
  * with its own webhook fake, `webhook`, for a command to deliver its calls to,
  * and `pendingDeliveries` reads the deliveries its storage holds as pending. `restartServerAfter` stops the server,
  * runs an effect while it is down (moving the `TestClock` on, say) and boots it again on the same storage;
@@ -33,9 +33,14 @@
  * nothing more and every later request waits for ever.
  * `pastOwnPresence` reads an all-channels feed past its own caller coming online, and `watchingAllChannels` opens one so.
  * `wakingAgents` joins agents with the fake wake command, or a command of their own such as `printingWakeCommand`'s
- * (a shell that prints so many bytes and acks nothing, with no Node cold start), and starts a runner for them, and `runnerEventsIn` and
+ * (a shell that prints so many bytes and acks nothing, with no Node cold start), and starts a runner for them, with
+ * more environment and `runner start` arguments if given, and `runnerEventsIn` and
  * `untilRunnerEvents` read its event log through `cookout runner logs`. `claudeCodeHome` makes a fake Claude Code
- * config folder: a session file and a real inbox socket the test reads from, and `sentLine` and `inboxJson` read a line it got.
+ * config folder: a session file and a real inbox socket the test reads from, its `runningAs` rewrites the session file
+ * with another pid, as a session that opens or closes does, and `sentLine` and `inboxJson` read a line it got.
+ * `fakeSystemdRun` writes a `systemd-run` that caps a wake run's memory as a systemd user scope would, for the
+ * runner's `PATH`, and `allocatingWakeCommand` is a wake command that holds so many bytes until it is stopped. `stubSystemdRun` writes
+ * one from a script and file mode of the test's own, such as one that exits 1 or can't be run.
  * `silentConnection` connects to a server and sends nothing. `cuttableRelay`,
  * from the http module, is a link a test can cut and restore, from another
  * process too, as the browser tests do.
@@ -86,6 +91,7 @@ export {
   fakeWakeCommand,
   printingWakeCommand,
   startRunner,
+  startRunnerWith,
 } from "./lib/server/runner.ts";
 export {
   type CookoutRunLine,
@@ -113,8 +119,17 @@ export {
   runnerEventsOf,
   untilRunnerEvents,
   wakingAgents,
+  wakingAgentsWith,
 } from "./lib/server/runner-events.ts";
 export { type BoardAgent, type WakeBoard, WAKE_CHANNEL, boardAgent, wakeBoard } from "./lib/server/wake-board.ts";
+export { type Redelivery, redeliverOn } from "./lib/server/redeliver.ts";
+export {
+  type FakeSystemdRun,
+  type SystemdRunStub,
+  allocatingWakeCommand,
+  fakeSystemdRun,
+  stubSystemdRun,
+} from "./lib/server/memory-cap.ts";
 export { joinWaking, mention, mentions, registerWaking, repliesTo, startsIn } from "./lib/server/wake-agents.ts";
 export {
   type ClaudeCodeHome,

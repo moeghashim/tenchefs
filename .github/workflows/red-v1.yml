@@ -1,6 +1,6 @@
 name: Red v1
 
-# What happens on a red v1 (#638, docs/adr/0128-a-red-v1-is-reverted-after-30-minutes.md). When
+# What happens on a red v1 (#638, ADR 0128, https://github.com/mattpocock/cookout-decisions/issues/53). When
 # Check completes on v1, and every 5 minutes, scripts/red-v1.ts reads v1's Check runs and history
 # and decides (scripts/lib/red-v1.ts):
 #

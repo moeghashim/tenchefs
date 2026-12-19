@@ -69,7 +69,8 @@ export default {
   meta: {
     hasSuggestions: true,
     messages: {
-      comment: "Delete this comment: a tautology, excuse, or stale note goes; a decision record moves to an ADR.",
+      comment:
+        "Delete this comment: a tautology, excuse, or stale note goes; a decision record moves to a decision issue (docs/agents/decisions.md).",
       remove: "Delete the comment.",
     },
     schema: [{ additionalProperties: false, properties: { allowInterfaceJsDoc: { type: "boolean" } }, type: "object" }],

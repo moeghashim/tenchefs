@@ -69,6 +69,16 @@ it.effect("cookout inbox prints the caller's open deactivation offers, and cooko
   }).pipe(Effect.provide(services)),
 );
 
+it.effect("in a terminal, cookout inbox prints the offer's text", () =>
+  Effect.gen(function* inboxOfferLine() {
+    const { env } = yield* adaOwnsAQuietAgent;
+    yield* lastQuietSecond;
+    const shown = yield* runCookout({ args: ["inbox"], env, stdoutTerminal: true });
+
+    expect(shown.stdout).toContain(`${OFFER_TEXT} (deactivation offer `);
+  }).pipe(Effect.provide(services)),
+);
+
 it.effect("cookout watch prints a line for a deactivation offer as it is raised", () =>
   Effect.gen(function* watchOffer() {
     const { env } = yield* adaOwnsAQuietAgent;

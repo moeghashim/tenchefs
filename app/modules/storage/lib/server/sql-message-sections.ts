@@ -3,12 +3,14 @@ import type { SqlDatabase } from "./adapters/sql-database.ts";
 import { sqlChannelPages } from "./channel-pages-sqlite.ts";
 import { sqlChannels } from "./channels.ts";
 import { sqlReactions } from "./reactions-sqlite.ts";
+import { sqlRoles } from "./roles-sql.ts";
 import { sqlWebhookCommandCalls } from "./command-calls.ts";
 
 type SqlMessageSections = ReturnType<typeof sqlChannels> &
   ReturnType<typeof sqlChannelPages> &
   ReturnType<typeof sqlMessages> &
   ReturnType<typeof sqlReactions> &
+  ReturnType<typeof sqlRoles> &
   ReturnType<typeof sqlWebhookCommandCalls>;
 
 function sqlMessageSections(db: SqlDatabase): SqlMessageSections {
@@ -17,6 +19,7 @@ function sqlMessageSections(db: SqlDatabase): SqlMessageSections {
     ...sqlChannelPages(db),
     ...sqlMessages(db),
     ...sqlReactions(db),
+    ...sqlRoles(db),
     ...sqlWebhookCommandCalls({ appendMessage: appenderOf(db), db }),
   };
 }

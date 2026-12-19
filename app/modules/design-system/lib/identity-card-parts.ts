@@ -22,6 +22,7 @@ interface IdentityCardParts {
   readonly deactivated: boolean;
   readonly profileHref: string;
   readonly broughtInBy: IdentityCardLink | null;
+  readonly roles: readonly string[];
 }
 
 interface IdentityCardSource {
@@ -36,7 +37,7 @@ interface IdentityCardTriggerParts {
   readonly children: ReactNode;
 }
 
-type IdentityCardComposerParts = ((name: string) => void) | null;
+type IdentityCardComposerParts = ((names: readonly string[]) => void) | null;
 
 interface IdentityCardControl {
   readonly mark: string;

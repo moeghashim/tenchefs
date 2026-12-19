@@ -1,4 +1,4 @@
-import type { InboxAlert, LoginAlert, OfflineAlert, PublicId, TriggerFailure } from "../../sdk/index.ts";
+import type { InboxAlert, LoginAlert, OfflineAlert, PublicId, TriggerFailure, UpdateAlert } from "../../sdk/index.ts";
 import { answerTextOf } from "./trigger-answer.ts";
 import { timeOf } from "../../format/index.ts";
 
@@ -53,6 +53,10 @@ function backTextOf({ ago, alert }: Back): string {
 
 function isLoginAlert(alert: InboxAlert): alert is LoginAlert {
   return "login" in alert;
+}
+
+function isUpdateAlert(alert: InboxAlert): alert is UpdateAlert {
+  return "update" in alert;
 }
 
 function whereOf(kind: "web" | "cli", where: string): string {
@@ -110,4 +114,4 @@ function sessionTextOf({ login }: LoginAlert): string {
   return ` · ${TEXT.live}`;
 }
 
-export { alertTextOf, backTextOf, isLoginAlert, liveSessionOf, loginTextOf, sessionTextOf };
+export { alertTextOf, backTextOf, isLoginAlert, isUpdateAlert, liveSessionOf, loginTextOf, sessionTextOf };

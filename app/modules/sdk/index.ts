@@ -13,6 +13,7 @@ import type {
   InboxHistoryQuery,
   InboxHistoryResponse,
   InboxResponse,
+  InboxSummaryResponse,
   MarkUnreadResponse,
   ReadPositionsResponse,
   SubscriptionResponse,
@@ -43,10 +44,10 @@ import type {
   ListIdentitiesResponse,
 } from "../identities/index.ts";
 import type { EventStream, WatchOptions } from "./lib/events.ts";
+import { channelCalls, roleCalls } from "./lib/channels.ts";
 import { eventCalls, eventOf } from "./lib/events.ts";
 import type { HealthResponse } from "../http/index.ts";
 import { agentSessionCalls } from "./lib/agent-sessions.ts";
-import { channelCalls } from "./lib/channels.ts";
 import { commandCalls } from "./lib/commands.ts";
 import { connectionFor } from "./lib/request.ts";
 import { identityCalls } from "./lib/identities.ts";
@@ -59,7 +60,15 @@ export type {
   ChannelResponse,
   CreateChannelRequest,
   ListChannelsResponse,
+  ListedChannel,
   UpdateChannelRequest,
+  AddRoleMemberRequest,
+  CreateRoleRequest,
+  ListRolesResponse,
+  RenameRoleRequest,
+  Role,
+  RoleName,
+  RoleResponse,
 } from "./lib/channels.ts";
 export type * from "./lib/command-types.ts";
 export type { HealthResponse, SchemaProblem } from "../http/index.ts";
@@ -179,6 +188,13 @@ export type CookoutClient = CallGroups &
      */
     readonly inbox: () => Promise<InboxResponse>;
     /**
+     * `GET /v1/inbox/summary`: the same inbox as `inbox`, counted, with no messages: `forYou` (the web sidebar's Inbox
+     * badge number: items for you and every unread notice), `activity` (the other items), the items by reason, and a
+     * count for each of `nudges`, `alerts`, `deactivationOffers`, `deactivatedQuietAgents` and `agentJoinRequests`.
+     * A message with several reasons counts once in `forYou`, `activity` and `items.total`. Reading it changes nothing.
+     */
+    readonly inboxSummary: () => Promise<InboxSummaryResponse>;
+    /**
      * `GET /v1/inbox/history`: a page of the caller's inbox history, newest first: every message in its inbox for at
      * least one reason as things stand now (current follows and subscriptions), read or not, each once with every
      * reason and `read`. The newest `limit` (default 50, 1–200), or those before `before`; page back by passing the
@@ -270,6 +286,7 @@ export function createCookoutClient(options: CookoutClientOptions = {}): Cookout
   return {
     ...identityCalls(server),
     ...channelCalls(server),
+    ...roleCalls(server),
     ...messageCalls(server),
     ...agentSessionCalls(server),
     ...inboxCalls(server),

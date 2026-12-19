@@ -17,7 +17,9 @@ interface RoutePanesProps {
   readonly stores: Stores;
 }
 
-type PeopleRoute = Extract<Route, { readonly name: "people" | "profile" }>;
+type PeopleRoute = Extract<Route, { readonly name: "people" | "agents" | "profile" | "roles" | "role" }>;
+
+const MEMBERS: ReadonlySet<Route["name"]> = new Set(["people", "agents", "profile", "roles", "role"]);
 
 type ChannelRoute = Extract<Route, { readonly name: "channel" | "thread" }>;
 
@@ -28,7 +30,7 @@ function isPage(route: Route): route is PageRoute {
 }
 
 function isPeople(route: Route): route is PeopleRoute {
-  return route.name === "people" || route.name === "profile";
+  return MEMBERS.has(route.name);
 }
 
 function isChannel(route: Route): route is ChannelRoute {
@@ -51,6 +53,7 @@ export function RoutePanes(props: RoutePanesProps): ReactNode {
         keymap={stores.keymap}
         layout={stores.layout}
         me={props.me}
+        roleEditing={stores.roleEditing}
         route={route}
       />
     );

@@ -86,7 +86,9 @@ it("a close by another identity folds the thread live, and a reopen unfolds it",
   await close();
 });
 
-it("a reply by another identity unfolds a closed thread live, and its bar goes", { timeout: 5000 }, async () => {
+it("a reply by another identity unfolds a closed thread live in its place, and its bar goes", {
+  timeout: 5000,
+}, async () => {
   expect.hasAssertions();
 
   const posted = await postedIn({ channel: "web-close-live-reply", closed: [], texts: TEXTS });
@@ -99,7 +101,7 @@ it("a reply by another identity unfolds a closed thread live, and its bar goes",
   await closedLive(posted, threadHeard);
   await repliedLive(posted, threadHeard);
 
-  await feedShows(["Before.", "After.", "Deploy?"]);
+  await feedShows(UNFOLDED);
   await inThread().findByRole("button", { name: "Close thread" });
 
   expect(inThread().queryByRole("button", { name: "Reopen thread" })).toBeNull();

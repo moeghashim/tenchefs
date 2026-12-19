@@ -35,6 +35,16 @@ it("passes a branch cut before the newest deploy that changed no migrations", { 
   expect(hygiene(dir)).toStrictEqual({ status: PASSED, stderr: "" });
 });
 
+it("passes a branch that changes a shipped file and adds no changeset", { timeout: 10_000 }, () => {
+  expect.hasAssertions();
+
+  const { dir } = deployedTwice();
+  git(dir, "checkout", "-q", "-b", "ticket-1");
+  commit(dir, ["api/sdk.api.md", "first\n"]);
+
+  expect(hygiene(dir)).toStrictEqual({ status: PASSED, stderr: "" });
+});
+
 it("refuses a branch that contains no deploy tag", { timeout: 10_000 }, () => {
   expect.hasAssertions();
 

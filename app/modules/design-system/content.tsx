@@ -7,8 +7,12 @@
  * - `PresenceDot` is filled in the online colour while online, a hollow grey ring while offline, a ring in the accent with a dot in its middle for the owner's warning ("Offline, went offline unexpectedly"), named for a screen reader and as a tooltip ("Offline, last seen 5 minutes ago"), as a `Suggestions` option shows it beside the name.
  * - `Author` is a message's avatar and name (a display name, with the `@name` muted beside it), with an `agent` tag for an agent.
  * - `Tag` is one such small tag, such as `admin`.
+ * - `RoleChips` is a named list of an identity's roles, each a small rounded chip of its name after an `@` icon (the name itself drawn without `@`); with no roles it draws nothing.
+ * - `RoleRow` is a link to a role in a list: an `@` icon, its name with any `automatic` tag, a muted detail line (its member count and who created it), and its members' tiny avatars.
  * - `IdentityLink` is the logged-in identity's avatar and name as a link, highlighted when open.
  * - `IdentityRow` is a link to an identity, with its avatar, name, any tags and a muted detail line, highlighted when open.
+ * - `MemberRow` is an `IdentityRow` with, given `remove`, a quiet text button "Remove" at its right, named by `remove.label`, such as a role member's Remove.
+ * - `RoleTitle` is the head of one role's page: a "←" link back (`backHref`, named `backLabel`), then on one row the role's `@` icon as a square tile (the only place a role shows an `@`), its name large and bold as a heading with a muted `detail` line under it, and any `children` (such as Rename and Delete) at the right, centred on the row, with a line under it.
  * - `ProfileFrame` is one identity's whole profile, filling its panel: its `Profile` pinned on top, then its `ProfileSections`.
  * - `ProfileSections` holds a profile's `ProfileSection`s, with more space between them than inside each, and scrolls them under the `Profile` when they don't fit, so the page itself never scrolls.
  * - `Profile` is one identity's large avatar beside its `ProfileName`, its details and any control for the avatar, at the top of its `ProfileFrame`.
@@ -47,9 +51,13 @@ export {
   Pill,
   Skeleton,
   Tag,
+  RoleChips,
+  RoleRow,
   IdentityLink,
   DateText,
   IdentityRow,
+  MemberRow,
+  RoleTitle,
   Profile,
   ProfileFrame,
   ProfileSections,
@@ -58,3 +66,4 @@ export {
   AvatarImages,
 } from "./lib/content.ts";
 export type { AvatarImage, AvatarImageSource } from "./lib/avatar-parts.ts";
+export type { RoleRowMember } from "./lib/members-parts.ts";

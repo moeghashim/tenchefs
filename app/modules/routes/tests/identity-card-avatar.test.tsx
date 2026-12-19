@@ -15,6 +15,7 @@ const CARD: IdentityCardParts = {
   name: NAME,
   presence: null,
   profileHref: `#/people/${NAME}`,
+  roles: [],
 };
 
 function sourceOf(card: IdentityCardParts): IdentityCardSource {

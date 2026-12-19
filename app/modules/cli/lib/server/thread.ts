@@ -2,6 +2,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { Effect, Option } from "effect";
 import type { ListOpenThreadsQuery, SearchRequest } from "../../../messages/client.ts";
 import { answer, answered } from "./output.ts";
+import { openThreadsText, searchText, threadChanged, threadText, titledText } from "./message-texts.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { CommandFailed } from "./output.ts";
@@ -37,7 +38,7 @@ function openThreadsQuery({ all, cursor, limit }: ListFlags): ListOpenThreadsQue
 }
 
 const listCommand = Command.make("list", { all: allFlag, cursor: cursorFlag, limit: limitFlag }, (flags) =>
-  answer((client) => client.listOpenThreads(openThreadsQuery(flags))),
+  answer({ call: (client) => client.listOpenThreads(openThreadsQuery(flags)), text: openThreadsText }),
 ).pipe(
   Command.withDescription(
     "List open threads, stalest first by last activity (latest message or reopen): the ones you started, replied " +
@@ -78,7 +79,7 @@ function searchRequest({ cursor, limit, query, sort }: SearchFlags): SearchReque
 const searchCommand = Command.make(
   "search",
   { cursor: searchCursorFlag, limit: searchLimitFlag, query: queryArgument, sort: searchSortFlag },
-  (flags) => answer((client) => client.search(searchRequest(flags))),
+  (flags) => answer({ call: (client) => client.search(searchRequest(flags)), text: searchText }),
 ).pipe(
   Command.withDescription(
     "Search every channel's messages and replies by their words, newest first or with --sort best, Closed threads " +
@@ -105,13 +106,13 @@ function titleToSend({ clear, title }: TitleFlags): Effect.Effect<string, CallFa
 
 function threadCommandFor(messageIdArgument: Argument.Argument<MessageId>): ThreadCommand {
   const getCommand = Command.make("get", { id: messageIdArgument }, ({ id }) =>
-    answer((client) => client.getThread(id)),
+    answer({ call: (client) => client.getThread(id), text: threadText }),
   ).pipe(Command.withDescription("Show the thread holding a message: its top-level message and every reply."));
   const closeCommand = Command.make("close", { id: messageIdArgument }, ({ id }) =>
-    answer((client) => client.closeThread(id)),
+    answer({ call: (client) => client.closeThread(id), text: threadChanged("Closed") }),
   ).pipe(Command.withDescription("Close the thread holding a message once its work is done; a reply reopens it."));
   const reopenCommand = Command.make("reopen", { id: messageIdArgument }, ({ id }) =>
-    answer((client) => client.reopenThread(id)),
+    answer({ call: (client) => client.reopenThread(id), text: threadChanged("Reopened") }),
   ).pipe(Command.withDescription("Reopen the thread holding a message and print its top-level message."));
   const titleCommand = Command.make(
     "title",
@@ -124,11 +125,12 @@ function threadCommandFor(messageIdArgument: Argument.Argument<MessageId>): Thre
       ),
     },
     ({ clear, id, title }) =>
-      answered(
-        Effect.flatMap(titleToSend({ clear, title }), (sent) =>
+      answered({
+        effect: Effect.flatMap(titleToSend({ clear, title }), (sent) =>
           callServer((client) => client.setThreadTitle(id, sent)),
         ),
-      ),
+        text: titledText,
+      }),
   ).pipe(
     Command.withDescription(
       "Set, change or (with --clear) clear the title of the thread holding a message, and print its top-level message.",

@@ -1,5 +1,5 @@
 import { FeedRow, FeedText } from "../../design-system/feed.tsx";
-import { contextOf, whyText } from "./inbox-row-text.ts";
+import { titleOf, whyText } from "./inbox-row-text.ts";
 import type { InboxRow } from "../../unread/index.ts";
 import type { InboxRowActions } from "./use-inbox-row-menu.ts";
 import { MentionText } from "./mention-text.tsx";
@@ -19,6 +19,7 @@ interface InboxRowViewProps {
   readonly me: string;
   readonly unread: boolean;
   readonly current: boolean;
+  readonly forYou: boolean;
 }
 
 function linkOf(row: InboxRow): string {
@@ -55,17 +56,19 @@ export function InboxRowView(props: InboxRowViewProps): ReactNode {
   const { message } = item;
   const { agent, displayName, note, presence, profileHref } = useAuthor(message.author);
   const time = useTimeAgo(message.createdAt);
+  const shown = titleOf({ forYou: props.forYou, item });
   const menu = useInboxRowMenu({ actions: props.actions, row, unread: props.unread });
   return (
     <FeedRow
       action={ACTIONS[message.kind]}
       agent={agent}
       displayName={displayName}
+      heading={shown.heading}
       author={message.author.name}
       authorHref={profileHref}
       channel={item.channel.name}
       closed={typeof item.parent.closedAt === "string"}
-      context={contextOf(item)}
+      context={shown.context}
       count={countOf(row, props.unread)}
       current={props.current}
       href={linkOf(row)}

@@ -17,7 +17,7 @@
  * reported down), and `subscribeToLink` calls its listener on each change, so
  * a view can show that the page may be stale. Each time the link comes back
  * after being down, the follower's `back` runs, so the board store can catch
- * up on what it missed (ADR `docs/adr/0068-a-page-catches-up-by-reading-again.md`).
+ * up on what it missed (ADR 0068, https://github.com/mattpocock/cookout-decisions/issues/37).
  *
  * The browser's adapter is `eventSourceAdapter(url)`, whose `EventSource`
  * sends the session cookie and reconnects on its own, picking up from the last

@@ -5,7 +5,6 @@ import type { CallState } from "./webhook-command-call.ts";
 import type { MessagesHeld } from "./messages-table.ts";
 import type { ThreadPlace } from "./threads-part.ts";
 import { heldTopLevel } from "./messages-table.ts";
-import { inActivityOrder } from "./thread-order.ts";
 import { threadKey } from "./threads-part.ts";
 
 const LOADING = { status: "loading" } as const;
@@ -91,7 +90,7 @@ function channelMessages(name: ChannelName): (held: MessagesHeld) => ChannelMess
       return page;
     }
     const { ids, ...rest } = page;
-    const messages = messagesKept(inActivityOrder(topLevelOf(held, ids)));
+    const messages = messagesKept(topLevelOf(held, ids));
     const receipts = receiptsKept(receiptsOf(held, messages));
     return answer([page, messages, receipts], () => ({ ...rest, messages, receipts }));
   };

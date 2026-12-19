@@ -78,7 +78,7 @@ async function tabbedIntoSidebar(page: Page): Promise<void> {
 
   await page.keyboard.press("ArrowDown");
 
-  await expect(inSidebar(page).getByRole("link", { exact: true, name: "People & agents" })).toBeFocused();
+  await expect(inSidebar(page).getByRole("link", { exact: true, name: "Members" })).toBeFocused();
 }
 
 async function tabbedOutPastEdge(page: Page): Promise<void> {

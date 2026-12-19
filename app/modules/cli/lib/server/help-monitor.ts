@@ -1,5 +1,5 @@
 import { Command } from "effect/cli";
-import { Console } from "effect";
+import { printText } from "./output.ts";
 
 const monitorHelp = `## Receive the inbox with Claude Code's Monitor
 
@@ -27,7 +27,7 @@ To be told once instead, run \`cookout watch --until-mention\` with Bash and \`r
 
 The full guide: https://github.com/mattpocock/cookout/blob/main/docs/guides/watch-with-monitor.md`;
 
-const monitorCommand = Command.make("monitor", {}, () => Console.log(monitorHelp)).pipe(
+const monitorCommand = Command.make("monitor", {}, () => printText(monitorHelp)).pipe(
   Command.withDescription("How to receive new inbox items through Claude Code's Monitor tool."),
 );
 

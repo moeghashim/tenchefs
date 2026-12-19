@@ -19,6 +19,7 @@ import type { Route } from "../paths/index.ts";
 const NONE = 0;
 
 const FIXED: Readonly<Record<Exclude<Route["name"], "channel" | "profile" | "schedules" | "thread">, string>> = {
+  agents: "Agents",
   approve: "Approve a device",
   inbox: "Inbox",
   login: "Logged in",
@@ -26,6 +27,8 @@ const FIXED: Readonly<Record<Exclude<Route["name"], "channel" | "profile" | "sch
   missing: "Nothing here",
   people: "People",
   plan: "Plan",
+  role: "Role",
+  roles: "Roles",
   settings: "Settings",
   "setup-link": "Set up",
 };

@@ -7,9 +7,6 @@ const MARKS: Readonly<Record<MessageItemParts["mark"], string>> = {
   open: "bg-accent",
 };
 
-const CLOSED_FOR_YOU =
-  "shadow-[inset_2px_0_0_var(--color-border)] bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-mention-bar)_7%,transparent)_0_10px,transparent_10px_20px)]";
-
 const TITLED_BAR = "shadow-[inset_3px_0_0_var(--color-muted-foreground)]";
 
 const TITLED_MARKS: Readonly<Record<MessageItemParts["mark"], string>> = {
@@ -19,21 +16,19 @@ const TITLED_MARKS: Readonly<Record<MessageItemParts["mark"], string>> = {
   open: `flex-wrap ${TITLED_BAR} ${MARKS.open}`,
 };
 
-function closedForYouOf(title: string | null): string {
-  if (title === null) {
-    return CLOSED_FOR_YOU;
+function shownMarkOf(parts: Pick<MessageItemParts, "closed" | "mark">): MessageItemParts["mark"] {
+  if (parts.closed && parts.mark === "for-you") {
+    return "none";
   }
-  return `flex-wrap ${CLOSED_FOR_YOU}`;
+  return parts.mark;
 }
 
 function markOf(parts: Pick<MessageItemParts, "closed" | "mark" | "title">): string {
-  if (parts.closed && parts.mark === "for-you") {
-    return closedForYouOf(parts.title);
-  }
+  const mark = shownMarkOf(parts);
   if (parts.title === null) {
-    return MARKS[parts.mark];
+    return MARKS[mark];
   }
-  return TITLED_MARKS[parts.mark];
+  return TITLED_MARKS[mark];
 }
 
 function spacingOf(parts: Pick<MessageItemParts, "grouped" | "spaced">): string {

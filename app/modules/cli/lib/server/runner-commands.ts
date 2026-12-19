@@ -1,8 +1,10 @@
 import { Argument, Command, Flag } from "effect/cli";
-import { Array as Arr, Console, Effect, Option } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import { SESSION_ID_PLACEHOLDER, registerHere, unregister } from "./registrations.ts";
-import { answered, printAnswer, printLine, refused } from "./output.ts";
+import { answered, printAnswer, printLine, printLines, printText, refused, stillJson } from "./output.ts";
 import { runnerStatus, statusLines } from "./runner-state.ts";
+import type { Redelivered } from "./runner-socket.ts";
+import { redeliverVia } from "./runner-socket.ts";
 import { runnerEvents } from "./runner-log.ts";
 
 const wakeCommandArgument = Argument.String("wake-command").pipe(
@@ -14,7 +16,7 @@ const wakeCommandArgument = Argument.String("wake-command").pipe(
 );
 
 const registerCommand = Command.make("register", { wake: wakeCommandArgument }, ({ wake }) =>
-  answered(registerHere(wake)),
+  answered({ effect: registerHere(wake), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Register this joined harness session with the runner: cookout runner register -- " +
@@ -29,7 +31,7 @@ const agentArgument = Argument.String("agent").pipe(
 );
 
 const unregisterCommand = Command.make("unregister", { agent: agentArgument }, ({ agent }) =>
-  answered(unregister(agent)),
+  answered({ effect: unregister(agent), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "Delete the agent's registration: a running runner closes that agent's live connection and starts no more " +
@@ -43,9 +45,9 @@ const jsonFlag = Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDes
 function printStatus(json: boolean) {
   return (status: Effect.Success<typeof runnerStatus>): Effect.Effect<void> => {
     if (json) {
-      return printAnswer(status);
+      return printAnswer({ text: stillJson, value: status });
     }
-    return Effect.forEach(statusLines(status), (line) => Console.log(line), { concurrency: 1, discard: true });
+    return Effect.forEach(statusLines(status), printText, { concurrency: 1, discard: true });
   };
 }
 
@@ -75,16 +77,62 @@ const logsCommand = Command.make("logs", { agent: logsAgentArgument }, ({ agent 
     const shown = Arr.filter(events, (event) =>
       Option.match(agent, { onNone: () => true, onSome: (name) => event.agent === name }),
     );
-    yield* Effect.forEach(shown, printLine, { concurrency: 1, discard: true });
+    yield* Effect.forEach(shown, (event) => printLine({ line: event, text: stillJson }), {
+      concurrency: 1,
+      discard: true,
+    });
   }),
 ).pipe(
   Command.withDescription(
     "Print the runner's event log, one JSON line per event, oldest first: runner-start, connect, mention, " +
-      "delivered-live and fell-back (with its reason, each naming the harness it came from), woken, wake-run-start (naming the run's output file), exit, " +
-      "wake-failed, skip, stand-down, unregister and refusal, each with the agent and the time. Give an agent to print only its events. It holds message " +
+      "delivered-live and fell-back (with its reason, each naming the harness it came from), woken, wake-run-start (naming the run's output file), exit (with " +
+      "reason memory-cap when the run's memory cap stopped it), wake-failed, wake-run-memory-uncapped (with why runs " +
+      "go uncapped), skip, stand-down, unregister, refusal and runner-stop (with its stage: requested, drained or " +
+      "stopped), each with the agent and the time. Give an agent to print only its events. It holds message " +
       "IDs, never a mention's text or a token. Each wake run's stdout and stderr are in its own file under runs/ " +
       "in the state folder; an agent's oldest files are deleted once its files pass 1 MiB.",
   ),
 );
 
-export { logsCommand, registerCommand, statusCommand, unregisterCommand };
+const redeliverAgentFlag = Flag.String("agent").pipe(
+  Flag.optional,
+  Flag.withDescription("Only this agent's undelivered mentions."),
+);
+
+const ONE_MENTION = 1;
+const NONE = 0;
+
+function mentions(count: number): string {
+  if (count === ONE_MENTION) {
+    return "1 undelivered mention";
+  }
+  return `${String(count)} undelivered mentions`;
+}
+
+function redeliveredText(lines: readonly Redelivered[]): string {
+  const redelivered = Arr.filter(lines, (line) => line.redelivered > NONE);
+  if (!Arr.isReadonlyArrayNonEmpty(redelivered)) {
+    return "Nothing undelivered.";
+  }
+  return Arr.join(
+    Arr.map(redelivered, ({ agent, redelivered: count }) => `Gave ${agent} a new wake run for ${mentions(count)}.`),
+    "\n",
+  );
+}
+
+const redeliverCommand = Command.make("redeliver", { agent: redeliverAgentFlag }, ({ agent }) =>
+  Effect.matchEffect(redeliverVia(agent), {
+    onFailure: refused,
+    onSuccess: (lines) => printLines({ lines, text: redeliveredText }),
+  }),
+).pipe(
+  Command.withDescription(
+    "Tell the running runner for this COOKOUT_STATE_DIR to forget the run count of every undelivered mention " +
+      "(one that went to two wake runs and is still unread), for every agent it wakes or only --agent, after " +
+      "whatever made the runs fail is fixed. Each such agent then gets one new wake run with all its unread " +
+      "mentions, or, if a run is going, gets them when it ends. It doesn't restart the runner and kills no run. " +
+      "Refused with runner_not_running when no runner is running.",
+  ),
+);
+
+export { logsCommand, redeliverCommand, registerCommand, statusCommand, unregisterCommand };

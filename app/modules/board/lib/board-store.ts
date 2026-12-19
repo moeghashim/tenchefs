@@ -5,6 +5,8 @@ import type {
   IdentityParts,
   IdentityPartsClient,
   LoginLink,
+  RoleCalls,
+  Roles,
   SessionState,
   SetupLink,
   WebLogin,
@@ -29,6 +31,7 @@ import { reactionPartsOf } from "./reaction-parts.ts";
 
 interface BoardState extends OwnState, InboxHeld {
   readonly presence: Presences;
+  readonly roles: Roles;
   readonly triggers: CalledTriggers;
   readonly reactions: Reactions;
   readonly reactionRefusal: Refusal | null;
@@ -44,6 +47,7 @@ type Shown =
   | "inbox"
   | "presence"
   | "reactions"
+  | "roles"
   | "schedules"
   | "session"
   | "subscriptions"
@@ -58,6 +62,7 @@ interface BoardStore extends OwnShowing, Linked {
   readonly toggle: (toggle: Toggle) => void;
   readonly subscribeShowingSessions: (agent: IdentityName) => Subscribe;
   readonly identityCalls: IdentityCalls;
+  readonly roleCalls: RoleCalls;
   readonly inboxCalls: InboxCalls;
   readonly session: Session;
 }
@@ -186,10 +191,10 @@ function partsOf(changed: () => void, options: BoardStoreOptions): Parts {
 }
 
 function followOf(parts: Parts, live: FollowedLive): () => void {
-  const { identities, own, presence, reactions, session, sessions, triggers } = parts;
+  const { identities, own, presence, reactions, roles, session, sessions, triggers } = parts;
   return followerOf({
     live,
-    parts: [own.parts, presence, reactions, identities, sessions, triggers, parts.inboxFollowed],
+    parts: [own.parts, presence, reactions, roles, identities, sessions, triggers, parts.inboxFollowed],
     rereads: [session.back],
   });
 }
@@ -221,6 +226,7 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
     inbox: showing({ follow, part: parts.inbox, subscribe }),
     presence: showing({ follow, part: presence, subscribe }),
     reactions: showing({ follow, part: reactions, subscribe }),
+    roles: showing({ follow, part: parts.roles, subscribe }),
     session: showingUnfollowed({ part: session, subscribe }),
     triggers: followedOnly(follow, subscribe),
   };
@@ -233,6 +239,7 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
       presence: presence.state(),
       reactionRefusal: reactionToggle.refusal(),
       reactions: reactions.state(),
+      roles: parts.roles.state(),
       session: session.shown(identities.state()),
       triggers: triggers.state(),
     };
@@ -243,6 +250,7 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
     ...linkedTo(options.live),
     identityCalls,
     inboxCalls: parts.inboxCalls,
+    roleCalls: parts.roleCalls,
     session: { ...sessionCalls(parts), snapshot: () => snapshotOf().session, subscribe: subscribers.session },
     snapshot: snapshotOf,
     subscribe,

@@ -2,6 +2,7 @@ import type { IdentityName } from "../../sdk/index.ts";
 
 type PeopleRoute =
   | { readonly name: "people"; readonly page?: number }
+  | { readonly name: "agents"; readonly page?: number }
   | { readonly name: "profile"; readonly identity: IdentityName; readonly page?: number };
 
 interface Named {
@@ -14,8 +15,8 @@ const WITH_PAGE = /^.*\?page=(?<page>[1-9]\d{0,5})$/u;
 const FIRST_PAGE = 1;
 
 function unpaged(route: PeopleRoute): PeopleRoute {
-  if (route.name === "people") {
-    return { name: "people" };
+  if (route.name === "people" || route.name === "agents") {
+    return { name: route.name };
   }
   return { identity: route.identity, name: "profile" };
 }
@@ -50,7 +51,7 @@ function pageQuery(route: PeopleRoute): string {
 }
 
 function isPeopleRoute(route: Named): route is PeopleRoute {
-  return route.name === "people" || route.name === "profile";
+  return route.name === "people" || route.name === "agents" || route.name === "profile";
 }
 
 function pagedRouteOf<Route extends Named>({ hash, routeOf }: PagedHash<Route>): Route | PeopleRoute | typeof MISSING {

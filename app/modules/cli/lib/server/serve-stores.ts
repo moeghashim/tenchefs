@@ -13,6 +13,9 @@ import {
   assetStoreRule,
   assetsDirectory,
   databaseUrl,
+  frameAncestorsOf,
+  frameAncestorsRule,
+  frameAncestorsSetting,
   s3SettingNames,
   s3Settings,
   secretsKey,
@@ -135,12 +138,24 @@ const mismatchedKey: CallFailure = {
 
 const otherSecretsKey: Effect.Effect<never, CommandFailed> = refused(mismatchedKey);
 
+const invalidFrameAncestors: CallFailure = { code: "frame_ancestors_invalid", message: frameAncestorsRule };
+
+function refusedBadAncestors(): Effect.Effect<never, CommandFailed> {
+  return refused(invalidFrameAncestors);
+}
+
+const frameAncestorsOrRefuse: Effect.Effect<readonly string[], CommandFailed> = Effect.flatMap(
+  frameAncestorsSetting,
+  (value) => Effect.fromOption(frameAncestorsOf(value)),
+).pipe(Effect.catchTags({ ConfigError: refusedBadAncestors, NoSuchElementError: refusedBadAncestors }));
+
 interface ServeLayers {
   readonly runnerHost?: RunnerHost;
   readonly storage: ServeStorage;
+  readonly updateNotices?: boolean;
   readonly webFolder?: string;
 }
 
-export { chosenAssetStore, otherSecretsKey, secretsCipherOrRefuse, servedStorage };
+export { chosenAssetStore, frameAncestorsOrRefuse, otherSecretsKey, secretsCipherOrRefuse, servedStorage };
 export { secretsSealed } from "../../../storage/server.ts";
 export type { ServeLayers, ServedStorage };

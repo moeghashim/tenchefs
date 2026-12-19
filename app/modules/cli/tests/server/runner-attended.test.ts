@@ -1,4 +1,4 @@
-import { Array as Arr, Duration, Effect, Fiber, FileSystem, Option, Path, Predicate, Schema } from "effect";
+import { Array as Arr, Duration, Effect, Fiber, FileSystem, Option, Path, Predicate, Schedule, Schema } from "effect";
 import type { BoardAgent, CommandLineNeeds, StartedRunner, TestCookout, WakeBoard } from "../../../testing/server.ts";
 import {
   WAKE_CHANNEL,
@@ -101,6 +101,23 @@ function wakeEventsIn(
       return [];
     }
     return yield* wakeEvents(log);
+  });
+}
+
+function untilRunStarted(log: string): Effect.Effect<void, never, FileSystem.FileSystem> {
+  const started = Effect.repeat(wakeEventsIn(log), {
+    schedule: Schedule.spaced(PAUSE),
+    until: Arr.isReadonlyArrayNonEmpty,
+  });
+  return TestClock.withLive(Effect.asVoid(started));
+}
+
+function oneThenTwo(attended: Attended): Effect.Effect<readonly [MessageId, MessageId], never, FileSystem.FileSystem> {
+  return Effect.gen(function* secondAfterTheRunStarts() {
+    const first = yield* mention(attended.on, "@brigid one");
+    yield* untilRunStarted(attended.log);
+    const second = yield* mention(attended.on, "@brigid two");
+    return [first, second] as const;
   });
 }
 
@@ -237,13 +254,7 @@ it.effect("once the terminal watch closes and the agent is offline, a mention le
 it.effect("a mention waiting behind a wake run doesn't start while the terminal holds the agent", () =>
   Effect.gen(function* waitingRunDropped() {
     const attended = yield* brigidAndCormac;
-    const [first, second] = yield* Effect.forEach(
-      ["@brigid one", "@brigid two"],
-      (text) => mention(attended.on, text),
-      {
-        concurrency: 1,
-      },
-    );
+    const [first, second] = yield* oneThenTwo(attended);
     const waiting = yield* linesOf(attended.runner, ONE_LINE);
     const { events, lines, stillWatching } = yield* heldThroughRelease(attended);
 

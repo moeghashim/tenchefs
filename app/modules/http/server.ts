@@ -14,8 +14,6 @@ import {
   Layer,
   Option,
   Path,
-  Predicate,
-  Record as Rec,
   String as Str,
   Struct,
 } from "effect";
@@ -24,8 +22,7 @@ import {
   HealthResponseSchema,
   SchemaProblemsSchema,
   flyReportOf,
-  securityHeaders,
-  strictTransportSecurity,
+  withSecurityHeaders,
 } from "./lib/server/wire.ts";
 import type { Gate, Route } from "./lib/server/router.ts";
 import { HttpIncomingMessage, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -48,6 +45,7 @@ interface Serving extends Listen {
   readonly webFolder?: string;
   readonly publicUrl?: string;
   readonly behindFly?: boolean;
+  readonly frameAncestors?: readonly string[];
 }
 
 interface ServedRoutes<Needs, OpenNeeds> {
@@ -133,18 +131,6 @@ function webRoutes({ publicUrl = "", webFolder }: Serving): readonly Route<WebNe
   });
 }
 
-function withSecurityHeaders(
-  response: HttpServerResponse.HttpServerResponse,
-  secure: boolean,
-): HttpServerResponse.HttpServerResponse {
-  let wanted: Readonly<Record<string, string>> = securityHeaders;
-  if (secure) {
-    wanted = { ...securityHeaders, ...strictTransportSecurity };
-  }
-  const missing = Rec.filter(wanted, (_value, name) => !Predicate.hasProperty(response.headers, name));
-  return HttpServerResponse.setHeaders(response, missing);
-}
-
 function seenThroughFly(request: HttpServerRequest.HttpServerRequest): HttpServerRequest.HttpServerRequest {
   const { address, protocol } = flyReportOf(request.headers);
   const remoteAddress = Option.orElse(Option.liftPredicate(address, Str.isNonEmpty), () => request.remoteAddress);
@@ -208,6 +194,7 @@ function guardRequest(
  * It listens on a free loopback port and closes with the scope.
  */
 export { cuttableRelay } from "./lib/server/cuttable-relay.ts";
+export { answerOnLocalSocket, askOnLocalSocket } from "./lib/server/local-socket.ts";
 export type { Gate, Route } from "./lib/server/router.ts";
 
 /**
@@ -255,7 +242,7 @@ export function nodeHttpServer(listen: Listen): NodeHttp {
  * web guards first: a `Host` that isn't the server's own (or the host of `publicUrl`) is refused with 421
  * `foreign_host`, except at `GET /v1/health`, which shows no data and answers any `Host` so a platform's probe needs
  * none (mattpocock/cookout#489), a write from another site's `Origin` with 403 `foreign_origin`, and every response
- * carries a strict CSP and refuses framing, and over HTTPS HSTS too.
+ * carries a strict CSP and refuses framing by all but `frameAncestors`, and over HTTPS HSTS too.
  * @param serving The port and host to listen on, the folder of the built web UI if it serves one, and the public URL if it has one.
  * @param routes Every route but `/v1/health`: the `gated` ones, and the `open` ones that need no token and never go through `gate`.
  * @param gate What every request to one of the `gated` routes goes through first.
@@ -266,12 +253,13 @@ export function httpServer<Needs, Provides, Requires, Fails, OpenNeeds = never>(
   routes: ServedRoutes<Needs, OpenNeeds>,
   gate: Gate<Provides, Requires, Fails>,
 ) {
-  const { behindFly = false, host, port, publicUrl = "" } = serving;
+  const { behindFly = false, frameAncestors = [], host, port, publicUrl = "" } = serving;
   const { gated, open: openRoutes = [] } = routes;
   const open: readonly Route<Storage | WebNeeds | OpenNeeds>[] = [healthRoute, ...webRoutes(serving), ...openRoutes];
+  const headed = withSecurityHeaders(frameAncestors);
   const answered = Effect.andThen(guardRequest(publicUrl), dispatch({ gate, gated, open })).pipe(
     Effect.catch(answerFailure),
-    Effect.zipWith(requestOverHttps, withSecurityHeaders),
+    Effect.zipWith(requestOverHttps, headed),
   );
   const app = seenThroughProxy(behindFly, answered).pipe(
     Effect.provideService(HttpIncomingMessage.MaxBodySize, maxBodySize),

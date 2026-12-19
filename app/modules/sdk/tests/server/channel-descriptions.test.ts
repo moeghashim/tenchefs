@@ -20,7 +20,7 @@ it.effect("a channel's creator sets its description and clears it, and every rea
 
     expect(set).toMatchObject({ channel: { description: "Burgers on Friday", name: "grill" } });
     expect(cleared.channel).not.toHaveProperty("description");
-    expect(channels).toStrictEqual([cleared.channel]);
+    expect(channels).toStrictEqual([{ ...cleared.channel, subscribed: false }]);
   }).pipe(Effect.provide(testCookout())),
 );
 

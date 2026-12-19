@@ -1,6 +1,6 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Effect, Option } from "effect";
-import { answer, answered } from "./output.ts";
+import { answer, answered, stillJson } from "./output.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import { isPublicId } from "../../../logins/index.ts";
 
@@ -29,7 +29,7 @@ const agentKeyCreateCommand = Command.make(
   },
   ({ agent, expires, name }) => {
     const expiry = Option.match(expires, { onNone: () => ({}), onSome: (expiresIn) => ({ expiresIn }) });
-    return answer((client) => client.createAgentKey(agent, { name, ...expiry }));
+    return answer({ call: (client) => client.createAgentKey(agent, { name, ...expiry }), text: stillJson });
   },
 ).pipe(
   Command.withDescription(
@@ -38,7 +38,7 @@ const agentKeyCreateCommand = Command.make(
 );
 
 const agentKeyListCommand = Command.make("list", { agent: agentArgument }, ({ agent }) =>
-  answer((client) => client.listAgentKeys(agent)),
+  answer({ call: (client) => client.listAgentKeys(agent), text: stillJson }),
 ).pipe(
   Command.withDescription(
     "List an agent's live keys, oldest first, with when each was made and last used (its owner, or an admin). Never a secret.",
@@ -50,9 +50,9 @@ const agentKeyRevokeCommand = Command.make(
   { agent: agentArgument, id: Argument.String("id").pipe(Argument.withDescription("The key's id, from list.")) },
   ({ agent, id }) => {
     if (!isPublicId(id)) {
-      return answered(Effect.fail(keyNotFound));
+      return answered({ effect: Effect.fail(keyNotFound), text: stillJson });
     }
-    return answer((client) => client.revokeAgentKey(agent, id));
+    return answer({ call: (client) => client.revokeAgentKey(agent, id), text: stillJson });
   },
 ).pipe(
   Command.withDescription(

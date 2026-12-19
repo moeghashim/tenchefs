@@ -7,11 +7,12 @@ type Selection =
   | { readonly kind: "thread"; readonly id: MessageId }
   | { readonly kind: "none" };
 
-type Tab = "kanban" | "progress" | "services";
+type Tab = "dashboards" | "kanban" | "progress" | "services";
 
 interface PlanRoute {
   readonly name: "plan";
   readonly tab: Tab;
+  readonly dashboard?: MessageId;
   readonly selected: Selection;
 }
 
@@ -27,9 +28,15 @@ const CLOSED = "#/plan";
 
 const SERVICES = "#/plan/services";
 
+const DASHBOARDS = "#/plan/dashboards";
+const DASHBOARD = /^dashboards\/(?<id>\d+)$/u;
 const PROGRESS = "#/plan/progress";
 
-const TABS: Readonly<Record<string, Tab | undefined>> = { progress: "progress", services: "services" };
+const TABS: Readonly<Record<string, Tab | undefined>> = {
+  dashboards: "dashboards",
+  progress: "progress",
+  services: "services",
+};
 
 function selectionOf(rest: string): Selection {
   if (ISSUE.test(rest)) {
@@ -65,9 +72,13 @@ function planMatch(hash: string): PlanRoute | false {
     return false;
   }
   const rest = Str.replace(PLAN, "$<rest>")(hash);
+  const id = Number(Str.replace(DASHBOARD, "$<id>")(rest));
+  if (DASHBOARD.test(rest) && isMessageId(id)) {
+    return { dashboard: id, name: "plan", selected: NONE, tab: "dashboards" };
+  }
   const tab = TABS[rest] ?? "kanban";
   return { name: "plan", selected: selectionOf(rest), tab };
 }
 
 export type { PlanRoute, Selection, Tab };
-export { CLOSED, PROGRESS, SERVICES, issueHref, openHref, planMatch, threadHref };
+export { CLOSED, DASHBOARDS, PROGRESS, SERVICES, issueHref, openHref, planMatch, threadHref };

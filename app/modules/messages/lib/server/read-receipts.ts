@@ -62,7 +62,7 @@ function pageWithReceipts({ storage, stored }: Reading<StoredPage>): Fails<Omit<
   }));
 }
 
-function threadWithReceipts({ storage, stored }: Reading<StoredThread>): Fails<ThreadResponse> {
+function threadWithReceipts({ storage, stored }: Reading<StoredThread>): Fails<Omit<ThreadResponse, "following">> {
   const { parent, replies } = stored;
   return Effect.map(seenIn(storage, [parent, ...replies]), (seen) => ({
     parent,

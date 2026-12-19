@@ -14,7 +14,7 @@ import type { InboxReason, MovedBackReadPosition } from "../../../inbox/index.ts
 import type { Message, MessageId, ReadReceipt } from "../../../messages/index.ts";
 import { ackAllIn, ackIn, ackMessageIn, moveBackIn, readPositionsIn, receiptsOf } from "./read-positions-memory.ts";
 import { followersOf, mentionsOwnAuthor, newestPerScope, scopeOf } from "./inbox.ts";
-import { liveIdsIn, reactionHistoryFor, shownItem } from "./inbox-memory-state.ts";
+import { liveIdsIn, reactionHistoryFor, shownItem, threadKeyOf } from "./inbox-memory-state.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { MemoryInbox } from "./inbox-memory-state.ts";
 import type { StorageUnavailable } from "./errors.ts";
@@ -61,7 +61,7 @@ function keyOf(identity: IdentityName, { channel, thread }: Scope): string {
   if (Predicate.isNull(thread)) {
     return `${identity} channel ${channel}`;
   }
-  return `${identity} thread ${String(thread)}`;
+  return threadKeyOf({ identity, thread });
 }
 
 function mentionKeyOf(identity: IdentityName, id: MessageId): string {
@@ -269,6 +269,7 @@ function memoryInbox({ changeInbox, channelExists, listChannels, read }: BoardAc
     ackMessage: (identity, id, at) => changeFound((board) => ack({ at, board, id, identity })),
     findInboxItem: (identity, id) => read((board) => inboxItemOf({ board, identity }, id)),
     followThread: (identity, id) => changeFound((board) => follow(withKey)({ board, id, identity })),
+    isFollowingThread: (identity, thread) => read(({ inbox }) => inbox.follows.has(threadKeyOf({ identity, thread }))),
     listInbox: (identity) => read((board) => inboxOf({ board, identity })),
     listInboxAfter: (identity, after) =>
       read((board) => Arr.filter(inboxOf({ board, identity }), (item) => item.message.id > after)),

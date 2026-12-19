@@ -2,6 +2,7 @@ import { Array as Arr, Effect, Option, Predicate, Schema, String as Str } from "
 import { IDENTITY_COLUMNS, IdentityRow, toIdentity } from "./identity-row.ts";
 import type { Identity, IdentityName, TokenHash } from "../../../identities/index.ts";
 import type { AvatarId } from "../../../avatars/index.ts";
+import { ROLE_FORGETS_IDENTITY } from "./roles.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import { isAvatarId } from "../../../avatars/index.ts";
@@ -81,8 +82,9 @@ const DROP_ROWS = [
   "DELETE FROM reactions WHERE identity_name = ?",
   "UPDATE identities SET brought_in_by = NULL WHERE brought_in_by = ?",
   "UPDATE channels SET created_by = NULL WHERE created_by = ?",
+  ...ROLE_FORGETS_IDENTITY,
   "DELETE FROM identities WHERE name = ?",
-] as const;
+];
 
 const OwnedRow = Schema.Struct({ name: Schema.String.pipe(Schema.refine(isIdentityName)) });
 

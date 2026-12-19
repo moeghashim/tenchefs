@@ -1,8 +1,9 @@
 import type { InboxAlert, PublicId } from "../../sdk/index.ts";
+import { isLoginAlert, isUpdateAlert } from "./alert-text.ts";
 import { LoginAlertRow } from "./login-alert-row.tsx";
 import { OfflineAlertRow } from "./offline-alert-row.tsx";
 import type { ReactNode } from "react";
-import { isLoginAlert } from "./alert-text.ts";
+import { UpdateAlertRow } from "./update-alert-row.tsx";
 
 interface AlertRowProps {
   readonly alert: InboxAlert;
@@ -18,6 +19,9 @@ export function AlertRow(props: AlertRowProps): ReactNode {
         {props.children}
       </LoginAlertRow>
     );
+  }
+  if (isUpdateAlert(alert)) {
+    return <UpdateAlertRow alert={alert}>{props.children}</UpdateAlertRow>;
   }
   return <OfflineAlertRow alert={alert}>{props.children}</OfflineAlertRow>;
 }

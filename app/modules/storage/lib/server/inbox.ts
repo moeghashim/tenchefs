@@ -55,6 +55,7 @@ interface InboxSection {
   readonly listReadPositions: (identity: IdentityName) => Fails<readonly ReadPosition[]>;
   readonly followThread: (identity: IdentityName, id: MessageId) => Fails<MessageId | undefined>;
   readonly unfollowThread: (identity: IdentityName, id: MessageId) => Fails<MessageId | undefined>;
+  readonly isFollowingThread: (identity: IdentityName, thread: MessageId) => Fails<boolean>;
   readonly subscribeChannel: (identity: IdentityName, channel: ChannelName) => Fails<boolean>;
   readonly unsubscribeChannel: (identity: IdentityName, channel: ChannelName) => Fails<boolean>;
   readonly listSubscribedChannels: (identity: IdentityName) => Fails<readonly Channel[]>;

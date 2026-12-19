@@ -59,9 +59,9 @@ async function rowNamed({ label, who }: Looking): Promise<HTMLElement> {
   return row;
 }
 
-async function suggestionNamed({ at, label, who }: Looking): Promise<HTMLElement> {
+async function suggestionNamed({ at, label }: Looking): Promise<HTMLElement> {
   const list = await screen.findByRole("listbox", { name: "Mention suggestions" });
-  const named = new Set([`${who}, ${label}`, `${testAgentDisplayName(at)}, ${who}, ${label}`]);
+  const named = new Set([`@${at}, ${label}`, `${testAgentDisplayName(at)}, @${at}, ${label}`]);
   return within(list).getByRole("option", { name: (shown) => named.has(shown) });
 }
 
@@ -104,7 +104,7 @@ export async function rowDot(named: Named): Promise<Dot> {
 }
 
 export async function suggestionDot({ label, who }: Named): Promise<Dot> {
-  const dot = await dotWithin(suggestionNamed, { at: who, label, who: `@${who}` });
+  const dot = await dotWithin(suggestionNamed, { at: who, label, who });
   return dot;
 }
 

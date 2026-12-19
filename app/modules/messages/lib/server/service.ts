@@ -104,13 +104,15 @@ function messagesOn({ attaching, hub, reactions, storage }: MessagesOn): Omit<Me
       ),
     posted: hub.subscribe,
     react: (caller, id, reaction) => react({ asked: { caller, id, reaction }, hub: reactions, storage }),
-    thread: (id) =>
+    thread: (caller, id) =>
       Effect.gen(function* getThread() {
         const thread = yield* storage.getThread(id);
         if (Predicate.isUndefined(thread)) {
           return yield* Effect.fail(messageNotFound(String(id)));
         }
-        return yield* shownThread({ shown: thread, storage });
+        const shown = yield* shownThread({ shown: thread, storage });
+        const following = yield* storage.isFollowingThread(caller.name, thread.parent.id);
+        return { ...shown, following };
       }),
     unreact: (caller, id, reaction) => unreact({ asked: { caller, id, reaction }, hub: reactions, storage }),
   };
@@ -131,7 +133,7 @@ export interface MessagesService {
   readonly postWebhookCommandCall: (author: Identity, message: PostMessage, call: CallParts) => Fails<MessageResponse>;
   readonly postInThread: (author: Identity, message: PostMessage, threadId: MessageId) => Fails<MessageResponse>;
   readonly postScheduled: (author: Identity, message: PostMessage, run: ScheduledRunParts) => Fails<MessageResponse>;
-  readonly thread: (id: MessageId) => Fails<ThreadResponse>;
+  readonly thread: (caller: Identity, id: MessageId) => Fails<ThreadResponse>;
   readonly page: (channel: string, query: ChannelPageQuery) => Fails<ListMessagesResponse>;
   readonly posted: Effect.Effect<PubSub.Subscription<Message>, never, Scope.Scope>;
   readonly latestId: Effect.Effect<MessageId | undefined, StorageUnavailable>;

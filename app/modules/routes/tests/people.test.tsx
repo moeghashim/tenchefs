@@ -8,7 +8,11 @@ import { testAgentDisplayName } from "../../testing/index.ts";
 
 const DATE_LENGTH = 10;
 const START = 0;
-const CREW = 4;
+const HUMANS = 2;
+const AGENTS = 2;
+const NONE = 0;
+const ONE = 1;
+const TWO = 2;
 const ONLY_IDENTITIES = ["listIdentities"] as const;
 
 async function crewOf(prefix: string): Promise<CookoutClient> {
@@ -48,11 +52,18 @@ function kindText(label: string): string {
   return shown.textContent;
 }
 
-async function openFiltered(client: CookoutClient, hash: string, filter: string): Promise<() => void> {
+interface Filtering {
+  readonly client: CookoutClient;
+  readonly filter: string;
+  readonly hash: string;
+  readonly rows: number;
+}
+
+async function openFiltered({ client, filter, hash, rows }: Filtering): Promise<() => void> {
   const { close } = await viewOpened({ client, hash, waitingOn: ["listIdentities"] });
   filterBy(filter);
   await waitFor(() => {
-    expect(rowTexts()).toHaveLength(CREW);
+    expect(rowTexts()).toHaveLength(rows);
   });
   return close;
 }
@@ -77,75 +88,102 @@ async function joinedOf(name: string): Promise<string> {
   return "never joined";
 }
 
-it("#/people lists every identity, with its kind, its owner unless it is you, and tags, and you marked", {
+function controlsShown(): readonly number[] {
+  return [
+    inPane().queryAllByRole("radio").length,
+    inPane().queryAllByRole("button", { name: "Create an agent" }).length,
+  ];
+}
+
+function tabCurrent(label: string): string | null {
+  const tabs = screen.getByRole("navigation", { name: "Members" });
+  return within(tabs).getByRole("link", { name: label }).getAttribute("aria-current");
+}
+
+async function peopleControlsShown(): Promise<readonly number[]> {
+  globalThis.location.hash = "#/people";
+  await waitFor(() => {
+    expect(tabCurrent("People")).toBe("page");
+  });
+  return controlsShown();
+}
+
+it("#/people lists the humans and #/agents the agents, each with its kind, its owner unless it is you, and tags", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
-  const human = await crewOf("web-people-list");
-  const { close } = await viewOpened({ client: human, hash: "#/people", waitingOn: ["listIdentities"] });
-  await within(await screen.findByRole("list", { name: "Identities" })).findAllByRole("link");
-  const everyone = rowTexts().length;
-  filterBy("web-people-list");
-
+  const close = await openFiltered({
+    client: await crewOf("web-people-list"),
+    filter: "web-people-list",
+    hash: "#/people",
+    rows: HUMANS,
+  });
+  const people = [
+    screen.getByRole("heading", { level: 1 }).textContent,
+    screen.getByText(/^\d+ people$/u).textContent.endsWith(" people"),
+    rowTexts(),
+    inSidebar().getByRole("link", { name: "Members" }).getAttribute("aria-current"),
+    tabCurrent("People"),
+    tabCurrent("Agents"),
+  ];
+  globalThis.location.hash = "#/agents";
   await waitFor(() => {
-    expect(rowTexts()).toHaveLength(CREW);
+    expect(tabCurrent("Agents")).toBe("page");
   });
 
-  expect([
-    screen.getByRole("heading", { level: 1 }).textContent,
-    screen.getByText(/^\d+ identities$/u).textContent,
-    rowTexts(),
-    inSidebar().getByRole("link", { name: "People & agents" }).getAttribute("aria-current"),
-  ]).toStrictEqual([
-    "People & agents",
-    `${String(everyone)} identities`,
+  expect([people, rowTexts(), screen.getByText(/^\d+ agents$/u).textContent.endsWith(" agents")]).toStrictEqual([
+    ["Members", true, ["web-people-list-bossadminHuman", "web-people-list-human(you)Human"], "page", "page", "false"],
     [
-      "web-people-list-bossadminHuman",
       `${agentShown("web-people-list-bot")}agentAgent`,
-      "web-people-list-human(you)Human",
       `${agentShown("web-people-list-loner")}agentAgent · owned by admin`,
     ],
-    "page",
+    true,
   ]);
 
   close();
 });
 
-it("the kind filter narrows the list to humans or agents, and count what the name filter leaves", {
+it("agents has the All and Mine choice and Create an agent, counting what the name filter leaves, and People neither", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
-  const close = await openFiltered(await crewOf("web-people-chips"), "#/people", "web-people-chips");
-  const counts = [kindText("All"), kindText("Humans"), kindText("Agents")];
-  fireEvent.click(kind("Agents"));
-  const agents = [...rowTexts(), kind("All").matches(":checked"), kind("Agents").matches(":checked")];
-  fireEvent.click(kind("Humans"));
-  const humans = rowTexts();
+  const close = await openFiltered({
+    client: await crewOf("web-people-chips"),
+    filter: "web-people-chips",
+    hash: "#/agents",
+    rows: AGENTS,
+  });
+  const counts = [kindText("All"), kindText("Mine"), kind("All").matches(":checked")];
+  fireEvent.click(kind("Mine"));
+  const mine = rowTexts();
+  const onAgents = controlsShown();
+  const onPeople = await peopleControlsShown();
   filterBy("web-people-chips-nobody");
 
-  expect([counts, agents, humans, screen.getByText("Nobody matches.").textContent]).toStrictEqual([
-    ["All 4", "Humans 2", "Agents 2"],
-    [
-      `${agentShown("web-people-chips-bot")}agentAgent`,
-      `${agentShown("web-people-chips-loner")}agentAgent · owned by admin`,
-      false,
-      true,
-    ],
-    ["web-people-chips-bossadminHuman", "web-people-chips-human(you)Human"],
+  expect([counts, mine, onAgents, onPeople, screen.getByText("Nobody matches.").textContent]).toStrictEqual([
+    ["All 2", "Mine 1", true],
+    [`${agentShown("web-people-chips-bot")}agentAgent`],
+    [TWO, ONE],
+    [NONE, NONE],
     "Nobody matches.",
   ]);
 
   close();
 });
 
-it("following a row opens its profile beside the list, highlighted, and closing it goes back to #/people", {
+it("following a row opens its profile beside its tab's list, highlighted, and closing it goes back to #/agents", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
 
-  const close = await openFiltered(await crewOf("web-people-open"), "#/people", "web-people-open");
+  const close = await openFiltered({
+    client: await crewOf("web-people-open"),
+    filter: "web-people-open",
+    hash: "#/agents",
+    rows: AGENTS,
+  });
   const aide = new RegExp(testAgentDisplayName("web-people-open-bot"), "u");
   fireEvent.click(within(identityList()).getByRole("link", { name: aide }));
   const panel = await profile();
@@ -171,7 +209,7 @@ it("following a row opens its profile beside the list, highlighted, and closing 
       await joinedOf("web-people-open-bot"),
       "page",
     ],
-    "#/people",
+    "#/agents",
   ]);
 
   close();

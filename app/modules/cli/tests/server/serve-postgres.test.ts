@@ -37,7 +37,7 @@ const postAndRead = Effect.fnUntraced(function* postThenRead({
 });
 
 it.effect(
-  "cookout serve with DATABASE_URL serves a post and a read from Postgres, naming its host and database but not its password",
+  "cookout board start with DATABASE_URL serves a post and a read from Postgres, naming its host and database but not its password",
   () =>
     Effect.gen(function* servePostgres() {
       const url = yield* postgresUrl;
@@ -54,7 +54,7 @@ it.effect(
     }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve on a DATABASE_URL that refuses its password fails with one stderr line without it", () =>
+it.effect("cookout board start on a DATABASE_URL that refuses its password fails with one stderr line without it", () =>
   Effect.gen(function* refusedPassword() {
     const url = yield* postgresUrl;
     url.password = WRONG_PASSWORD;
@@ -70,7 +70,7 @@ it.effect("cookout serve on a DATABASE_URL that refuses its password fails with 
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve on a DATABASE_URL nothing answers fails with one stderr line without its password", () =>
+it.effect("cookout board start on a DATABASE_URL nothing answers fails with one stderr line without its password", () =>
   Effect.gen(function* unreachable() {
     const url = yield* postgresUrl;
     url.port = NOTHING_LISTENS;
@@ -106,7 +106,7 @@ const consoleLinkOnPostgres = Effect.fnUntraced(function* consoleLinkThenRedeem(
   return yield* answer(() => testClient({ env: {}, url: again.url }).redeemLoginLink(token(secret)));
 });
 
-it.effect("cookout admin login-link on DATABASE_URL makes a link from the Postgres store that logs its person in", () =>
+it.effect("cookout board login-link on DATABASE_URL makes a link from the Postgres store that logs its person in", () =>
   Effect.scoped(
     Effect.gen(function* consoleLinkPostgres() {
       const url = yield* postgresUrl;

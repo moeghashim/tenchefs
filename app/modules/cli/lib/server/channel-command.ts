@@ -1,6 +1,7 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Effect, Option } from "effect";
 import { answer, answered } from "./output.ts";
+import { channelChanged, channelText, channelsText } from "./inbox-texts.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { UpdateChannelRequest } from "../../../sdk/index.ts";
 import { callServer } from "./adapters/sdk.ts";
@@ -21,7 +22,10 @@ const channelCreateCommand = Command.make(
       onNone: () => NOTHING,
       onSome: (value) => ({ description: value }),
     });
-    return answer((client) => client.createChannel({ name, ...withDescription }));
+    return answer({
+      call: (client) => client.createChannel({ name, ...withDescription }),
+      text: channelChanged("Created"),
+    });
   },
 ).pipe(
   Command.withDescription(
@@ -58,11 +62,12 @@ const channelUpdateCommand = Command.make(
     name: Argument.String("name"),
   },
   ({ clearDescription, description, name }) =>
-    answered(
-      Effect.flatMap(descriptionChange(description, clearDescription), (change) =>
+    answered({
+      effect: Effect.flatMap(descriptionChange(description, clearDescription), (change) =>
         callServer((client) => client.updateChannel(name, change)),
       ),
-    ),
+      text: channelChanged("Updated"),
+    }),
 ).pipe(
   Command.withDescription(
     "Change a channel's description with --description, or clear it with --clear-description (an admin or the channel's creator).",
@@ -76,17 +81,17 @@ const subscribedFlag = Flag.Boolean("subscribed").pipe(
 
 const channelListCommand = Command.make("list", { subscribed: subscribedFlag }, ({ subscribed }) => {
   if (subscribed) {
-    return answer((client) => client.listSubscribedChannels());
+    return answer({ call: (client) => client.listSubscribedChannels(), text: channelsText });
   }
-  return answer((client) => client.listChannels());
+  return answer({ call: (client) => client.listChannels(), text: channelsText });
 }).pipe(Command.withDescription("List every channel, by name, or with --subscribed only yours."));
 
 const channelGetCommand = Command.make("get", { name: Argument.String("name") }, ({ name }) =>
-  answer((client) => client.getChannel(name)),
+  answer({ call: (client) => client.getChannel(name), text: channelText }),
 ).pipe(Command.withDescription("Show one channel."));
 
 const channelDeleteCommand = Command.make("delete", { name: Argument.String("name") }, ({ name }) =>
-  answer((client) => client.deleteChannel(name)),
+  answer({ call: (client) => client.deleteChannel(name), text: channelChanged("Deleted") }),
 ).pipe(
   Command.withDescription(
     "Delete a channel (admin only). It is hidden with everything in it, its name stays taken, and channel restore brings it back.",
@@ -94,7 +99,7 @@ const channelDeleteCommand = Command.make("delete", { name: Argument.String("nam
 );
 
 const channelRestoreCommand = Command.make("restore", { name: Argument.String("name") }, ({ name }) =>
-  answer((client) => client.restoreChannel(name)),
+  answer({ call: (client) => client.restoreChannel(name), text: channelChanged("Restored") }),
 ).pipe(Command.withDescription("Bring a deleted channel back with everything in it, as it was (admin only)."));
 
 const channelCommand = Command.make("channel").pipe(

@@ -154,6 +154,30 @@ it.effect("following and unfollowing a thread by hand decides whether its replie
   }).pipe(Effect.provide(testCookout())),
 );
 
+it.effect("a thread shows whether the caller follows it, from posting, a mention or by hand", () =>
+  Effect.gen(function* threadFollowing() {
+    const cookout = yield* TestCookout;
+    const { ann, bob } = yield* board(cookout);
+    const carl = yield* cookout.createIdentity("carl", { kind: "human" });
+    const parent = yield* post(bob, "@carl parent");
+    const before = yield* answer(() => ann.client.getThread(parent));
+    yield* answer(() => ann.client.follow(parent));
+    const followed = yield* answer(() => ann.client.getThread(parent));
+    const unfollowed = yield* Effect.andThen(
+      answer(() => bob.client.unfollow(parent)),
+      answer(() => bob.client.getThread(parent)),
+    );
+    const mentioned = yield* answer(() => carl.client.getThread(parent));
+
+    expect(Arr.map([before, followed, unfollowed, mentioned], (thread) => thread.following)).toStrictEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
 it.effect("subscribing to a channel brings its new top-level messages to the inbox until unsubscribing", () =>
   Effect.gen(function* subscribe() {
     const cookout = yield* TestCookout;

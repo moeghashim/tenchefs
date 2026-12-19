@@ -10,7 +10,7 @@ import { usePeopleKeys } from "./use-people-keys.ts";
 
 const NONE = 0;
 
-const TEXT = { area: "People & agents", none: "Nobody matches." } as const;
+const TEXT = { area: "Members", none: "Nobody matches." } as const;
 
 interface PeopleRowsProps {
   readonly keymap: Keymap;

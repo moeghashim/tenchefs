@@ -3,6 +3,7 @@ import { adminClient, newIdentity } from "./people.ts";
 import { test as base, expect } from "@playwright/test";
 import { inPane, inProfile } from "./regions.ts";
 import { logIn, logInToChannels } from "./login.ts";
+import { createTestAgent } from "../../../testing/index.ts";
 import { knownName } from "./ready.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
@@ -208,17 +209,18 @@ test("in the People list a row offers no m: its menu has no Message, m does noth
   );
 });
 
-test("→ in the kind filter chooses Humans", async ({ page }) => {
+test("→ in the Agents shown choice chooses Mine", async ({ page }) => {
   const name = unique("browser-person-keys-kinds");
   const reader = await newIdentity({ kind: "human", name });
-  await logIn({ page, token: reader.token, url: "/#/people" });
+  await createTestAgent({ by: reader.client, name: `${name}-bot` });
+  await logIn({ page, token: reader.token, url: "/#/agents" });
   await page.getByRole("textbox", { exact: true, name: "Filter by name" }).fill(name);
-  const kinds = page.getByRole("radiogroup", { exact: true, name: "Kind" });
+  const kinds = page.getByRole("radiogroup", { exact: true, name: "Agents shown" });
   await kinds.getByRole("radio", { exact: true, name: "All 1" }).focus();
   await page.keyboard.press("ArrowRight");
 
-  await expect(kinds.getByRole("radio", { exact: true, name: "Humans 1" })).toBeChecked();
-  await expect(kinds.getByRole("radio", { exact: true, name: "Humans 1" })).toBeFocused();
+  await expect(kinds.getByRole("radio", { exact: true, name: "Mine 1" })).toBeChecked();
+  await expect(kinds.getByRole("radio", { exact: true, name: "Mine 1" })).toBeFocused();
 });
 
 test("→ in the theme choice chooses Light", async ({ page }) => {

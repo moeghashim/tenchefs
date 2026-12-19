@@ -8,7 +8,7 @@ import type { TestCookout } from "./cookout.ts";
 import { joinWaking } from "./wake-agents.ts";
 import { parseLine } from "./cli.ts";
 import { runCookout } from "./command-line.ts";
-import { startRunner } from "./runner.ts";
+import { startRunnerWith } from "./runner.ts";
 import { wakeBoard } from "./wake-board.ts";
 
 type Needs = CommandLineNeeds | TestCookout | Scope.Scope;
@@ -20,6 +20,7 @@ const RunnerEventSchema = Schema.Struct({
   messages: Schema.optionalKey(Schema.Array(Schema.Int)),
   output: Schema.optionalKey(Schema.String),
   reason: Schema.optionalKey(Schema.String),
+  stage: Schema.optionalKey(Schema.String),
   type: Schema.String,
 });
 
@@ -50,6 +51,12 @@ interface WakingAgent {
   readonly name: string;
   readonly settings?: Omit<FakeWakeSettings, "log">;
   readonly waits?: boolean;
+}
+
+interface RunnerStart {
+  readonly agents: readonly WakingAgent[];
+  readonly args?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 interface WakingAgents {
@@ -111,7 +118,7 @@ function joinedWith(on: WakeBoard, releaseFile: string, log: string) {
   };
 }
 
-function wakingAgents(agents: readonly WakingAgent[]): Effect.Effect<WakingAgents, never, Needs> {
+function wakingAgentsWith({ agents, args = [], env = {} }: RunnerStart): Effect.Effect<WakingAgents, never, Needs> {
   return Effect.gen(function* startWakingAgents() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -119,10 +126,14 @@ function wakingAgents(agents: readonly WakingAgent[]): Effect.Effect<WakingAgent
     const releaseFile = path.join(on.folder, "release");
     const join = joinedWith(on, releaseFile, path.join(on.folder, "wake.log"));
     const joined = yield* Effect.forEach(agents, join, { concurrency: 1 });
-    yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
+    yield* startRunnerWith({ args, env: { ...env, COOKOUT_STATE_DIR: on.folder } });
     const release = Effect.orDie(fs.writeFileString(releaseFile, "go"));
     return { joined: Record.fromEntries(joined), on, release };
   });
+}
+
+function wakingAgents(agents: readonly WakingAgent[]): Effect.Effect<WakingAgents, never, Needs> {
+  return wakingAgentsWith({ agents });
 }
 
 function joinedAgent({ name, waking }: Joined): Effect.Effect<BoardAgent> {
@@ -140,4 +151,5 @@ export {
   runnerEventsOf,
   untilRunnerEvents,
   wakingAgents,
+  wakingAgentsWith,
 };

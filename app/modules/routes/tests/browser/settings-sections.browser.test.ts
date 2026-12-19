@@ -70,12 +70,10 @@ async function createAgentFromPeople(page: Page, made: string): Promise<void> {
   await formDialog(page).getByRole("button", { exact: true, name: "Create" }).click();
 }
 
-test("the Create an agent button in the People & agents header makes the agent and opens its profile", async ({
-  page,
-}) => {
+test("the Create an agent button in the Agents header makes the agent and opens its profile", async ({ page }) => {
   const { token } = await newIdentity({ kind: "human", name: unique("browser-people-create-human") });
   const made = unique("browser-people-create-bot");
-  await logIn({ page, token, url: "/#/people" });
+  await logIn({ page, token, url: "/#/agents" });
   await createAgentFromPeople(page, made);
 
   await expect(page).toHaveURL(new RegExp(`#/people/${made}$`, "u"));

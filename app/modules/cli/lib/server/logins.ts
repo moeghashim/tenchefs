@@ -60,20 +60,27 @@ const noConfigFolder: LoginFailure = {
   message: "Set HOME or XDG_CONFIG_HOME so login has a folder to keep the Login in.",
 };
 
-const locate: Effect.Effect<Option.Option<CredentialsLocation>, never, Needs> = Effect.gen(function* findCredentials() {
-  const fs = yield* FileSystem.FileSystem;
+const configFolder: Effect.Effect<Option.Option<string>, never, Path.Path> = Effect.gen(function* findConfigFolder() {
   const path = yield* Path.Path;
   const xdg = yield* xdgConfigHome;
   const homeFolder = yield* home;
-  const base = pipe(
+  return pipe(
     setTo(xdg),
     Option.orElse(() => Option.map(setTo(homeFolder), (folder) => path.join(folder, ".config"))),
+    Option.map((folder) => path.join(folder, "cookout")),
   );
-  return Option.map(base, (folder) => {
-    const cookoutFolder = path.join(folder, "cookout");
-    return { file: path.join(cookoutFolder, "credentials"), folder: cookoutFolder, fs };
-  });
 }).pipe(Effect.orDie);
+
+const locate: Effect.Effect<Option.Option<CredentialsLocation>, never, Needs> = Effect.gen(function* findCredentials() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const found = yield* configFolder;
+  return Option.map(found, (cookoutFolder) => ({
+    file: path.join(cookoutFolder, "credentials"),
+    folder: cookoutFolder,
+    fs,
+  }));
+});
 
 function unsafe(file: string): LoginFailure {
   return {
@@ -180,4 +187,4 @@ function removeLogin(url: string): Effect.Effect<void, LoginFailure, Needs> {
   });
 }
 
-export { boardUrl, boardUrlOrEmpty, loginFor, removeLogin, saveLogin };
+export { boardUrl, boardUrlOrEmpty, configFolder, loginFor, removeLogin, saveLogin };

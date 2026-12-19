@@ -29,6 +29,8 @@ const eventTypes = {
   "read-position": true,
   "read-position-moved-back": true,
   "read-receipt": true,
+  role: true,
+  "role-deleted": true,
   "scheduled-message": true,
   subscription: true,
   thread: true,

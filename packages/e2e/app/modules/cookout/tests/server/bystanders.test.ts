@@ -11,7 +11,9 @@ const POLL = Schedule.spaced("200 millis");
 
 type Entries = Pick<InboxResponse, "alerts" | "deactivatedQuietAgents" | "deactivationOffers" | "items" | "nudges">;
 
-function isOffline(alert: OfflineAlert | { readonly login: unknown }): alert is OfflineAlert {
+function isOffline(
+  alert: OfflineAlert | { readonly login: unknown } | { readonly update: unknown },
+): alert is OfflineAlert {
   return "agent" in alert;
 }
 

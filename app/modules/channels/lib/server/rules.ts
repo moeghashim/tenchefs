@@ -1,5 +1,5 @@
-import type { Channel, ChannelName } from "../../index.ts";
-import { Effect, Predicate } from "effect";
+import { Array as Arr, Effect, Predicate } from "effect";
+import type { Channel, ChannelName, ListedChannel } from "../../index.ts";
 import type { Storage, StorageUnavailable } from "../../../storage/server.ts";
 import type { Caller } from "../../../identities/server.ts";
 import type { Refusal } from "../../../http/index.ts";
@@ -63,4 +63,14 @@ function describing(change: Describing): (name: ChannelName) => Changed {
     );
 }
 
-export { channelExists, deletedChannelName, describing, missingChannel };
+interface Listing {
+  readonly channels: readonly Channel[];
+  readonly subscribed: readonly Channel[];
+}
+
+function listedFrom({ channels, subscribed }: Listing): readonly ListedChannel[] {
+  const names = new Set(Arr.map(subscribed, (channel) => channel.name));
+  return Arr.map(channels, (channel) => ({ ...channel, subscribed: names.has(channel.name) }));
+}
+
+export { channelExists, deletedChannelName, describing, listedFrom, missingChannel };

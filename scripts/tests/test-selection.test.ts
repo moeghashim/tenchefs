@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { unitSkip, unitTestsFor } from "../lib/test-selection.ts";
 import { browserTestsFor } from "../lib/browser-selection.ts";
 
-const MODULE = "scripts/lib/adr-numbers.ts";
+const MODULE = "scripts/lib/migrations-append-only.ts";
 
 function selection(files: readonly string[]): readonly unknown[] {
   return [
@@ -15,7 +15,7 @@ function selection(files: readonly string[]): readonly unknown[] {
 it("a docs-only change runs no unit or browser tests", { timeout: 30_000 }, () => {
   expect.hasAssertions();
 
-  const selected = selection(["AGENTS.md", "docs/adr/0001-record.md", ".changeset/quiet-otters-sing.md"]);
+  const selected = selection(["AGENTS.md", "docs/adr/README.md", ".changeset/quiet-otters-sing.md"]);
 
   expect(selected).toStrictEqual([
     { all: false, related: [] },

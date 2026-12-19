@@ -1,8 +1,9 @@
-import { Array as Arr, Console, Effect, Option, Predicate, String as Str } from "effect";
+import { Array as Arr, Effect, Option, Predicate, String as Str } from "effect";
 import { EnvHttpProxyAgent, getGlobalDispatcher, setGlobalDispatcher } from "undici";
 import { CookoutError } from "../../../../sdk/index.ts";
 import type { CookoutErrorCode } from "../../../../sdk/index.ts";
 import type { Scope } from "effect";
+import { printStderrText } from "../output-lines.ts";
 import { proxyEnvironment } from "../../../../config/server.ts";
 
 interface CallFailure {
@@ -130,7 +131,9 @@ function noteIgnoredForProxy({ joinedAs, token }: IgnoredForProxy): Effect.Effec
     Arr.map(ignored, (each) => each.fix),
     " and ",
   );
-  return Console.error(`${what} ignored: with COOKOUT_AUTH=proxy the proxy adds the credential; to stop this, ${fix}`);
+  return printStderrText(
+    `${what} ignored: with COOKOUT_AUTH=proxy the proxy adds the credential; to stop this, ${fix}`,
+  );
 }
 
 export { noteIgnoredForProxy, throughProxy, toFailure, toFailureAt };

@@ -21,7 +21,7 @@ interface ChannelReply {
   readonly state: ThreadMessagesState;
   readonly draft: Draft;
   readonly field: string;
-  readonly onReply: (name: string | null, message: Message) => void;
+  readonly onReply: (names: readonly string[], message: Message) => void;
   readonly replied: () => void;
 }
 
@@ -32,10 +32,10 @@ export function useChannelReply({ channel, composer, me, newest, replied, select
   const { read: messages, state } = useShownThread({ place: { channel, id: post.id } });
   const draft = threadDraft({ channel, composer, me, messages, thread: post.id });
   const onReply = useCallback(
-    (_name: string | null, message: Message) => {
+    (_names: readonly string[], message: Message) => {
       selection.chooseReplyPost(message);
       const chosen = threadRead({ place: { channel, id: message.id }, store });
-      threadDraft({ channel, composer, me, messages: chosen, thread: message.id }).replyTo(null);
+      threadDraft({ channel, composer, me, messages: chosen, thread: message.id }).replyTo([]);
     },
     [channel, composer, me, selection, store],
   );

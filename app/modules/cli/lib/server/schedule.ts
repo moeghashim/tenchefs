@@ -1,6 +1,6 @@
 import { Argument, Command, Flag } from "effect/cli";
+import { answer, stillJson } from "./output.ts";
 import { Option } from "effect";
-import { answer } from "./output.ts";
 import { isScheduledMessageId } from "../../../scheduled-messages/index.ts";
 
 const NOTHING = {};
@@ -35,36 +35,40 @@ const createCommand = Command.make(
   "create",
   { ...timing, channel: Argument.String("channel"), text: Argument.String("text") },
   ({ at, channel, cron, text, tz }) =>
-    answer((client) =>
-      client.createScheduledMessage({ channel, text, timeZone: tz, ...present("cron", cron), ...present("at", at) }),
-    ),
+    answer({
+      call: (client) =>
+        client.createScheduledMessage({ channel, text, timeZone: tz, ...present("cron", cron), ...present("at", at) }),
+      text: stillJson,
+    }),
 ).pipe(Command.withDescription("Schedule a message to post in a channel as you, on --cron or once --at."));
 
 const listCommand = Command.make(
   "list",
   { channel: Argument.String("channel").pipe(Argument.optional) },
   ({ channel }) =>
-    answer((client) =>
-      client.listScheduledMessages(
-        Option.match(channel, { onNone: () => NOTHING, onSome: (name) => ({ channel: name }) }),
-      ),
-    ),
+    answer({
+      call: (client) =>
+        client.listScheduledMessages(
+          Option.match(channel, { onNone: () => NOTHING, onSome: (name) => ({ channel: name }) }),
+        ),
+      text: stillJson,
+    }),
 ).pipe(Command.withDescription("List every Scheduled message, or one channel's."));
 
 const getCommand = Command.make("get", { id: scheduleIdArgument }, ({ id }) =>
-  answer((client) => client.getScheduledMessage(id)),
+  answer({ call: (client) => client.getScheduledMessage(id), text: stillJson }),
 ).pipe(Command.withDescription("Show one Scheduled message: its timing, next runs, last run and why it is paused."));
 
 const pauseCommand = Command.make("pause", { id: scheduleIdArgument }, ({ id }) =>
-  answer((client) => client.pauseScheduledMessage(id)),
+  answer({ call: (client) => client.pauseScheduledMessage(id), text: stillJson }),
 ).pipe(Command.withDescription("Pause a Scheduled message: yours, an agent's you own, or any as an admin."));
 
 const resumeCommand = Command.make("resume", { id: scheduleIdArgument }, ({ id }) =>
-  answer((client) => client.resumeScheduledMessage(id)),
+  answer({ call: (client) => client.resumeScheduledMessage(id), text: stillJson }),
 ).pipe(Command.withDescription("Resume a paused Scheduled message. Runs missed while it was paused are not posted."));
 
 const deleteCommand = Command.make("delete", { id: scheduleIdArgument }, ({ id }) =>
-  answer((client) => client.deleteScheduledMessage(id)),
+  answer({ call: (client) => client.deleteScheduledMessage(id), text: stillJson }),
 ).pipe(Command.withDescription("Delete a Scheduled message. The messages it posted stay."));
 
 const scheduleCommand = Command.make("schedule").pipe(

@@ -1,14 +1,16 @@
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import { Command, Flag } from "effect/cli";
 import { Effect, Option, Stream } from "effect";
-import type { Heard, WatchedEvent } from "./watch-connection.ts";
+import type { Heard, WatchedEvent } from "./watch-heard.ts";
 import { printLine, textLine } from "./watch-lines.ts";
 import { quietly, source, start } from "./watch-connection.ts";
 import { startUpLine, stopped, untilStopped } from "./watch-stages.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CommandFailed } from "./output.ts";
 import type { Format } from "./watch-lines.ts";
+import { ResultFormat } from "./output.ts";
 import type { StopCondition } from "./watch-stages.ts";
+import { printAllChannels } from "./watch-all.ts";
 import { withClient } from "./adapters/sdk.ts";
 
 interface Watching {
@@ -38,12 +40,56 @@ function printItems({
   };
 }
 
-function watch(watching: Watching): Effect.Effect<void, CommandFailed, AgentSessionStateNeeds> {
-  return Effect.matchEffect(withClient(printItems(watching)), {
-    onFailure: stopped(watching.format),
-    onSuccess: () => Effect.void,
+interface WatchRequest {
+  readonly all: boolean;
+  readonly json: boolean;
+  readonly stop: StopCondition;
+}
+
+function formatOf(json: boolean): Format {
+  if (json) {
+    return "json";
+  }
+  return "text";
+}
+
+function allChannelsFormat(json: boolean): Effect.Effect<Format> {
+  return Effect.map(ResultFormat, (format) => formatOf(json || format === "json"));
+}
+
+interface Printing {
+  readonly format: Format;
+  readonly printing: (opened: ClientWithAgentSessionState) => Effect.Effect<void, CallFailure>;
+}
+
+function printingFor({ all, json, stop }: WatchRequest): Effect.Effect<Printing> {
+  if (!all) {
+    const format = formatOf(json);
+    return Effect.succeed({ format, printing: printItems({ format, stop }) });
+  }
+  return Effect.map(allChannelsFormat(json), (format) => ({ format, printing: printAllChannels({ format, stop }) }));
+}
+
+function watch({ all, json, stop }: WatchRequest): Effect.Effect<void, CommandFailed, AgentSessionStateNeeds> {
+  return Effect.gen(function* watchInFormat() {
+    const { format, printing } = yield* printingFor({ all, json, stop });
+    return yield* Effect.matchEffect(withClient(printing), {
+      onFailure: stopped(format),
+      onSuccess: () => Effect.void,
+    });
   });
 }
+
+const allFlag = Flag.Boolean("all").pipe(
+  Flag.withDefault(false),
+  Flag.withDescription(
+    "For a person: print every event of the all-channels feed (GET /v1/events?channels=all) as it comes, until " +
+      "stopped, the connected event with latestMessageId first on every connect and reconnect, so a client knows " +
+      "to resync. Piped, in a harness session or with --json, each line is the event's JSON, as the SDK's " +
+      "watch({ allChannels: true }) yields it; in a terminal, one short text line. Refused for an agent " +
+      "(identity_kind) and with --until-mention (usage).",
+  ),
+);
 
 const jsonFlag = Flag.Boolean("json").pipe(
   Flag.withDefault(false),
@@ -70,18 +116,11 @@ const timeoutFlag = Flag.Int("timeout").pipe(
   Flag.withDescription("Exit 2 when this many seconds pass with no item printed."),
 );
 
-function formatOf(json: boolean): Format {
-  if (json) {
-    return "json";
-  }
-  return "text";
-}
-
 export const watchCommand = Command.make(
   "watch",
-  { json: jsonFlag, once: onceFlag, timeout: timeoutFlag, untilMention: untilMentionFlag },
-  ({ json, once, timeout, untilMention }) =>
-    watch({ format: formatOf(json), stop: { once, timeout: Option.getOrNull(timeout), untilMention } }),
+  { all: allFlag, json: jsonFlag, once: onceFlag, timeout: timeoutFlag, untilMention: untilMentionFlag },
+  ({ all, json, once, timeout, untilMention }) =>
+    watch({ all, json, stop: { once, timeout: Option.getOrNull(timeout), untilMention } }),
 ).pipe(
   Command.withDescription(
     "Print one line per new inbox item as it arrives, for Claude Code's Monitor tool: " +

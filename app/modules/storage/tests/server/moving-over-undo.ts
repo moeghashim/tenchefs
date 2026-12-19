@@ -1,4 +1,10 @@
 const UNDO_MOVING_OVER: readonly string[] = [
+  "ALTER TABLE offline_alerts DROP CONSTRAINT offline_alerts_one_kind",
+  "ALTER TABLE offline_alerts DROP COLUMN update_version, DROP COLUMN update_running, DROP COLUMN update_track",
+  `ALTER TABLE offline_alerts ADD CONSTRAINT offline_alerts_one_kind
+     CHECK ((agent_name IS NULL) = (login_kind IS NOT NULL))`,
+  "ALTER TABLE messages DROP COLUMN role_mentions",
+  "DROP TABLE role_members, roles",
   "ALTER TABLE identities RENAME COLUMN no_reply TO feeder",
   "ALTER TABLE channels DROP COLUMN created_by",
   "DROP TABLE nudge_snoozes",

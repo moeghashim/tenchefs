@@ -1,6 +1,6 @@
 import { Chip, FilterField } from "../../design-system/controls.tsx";
-import type { KindChoice } from "../../layout/index.ts";
-import { KindFilter } from "./kind-filter.tsx";
+import { AgentsFilter } from "./agents-filter.tsx";
+import type { AgentsShown } from "../../layout/index.ts";
 import type { PeopleControls } from "./use-people-controls.ts";
 import type { PeoplePage } from "./people-filters.ts";
 import { PeoplePager } from "./people-pager.tsx";
@@ -11,10 +11,11 @@ const TEXT = { deactivated: "Show deactivated", filter: "Filter by name" } as co
 const ONE_PAGE = 1;
 
 interface PeopleToolbarProps {
+  readonly agents: boolean;
+  readonly agentsShown: AgentsShown;
   readonly controls: PeopleControls;
-  readonly counts: Readonly<Record<KindChoice, number>>;
+  readonly counts: Readonly<Record<AgentsShown, number>>;
   readonly filter: string;
-  readonly kind: KindChoice;
   readonly shown: PeoplePage;
   readonly showDeactivated: boolean;
 }
@@ -24,7 +25,7 @@ export function PeopleToolbar(props: PeopleToolbarProps): ReactNode {
   return (
     <Toolbar>
       <FilterField label={TEXT.filter} onEdit={controls.handleEdit} value={props.filter} />
-      <KindFilter counts={props.counts} onShow={controls.handleShow} value={props.kind} />
+      {props.agents && <AgentsFilter counts={props.counts} onShow={controls.handleShow} value={props.agentsShown} />}
       <Chip onClick={controls.handleToggle} pressed={props.showDeactivated}>
         {TEXT.deactivated}
       </Chip>

@@ -35,9 +35,12 @@ import {
   liveRoutes,
   mentionTriggersLayer,
   presenceLayer,
+  roleRoutes,
+  rolesLayer,
   scheduledMessageRoutes,
   scheduledMessagesLayer,
   triggerChangesLayer,
+  updateCheckLayer,
 } from "./live-routes.ts";
 import { messageRoutes, messagesLayer, reactionsLayer, readReceiptsLayer } from "../../../messages/server.ts";
 import {
@@ -57,6 +60,7 @@ type RouteNeeds =
   | NeedsOf<typeof avatarRoutes>
   | NeedsOf<typeof agentSessionOwnerRoutes>
   | NeedsOf<typeof channelRoutes>
+  | NeedsOf<typeof roleRoutes>
   | NeedsOf<typeof messageRoutes>
   | NeedsOf<typeof agentSessionRoutes>
   | NeedsOf<typeof inboxRoutes>
@@ -77,6 +81,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...deactivationRoutes,
   ...deletionRoutes,
   ...channelRoutes,
+  ...roleRoutes,
   ...messageRoutes,
   ...agentSessionRoutes,
   ...agentSessionOwnerRoutes,
@@ -103,9 +108,17 @@ export const domainLayers = Layer.mergeAll(
   addressLimitLayer,
   presenceLayer,
   scheduledMessagesLayer,
+  updateCheckLayer,
 ).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(messagesLayer, agentSessionsLayer, deactivationOffersLayer, offlineAlertsLayer, channelsLayer),
+    Layer.mergeAll(
+      messagesLayer,
+      agentSessionsLayer,
+      deactivationOffersLayer,
+      offlineAlertsLayer,
+      channelsLayer,
+      rolesLayer,
+    ),
   ),
   Layer.provideMerge(
     Layer.mergeAll(
@@ -119,4 +132,4 @@ export const domainLayers = Layer.mergeAll(
   (board) => Layer.provideMerge(mentionTriggersLayer, board),
 );
 
-export { BoardUrl, boardUrlLayer, triggerCallerLive } from "./live-routes.ts";
+export { BoardUrl, boardUrlLayer, releaseRegistryLive, triggerCallerLive } from "./live-routes.ts";

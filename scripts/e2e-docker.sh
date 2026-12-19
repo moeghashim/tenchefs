@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# pnpm e2e:docker: build the image, then run packages/e2e against it twice, once per store: the
+# pnpm e2e:docker: build the image from this commit's packed tarball (scripts/docker-package.sh), so the
+# gate tests the commit before anything is published, then run packages/e2e against it twice, once per store: the
 # SQLite leg, on a fresh named volume with fly.toml's [env], and the Postgres leg, the same again
 # with a throwaway Postgres container beside the cookout container and DATABASE_URL pointing at
 # it (mattpocock/cookout#336). Each leg sets no COOKOUT_ADMIN_TOKEN: it redeems the setup link the
@@ -51,8 +52,10 @@ while IFS= read -r pair; do
   esac
 done < <(awk '/^\[/ { in_env = ($0 == "[env]"); next } in_env && /=/ { sub(/^[ \t]*/, ""); split($0, kv, /[ \t]*=[ \t]*/); gsub(/"/, "", kv[2]); print kv[1] "=" kv[2] }' fly.toml)
 
-echo "e2e:docker: docker build -t $image ."
-docker build --quiet -t "$image" . > /dev/null
+echo "e2e:docker: packing this commit for the image"
+package_arg=$(scripts/docker-package.sh "$scratch/context")
+echo "e2e:docker: docker build -t $image --build-arg $package_arg $scratch/context"
+docker build --quiet -t "$image" -f Dockerfile --build-arg "$package_arg" "$scratch/context" > /dev/null
 echo "e2e:docker: docker build -f packages/handler-example/Dockerfile -t $handler_image ."
 docker build --quiet -f packages/handler-example/Dockerfile -t "$handler_image" . > /dev/null
 

@@ -8,6 +8,7 @@ import { unique } from "./names.ts";
 
 const OLDER = "Older thread.";
 const NEWER = "Newer thread.";
+const FRESH = "Fresh thread.";
 
 interface Opened {
   readonly channel: string;
@@ -19,7 +20,7 @@ function threads(page: Page): Locator {
   return inPane(page)
     .getByRole("feed", { exact: true, name: "Messages" })
     .getByRole("article")
-    .filter({ hasText: /(?:Older|Newer) thread\./u });
+    .filter({ hasText: /(?:Older|Newer|Fresh) thread\./u });
 }
 
 async function opened(page: Page, kept: string | null = null): Promise<Opened> {
@@ -50,16 +51,54 @@ test("the channel header offers no sort menu", async ({ page }) => {
   await expect(inPane(page).getByRole("button", { exact: true, name: "Sort threads" })).toBeHidden();
 });
 
-test("a reply in an older thread moves that thread to the newest end of the channel", async ({ page }) => {
-  const { channel, client, older } = await opened(page);
+async function repliedToOlder({ channel, client, older }: Opened): Promise<void> {
   await client.createMessage({ channel, replyTo: older, text: "Re: the older one." });
+}
+
+function repliesShown(page: Page): Locator {
+  return threads(page).filter({ hasText: OLDER }).getByText("1 reply", { exact: true });
+}
+
+test("a reply in the upper thread keeps its place while the channel is open", async ({ page }) => {
+  const shown = await opened(page);
+  await repliedToOlder(shown);
+
+  await expect(repliesShown(page)).toBeVisible();
+
+  await expect(threads(page)).toHaveText([new RegExp(OLDER, "u"), new RegExp(NEWER, "u")]);
+});
+
+test("a new thread lands at the bottom, under the threads shown", async ({ page }) => {
+  const shown = await opened(page);
+  await repliedToOlder(shown);
+
+  await expect(repliesShown(page)).toBeVisible();
+
+  await adminClient().createMessage({ channel: shown.channel, text: FRESH });
+
+  await expect(threads(page)).toHaveText([new RegExp(OLDER, "u"), new RegExp(NEWER, "u"), new RegExp(FRESH, "u")]);
+});
+
+test("reopening the channel orders its threads by their latest activity again", async ({ page }) => {
+  const shown = await opened(page);
+  await repliedToOlder(shown);
+
+  await expect(repliesShown(page)).toBeVisible();
+
+  await page.goto("/#/");
+
+  await expect(page.getByRole("list", { exact: true, name: "Channels" })).toBeVisible();
+
+  await page.goto(`/#/channels/${shown.channel}`);
 
   await expect(threads(page)).toHaveText([new RegExp(NEWER, "u"), new RegExp(OLDER, "u")]);
 });
 
 test("a sort choice an older version kept in this browser changes nothing", async ({ page }) => {
-  const { channel, client, older } = await opened(page, "posted");
-  await client.createMessage({ channel, replyTo: older, text: "Re: the older one." });
+  const shown = await opened(page, "posted");
+  await repliedToOlder(shown);
 
-  await expect(threads(page)).toHaveText([new RegExp(NEWER, "u"), new RegExp(OLDER, "u")]);
+  await expect(repliesShown(page)).toBeVisible();
+
+  await expect(threads(page)).toHaveText([new RegExp(OLDER, "u"), new RegExp(NEWER, "u")]);
 });

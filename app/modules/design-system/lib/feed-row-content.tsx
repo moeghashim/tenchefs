@@ -27,6 +27,7 @@ export function FeedRowContent({ row }: FeedRowContentOf): ReactNode {
         count={row.count}
         current={row.current}
         displayName={row.displayName}
+        heading={row.heading}
         href={row.href}
         level={row.level}
         note={row.note}

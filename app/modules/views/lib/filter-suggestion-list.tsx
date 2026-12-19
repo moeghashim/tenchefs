@@ -32,6 +32,7 @@ function optionOf(suggestion: FilterSuggestion, presences: Presences): MentionOp
     identity: null,
     option: suggestion.option,
     presence: null,
+    role: false,
     spoken: spokenOf(suggestion),
   };
 }

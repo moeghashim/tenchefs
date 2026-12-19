@@ -36,12 +36,13 @@ import { threadIdOf } from "./lib/server/refusals.ts";
 const ALL_ERRORS = { errors: "all" } as const;
 const DIGITS = /^\d+$/u;
 
-const threadRoute: Route<Messages> = {
+const threadRoute: Route<Caller | Messages> = {
   handle: (params) =>
     Effect.gen(function* getThreadRoute() {
       const id = yield* threadIdOf(String(params["id"]));
+      const caller = yield* Caller;
       const messages = yield* Messages;
-      const thread = yield* messages.thread(id);
+      const thread = yield* messages.thread(caller, id);
       return yield* HttpServerResponse.schemaJson(ThreadResponseSchema)(thread);
     }),
   method: "GET",
@@ -139,6 +140,7 @@ export {
   ReactionCountSchema,
   ReactionSchema,
   ReadReceiptSchema,
+  MentionedRoleSchema,
   TopLevelMessageSchema,
 } from "./lib/server/wire.ts";
 

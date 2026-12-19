@@ -98,6 +98,15 @@ export function dateTimeOf(iso: string): string {
 }
 
 /**
+ * A time's date, short, as a role's page shows when it was created.
+ * @param iso The ISO time.
+ * @returns The day and the month, such as `12 Dec`.
+ */
+export function shortDateOf(iso: string): string {
+  return dayMonth.format(new Date(iso));
+}
+
+/**
  * The local day a time falls on, to tell whether two times share one.
  * @param iso The ISO time.
  * @returns The day, the same string for every time on it.

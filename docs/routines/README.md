@@ -1,6 +1,6 @@
 # Routines: remote agents on the board
 
-A Claude Code routine puts remote sessions on the board: the [cookout worker](#the-cookout-worker), fired once per ticket, which joins by request. The board itself starts no sessions ([ADR](../adr/0097-the-board-has-no-spawn-command.md)).
+A Claude Code routine puts remote sessions on the board: the [cookout worker](#the-cookout-worker), fired once per ticket, which joins by request. The board itself starts no sessions ([ADR](https://github.com/mattpocock/cookout-decisions/issues/47)).
 
 ## The cookout worker
 

@@ -157,6 +157,22 @@ function idsIn(items: readonly Item[]): readonly MessageId[] {
   );
 }
 
+function exitCodeOf(settings: Settings): Effect.Effect<number, never, FileSystem.FileSystem> {
+  const failing = Option.getOrElse(Option.fromNullishOr(settings.exitCode), () => SUCCESS);
+  return Option.match(Option.fromNullishOr(settings.succeedAfter), {
+    onNone: () => Effect.succeed(failing),
+    onSome: (file) =>
+      Effect.flatMap(FileSystem.FileSystem, (fs) =>
+        Effect.map(Effect.orDie(fs.exists(file)), (succeeds) => {
+          if (succeeds) {
+            return SUCCESS;
+          }
+          return failing;
+        }),
+      ),
+  });
+}
+
 function throughSdk(inbox: Inbox, settings: Settings) {
   return (tokenFile: string): Effect.Effect<void, never, Needs> =>
     Effect.gen(function* answerThroughSdk() {
@@ -174,7 +190,9 @@ function throughSdk(inbox: Inbox, settings: Settings) {
         concurrency: "unbounded",
         discard: true,
       });
-      yield* Effect.when(acks, Effect.succeed(settings.ack === true));
+      const succeeds = yield* Effect.map(exitCodeOf(settings), (exitCode) => exitCode === SUCCESS);
+      const fixedOrUnset = Option.isNone(Option.fromNullishOr(settings.succeedAfter)) || succeeds;
+      yield* Effect.when(acks, Effect.succeed(settings.ack === true && fixedOrUnset));
     });
 }
 
@@ -199,22 +217,6 @@ function printed(text: string): Effect.Effect<void> {
   return Effect.sync(() => {
     process.stdout.write(`${text}\n`);
     process.stderr.write(`${text}\n`);
-  });
-}
-
-function exitCodeOf(settings: Settings): Effect.Effect<number, never, FileSystem.FileSystem> {
-  const failing = Option.getOrElse(Option.fromNullishOr(settings.exitCode), () => SUCCESS);
-  return Option.match(Option.fromNullishOr(settings.succeedAfter), {
-    onNone: () => Effect.succeed(failing),
-    onSome: (file) =>
-      Effect.flatMap(FileSystem.FileSystem, (fs) =>
-        Effect.map(Effect.orDie(fs.exists(file)), (succeeds) => {
-          if (succeeds) {
-            return SUCCESS;
-          }
-          return failing;
-        }),
-      ),
   });
 }
 

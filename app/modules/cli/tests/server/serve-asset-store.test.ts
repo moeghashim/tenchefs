@@ -24,7 +24,7 @@ const S3_SETTING_NAMES = [
 ] as const;
 
 it.effect.each(S3_SETTING_NAMES)(
-  "cookout serve on the S3 asset store refuses to start without %s, naming it and showing no value",
+  "cookout board start on the S3 asset store refuses to start without %s, naming it and showing no value",
   (name) =>
     Effect.gen(function* refusesMissingS3Setting() {
       const database = yield* freshDatabasePath;
@@ -40,7 +40,7 @@ it.effect.each(S3_SETTING_NAMES)(
     }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve on the S3 asset store with no S3 settings at all names every one it needs", () =>
+it.effect("cookout board start on the S3 asset store with no S3 settings at all names every one it needs", () =>
   Effect.gen(function* refusesAllMissing() {
     const database = yield* freshDatabasePath;
     const refused = yield* runServe({ database, env: { COOKOUT_ASSET_STORE: "s3" } });
@@ -53,7 +53,7 @@ it.effect("cookout serve on the S3 asset store with no S3 settings at all names 
 );
 
 it.effect(
-  "cookout serve refuses a COOKOUT_S3_ENDPOINT that isn't a URL, and a COOKOUT_ASSET_STORE it doesn't know",
+  "cookout board start refuses a COOKOUT_S3_ENDPOINT that isn't a URL, and a COOKOUT_ASSET_STORE it doesn't know",
   () =>
     Effect.gen(function* refusesBadS3Settings() {
       const endpoint = yield* runServe({

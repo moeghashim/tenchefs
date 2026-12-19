@@ -39,7 +39,7 @@ interface MenuOf {
   readonly titling: boolean;
 }
 
-type Reply = (name: string | null, message: Message) => void;
+type Reply = (names: readonly string[], message: Message) => void;
 
 interface ReplyOf {
   readonly reply: Reply | null;
@@ -124,11 +124,11 @@ function useMessageMenu({ closing, me, menu, message, threadParent, titling }: M
   );
 }
 
-function mentionFor(message: Message, me: string): string | null {
+function mentionsFor(message: Message, me: string): readonly string[] {
   if (message.author.name === me) {
-    return null;
+    return message.mentions.filter((name) => name !== me);
   }
-  return message.author.name;
+  return [message.author.name];
 }
 
 function useReplyAction({ me, message, reply }: ReplyOf): (() => void) | null {
@@ -137,7 +137,7 @@ function useReplyAction({ me, message, reply }: ReplyOf): (() => void) | null {
       return null;
     }
     return () => {
-      reply(mentionFor(message, me), message);
+      reply(mentionsFor(message, me), message);
     };
   }, [me, message, reply]);
 }

@@ -106,7 +106,7 @@ interface Counting {
 
 type StoredPage = Omit<ListMessagesResponse, "cursor" | "receipts">;
 
-type StoredThread = Omit<ThreadResponse, "receipts">;
+type StoredThread = Omit<ThreadResponse, "following" | "receipts">;
 
 interface ThreadStateChange {
   readonly changed: boolean;

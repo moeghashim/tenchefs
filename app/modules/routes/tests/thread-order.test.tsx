@@ -5,6 +5,7 @@ import type { Posted } from "./feed.ts";
 import { inPane } from "./regions.ts";
 import { memoryStorage } from "../../testing/web.ts";
 import { postedIn } from "./feed.ts";
+import { screen } from "@testing-library/react";
 import { watched } from "./watched.ts";
 
 interface LiveOrder {
@@ -44,7 +45,13 @@ it("a channel's header offers no sort menu, Subscribe being its first button", {
   close();
 });
 
-it("a channel lists its threads by their latest activity, and a live reply moves its thread", {
+async function leftAndReopened(channel: string): Promise<void> {
+  globalThis.location.hash = "#/";
+  await screen.findByRole("list", { name: "Channels" });
+  globalThis.location.hash = `#/channels/${channel}`;
+}
+
+it("a channel opens with its threads by their latest activity, and a live reply keeps its thread's place", {
   timeout: 10_000,
 }, async () => {
   expect.hasAssertions();
@@ -54,6 +61,38 @@ it("a channel lists its threads by their latest activity, and a live reply moves
   const { close, heard } = await liveOpened(posted);
   await feedShows({ shown: ["Newer.", "Older."], texts });
   await heard(isMessage(await repliedTo({ posted, to: "Newer." })));
+
+  await feedShows({ shown: ["Newer.", "Older."], texts });
+
+  await close();
+});
+
+it("a new thread heard live goes last, under the threads shown", { timeout: 10_000 }, async () => {
+  expect.hasAssertions();
+
+  const texts = ["Older.", "Newer.", "Fresh."];
+  const posted = await olderRepliedIn({ channel: "web-order-fresh", texts: ["Older.", "Newer."] });
+  const { close, heard } = await liveOpened(posted);
+  await feedShows({ shown: ["Newer.", "Older."], texts });
+  await heard(isMessage(await repliedTo({ posted, to: "Newer." })));
+  const { message } = await posted.poster.createMessage({ channel: posted.channel, text: "Fresh." });
+  await heard(isMessage(message.id));
+
+  await feedShows({ shown: ["Newer.", "Older.", "Fresh."], texts });
+
+  await close();
+});
+
+it("reopening a channel orders its threads by their latest activity again", { timeout: 10_000 }, async () => {
+  expect.hasAssertions();
+
+  const texts = ["Older.", "Newer."];
+  const posted = await olderRepliedIn({ channel: "web-order-reopen", texts });
+  const { close, heard } = await liveOpened(posted);
+  await feedShows({ shown: ["Newer.", "Older."], texts });
+  await heard(isMessage(await repliedTo({ posted, to: "Newer." })));
+  await feedShows({ shown: ["Newer.", "Older."], texts });
+  await leftAndReopened(posted.channel);
 
   await feedShows({ shown: ["Older.", "Newer."], texts });
 

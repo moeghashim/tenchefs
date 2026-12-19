@@ -49,7 +49,7 @@ function boardWithTrigger(database: string): Effect.Effect<void> {
   ).pipe(Effect.provide([NodeServices.layer, secretsLive]));
 }
 
-it.effect("cookout serve refuses to start without COOKOUT_SECRETS_KEY and says how to make one", () =>
+it.effect("cookout board start refuses to start without COOKOUT_SECRETS_KEY and says how to make one", () =>
   Effect.gen(function* refusesWithoutSecretsKey() {
     const database = yield* freshDatabasePath;
     const refused = yield* runServe({ database, env: { COOKOUT_SECRETS_KEY: "" } });
@@ -61,7 +61,7 @@ it.effect("cookout serve refuses to start without COOKOUT_SECRETS_KEY and says h
   }).pipe(Effect.provide([NodeServices.layer, commandLineServices])),
 );
 
-it.effect("cookout serve refuses a COOKOUT_SECRETS_KEY that isn't 32 bytes without showing it", () =>
+it.effect("cookout board start refuses a COOKOUT_SECRETS_KEY that isn't 32 bytes without showing it", () =>
   Effect.gen(function* refusesShortSecretsKey() {
     const database = yield* freshDatabasePath;
     const refused = yield* runServe({ database, env: { COOKOUT_SECRETS_KEY: SHORT_KEY } });

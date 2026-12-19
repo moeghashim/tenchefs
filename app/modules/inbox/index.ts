@@ -12,10 +12,10 @@ import type {
   DeactivatedQuietAgentId,
   DeactivationOffer,
   DeactivationOfferId,
-} from "./lib/deactivation-offers.ts";
+  InboxAgentJoinRequest,
+} from "./lib/notices.ts";
 import type { InboxAlert, OfflineAlertId } from "../presence/index.ts";
 import type { Message, MessageId, Reaction, TopLevelMessage } from "../messages/index.ts";
-import type { InboxAgentJoinRequest } from "./lib/agent-join-requests.ts";
 import type { IsoTime } from "../time/index.ts";
 
 declare const brand: unique symbol;
@@ -88,8 +88,8 @@ export const nudgeSnoozePath = "/v1/inbox/nudges/:id/snooze";
 export const nudgeErrorCodes = ["nudge_not_found"] as const;
 
 /**
- * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it, another
- * identity's reaction on the identity's own message, or a top-level message in a channel a person subscribes to.
+ * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it (when only a role
+ * did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
  */
 export type InboxReason = "followed-thread" | "mention" | "reaction" | "subscribed-channel";
 
@@ -99,6 +99,7 @@ export const inboxReasons: readonly InboxReason[] = ["followed-thread", "mention
 /** A message the identity hasn't read, with every reason it is there, its channel and its thread's top-level message. */
 export interface InboxItem {
   readonly reasons: readonly InboxReason[];
+  readonly via?: string;
   readonly channel: Channel;
   /** The thread's top-level message: the message itself when it is top-level. */
   readonly parent: TopLevelMessage;
@@ -279,7 +280,7 @@ export type {
   DeactivationOffer,
   DeactivationOfferId,
   DeactivationOfferResponse,
-} from "./lib/deactivation-offers.ts";
+} from "./lib/notices.ts";
 export {
   deactivatedQuietAgentErrorCodes,
   deactivatedQuietAgentReadPath,
@@ -289,10 +290,10 @@ export {
   isDeactivatedQuietAgentId,
   isDeactivationOfferId,
   quietAgentDays,
-} from "./lib/deactivation-offers.ts";
+} from "./lib/notices.ts";
 
 /** A pending Agent join request in the Inbox of whoever may approve it (mattpocock/cookout#442). */
-export type { InboxAgentJoinRequest } from "./lib/agent-join-requests.ts";
+export type { InboxAgentJoinRequest } from "./lib/notices.ts";
 
 /** A Login alert (GLOSSARY.md); an `InboxAlert`, offline or Login (`isOfflineAlert`); the answer to marking one read. */
 export type { AdminAct, InboxAlert, LoginAlert, LoginAlertEvent, OfflineAlertResponse } from "../presence/index.ts";

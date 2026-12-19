@@ -30,6 +30,7 @@ export function Suggestions(parts: SuggestionsParts): ReactNode {
         identity={suggested.suggestion.identity}
         option={suggested.suggestion.option}
         presence={suggested.suggestion.presence}
+        role={suggested.suggestion.role}
         spoken={suggested.suggestion.spoken}
       />
     ),

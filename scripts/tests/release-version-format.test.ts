@@ -8,6 +8,12 @@ import { tmpdir } from "node:os";
 const PASSED = 0;
 const BIN = path.resolve("node_modules/.bin");
 const WITH_BIN = 'PATH="$0:$PATH" exec sh -c "$1"';
+const VERSION_SCRIPTS = [
+  "scripts/dockerfile-version.ts",
+  "scripts/lib/dockerfile-version.ts",
+  "scripts/lib/json.ts",
+  "scripts/lib/tools.ts",
+] as const;
 const SETUP = [
   ["init", "-q", "-b", "v1"],
   ["config", "user.email", "test@example.com"],
@@ -49,7 +55,9 @@ function packageWithMultiParagraphChangeset(): string {
     ".changeset/two-paragraphs.md": "---\n'@ai-hero/cookout': patch\n---\n\nThe first paragraph.\n\nThe second one.\n",
     ".gitignore": "node_modules\n",
     "CHANGELOG.md": "# @ai-hero/cookout\n\n## 0.12.0\n\n### Patch Changes\n\n- Earlier.\n",
+    Dockerfile: "FROM node:22-slim\nARG COOKOUT_VERSION=0.12.0\n",
     "biome.json": readFileSync("biome.json", "utf8"),
+    ...Object.fromEntries(VERSION_SCRIPTS.map((name) => [name, readFileSync(name, "utf8")])),
     "package.json": JSON.stringify({
       name: "@ai-hero/cookout",
       scripts: { version: rootVersionScript() },
@@ -73,6 +81,18 @@ it("the version script leaves a multi-paragraph changeset's CHANGELOG.md formatt
   expect({ formatted, released: changelog.includes("The second one."), versioned }).toStrictEqual({
     formatted: PASSED,
     released: true,
+    versioned: PASSED,
+  });
+});
+
+it("the version script moves the Dockerfile to the version it releases", { timeout: 60_000 }, () => {
+  expect.hasAssertions();
+
+  const dir = packageWithMultiParagraphChangeset();
+  const versioned = runWithBin(dir, rootVersionScript());
+
+  expect({ dockerfile: readFileSync(path.join(dir, "Dockerfile"), "utf8"), versioned }).toStrictEqual({
+    dockerfile: "FROM node:22-slim\nARG COOKOUT_VERSION=0.12.1\n",
     versioned: PASSED,
   });
 });

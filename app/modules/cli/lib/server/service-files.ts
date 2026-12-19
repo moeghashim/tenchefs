@@ -1,13 +1,14 @@
-import { Array as Arr, String as Str, pipe } from "effect";
+import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
 interface ServiceSettings {
+  readonly args: readonly string[];
   readonly cookout: readonly string[];
+  readonly description: string;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly label: string;
   readonly log: string;
-  readonly stateFolder: string;
 }
 
-const UNIT = "cookout-runner.service";
-const LABEL = "dev.cookout.runner";
 const BACKSLASH = "\\";
 const QUOTE = '"';
 
@@ -25,15 +26,33 @@ function systemdWord(word: string): string {
   return Str.replaceAll("$", "$$$$")(systemdValue(word));
 }
 
-function unitText({ cookout, log, stateFolder }: ServiceSettings): string {
+const PLAIN_WORD = /^[\w.\-]+$/v;
+
+function systemdArg(word: string): string {
+  if (PLAIN_WORD.test(word)) {
+    return word;
+  }
+  return systemdWord(word);
+}
+
+function environmentLines(settings: ServiceSettings): readonly string[] {
+  return Arr.map(
+    Rec.toEntries(settings.environment),
+    ([name, value]: readonly [string, string]) => `Environment=${systemdValue(`${name}=${value}`)}`,
+  );
+}
+
+function unitText(settings: ServiceSettings): string {
+  const { args, cookout, description, log } = settings;
+  const words = [...Arr.map(cookout, systemdWord), ...Arr.map(args, systemdArg)];
   return Arr.join(
     [
       "[Unit]",
-      "Description=cookout runner: wakes registered agents on mentions",
+      `Description=${description}`,
       "",
       "[Service]",
-      `ExecStart=${Arr.join(Arr.map(cookout, systemdWord), " ")} runner start`,
-      `Environment=${systemdValue(`COOKOUT_STATE_DIR=${stateFolder}`)}`,
+      `ExecStart=${Arr.join(words, " ")}`,
+      ...environmentLines(settings),
       "Restart=always",
       "RestartSec=10",
       `StandardOutput=append:${log}`,
@@ -51,8 +70,16 @@ function xml(text: string): string {
   return pipe(text, Str.replaceAll("&", "&amp;"), Str.replaceAll("<", "&lt;"), Str.replaceAll(">", "&gt;"));
 }
 
-function plistText({ cookout, log, stateFolder }: ServiceSettings): string {
-  const argv = Arr.map([...cookout, "runner", "start"], (word) => `    <string>${xml(word)}</string>`);
+function plistEnvironment(settings: ServiceSettings): readonly string[] {
+  return Arr.flatMap(Rec.toEntries(settings.environment), ([name, value]: readonly [string, string]) => [
+    `    <key>${xml(name)}</key>`,
+    `    <string>${xml(value)}</string>`,
+  ]);
+}
+
+function plistText(settings: ServiceSettings): string {
+  const { args, cookout, label, log } = settings;
+  const words = Arr.map([...cookout, ...args], (word) => `    <string>${xml(word)}</string>`);
   return Arr.join(
     [
       '<?xml version="1.0" encoding="UTF-8"?>',
@@ -60,15 +87,14 @@ function plistText({ cookout, log, stateFolder }: ServiceSettings): string {
       '<plist version="1.0">',
       "<dict>",
       "  <key>Label</key>",
-      `  <string>${LABEL}</string>`,
+      `  <string>${xml(label)}</string>`,
       "  <key>ProgramArguments</key>",
       "  <array>",
-      ...argv,
+      ...words,
       "  </array>",
       "  <key>EnvironmentVariables</key>",
       "  <dict>",
-      "    <key>COOKOUT_STATE_DIR</key>",
-      `    <string>${xml(stateFolder)}</string>`,
+      ...plistEnvironment(settings),
       "  </dict>",
       "  <key>RunAtLoad</key>",
       "  <true/>",
@@ -86,4 +112,4 @@ function plistText({ cookout, log, stateFolder }: ServiceSettings): string {
   );
 }
 
-export { LABEL, type ServiceSettings, UNIT, plistText, unitText };
+export { type ServiceSettings, plistText, unitText };

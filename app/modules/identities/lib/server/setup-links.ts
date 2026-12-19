@@ -17,7 +17,7 @@ const CONFLICT = 409;
 const setupLinkGone: Refusal = {
   code: setupLinkNotFound,
   message:
-    "There is no such setup link: it was used, it expired, a newer one replaced it, or the cookout already has an admin. Run `cookout admin setup-link` on the server for a new one.",
+    "There is no such setup link: it was used, it expired, a newer one replaced it, or the cookout already has an admin. Run `cookout board setup-link` on the server for a new one.",
   status: NOT_FOUND,
 };
 

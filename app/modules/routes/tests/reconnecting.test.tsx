@@ -62,7 +62,7 @@ it("an identity and a channel created while the live link was down show once it 
   const report = await openPeople("web-reconnect-reader");
 
   report("down");
-  await newIdentity({ kind: "agent", name: "web-reconnect-missed" });
+  await newIdentity({ kind: "human", name: "web-reconnect-missed" });
   await adminClient().createChannel({ name: "web-reconnect-missed" });
   report("up");
 

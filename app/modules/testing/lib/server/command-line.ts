@@ -13,7 +13,12 @@ import {
   Stream,
   pipe,
 } from "effect";
-import { exitCodeAfterFailure, runCookout as runCommandLine } from "../../../cli/server.ts";
+import {
+  StderrTerminal,
+  StdoutTerminal,
+  exitCodeAfterFailure,
+  runCookout as runCommandLine,
+} from "../../../cli/server.ts";
 import { memoryStorage, storageLayer } from "../../../storage/server.ts";
 import { parseLine, setupLinkSession, signallingConsole, textOf, watched } from "./console-lines.ts";
 import type { NodeServices } from "@effect/platform-node/NodeServices";
@@ -85,7 +90,7 @@ interface Started<Line> {
 const EXIT_SUCCESS = 0;
 const NO_ARGS: readonly string[] = [];
 const ANY_FREE_PORT = 0;
-const verbLayers: ServeLayers = { storage: Function.constant(memoryStorage) };
+const verbLayers: ServeLayers = { storage: Function.constant(memoryStorage), updateNotices: false };
 const isListening = Schema.is(Schema.Struct({ listening: Schema.String }));
 
 const commandLineServices: Layer.Layer<Needs> = Layer.merge(nodeServices, secretsTest);
@@ -125,16 +130,29 @@ function captured({ env, program }: Omit<CommandLine, "console">): Effect.Effect
   });
 }
 
+interface CookoutRun extends Invocation, Pick<ServeLayers, "runnerHost" | "updateNotices"> {
+  readonly stderrTerminal?: boolean;
+  readonly stdoutTerminal?: boolean;
+}
+
 function runCookout({
   args,
   env,
+  updateNotices = false,
   runnerHost,
-}: Invocation & Pick<ServeLayers, "runnerHost">): Effect.Effect<CliResult, never, Needs> {
-  const layers = Option.match(Option.fromNullishOr(runnerHost), {
+  stderrTerminal = false,
+  stdoutTerminal = false,
+}: CookoutRun): Effect.Effect<CliResult, never, Needs> {
+  const onHost = Option.match(Option.fromNullishOr(runnerHost), {
     onNone: () => verbLayers,
     onSome: (host) => ({ ...verbLayers, runnerHost: host }),
   });
-  return captured({ env, program: exitCodeAfter(runCommandLine(args, layers)) });
+  const layers = { ...onHost, updateNotices };
+  const program = runCommandLine(args, layers).pipe(
+    Effect.provideService(StderrTerminal, stderrTerminal),
+    Effect.provideService(StdoutTerminal, stdoutTerminal),
+  );
+  return captured({ env, program: exitCodeAfter(program) });
 }
 
 function runDev({ args, env }: Invocation): Effect.Effect<CliResult, never, Needs> {
@@ -179,7 +197,7 @@ function startUntil<Line>(
 
 function serveCommandLine(options: ServeOptions): Omit<CommandLine, "console"> {
   const { database, env = {}, port = ANY_FREE_PORT, ...web } = options;
-  const listen = ["serve", "--port", String(port), "--host", "127.0.0.1"];
+  const listen = ["board", "start", "--port", String(port), "--host", "127.0.0.1"];
   const db = Option.match(Option.fromNullishOr(database), { onNone: () => [], onSome: (path) => ["--db", path] });
   const args = [...listen, ...db];
   const program = exitCodeAfter(runCommandLine(args, { storage: storageLayer, ...web }));
@@ -192,7 +210,7 @@ function runAdmin({
   env = {},
 }: Pick<ServeOptions, "database" | "env"> & Pick<Invocation, "args">): Effect.Effect<CliResult, never, Needs> {
   const db = Option.match(Option.fromNullishOr(database), { onNone: () => [], onSome: (path) => ["--db", path] });
-  const program = exitCodeAfter(runCommandLine(["admin", ...args, ...db], { storage: storageLayer }));
+  const program = exitCodeAfter(runCommandLine(["board", ...args, ...db], { storage: storageLayer }));
   return captured({ env: { COOKOUT_SECRETS_KEY: testSecretsKey, ...env }, program });
 }
 

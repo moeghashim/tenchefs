@@ -1,4 +1,4 @@
-import type { Channel, ChannelResponse, ListChannelsResponse } from "../../index.ts";
+import type { Channel, ChannelResponse, ListChannelsResponse, ListedChannel } from "../../index.ts";
 import { channelNamePattern, descriptionLength, isChannelName } from "../../index.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
@@ -19,6 +19,10 @@ const ChannelSchema = matchesWire<Channel>()(
     description: Schema.optionalKey(DescriptionSchema),
     name: ChannelNameSchema,
   }),
+);
+
+const ListedChannelSchema = matchesWire<ListedChannel>()(
+  Schema.Struct({ ...ChannelSchema.fields, subscribed: Schema.Boolean }),
 );
 
 interface NewChannel extends Readonly<typeof CreateChannelRequestSchema.Type> {
@@ -44,7 +48,7 @@ export const ListChannelsQuerySchema = Schema.Struct({ subscribed: Schema.option
 export const ChannelResponseSchema = matchesWire<ChannelResponse>()(Schema.Struct({ channel: ChannelSchema }));
 
 export const ListChannelsResponseSchema = matchesWire<ListChannelsResponse>()(
-  Schema.Struct({ channels: Schema.Array(ChannelSchema) }),
+  Schema.Struct({ channels: Schema.Array(ListedChannelSchema) }),
 );
 
 export { ChannelNameSchema, ChannelSchema, stampedChannel };

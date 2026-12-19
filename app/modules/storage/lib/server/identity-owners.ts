@@ -3,6 +3,7 @@ import type { Identity, IdentityName } from "../../../identities/index.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import { nameFitsOwner } from "../../../identities/index.ts";
+import { reservedRoleName } from "../../../roles/index.ts";
 import { unreadable } from "./errors.ts";
 
 type CreateRefusal = "name_taken" | "name_not_owned" | "owner_not_human";
@@ -17,8 +18,8 @@ type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 const NO_ROWS = 0;
 
 const COUNT_EXISTING = `SELECT
-  (SELECT count(*) FROM identities WHERE name = ?) AS taken,
-  (SELECT count(*) FROM identities WHERE name = ? AND kind = 'human') AS owner_humans`;
+  (SELECT count(*) FROM identities WHERE name = ?1) + (SELECT count(*) FROM roles WHERE name = ?1) AS taken,
+  (SELECT count(*) FROM identities WHERE name = ?2 AND kind = 'human') AS owner_humans`;
 
 const ExistingRow = Schema.Struct({ owner_humans: Schema.Int, taken: Schema.Int });
 
@@ -29,8 +30,13 @@ function ownerOf(identity: Identity): IdentityName {
   return identity.name;
 }
 
-function createRefusal(identity: Identity, { ownerIsHuman, taken }: Existing): Option.Option<CreateRefusal> {
-  if (taken) {
+function nameTaken(identity: Identity, { taken }: Existing): boolean {
+  return taken || identity.name === reservedRoleName;
+}
+
+function createRefusal(identity: Identity, existing: Existing): Option.Option<CreateRefusal> {
+  const { ownerIsHuman } = existing;
+  if (nameTaken(identity, existing)) {
     return Option.some("name_taken");
   }
   if (!nameFitsOwner(identity)) {

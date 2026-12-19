@@ -204,4 +204,22 @@ function memoryReactions({ changeInbox, read }: MemoryReactionsAccess): Reaction
   };
 }
 
-export { EMPTY_INBOX, liveIdsIn, type MemoryInbox, memoryReactions, reactionHistoryFor, shownItem, withoutIdentity };
+interface ThreadKey {
+  readonly identity: IdentityName;
+  readonly thread: MessageId;
+}
+
+function threadKeyOf({ identity, thread }: ThreadKey): string {
+  return `${identity} thread ${String(thread)}`;
+}
+
+export {
+  EMPTY_INBOX,
+  liveIdsIn,
+  type MemoryInbox,
+  memoryReactions,
+  reactionHistoryFor,
+  shownItem,
+  threadKeyOf,
+  withoutIdentity,
+};

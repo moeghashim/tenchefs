@@ -6,6 +6,8 @@ const liveRoutes = [...eventRoutes, ...presenceRoutes, ...triggerRoutes] as cons
 
 export { liveRoutes };
 export { presenceLayer } from "../../../presence/server.ts";
+export { releaseRegistryLive, updateCheckLayer } from "../../../releases/server.ts";
+export { roleRoutes, rolesLayer } from "../../../roles/server.ts";
 export { scheduledMessageRoutes, scheduledMessagesLayer } from "../../../scheduled-messages/server.ts";
 export {
   BoardUrl,

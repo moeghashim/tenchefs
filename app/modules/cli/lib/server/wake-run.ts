@@ -1,41 +1,28 @@
 import { Array as Arr, Effect, Fiber, Function, Option, Record, Schema, String as Str, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import type { FileSystem, Path } from "effect";
 import type { RunOutput, RunnerLog } from "./runner-log.ts";
 import { home, proxyEnvironment, wakeRunVariable } from "../../../config/server.ts";
-import { printErrorLine, printLine } from "./output.ts";
+import { printErrorLine, printLine, stillJson } from "./output.ts";
 import type { CallFailure } from "./adapters/call-failure.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
-import type { WakeRunFailure } from "../../../presence/index.ts";
-import { runnerLog } from "./runner-log.ts";
-import { stateFolderPath } from "./state-folder.ts";
-
-interface RunPlace {
-  readonly log: RunnerLog;
-  readonly stateFolder: string;
-}
+import type { RunFailure } from "./wake-run-failure.ts";
+import type { RunPlace } from "./run-place.ts";
 
 interface Woken {
   readonly items: readonly InboxItem[];
   readonly place: RunPlace;
   readonly refusedAsBusy: (output: string) => boolean;
   readonly registration: Registration;
-  readonly settle: (failure: Option.Option<WakeRunFailure>) => Effect.Effect<void>;
+  readonly settle: (failure: Option.Option<RunFailure>) => Effect.Effect<void>;
 }
-
-const runPlace: Effect.Effect<Option.Option<RunPlace>, never, FileSystem.FileSystem | Path.Path> = Effect.flatMap(
-  stateFolderPath,
-  (folder) =>
-    Effect.transposeOption(
-      Option.map(folder, (stateFolder) => Effect.map(runnerLog(stateFolder), (log) => ({ log, stateFolder }))),
-    ),
-);
 
 const SUCCESS = 0;
 const FORCE_KILL_AFTER = "5 seconds";
 const DRAIN_AFTER_EXIT = "1 second";
 const SESSION_BUSY = "session-busy";
+const MEMORY_CAP = "memory-cap";
+const KILLED_EXIT_CODE = 137;
 
 const encodeLine = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -56,6 +43,7 @@ function runEnvironment({ place, registration }: Woken): Effect.Effect<Readonly<
       ["HTTP_PROXY", proxies.httpProxy],
       ["NO_PROXY", proxies.noProxy],
       ["PATH", registration.path],
+      ...place.memory.environment,
     ]);
   }).pipe(Effect.orDie);
 }
@@ -76,26 +64,34 @@ function wakeFailed(woke: Woke, { place, settle }: Woken) {
 }
 
 interface Ended {
+  readonly capped: boolean;
   readonly exitCode: number;
   readonly output: string;
 }
 
+function reasonOf({ busy, capped }: { readonly busy: boolean; readonly capped: boolean }): {
+  readonly reason?: string;
+} {
+  if (capped) {
+    return { reason: MEMORY_CAP };
+  }
+  if (busy) {
+    return { reason: SESSION_BUSY };
+  }
+  return {};
+}
+
 function exited(woke: Woke, { place, refusedAsBusy, settle }: Woken) {
   const { agent, messages } = woke;
-  return ({ exitCode, output }: Ended): Effect.Effect<void> =>
+  return ({ capped, exitCode, output }: Ended): Effect.Effect<void> =>
     Effect.gen(function* recordExit() {
       const failed = exitCode !== SUCCESS;
-      const busy = failed && refusedAsBusy(output);
-      const reason = Option.match(
-        Option.liftPredicate(SESSION_BUSY, () => busy),
-        {
-          onNone: () => ({}),
-          onSome: (said) => ({ reason: said }),
-        },
-      );
+      const busy = failed && !capped && refusedAsBusy(output);
+      const reason = reasonOf({ busy, capped });
+      const memoryCap = Option.filter(place.memory.cap, () => capped);
       yield* place.log.record(agent, { exitCode, messages, ...reason, type: "exit" });
-      yield* settle(Option.liftPredicate({ exitCode }, () => failed && !busy));
-      yield* printLine({ ...woke, exitCode, ...reason, type: "wake-run" });
+      yield* settle(Option.liftPredicate({ exitCode, memoryCap }, () => failed && !busy));
+      yield* printLine({ line: { ...woke, exitCode, ...reason, type: "wake-run" }, text: stillJson });
     });
 }
 
@@ -104,7 +100,7 @@ function commandOf(woken: Woken): Effect.Effect<ChildProcess.Command> {
   return Effect.gen(function* makeWakeCommand() {
     const env = yield* runEnvironment(woken);
     const line = yield* Effect.orDie(encodeLine({ items }));
-    const [command, ...args] = registration.wakeCommand;
+    const [command, ...args] = woken.place.memory.command(registration.wakeCommand);
     return ChildProcess.make(command, args, {
       cwd: registration.directory,
       env,
@@ -132,10 +128,14 @@ function captured(
       yield* startedRun(woken.place.log, woke)(output);
       const handle = yield* spawner.spawn(run);
       const draining = yield* Effect.forkScoped(Effect.ignore(Stream.runForEach(handle.all, output.write)));
-      const exitCode = yield* handle.exitCode;
+      const ending = yield* Effect.catchIf(
+        Effect.map(handle.exitCode, (exitCode) => ({ capped: false, exitCode })),
+        woken.place.memory.stoppedByCap,
+        () => Effect.succeed({ capped: true, exitCode: KILLED_EXIT_CODE }),
+      );
       yield* Effect.timeoutOption(Fiber.join(draining), DRAIN_AFTER_EXIT);
-      const said = yield* Effect.when(output.text, Effect.succeed(exitCode !== SUCCESS));
-      return { exitCode, output: Option.getOrElse(said, Function.constant("")) };
+      const said = yield* Effect.when(output.text, Effect.succeed(ending.exitCode !== SUCCESS));
+      return { ...ending, output: Option.getOrElse(said, Function.constant("")) };
     }),
   );
 }
@@ -149,4 +149,4 @@ function wakeRun(woken: Woken): Effect.Effect<void, never, ChildProcessSpawner.C
   });
 }
 
-export { type RunPlace, runPlace, wakeRun };
+export { wakeRun };

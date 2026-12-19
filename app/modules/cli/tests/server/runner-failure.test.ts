@@ -255,7 +255,10 @@ it.effect("failed runs make the agent Unreachable with one offline alert, and th
     ]);
     expect(failing).toMatchObject({ online: false, unreachable: { error: "wake run exited 1", ok: false } });
     expect({ replies, streak }).toStrictEqual({
-      replies: [`${AGENT}: My wake run exited 1.`, `${AGENT}: My wake run exited 1.`],
+      replies: [
+        `${AGENT}: My wake run exited 1.`,
+        expect.stringMatching(/undelivered: run `cookout runner redeliver` on .+ once it's fixed\.$/u),
+      ],
       streak: [{ back: false, reason: "wake run failed" }],
     });
     expect(back).toMatchObject({ online: true, wakesOnMention: true });

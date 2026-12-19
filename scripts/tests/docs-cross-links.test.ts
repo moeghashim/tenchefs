@@ -59,7 +59,7 @@ it("passes an entry that links to a learn.md heading itself or in the intro of t
     "# CLI",
     "## Run a board",
     "Concepts: [Admin](../learn.md#admin).",
-    "### `cookout serve`",
+    "### `cookout board start`",
     "Serves.",
     "## Messages",
     "### `cookout ack`",
@@ -69,7 +69,7 @@ it("passes an entry that links to a learn.md heading itself or in the intro of t
     "- `Reply`: a reply.",
     "- `Identity`: an identity, see [Identity](../learn.md#identity).",
   ].join("\n\n");
-  const names = ["cookout serve", "cookout ack", "Reply", "Identity"];
+  const names = ["cookout board start", "cookout ack", "Reply", "Identity"];
 
   expect(learnLinkFailures({ mentioned: true, names, reference: { file: cli.file, markdown } })).toStrictEqual([]);
 });
@@ -82,17 +82,17 @@ it("names each entry with no learn.md link of its own or in its section's intro"
     "## Messages",
     "### `cookout ack`",
     "Acks. Concept: [Ack](../learn.md#ack).",
-    "### `cookout serve`",
+    "### `cookout board start`",
     "Serves.",
     "### Types",
     "- `Reply`: a reply, see [Reply](../learn.md#reply).",
     "- `Identity`: an identity.",
     "- `Unknown`: not a name.",
   ].join("\n\n");
-  const names = ["cookout serve", "cookout ack", "Reply", "Identity"];
+  const names = ["cookout board start", "cookout ack", "Reply", "Identity"];
 
   expect(learnLinkFailures({ mentioned: true, names, reference: { file: cli.file, markdown } })).toStrictEqual([
-    `${cli.file}: entry \`cookout serve\` links to no docs/learn.md heading`,
+    `${cli.file}: entry \`cookout board start\` links to no docs/learn.md heading`,
     `${cli.file}: entry \`Identity\` links to no docs/learn.md heading`,
   ]);
 });
@@ -105,12 +105,12 @@ it("passes an entry that links to a heading on a Learn page under docs/learn/", 
     "## Messages",
     "### `cookout thread close`",
     "Closes. Concept: [Closed thread](../learn/channels-and-threads.md#closed-thread).",
-    "### `cookout serve`",
+    "### `cookout board start`",
     "Serves. Concept: [Learn](../learn/README.md).",
   ].join("\n\n");
-  const names = ["cookout thread close", "cookout serve"];
+  const names = ["cookout thread close", "cookout board start"];
 
   expect(learnLinkFailures({ mentioned: true, names, reference: { file: cli.file, markdown } })).toStrictEqual([
-    `${cli.file}: entry \`cookout serve\` links to no docs/learn.md heading`,
+    `${cli.file}: entry \`cookout board start\` links to no docs/learn.md heading`,
   ]);
 });

@@ -4,7 +4,7 @@ import type { RegisteredSession, Registration } from "./registrations.ts";
 import { AGENT_SESSIONS } from "./state-folder.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { Listening } from "./runner-agent.ts";
-import type { RunPlace } from "./wake-run.ts";
+import type { RunPlace } from "./run-place.ts";
 import type { Scope } from "effect";
 import type { Spawner } from "./wake-queue.ts";
 import type { UnreadableReport } from "./runner-unreadable.ts";

@@ -3,6 +3,7 @@ import type { ListMessagesQuery, PostMessageRequest } from "../../../messages/cl
 import { Option, Schema } from "effect";
 import { answer, answered, refused } from "./output.ts";
 import { attachFlag, postAttaching } from "./attachments.ts";
+import { deletedText, messagesText, postedText } from "./message-texts.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CommandFailed } from "./output.ts";
 import type { Effect } from "effect";
@@ -69,7 +70,7 @@ function postRequest({ channel, close, data, replyTo, seen, text, title }: PostF
 
 function posted(flags: PostFlags): Effect.Effect<void, CommandFailed, AgentSessionStateNeeds> {
   const posting = postAttaching({ files: flags.attach, request: postRequest(flags) });
-  return answered(posting);
+  return answered({ effect: posting, text: postedText });
 }
 
 const channelArgument = Argument.String("channel").pipe(Argument.withDescription("The channel's name."));
@@ -172,7 +173,7 @@ function listQuery({ cursor, limit }: ChannelListFlags): ListMessagesQuery {
 const messageListCommand = Command.make(
   "list",
   { channel: channelArgument, cursor: cursorFlag, limit: limitFlag },
-  (flags) => answer((client) => client.listMessages(flags.channel, listQuery(flags))),
+  (flags) => answer({ call: (client) => client.listMessages(flags.channel, listQuery(flags)), text: messagesText }),
 ).pipe(
   Command.withDescription(
     "List a channel's threads by recent activity, the most recently active last: the first page, then --cursor. A " +
@@ -181,7 +182,7 @@ const messageListCommand = Command.make(
 );
 
 const messageDeleteCommand = Command.make("delete", { id: messageIdArgument }, ({ id }) =>
-  answer((client) => client.deleteMessage(id)),
+  answer({ call: (client) => client.deleteMessage(id), text: deletedText }),
 ).pipe(
   Command.withDescription(
     "Delete a message and print it as it was: your own, or anyone's as an admin human. A top-level message takes its " +

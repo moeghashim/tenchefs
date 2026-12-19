@@ -1,5 +1,5 @@
 import type { Identity, IdentityName } from "../../sdk/index.ts";
-import type { KindChoice } from "../../layout/index.ts";
+import type { AgentsShown } from "../../layout/index.ts";
 
 const PAGE_SIZE = 25;
 const FIRST_PAGE = 1;
@@ -10,7 +10,7 @@ interface Narrowing {
 }
 
 interface Choosing extends Narrowing {
-  readonly kind: KindChoice;
+  readonly shown: AgentsShown;
 }
 
 interface Paging {
@@ -35,14 +35,11 @@ interface PeoplePage {
   readonly range: string;
 }
 
-function isChosen(identity: Identity, { kind, me }: Omit<Choosing, "listed">): boolean {
-  if (kind === "all") {
+function isChosen(identity: Identity, { me, shown }: Omit<Choosing, "listed">): boolean {
+  if (shown === "all") {
     return true;
   }
-  if (kind === "mine") {
-    return identity.kind === "agent" && identity.owner === me;
-  }
-  return identity.kind === kind;
+  return identity.kind === "agent" && identity.owner === me;
 }
 
 export function active({ listed, showDeactivated }: Activity): readonly Identity[] {
@@ -56,17 +53,12 @@ export function named({ filter, listed }: Naming): readonly Identity[] {
   );
 }
 
-export function ofKind(choosing: Choosing): readonly Identity[] {
+export function chosen(choosing: Choosing): readonly Identity[] {
   return choosing.listed.filter((identity) => isChosen(identity, choosing));
 }
 
-export function countsOf({ listed, me }: Narrowing): Readonly<Record<KindChoice, number>> {
-  return {
-    agent: ofKind({ kind: "agent", listed, me }).length,
-    all: listed.length,
-    human: ofKind({ kind: "human", listed, me }).length,
-    mine: ofKind({ kind: "mine", listed, me }).length,
-  };
+export function countsOf({ listed, me }: Narrowing): Readonly<Record<AgentsShown, number>> {
+  return { all: listed.length, mine: chosen({ listed, me, shown: "mine" }).length };
 }
 
 export function pageOf({ asked, shown }: Paging): PeoplePage {

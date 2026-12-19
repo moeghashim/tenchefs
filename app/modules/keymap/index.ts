@@ -10,7 +10,8 @@
  * the page while bound). On each key not already handled (nor mid-composition, nor
  * without a key, as autofill sends), the listener walks
  * `SCOPES` from the innermost (the image viewer, then the search box) out to `everywhere` (the thread panel's title
- * field, whose Escape cancels it, comes before the thread panel: Proposed, #823), takes the
+ * field, whose Escape cancels it, comes before the thread panel: Proposed, #823; the role view's Add member box, whose
+ * ↑/↓, Enter and Escape highlight, add and empty, is a text scope: Proposed, #1238), takes the
  * bound scopes that cover the focused element, most recently bound first, and
  * runs the first action whose chord matches and that says it acted, which
  * stops the browser's own handling. Off a text field every row fires. In a

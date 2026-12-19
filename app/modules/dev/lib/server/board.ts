@@ -252,6 +252,15 @@ function postLast(
   });
 }
 
+function createRoles({ token, url }: BoardConnection): Effect.Effect<void, SeedFailure> {
+  const admin = clientAt(url, token);
+  return Effect.gen(function* roles() {
+    yield* call(() => admin.createRole({ name: "reviewers" }));
+    yield* call(() => admin.addRoleMember("reviewers", "ada"));
+    yield* call(() => admin.addRoleMember("reviewers", "grace"));
+  });
+}
+
 function react(cast: Cast, conversation: Conversation): Effect.Effect<void, SeedFailure> {
   return Effect.gen(function* reactions() {
     yield* call(() => cast.ada.client.react(conversation.lunch, "thumbs_up"));
@@ -268,6 +277,7 @@ function seedBoard(connection: BoardConnection): Effect.Effect<SeededBoard, Seed
     const command = yield* callWebhookCommand(connection, cast);
     const broughtIn = yield* postBroughtIn(connection, cast);
     const last = yield* postLast(connection, cast);
+    yield* createRoles(connection);
     const identities = Arr.map([cast.ada, cast.grace, cast.releaseAgent, cast.triageAgent], ({ created }) => created);
     const messages = { ...conversation, ...command, ...broughtIn, ...last };
     return { channels: channelNames, identities, messages, thread: conversation.threadStart };

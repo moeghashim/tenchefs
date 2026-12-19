@@ -4,13 +4,14 @@ import type {
   AgentSessionResponse,
   StartAgentJoinRequest,
 } from "../../../agent-sessions/index.ts";
-import { Console, Effect, Function, Option } from "effect";
+import { Effect, Function, Option } from "effect";
 import { pollEvery, waitingOutRateLimits } from "./collect-poll.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import { createCookoutClient } from "../../../sdk/index.ts";
 import { machineName } from "./adapters/machine.ts";
+import { printStderrText } from "./output.ts";
 import { toFailure } from "./adapters/sdk.ts";
 
 type ApprovedJoin = Extract<AgentJoinCollectedResponse, { readonly status: "approved" }>;
@@ -78,7 +79,7 @@ function joinByBrowser({
       onSome: (expiry) => ({ ...asked, idleExpiry: expiry }),
     });
     const started = yield* Effect.tryPromise({ catch: toFailure, try: () => client.startAgentJoin(request) });
-    yield* Console.error(approvalPrompt(url, started));
+    yield* printStderrText(approvalPrompt(url, started));
     const { agentSession } = yield* approvalOf(client, started.requestId);
     return agentSession;
   });

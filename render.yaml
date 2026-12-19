@@ -8,7 +8,8 @@ services:
   - type: web
     name: cookout
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    # tenchefs: our own Dockerfile, which builds this repo. Upstream's ./Dockerfile installs the published package.
+    dockerfilePath: ./render.Dockerfile
     # 0.5 CPU and 512 MB at $7/month: the new ID of the legacy `starter`. Free instances can't have a disk.
     plan: 0.5c-512mb
     region: frankfurt

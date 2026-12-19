@@ -15,7 +15,7 @@ const ISSUED = 3;
 const UNAUTHORIZED = 401;
 const ADMIN_TOKEN = "test-admin-token-0123456789abcdef0123456789";
 const IGNORED =
-  "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout admin login-link <name>), so unset them.";
+  "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout board login-link <name>), so unset them.";
 const EXIT_FAILURE = 1;
 const POSTGRES_URL = "postgres://cookout:hunter2-the-password@db.example:5432/board";
 const mentionsAToken = Schema.is(Schema.Struct({ adminToken: Schema.Unknown }));
@@ -46,7 +46,7 @@ function issueTokens(url: string, adminSession: string): Effect.Effect<readonly 
 }
 
 it.effect(
-  "cookout serve with COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME set warns once that they are ignored, and starts",
+  "cookout board start with COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME set warns once that they are ignored, and starts",
   () =>
     Effect.gen(function* adminSettingIgnored() {
       const database = yield* freshDatabasePath;
@@ -65,7 +65,7 @@ it.effect(
     }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve with neither COOKOUT_ADMIN_TOKEN nor COOKOUT_ADMIN_NAME set prints no warning", () =>
+it.effect("cookout board start with neither COOKOUT_ADMIN_TOKEN nor COOKOUT_ADMIN_NAME set prints no warning", () =>
   Effect.gen(function* noWarning() {
     const server = yield* startServe({ database: yield* freshDatabasePath, env: { COOKOUT_ADMIN_TOKEN: "" } });
 
@@ -101,7 +101,7 @@ it.effect("the database never holds a token itself", () =>
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve prints why the database didn't open or migrate on stderr, and exits 1", () =>
+it.effect("cookout board start prints why the database didn't open or migrate on stderr, and exits 1", () =>
   Effect.gen(function* printsStorageFailure() {
     const fs = yield* FileSystem.FileSystem;
     const database = yield* freshDatabasePath;
@@ -115,30 +115,32 @@ it.effect("cookout serve prints why the database didn't open or migrate on stder
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve on a port already in use prints why it failed to start on stderr, and exits 1", () =>
+it.effect("cookout board start on a port already in use prints why it failed to start on stderr, and exits 1", () =>
   Effect.gen(function* printsPortInUse() {
     const first = yield* startServe({ database: yield* freshDatabasePath });
     const taken = Number(new URL(first.url).port);
     const failed = yield* runServe({ database: yield* freshDatabasePath, port: taken });
 
     expect(failed).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
-    expect(failed.stderr).toMatch(/^cookout serve failed to start: ServeError: .*EADDRINUSE/v);
+    expect(failed.stderr).toMatch(/^cookout board start failed to start: ServeError: .*EADDRINUSE/v);
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve with a bad setting prints which one on stderr without its value, and exits 1", () =>
+it.effect("cookout board start with a bad setting prints which one on stderr without its value, and exits 1", () =>
   Effect.gen(function* printsBadSetting() {
     const database = yield* freshDatabasePath;
     const failed = yield* runServe({ database, env: { COOKOUT_WEBHOOK_TIMEOUT_SECONDS: "soon-ish" } });
 
     expect(failed).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
-    expect(failed.stderr).toMatch(/^cookout serve failed to start: ConfigError: .*COOKOUT_WEBHOOK_TIMEOUT_SECONDS/v);
+    expect(failed.stderr).toMatch(
+      /^cookout board start failed to start: ConfigError: .*COOKOUT_WEBHOOK_TIMEOUT_SECONDS/v,
+    );
     expect(failed.stderr).not.toContain("soon-ish");
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
 it.effect(
-  "cookout serve that crashes while starting prints the defect's message and first stack frame, and exits 1",
+  "cookout board start that crashes while starting prints the defect's message and first stack frame, and exits 1",
   () =>
     Effect.gen(function* printsDefect() {
       const database = yield* freshDatabasePath;
@@ -147,26 +149,28 @@ it.effect(
 
       expect(failed).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
       expect(failed.stderr).toMatch(
-        /^cookout serve failed to start: Error: the disk caught fire \(at .*serve\.test\.ts/v,
+        /^cookout board start failed to start: Error: the disk caught fire \(at .*serve\.test\.ts/v,
       );
       expect(failed.stderr).not.toContain("\n");
     }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve that crashes while starting with something other than an Error prints it as a defect", () =>
-  Effect.gen(function* printsBareDefect() {
-    const database = yield* freshDatabasePath;
-    const crash = Layer.effectDiscard(Effect.die("the disk caught fire"));
-    const failed = yield* runServe({ database, storage: (opening) => Layer.provide(storageLayer(opening), crash) });
+it.effect(
+  "cookout board start that crashes while starting with something other than an Error prints it as a defect",
+  () =>
+    Effect.gen(function* printsBareDefect() {
+      const database = yield* freshDatabasePath;
+      const crash = Layer.effectDiscard(Effect.die("the disk caught fire"));
+      const failed = yield* runServe({ database, storage: (opening) => Layer.provide(storageLayer(opening), crash) });
 
-    expect(failed).toMatchObject({
-      exitCode: EXIT_FAILURE,
-      stderr: "cookout serve failed to start: Defect: the disk caught fire",
-    });
-  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
+      expect(failed).toMatchObject({
+        exitCode: EXIT_FAILURE,
+        stderr: "cookout board start failed to start: Defect: the disk caught fire",
+      });
+    }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve without DATABASE_URL opens the SQLite file at COOKOUT_DB, as before, and names it", () =>
+it.effect("cookout board start without DATABASE_URL opens the SQLite file at COOKOUT_DB, as before, and names it", () =>
   Effect.gen(function* serveSqliteFromSetting() {
     const fs = yield* FileSystem.FileSystem;
     const database = yield* freshDatabasePath;
@@ -180,7 +184,7 @@ it.effect("cookout serve without DATABASE_URL opens the SQLite file at COOKOUT_D
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve whose start fails quoting DATABASE_URL prints only its host and database", () =>
+it.effect("cookout board start whose start fails quoting DATABASE_URL prints only its host and database", () =>
   Effect.gen(function* redactsQuotedUrl() {
     const crash = Layer.effectDiscard(Effect.die(new Error(`could not reach ${POSTGRES_URL}`)));
     const failed = yield* runServe({
@@ -190,18 +194,18 @@ it.effect("cookout serve whose start fails quoting DATABASE_URL prints only its 
 
     expect(failed).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
     expect(failed.stderr).toMatch(
-      /^cookout serve failed to start: Error: could not reach postgres:\/\/db\.example:5432\/board /v,
+      /^cookout board start failed to start: Error: could not reach postgres:\/\/db\.example:5432\/board /v,
     );
     expect(failed.stderr).not.toContain("hunter2-the-password");
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve refuses a DATABASE_URL that isn't a Postgres URL without showing it", () =>
+it.effect("cookout board start refuses a DATABASE_URL that isn't a Postgres URL without showing it", () =>
   Effect.gen(function* refusesBadDatabaseUrl() {
     const failed = yield* runServe({ env: { DATABASE_URL: "mysql://cookout:hunter2-the-password@db.example/board" } });
 
     expect(failed).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
-    expect(failed.stderr).toMatch(/^cookout serve failed to start: ConfigError: .*DATABASE_URL/v);
+    expect(failed.stderr).toMatch(/^cookout board start failed to start: ConfigError: .*DATABASE_URL/v);
     expect(failed.stderr).not.toContain("hunter2-the-password");
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );

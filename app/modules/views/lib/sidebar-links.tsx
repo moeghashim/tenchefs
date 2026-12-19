@@ -15,6 +15,8 @@ const TEXT = {
   channels: "Channels",
 } as const;
 
+const MEMBERS: ReadonlySet<Route["name"]> = new Set(["people", "agents", "profile", "roles", "role"]);
+
 interface SidebarLinksProps {
   readonly creation: ChannelCreation;
   readonly keymap: Keymap;
@@ -31,7 +33,7 @@ export function SidebarLinks(props: SidebarLinksProps): ReactNode {
   const actions = useMemo(() => ({ keymap: props.keymap, unread: props.unread }), [props.keymap, props.unread]);
   return (
     <>
-      <SidebarViews inbox={counts.inbox} route={route} />
+      <SidebarViews inbox={counts.inbox} members={MEMBERS} route={route} />
       <NavHeading label={TEXT.channels}>
         <NewChannelButton creation={props.creation} />
       </NavHeading>

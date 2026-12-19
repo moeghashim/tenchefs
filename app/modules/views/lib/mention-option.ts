@@ -9,6 +9,7 @@ interface MentionOption {
   readonly spoken: string;
   readonly presence: PresenceShown | null;
   readonly identity: { readonly name: string; readonly agent: boolean } | null;
+  readonly role: boolean;
 }
 
 function spokenMention(identity: Identity): string {
@@ -30,6 +31,7 @@ function mentionOptionOf({ identity, presences }: Mentioning): MentionOption {
     identity: { agent: identity.kind === "agent", name: identity.name },
     option: `@${identity.name}`,
     presence: shownIn({ identity, presences }),
+    role: false,
     spoken: spokenMention(identity),
   };
 }

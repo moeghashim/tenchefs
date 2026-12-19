@@ -15,7 +15,7 @@ type Plugins = NonNullable<Options["remarkPlugins"]>;
 const COMPONENTS: Components = MESSAGE_COMPONENTS;
 
 interface MarkdownTextProps {
-  readonly message: Pick<Message, "mentions" | "text">;
+  readonly message: Pick<Message, "mentions" | "roleMentions" | "text">;
   readonly me: string;
 }
 
@@ -27,9 +27,9 @@ export function MarkdownText(props: MarkdownTextProps): ReactNode {
     (): Plugins => [
       remarkGfm,
       remarkBreaks,
-      [remarkMessageText, { channels, me, mentions: message.mentions, noReplies }],
+      [remarkMessageText, { channels, me, mentions: message.mentions, noReplies, roleMentions: message.roleMentions }],
     ],
-    [channels, noReplies, me, message.mentions],
+    [channels, noReplies, me, message.mentions, message.roleMentions],
   );
   return (
     <Markdown components={COMPONENTS} remarkPlugins={plugins}>

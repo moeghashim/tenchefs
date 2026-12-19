@@ -1,7 +1,6 @@
 import { fail, oxlint, tool, unwrap } from "./lib/tools.ts";
 import { field, list, parseJson, text } from "./lib/json.ts";
 import { readFileSync, readdirSync } from "node:fs";
-import { adrEdits } from "./lib/adr-append-only.ts";
 import { canaryResponseSchemas } from "../lint/canary/validators/schemas.ts";
 import { docsCanaries } from "./lib/docs-canaries.ts";
 import { generateValidators } from "./lib/validators.ts";
@@ -27,6 +26,7 @@ const localRuleFile = (rule: string) => {
 const otherPluginRules: ReadonlySet<string> = new Set([
   "agent-factory",
   "board-store-owner",
+  "cli-output-owner",
   "exact-locators",
   "keymap-owner",
   "no-internal-tag",
@@ -67,6 +67,7 @@ const nativeRules: readonly (readonly [string, string])[] = [
   ["web-rules(page-focus-owner)", "page-focus-owner"],
   ["web-rules(keymap-owner)", "keymap-owner"],
   ["web-rules(board-store-owner)", "board-store-owner"],
+  ["web-rules(cli-output-owner)", "cli-output-owner"],
   ["export-rules(no-internal-tag)", "no-internal-tag"],
 ];
 
@@ -160,18 +161,6 @@ function validatorsCaught(): ReadonlySet<string> {
   return new Set(requires.map(() => key("require(", VALIDATOR_CANARY)));
 }
 
-const ADR_CANARY = `${ROOT}/adrs/edited-in-place.diff`;
-const ADR_CODE = "append-only";
-const ADR_CANARY_EDITS = "docs/adr/0055-read-receipts-come-from-the-read-position.md";
-
-const adrCanaries: readonly Canary[] = [{ check: "hygiene", code: ADR_CODE, file: ADR_CANARY }];
-
-function adrsCaught(): ReadonlySet<string> {
-  const diff = readFileSync(ADR_CANARY, "utf8");
-  const edits = adrEdits({ diff, locked: new Set([ADR_CANARY_EDITS]), originals: new Map() });
-  return new Set(edits.map(() => key(ADR_CODE, ADR_CANARY)));
-}
-
 const DEPLOYED_MIGRATIONS = `${ROOT}/migrations/deployed.txt`;
 const MIGRATIONS_CANARY = `${ROOT}/migrations/inserted-mid-list.txt`;
 const MIGRATIONS_CODE = "index 2 (schema version 3) differs";
@@ -220,7 +209,6 @@ const escaped = [
   ...missing(tscCanaries, tscCaught()),
   ...missing(seamCanaries, seamsCaught()),
   ...missing(validatorCanaries, validatorsCaught()),
-  ...missing(adrCanaries, adrsCaught()),
   ...missing(migrationCanaries, migrationsCaught()),
   ...missing(settingsCanaries, settingsCaught()),
   ...docsEscaped,

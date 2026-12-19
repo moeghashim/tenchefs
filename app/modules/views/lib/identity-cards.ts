@@ -1,11 +1,12 @@
 import type { IdentityCardLink, IdentityCardParts, IdentityCardSource } from "../../design-system/messages.tsx";
-import { identityList, presences } from "../../board/index.ts";
+import { identityList, presences, roleList } from "../../board/index.ts";
 import type { BoardStore } from "../../board/index.ts";
 import type { Identity } from "../../sdk/index.ts";
 import { createIdentityCardSessions } from "./identity-card-sessions.ts";
 import { hrefOf } from "../../paths/index.ts";
 import { kindOf } from "./kind-of.ts";
 import { onTick } from "./use-time-ago.ts";
+import { roleNamesOf } from "./use-roles.ts";
 import { shownIn } from "./use-presence.ts";
 
 interface Drawn {
@@ -42,6 +43,7 @@ function cardFor(boardStore: BoardStore, identity: Identity): IdentityCardParts 
     name: identity.name,
     presence: shownIn({ identity, presences: presences(boardStore.snapshot()) }),
     profileHref: hrefOf({ identity: identity.name, name: "profile" }),
+    roles: roleNamesOf({ name: identity.name, roles: roleList(boardStore.snapshot()) }),
   };
 }
 
@@ -67,6 +69,7 @@ export function createIdentityCards(boardStore: BoardStore): IdentityCardSource 
       const stops = [
         boardStore.subscribeShowing("identities")(listener),
         boardStore.subscribeShowing("presence")(listener),
+        boardStore.subscribeShowing("roles")(listener),
         onTick(listener),
       ];
       return () => {

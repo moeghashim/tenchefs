@@ -1,5 +1,10 @@
 import type { AgentJoinRequestsSection, JoinCodesSection } from "./agent-join-requests.ts";
-import type { MessageSections, ScheduleMarking, ScheduledMessagesSection } from "./message-section-types.ts";
+import type {
+  MessageSections,
+  RolesSection,
+  ScheduleMarking,
+  ScheduledMessagesSection,
+} from "./message-section-types.ts";
 import type { AgentSessionsSection } from "./agent-sessions.ts";
 import type { ChannelsSection } from "./channels.ts";
 import type { HealthSection } from "./health.ts";
@@ -12,6 +17,7 @@ import type { WebhookCommandsSection } from "./commands.ts";
 type BoardStorage = HealthSection &
   IdentitySections &
   ChannelsSection &
+  RolesSection &
   MessageSections &
   InboxSection &
   AgentSessionsSection &

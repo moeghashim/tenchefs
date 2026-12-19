@@ -114,7 +114,7 @@ it("a thread event heard while the channel page is read wins over what the read 
   expect(page().messages.map((message) => typeof message.closedAt)).toStrictEqual(["string"]);
 });
 
-it("link down then up reads each open channel again, paging back to what it shows, and its thread, acking nothing", {
+it("link down then up reads each open channel again, paging back to what it shows and keeping its threads' places, and its thread, acking nothing", {
   timeout: 10_000,
 }, async () => {
   expect.hasAssertions();
@@ -129,7 +129,7 @@ it("link down then up reads each open channel again, paging back to what it show
 
   await vi.waitFor(() => {
     expect([idsOf(page().messages), page().read, idsOf(thread().replies), thread().read]).toStrictEqual([
-      [...missed, parent.id],
+      [parent.id, ...missed],
       { status: "none" },
       [reply.id],
       { status: "none" },

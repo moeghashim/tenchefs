@@ -49,7 +49,7 @@ jobs:
           # Picking the reached tests diffs against origin/v1 and checks the map's commit is on it.
           fetch-depth: ${{ inputs.reached && '0' || '1' }}
       # A local action resolves from the checked-out tree: take .github/actions from the workflow's own
-      # commit, which may differ from the commit under test (#748, docs/adr/0122).
+      # commit, which may differ from the commit under test (#748, ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51).
       - name: Local actions from the workflow's commit
         env:
           WORKFLOW_SHA: ${{ github.workflow_sha }}

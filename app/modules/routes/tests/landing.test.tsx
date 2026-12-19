@@ -30,9 +30,9 @@ it("on a narrow screen, following a sidebar link lands focus on the new view's h
   narrowWindow();
   const close = openAt({ client: adminClient(), hash: "#/" });
   fireEvent.click(await inTopBar().findByRole("button", { name: "Open the sidebar" }));
-  followed("People & agents");
+  followed("Members");
 
-  const heading = await screen.findByRole("heading", { level: 1, name: "People & agents" });
+  const heading = await screen.findByRole("heading", { level: 1, name: "Members" });
 
   await vi.waitFor(() => {
     expect(globalThis.document.activeElement).toBe(heading);

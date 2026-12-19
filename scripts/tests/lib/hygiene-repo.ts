@@ -63,5 +63,5 @@ function hygiene(dir: string, ...args: readonly string[]): Run {
   return { status: run.status, stderr: run.stderr };
 }
 
-export type { File, Run };
-export { FAILED, PASSED, commit, git, hygiene, repo, write };
+export type { Run };
+export { FAILED, PASSED, commit, git, hygiene, repo };

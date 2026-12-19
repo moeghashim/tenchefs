@@ -80,7 +80,7 @@ test("every sidebar link, the new channel form and the sidebar's edge work by ke
       ["Tab", sidebarLink({ label: "Inbox", page })],
       [UP, named({ name: "ten chefs", page, role: "link" })],
       [DOWN, sidebarLink({ label: "Inbox", page })],
-      [DOWN, named({ name: "People & agents", page, role: "link" })],
+      [DOWN, named({ name: "Members", page, role: "link" })],
       [DOWN, row],
       [DOWN, person],
       [DOWN, named({ name: "Settings", page, role: "link" })],
@@ -112,7 +112,7 @@ test("every channel row action works by keys alone, its menu gives focus back an
     steps: [
       ["Tab", button(page, "Collapse sidebar")],
       ["Tab", sidebarLink({ label: "Inbox", page })],
-      [DOWN, named({ name: "People & agents", page, role: "link" })],
+      [DOWN, named({ name: "Members", page, role: "link" })],
       [DOWN, row],
       ["Shift+F10", menu.getByRole("menuitem").first()],
       async (): Promise<void> => {

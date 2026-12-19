@@ -1,6 +1,6 @@
 import type { ChannelName, InboxItem, MessageId } from "../../sdk/index.ts";
-import type { ThreadNews, UnreadCounts } from "./inbox-levels.ts";
-import { countsByChannel, countsOf, newsByThread, threadsWithNews } from "./inbox-levels.ts";
+import type { ThreadNews, UnreadCounts } from "../../inbox-counts/index.ts";
+import { countsByChannel, countsOf, inboxSummaryOf, newsByThread, threadsWithNews } from "../../inbox-counts/index.ts";
 import { inboxMovesBack, inboxOf, inboxReadPosition } from "./inbox-selectors.ts";
 import type { InboxRow } from "./inbox-rows.ts";
 import type { InboxShowing } from "./inbox-selectors.ts";
@@ -68,14 +68,7 @@ function inboxForYou({ me, state }: Looking): number {
   if (inbox.status !== "loaded") {
     return NONE;
   }
-  return (
-    countsKept(inbox.items, me).forYou +
-    inbox.alerts.length +
-    inbox.nudges.length +
-    inbox.deactivationOffers.length +
-    inbox.deactivatedQuietAgents.length +
-    inbox.agentJoinRequests.length
-  );
+  return inboxSummaryOf({ inbox, me }).forYou;
 }
 
 function inboxCountsByChannel({ me, state }: Looking): ReadonlyMap<ChannelName, UnreadCounts> {

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
+import { isUserFacing, releaseGo } from "../lib/release-go.ts";
 import { DateTime } from "effect";
 import type { Outcome } from "../lib/tools.ts";
-import { releaseGo } from "../lib/release-go.ts";
 
 const SHA = "aaaa1111bbbb2222";
 const TAG = "deploy/cccc3333";
@@ -96,7 +96,7 @@ it("skips a commit that is already deployed", { timeout: 1000 }, () => {
   });
 });
 
-it.each([["app/modules/cli/main.ts"], ["packages/handler-example/app/main.ts"]])(
+it.each([["app/modules/cli/main.ts"], ["packages/handler-example/app/main.ts"], ["skills/cookout/SKILL.md"]])(
   "runs on a range with a user-facing change to %s",
   { timeout: 1000 },
   (file) => {
@@ -251,4 +251,14 @@ it.each([
   });
 
   expect(decision).toMatchObject({ ok: true, value: { go: true } });
+});
+
+it.each([
+  ["a skill under a folder package.json ships", "skills/cookout/SKILL.md", true],
+  ["a page under docs/", "docs/foo.md", false],
+  ["the README", "README.md", false],
+])("counts %s as user-facing or not", { timeout: 1000 }, (_name, file, userFacing) => {
+  expect.hasAssertions();
+
+  expect(isUserFacing(file)).toBe(userFacing);
 });

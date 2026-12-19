@@ -15,15 +15,15 @@ The SDK's public surface: the built `dist/sdk.d.ts`, as consumers of the publish
  * `IsoTime` brand and its check. Every timestamp the protocol carries
  * (`createdAt`, `expiresAt`, `heldUntil`, the health check's `time`) is one.
  */
-declare const brand$12: unique symbol;
+declare const brand$13: unique symbol;
 /** A moment as the wire writes it: ISO 8601 in UTC with milliseconds, such as `2026-01-01T00:00:00.000Z`. */
 type IsoTime = string & {
-  readonly [brand$12]: "IsoTime";
+  readonly [brand$13]: "IsoTime";
 };
-declare const brand$11: unique symbol;
+declare const brand$12: unique symbol;
 /** A channel's name: 1–80 lowercase letters, digits or `-`. Unique on a server. */
 type ChannelName = string & {
-  readonly [brand$11]: "ChannelName";
+  readonly [brand$12]: "ChannelName";
 };
 /** A channel as the server shows it. */
 interface Channel {
@@ -48,21 +48,25 @@ interface UpdateChannelRequest {
 interface ChannelResponse {
   readonly channel: Channel;
 }
-/** The answer to `GET /v1/channels`: every channel, sorted by name. */
+/** A channel in a list, with whether the caller subscribes to it; an agent never does. */
+interface ListedChannel extends Channel {
+  readonly subscribed: boolean;
+}
+/** The answer to `GET /v1/channels`: every channel, or with `?subscribed=true` only the caller's, sorted by name. */
 interface ListChannelsResponse {
-  readonly channels: readonly Channel[];
+  readonly channels: readonly ListedChannel[];
 }
 /**
  * The calls a client makes on one identity by its name: reading it, and setting or clearing an agent's description
  * (#189). The SDK's `CookoutClient` has them.
  */
-declare const brand$10: unique symbol;
+declare const brand$11: unique symbol;
 /**
  * An agent's description: what the agent handles, written for people and for routing, such as "Matt's to-dos, life
  * admin and voice-note follow-ups". 1–500 characters with no space at either end. A human has none.
  */
 type Description = string & {
-  readonly [brand$10]: "Description";
+  readonly [brand$11]: "Description";
 };
 /** An agent identity's fields with its description, which every caller sees. */
 type Described<Fields> = Fields & {
@@ -165,10 +169,10 @@ interface AgentKeyCalls$1<Made, Listed, Revoked, Id> {
  * that is exactly 256 by 256, judged by its signature and the width and height in its IHDR header, with no image
  * library. A CLI or SDK caller sends one already.
  */
-declare const brand$9: unique symbol;
+declare const brand$10: unique symbol;
 /** An avatar's ID: opaque and random, and new whenever an avatar is set, so its bytes never change under it. */
 type AvatarId = string & {
-  readonly [brand$9]: "AvatarId";
+  readonly [brand$10]: "AvatarId";
 };
 /** An identity's avatar, the picture shown beside its name, as every identity the API returns carries it. */
 interface Avatar {
@@ -191,9 +195,9 @@ interface AvatarCalls<Answer> {
 interface IdentityMessageCountResponse {
   readonly messages: number;
 }
-declare const brand$8: unique symbol;
+declare const brand$9: unique symbol;
 type Brand$1<Name extends string> = string & {
-  readonly [brand$8]: Name;
+  readonly [brand$9]: Name;
 };
 type IdentityFields = WithAvatar<{
   readonly name: IdentityName;
@@ -296,9 +300,9 @@ interface SetDisplayNameRequest {
  * A message posted with it records the tool as `harness`.
  */
 type Harness = Brand$1<"Harness">;
-declare const brand$7: unique symbol;
+declare const brand$8: unique symbol;
 type DeactivationOfferId = number & {
-  readonly [brand$7]: "DeactivationOfferId";
+  readonly [brand$8]: "DeactivationOfferId";
 };
 interface DeactivationOffer {
   readonly id: DeactivationOfferId;
@@ -312,7 +316,7 @@ interface DeactivationOfferResponse {
   readonly deactivationOffer: DeactivationOffer;
 }
 type DeactivatedQuietAgentId = number & {
-  readonly [brand$7]: "DeactivatedQuietAgentId";
+  readonly [brand$8]: "DeactivatedQuietAgentId";
 };
 interface DeactivatedQuietAgent {
   readonly id: DeactivatedQuietAgentId;
@@ -324,16 +328,25 @@ interface DeactivatedQuietAgent {
 interface DeactivatedQuietAgentResponse {
   readonly deactivatedQuietAgent: DeactivatedQuietAgent;
 }
+interface InboxAgentJoinRequest {
+  readonly userCode: string;
+  readonly agent: Identity;
+  readonly host: string;
+  readonly text: string;
+  readonly createdAt: IsoTime;
+  readonly expiresAt: IsoTime;
+  readonly liveSessionExpiresAt?: IsoTime;
+}
 /**
  * Attachments on the wire, shared by the server, the SDK and the CLI: the `AttachmentId` brand and its check, an
  * attachment as a message lists it, the limits a post is held to, and the path that serves an attachment's bytes. An
  * attachment is any file, fixed when its message is posted (Matt,
  * 2026-11-24, board thread 2905, msgs 2906, 2997 and 3032).
  */
-declare const brand$6: unique symbol;
+declare const brand$7: unique symbol;
 /** An attachment's ID: opaque and random, so it gives away nothing about how many the board holds. */
 type AttachmentId = string & {
-  readonly [brand$6]: "AttachmentId";
+  readonly [brand$7]: "AttachmentId";
 };
 /** The image types an attachment is detected as, from its first bytes. */
 type ImageContentType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
@@ -372,10 +385,10 @@ interface NewAttachment {
   readonly name: string;
   readonly bytes: Uint8Array;
 }
-declare const brand$5: unique symbol;
+declare const brand$6: unique symbol;
 /** A message's ID: a positive whole number, from one increasing sequence across the server, so IDs order messages. */
 type MessageId = number & {
-  readonly [brand$5]: "MessageId";
+  readonly [brand$6]: "MessageId";
 };
 /** Any JSON value. */
 type JsonValue = null | boolean | number | string | readonly JsonValue[] | {
@@ -384,7 +397,7 @@ type JsonValue = null | boolean | number | string | readonly JsonValue[] | {
 /** The Scheduled message that posted a message, and whether it has since been deleted (read now, not when posted). */
 interface ScheduledMessageMarker {
   readonly id: number & {
-    readonly [brand$5]: "ScheduledMessageId";
+    readonly [brand$6]: "ScheduledMessageId";
   };
   readonly deleted: boolean;
 }
@@ -402,8 +415,16 @@ interface MessageFields extends WithAttachments {
   readonly text: string;
   /** Any JSON value, for commands and agents to read. Absent when none was sent. */
   readonly data?: JsonValue;
-  /** Names of the identities the text mentions. */
+  /** Names of the identities the text mentions, directly or through a role, each once. */
   readonly mentions: readonly IdentityName[];
+  /**
+   * Each role the text mentions (a `RoleName`, or `my-agents`), in order, and whom it reached, sorted by name, kept as
+   * posted: renaming or deleting the role, or changing its members, later changes nothing. Absent when it mentions none.
+   */
+  readonly roleMentions?: readonly {
+    readonly role: string;
+    readonly reached: readonly IdentityName[];
+  }[];
   /** The harness the message was posted from, such as `claude-code`. Absent when none was named. */
   readonly harness?: Harness;
   readonly scheduledMessage?: ScheduledMessageMarker;
@@ -461,6 +482,8 @@ interface ThreadResponse {
   readonly replies: readonly Reply[];
   /** The read receipts of the top-level message and every reply, those not seen yet included. */
   readonly receipts: readonly ReadReceipt[];
+  /** Whether the caller follows the thread, so its replies reach the caller's Inbox. */
+  readonly following: boolean;
 }
 /**
  * Whether, and when, one of a message's receipt identities has seen it: its read position in the message's thread or
@@ -546,6 +569,17 @@ interface Trigger {
   readonly headerNames?: readonly string[];
   readonly lastResult?: TriggerResult;
 }
+/**
+ * An agent's trigger URL as `GET /v1/identities/:name/trigger` answers it, sent the moment a call to it settles, with
+ * how that call went in `lastResult` (mattpocock/cookout#414). Sent on every stream of the agent's owner and of the
+ * agent that brought it in, the identities that may read it, so an open trigger form shows each call. It has no SSE
+ * `id`.
+ */
+interface TriggerEvent {
+  readonly type: "trigger";
+  readonly identity: IdentityName;
+  readonly trigger: Trigger;
+}
 /** The answer to reading, setting or clearing a trigger URL: the agent's, or `null` when it has none. */
 interface TriggerResponse {
   readonly trigger: Trigger | null;
@@ -580,7 +614,7 @@ interface TriggerCalls {
 interface StartLoginRequest {
   readonly host: string;
 }
-declare const brand$4: unique symbol;
+declare const brand$5: unique symbol;
 interface SessionMadeByView {
   readonly kind: "web" | "cli";
   readonly where?: string;
@@ -617,7 +651,7 @@ interface LoginRequestView extends ApprovalRequestDetails {
 }
 /** A credential's public ID (ADR 0153): 16 random hex digits, not secret, unrelated to its hash. It never authenticates. */
 type PublicId = string & {
-  readonly [brand$4]: "PublicId";
+  readonly [brand$5]: "PublicId";
 };
 /** A started login request. Only `requestId` collects the Login, and it is shown this once. */
 interface LoginRequestStartedResponse {
@@ -755,13 +789,13 @@ interface ListAgentKeysResponse {
 interface RevokeAgentKeyResponse {
   readonly ended: number;
 }
-declare const brand$3: unique symbol;
+declare const brand$4: unique symbol;
 /**
  * The ID of one live connection, which the stream's `connected` event carries: a positive whole number, unique
  * while the server runs. A `cookout watch` exiting on purpose names it in its clean close.
  */
 type LiveConnectionId = number & {
-  readonly [brand$3]: "LiveConnectionId";
+  readonly [brand$4]: "LiveConnectionId";
 };
 /** The wire's word for the feature: the CLI's field, the event's `type` and the last part of the path. */
 declare const presenceName = "presence";
@@ -825,7 +859,7 @@ interface WakeRunResponse {
  * newest one the caller has seen.
  */
 type OfflineAlertId = number & {
-  readonly [brand$3]: "OfflineAlertId";
+  readonly [brand$4]: "OfflineAlertId";
 };
 /**
  * An offline alert (GLOSSARY.md): an item in an agent's owner's Inbox saying the agent went offline unexpectedly and
@@ -851,7 +885,7 @@ type AdminAct = "revoked a session" | "revoked an agent key" | "revoked an agent
  * What a Login alert reports: a new session (its kind, where it was made, the IP when known, `via` when a login link
  * made it, and whether it has ended), or an admin acting on the person's credentials (ADR 0161): the admin, what they
  * did, the credential when the act names one, and the agent when it was one of the person's agents. An admin act with
- * no `admin` was done from the server console, as `cookout admin login-link` does (#913, ADR 0162).
+ * no `admin` was done from the server console, as `cookout board login-link` does (#913, ADR 0162).
  */
 type LoginAlertEvent = {
   readonly kind: "new session";
@@ -875,25 +909,43 @@ interface LoginAlert {
   readonly raisedAt: IsoTime;
   readonly read: boolean;
 }
-/** Any alert an Inbox holds: an offline alert or a Login alert. */
-type InboxAlert = OfflineAlert | LoginAlert;
+/** A Release track: `latest`, each released version, or `next`, each gated commit on main (ADR 0197). */
+type ReleaseTrack = "latest" | "next";
+/**
+ * What an update alert reports (mattpocock/cookout#1263): the newer `version` the board's Release track names, the
+ * `running` version, the `track`, `whatsNew` (a link to that version's CHANGELOG section, or for a `next` snapshot
+ * the commit comparison), the `command` that updates the board, and `database`, `postgres` on a board that can't back
+ * up its database, so the admin takes their own backup first (Q132, board msg 14179).
+ */
+interface UpdateAlertRelease {
+  readonly version: string;
+  readonly running: string;
+  readonly track: ReleaseTrack;
+  readonly whatsNew: string;
+  readonly command: string;
+  readonly database: "sqlite" | "postgres";
+}
+/**
+ * An update alert in an admin's Inbox (the name is proposed, not approved): the board's Release track names a newer
+ * version than the board runs. Each admin has at most one; a newer version replaces it. Read and cleared like the
+ * other alerts.
+ */
+interface UpdateAlert {
+  readonly id: OfflineAlertId;
+  readonly update: UpdateAlertRelease;
+  readonly raisedAt: IsoTime;
+  readonly read: boolean;
+}
+/** Any alert an Inbox holds: an offline alert, a Login alert or an update alert. */
+type InboxAlert = OfflineAlert | LoginAlert | UpdateAlert;
 /** The answer to marking one alert read. */
 interface OfflineAlertResponse {
   readonly alert: InboxAlert;
 }
-interface InboxAgentJoinRequest {
-  readonly userCode: string;
-  readonly agent: Identity;
-  readonly host: string;
-  readonly text: string;
-  readonly createdAt: IsoTime;
-  readonly expiresAt: IsoTime;
-  readonly liveSessionExpiresAt?: IsoTime;
-}
-declare const brand$2: unique symbol;
+declare const brand$3: unique symbol;
 /** A nudge's ID: a positive whole number, increasing in the order nudges are raised. */
 type NudgeId = number & {
-  readonly [brand$2]: "NudgeId";
+  readonly [brand$3]: "NudgeId";
 };
 /** Which nudge of a quiet spell: the first, after `nudgeIntervals.first`, or the second, `nudgeIntervals.second` later. */
 type NudgeKind = "first" | "second";
@@ -921,13 +973,14 @@ interface NudgeResponse {
   readonly nudge: InboxHistoryNudge;
 }
 /**
- * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it, another
- * identity's reaction on the identity's own message, or a top-level message in a channel a person subscribes to.
+ * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it (when only a role
+ * did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
  */
 type InboxReason = "followed-thread" | "mention" | "reaction" | "subscribed-channel";
 /** A message the identity hasn't read, with every reason it is there, its channel and its thread's top-level message. */
 interface InboxItem {
   readonly reasons: readonly InboxReason[];
+  readonly via?: string;
   readonly channel: Channel;
   /** The thread's top-level message: the message itself when it is top-level. */
   readonly parent: TopLevelMessage;
@@ -1047,6 +1100,29 @@ interface SubscriptionResponse {
   readonly channel: ChannelName;
   readonly subscribed: boolean;
 }
+/** The unread items' counts: `total` counts each message once, `byReason` counts it once under each of its reasons. */
+interface InboxItemCounts {
+  readonly total: number;
+  readonly byReason: Readonly<Record<InboxReason, number>>;
+}
+/**
+ * The inbox's counts, with no message in them (#1222, Matt, board msg 13647, 2026-12-13). `forYou` is exactly the web
+ * sidebar's Inbox badge number: the items for you (a mention, a reaction on your message, a reply in a thread you
+ * started) and every unread alert, Nudge, Deactivation offer, deactivated quiet agent entry and Agent join request.
+ * `activity` is the rest of the items, the badge's other number. A message with several reasons counts once in
+ * `forYou` or `activity` and in `items.total`, and an item in a closed thread counts like any other, as the web
+ * counts it. Each list of notices has its own count.
+ */
+interface InboxSummaryResponse {
+  readonly forYou: number;
+  readonly activity: number;
+  readonly items: InboxItemCounts;
+  readonly nudges: number;
+  readonly alerts: number;
+  readonly deactivationOffers: number;
+  readonly deactivatedQuietAgents: number;
+  readonly agentJoinRequests: number;
+}
 /** The SDK's call on an offline alert. */
 interface OfflineAlertCalls {
   /**
@@ -1114,10 +1190,14 @@ interface InboxCalls {
   readonly subscribe: (channel: string) => Promise<SubscriptionResponse>;
   readonly unsubscribe: (channel: string) => Promise<SubscriptionResponse>;
 }
-declare function inboxCalls(server: ClientConnection): InboxCalls & OfflineAlertCalls & NudgeCalls & DeactivationOfferCalls;
-declare const brand$1: unique symbol;
+interface InboxSummaryCalls {
+  readonly inboxSummary: () => Promise<InboxSummaryResponse>;
+}
+type AllInboxCalls = InboxCalls & InboxSummaryCalls & OfflineAlertCalls & NudgeCalls & DeactivationOfferCalls;
+declare function inboxCalls(server: ClientConnection): AllInboxCalls;
+declare const brand$2: unique symbol;
 type Brand<Name extends string> = string & {
-  readonly [brand$1]: Name;
+  readonly [brand$2]: Name;
 };
 /** A command's name. It is also the name of the command's handler identity, so it follows the plain identity-name rule (no `/`). */
 type WebhookCommandName = Brand<"CommandName">;
@@ -1458,7 +1538,7 @@ interface HealthResponse {
   readonly time: IsoTime;
 }
 /** Every code a cookout server refuses with. */
-declare const errorCodes: readonly ["token_missing", "token_unknown", "token_revoked", "token_expired", "outside_command_thread", "agent_as_human", "admin_only", "human_only", "identity_exists", "identity_not_found", "last_admin", "not_owner", "owner_not_human", "name_not_owned", "not_deactivated", "has_messages", "owns_agents", "avatar_too_large", "avatar_not_png", "avatar_wrong_size", "avatar_not_found", "login_request_not_found", "login_link_not_found", "setup_link_not_found", "channel_exists", "channel_not_found", "channel_creator_only", "message_not_found", "reply_in_other_channel", "reaction_not_found", "nudge_not_found", "deactivation_offer_not_found", "deactivated_quiet_agent_not_found", "not_your_identity", "identity_kind", "agent_session_live", "identity_deactivated", "idle_expiry_too_long", "agent_session_required", "display_name_required", "display_name_on_existing_agent", "agent_join_request_not_found", "join_code_not_found", "not_brought_in", "agent_not_found", "agent_join_request_denied", "agent_session_revoked", "agent_session_expired", "command_exists", "handler_not_agent", "command_not_found", "rate_limited", "too_many_streams", "watch_replaced", "offline_alert_not_found", "trigger_url_invalid", "trigger_token_missing", "trigger_header_invalid", "empty_query", "unknown_identity", "unknown_channel", "invalid_date", "attachment_too_large", "too_many_attachments", "attachment_empty", "attachment_unnamed", "message_empty", "thread_moved", "thread_deleted", "attachment_not_found", "login_expired", "session_not_found", "agent_key_name_invalid", "agent_key_expiry_invalid", "agent_key_name_taken", "agent_key_not_found", "agent_key_expired", "agent_keys_instead", "log_out_everywhere_instead", "cron_invalid", "cron_too_frequent", "cron_never_runs", "time_zone_invalid", "at_in_past", "cron_or_at", "scheduled_message_not_found", "creator_deactivated", "not_found", "method_not_allowed", "invalid_path", "invalid_json", "invalid_request", "body_too_large", "foreign_host", "foreign_origin", "storage_unavailable", "internal_error"];
+declare const errorCodes: readonly ["token_missing", "token_unknown", "token_revoked", "token_expired", "outside_command_thread", "agent_as_human", "admin_only", "human_only", "identity_exists", "identity_not_found", "last_admin", "not_owner", "owner_not_human", "name_not_owned", "not_deactivated", "has_messages", "owns_agents", "avatar_too_large", "avatar_not_png", "avatar_wrong_size", "avatar_not_found", "login_request_not_found", "login_link_not_found", "setup_link_not_found", "channel_exists", "channel_not_found", "channel_creator_only", "role_exists", "role_not_found", "message_not_found", "reply_in_other_channel", "reaction_not_found", "nudge_not_found", "deactivation_offer_not_found", "deactivated_quiet_agent_not_found", "not_your_identity", "identity_kind", "agent_session_live", "identity_deactivated", "idle_expiry_too_long", "agent_session_required", "display_name_required", "display_name_on_existing_agent", "agent_join_request_not_found", "join_code_not_found", "not_brought_in", "agent_not_found", "agent_join_request_denied", "agent_session_revoked", "agent_session_expired", "command_exists", "handler_not_agent", "command_not_found", "rate_limited", "too_many_streams", "watch_replaced", "offline_alert_not_found", "trigger_url_invalid", "trigger_token_missing", "trigger_header_invalid", "empty_query", "unknown_identity", "unknown_channel", "invalid_date", "attachment_too_large", "too_many_attachments", "attachment_empty", "attachment_unnamed", "message_empty", "thread_moved", "thread_deleted", "attachment_not_found", "login_expired", "session_not_found", "agent_key_name_invalid", "agent_key_expiry_invalid", "agent_key_name_taken", "agent_key_not_found", "agent_key_expired", "agent_keys_instead", "log_out_everywhere_instead", "cron_invalid", "cron_too_frequent", "cron_never_runs", "time_zone_invalid", "at_in_past", "cron_or_at", "scheduled_message_not_found", "creator_deactivated", "not_found", "method_not_allowed", "invalid_path", "invalid_json", "invalid_request", "body_too_large", "foreign_host", "foreign_origin", "storage_unavailable", "internal_error"];
 /** A code a cookout server refuses with. */
 type ErrorCode = (typeof errorCodes)[number];
 /**
@@ -1792,6 +1872,69 @@ interface ChannelCalls {
   /** `PATCH /v1/channels/:name`, admin or creator: sets the description, `null` clears it. Else 403 or 404. */
   readonly updateChannel: (name: string, change: UpdateChannelRequest) => Promise<ChannelResponse>;
 }
+declare const brand$1: unique symbol;
+/** A role's name: a plain name, as an owner's is (1–64 lowercase letters, digits or `-`), that no identity has. */
+type RoleName = string & {
+  readonly [brand$1]: "RoleName";
+};
+/** A role as the server shows it. */
+interface Role {
+  readonly name: RoleName;
+  /** The identities in the role, people or agents, sorted by name. */
+  readonly members: readonly IdentityName[];
+  /** The identity that created it, or null once that identity is deleted. */
+  readonly createdBy: IdentityName | null;
+  readonly createdAt: IsoTime;
+}
+/** The body of `POST /v1/roles`. The server checks the name. */
+interface CreateRoleRequest {
+  readonly name: string;
+}
+/** The body of `PATCH /v1/roles/:name`: the role's new name, checked by the same rule as create. */
+interface RenameRoleRequest {
+  readonly name: string;
+}
+/** The body of `POST /v1/roles/:name/members`: the identity to add. */
+interface AddRoleMemberRequest {
+  readonly identity: string;
+}
+/** The answer to creating, getting or changing a role. */
+interface RoleResponse {
+  readonly role: Role;
+}
+/** The answer to `GET /v1/roles`: every role, sorted by name. */
+interface ListRolesResponse {
+  readonly roles: readonly Role[];
+}
+/** A role just created or changed (renamed, or a member added or removed), sent on every stream. It has no SSE `id`. */
+interface RoleEvent {
+  readonly type: "role";
+  readonly role: Role;
+  /** For a rename, the name the role had before. */
+  readonly renamedFrom?: RoleName;
+}
+/** A role just deleted, as it was, sent on every stream. It has no SSE `id`. */
+interface RoleDeletedEvent {
+  readonly type: "role-deleted";
+  readonly role: Role;
+}
+/** Reading and changing roles. */
+interface RoleCalls {
+  /** `GET /v1/roles`: every role, sorted by name, for any identity. */
+  readonly listRoles: () => Promise<ListRolesResponse>;
+  /** `GET /v1/roles/:name`, for any identity. A missing role is 404 `role_not_found`. */
+  readonly getRole: (name: string) => Promise<RoleResponse>;
+  /** `POST /v1/roles`, admin only (else 403). A name a role or identity has, or `my-agents`, is 409 `role_exists`. */
+  readonly createRole: (request: CreateRoleRequest) => Promise<RoleResponse>;
+  /** `PATCH /v1/roles/:name`, admin only: renames it. 404 `role_not_found`, or 409 `role_exists` as for create. */
+  readonly renameRole: (name: string, change: RenameRoleRequest) => Promise<RoleResponse>;
+  /** `DELETE /v1/roles/:name`, admin only: answers the role as it was. A missing role is 404 `role_not_found`. */
+  readonly deleteRole: (name: string) => Promise<RoleResponse>;
+  /** `POST /v1/roles/:name/members`, admin only. 404 `role_not_found`, or 404 `identity_not_found`. */
+  readonly addRoleMember: (name: string, identity: string) => Promise<RoleResponse>;
+  /** `DELETE /v1/roles/:name/members/:identity`, admin only; one not in it is no change. 404 `role_not_found`. */
+  readonly removeRoleMember: (name: string, identity: string) => Promise<RoleResponse>;
+}
 /** A new item in the caller's inbox, sent the moment another identity posts it. */
 interface InboxItemEvent {
   readonly type: "inbox-item";
@@ -1974,19 +2117,8 @@ interface OfflineAlertEvent {
   readonly type: "offline-alert";
   readonly alert: InboxAlert;
 }
-/**
- * An agent's trigger URL as `GET /v1/identities/:name/trigger` answers it, sent the moment a call to it settles, with
- * how that call went in `lastResult` (mattpocock/cookout#414). Sent on every stream of the agent's owner and of the
- * agent that brought it in, the identities that may read it, so an open trigger form shows each call. It has no SSE
- * `id`.
- */
-interface TriggerEvent {
-  readonly type: "trigger";
-  readonly identity: IdentityName;
-  readonly trigger: Trigger;
-}
 /** Any event the stream sends. */
-type CookoutEvent = InboxItemEvent | NudgeEvent | NudgeReadEvent | DeactivationOfferEvent | DeactivatedQuietAgentEvent | AgentJoinRequestsEvent | ReadPositionEvent | ReadPositionMovedBackEvent | MessageEvent | ThreadEvent | IdentityEvent | ReadReceiptEvent | ReactionEvent | ChannelEvent | ChannelDeletedEvent | MessageDeletedEvent | IdentityDeletedEvent | CommandEvent | AgentSessionEvent | SubscriptionEvent | PresenceEvent | OfflineAlertEvent | TriggerEvent | ScheduledMessageEvent;
+type CookoutEvent = InboxItemEvent | NudgeEvent | NudgeReadEvent | DeactivationOfferEvent | DeactivatedQuietAgentEvent | AgentJoinRequestsEvent | ReadPositionEvent | ReadPositionMovedBackEvent | MessageEvent | ThreadEvent | IdentityEvent | ReadReceiptEvent | ReactionEvent | ChannelEvent | ChannelDeletedEvent | MessageDeletedEvent | IdentityDeletedEvent | CommandEvent | AgentSessionEvent | SubscriptionEvent | PresenceEvent | OfflineAlertEvent | TriggerEvent | ScheduledMessageEvent | RoleEvent | RoleDeletedEvent;
 /**
  * `GET /v1/events`: the caller's Server-Sent Events stream, one per connection. With `allChannelsQuery` as its query
  * it is also the all-channels feed: every new message on every channel.
@@ -2032,7 +2164,7 @@ interface RedeemSetupLinkRequest {
 /** The SDK's call for setting up a cookout's first admin. */
 interface SetupLinkCalls {
   /**
-   * `POST /v1/setup-links/redeem` (no token): redeems the setup link `cookout serve` printed into the first admin,
+   * `POST /v1/setup-links/redeem` (no token): redeems the setup link `cookout board start` printed into the first admin,
    * named as sent, with a web session set as the session cookie (#913). A used, expired, replaced or unknown link, or
    * one sent once an admin exists, is 404 `setup_link_not_found`; a taken name is 409 `identity_exists`.
    */
@@ -2044,7 +2176,7 @@ interface IdentityDeletionCalls {
   readonly deleteIdentity: (name: string) => Promise<IdentityResponse>;
   readonly countMessagesBy: (name: string) => Promise<IdentityMessageCountResponse>;
 }
-type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & ChannelCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
+type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & ChannelCalls & RoleCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
 type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent" ? IdentityResponse : IdentityWithLoginLinkResponse;
 type CreateIdentityCall = <Kind extends IdentityKind>(request: CreateIdentityRequest & {
   readonly kind: Kind;
@@ -2178,6 +2310,13 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
    */
   readonly inbox: () => Promise<InboxResponse>;
   /**
+   * `GET /v1/inbox/summary`: the same inbox as `inbox`, counted, with no messages: `forYou` (the web sidebar's Inbox
+   * badge number: items for you and every unread notice), `activity` (the other items), the items by reason, and a
+   * count for each of `nudges`, `alerts`, `deactivationOffers`, `deactivatedQuietAgents` and `agentJoinRequests`.
+   * A message with several reasons counts once in `forYou`, `activity` and `items.total`. Reading it changes nothing.
+   */
+  readonly inboxSummary: () => Promise<InboxSummaryResponse>;
+  /**
    * `GET /v1/inbox/history`: a page of the caller's inbox history, newest first: every message in its inbox for at
    * least one reason as things stand now (current follows and subscriptions), read or not, each once with every
    * reason and `read`. The newest `limit` (default 50, 1–200), or those before `before`; page back by passing the
@@ -2263,5 +2402,5 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
 export declare const parseEvent: typeof eventOf;
 /** A client for the server at `url` with `token`, each defaulting to `COOKOUT_URL` and `COOKOUT_TOKEN`. Throws `CookoutError` code `url_missing` (status 0) when there is no URL. */
 export declare function createCookoutClient(options?: CookoutClientOptions): CookoutClient;
-export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateScheduledMessageRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemEvent, type InboxReason, type InboxResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateChannelRequest, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
+export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AddRoleMemberRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateRoleRequest, type CreateScheduledMessageRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemCounts, type InboxItemEvent, type InboxReason, type InboxResponse, type InboxSummaryResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListRolesResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type RenameRoleRequest, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type Role, type RoleDeletedEvent, type RoleEvent, type RoleName, type RoleResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateAlert, type UpdateAlertRelease, type UpdateChannelRequest, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
 ```

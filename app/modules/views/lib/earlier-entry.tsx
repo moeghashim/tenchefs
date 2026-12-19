@@ -22,6 +22,7 @@ export function EarlierEntryView(props: EarlierEntryProps): ReactNode {
       me={props.me}
       row={entry.row}
       current={isSelected({ row: entry.row, selected: props.selected })}
+      forYou={false}
       unread={false}
     />
   );

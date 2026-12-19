@@ -19,7 +19,7 @@ const WORKFLOW_SHA = `\${{ github.workflow_sha }}`;
 const RESTORE_NAME = "Local actions from the workflow's commit";
 const RESTORE_RUN =
   'git cat-file -e "$WORKFLOW_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth=1 origin "$WORKFLOW_SHA"\nrm -rf .github/actions\ngit checkout "$WORKFLOW_SHA" -- .github/actions';
-const ADR = "docs/adr/0122-local-actions-come-from-the-workflows-own-commit.md";
+const ADR = "ADR 0122, https://github.com/mattpocock/cookout-decisions/issues/51";
 const FIRST = 1;
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> {

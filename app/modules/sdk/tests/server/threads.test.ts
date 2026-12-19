@@ -152,6 +152,7 @@ it.effect("a thread is the parent plus its replies in order, and can be got from
     const fromReply = yield* answer(() => agent.client.getThread(Option.getOrThrow(Arr.get(replies, MIDDLE)).id));
 
     expect(fromParent).toStrictEqual({
+      following: true,
       parent: { ...parent, ...latestOf(replies), replyCount: THREE_REPLIES },
       receipts: [],
       replies,
@@ -172,7 +173,7 @@ it.effect("a message with no replies is a thread of its own", () =>
     const { message } = yield* answer(() => agent.client.createMessage({ channel: "grill", text: "alone" }));
     const thread = yield* answer(() => agent.client.getThread(message.id));
 
-    expect(thread).toStrictEqual({ parent: message, receipts: [], replies: [] });
+    expect(thread).toStrictEqual({ following: true, parent: message, receipts: [], replies: [] });
   }).pipe(Effect.provide(testCookout())),
 );
 

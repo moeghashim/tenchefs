@@ -1,6 +1,7 @@
 const SCOPES = [
   "image viewer",
   "search box",
+  "member box",
   "prompt form",
   "title field",
   "text box",
@@ -19,13 +20,14 @@ const SCOPES = [
 
 type Scope = (typeof SCOPES)[number];
 
-const TEXT_SCOPES: ReadonlySet<Scope> = new Set(["search box", "text box"]);
+const TEXT_SCOPES: ReadonlySet<Scope> = new Set(["member box", "search box", "text box"]);
 
 const GROUPS: Readonly<Record<Scope, string>> = {
   "channel row": "Channel in the sidebar",
   everywhere: "Everywhere",
   "image viewer": "Image viewer",
   inbox: "Inbox row",
+  "member box": "Add member box",
   message: "Message",
   "message list": "Message list",
   "people list": "People list",
@@ -109,6 +111,10 @@ const KEYS = [
   },
   { action: "openHighlighted", chord: "Enter", does: "Open the highlighted result", scope: "search box" },
   { action: "closeSearch", chord: "Escape", does: "Close the search box", scope: "search box" },
+  { action: "highlightNext", chord: "ArrowDown", does: "Highlight the next identity", scope: "member box" },
+  { action: "highlightPrevious", chord: "ArrowUp", does: "Highlight the previous identity", scope: "member box" },
+  { action: "addHighlighted", chord: "Enter", does: "Add the highlighted identity to the role", scope: "member box" },
+  { action: "clearMemberBox", chord: "Escape", does: "Empty the box", scope: "member box" },
   { action: "cancelPrompt", chord: "Escape", does: "Cancel the form", scope: "prompt form" },
   { action: "cancelTitle", chord: "Escape", does: "Cancel, leaving the title as it was", scope: "title field" },
   { action: "leaveTextBox", chord: "Escape", does: "Leave the box, keeping what you typed", scope: "text box" },

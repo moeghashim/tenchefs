@@ -44,7 +44,7 @@ function field(region: Locator, name: string): Locator {
 async function agentMade(page: Page): Promise<Locator> {
   const { owner } = await ownerOfAgent("browser-focus-create");
   const made = unique("browser-focus-made");
-  await logInToChannels({ page, token: owner.token, url: "/#/people" });
+  await logInToChannels({ page, token: owner.token, url: "/#/agents" });
   await button(inPane(page), "Create an agent").click();
   await formDialog(page).getByLabel("New agent's name", { exact: true }).fill(made);
   await field(formDialog(page), "Its display name").fill("Made bot");
@@ -55,11 +55,11 @@ async function agentMade(page: Page): Promise<Locator> {
   return inProfile(page);
 }
 
-test("Create an agent on People & agents opens its form on the name, which tabs to the display name, Cancel and Create", async ({
+test("Create an agent on Agents opens its form on the name, which tabs to the display name, Cancel and Create", async ({
   page,
 }) => {
   const { owner } = await ownerOfAgent("browser-focus-form");
-  await logInToChannels({ page, token: owner.token, url: "/#/people" });
+  await logInToChannels({ page, token: owner.token, url: "/#/agents" });
   await button(inPane(page), "Create an agent").click();
 
   await expect(field(formDialog(page), "New agent's name")).toBeFocused();

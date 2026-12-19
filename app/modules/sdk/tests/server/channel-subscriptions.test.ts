@@ -35,6 +35,35 @@ it.effect("an identity lists only its own subscribed channels, sorted by name, c
   }).pipe(Effect.provide(testCookout())),
 );
 
+it.effect("each listed channel shows whether the caller subscribes to it", () =>
+  Effect.gen(function* subscribedFlags() {
+    const cookout = yield* TestCookout;
+    const bob = yield* cookout.createIdentity("bob", { kind: "human" });
+    yield* Effect.all(
+      [
+        answer(() => cookout.client.createChannel({ name: "grill" })),
+        answer(() => cookout.client.createChannel({ name: "lounge" })),
+        answer(() => bob.client.subscribe("lounge")),
+      ],
+      ONE_AT_A_TIME,
+    );
+    const listed = yield* Effect.all(
+      { all: answer(bob.client.listChannels), subscribed: answer(bob.client.listSubscribedChannels) },
+      ONE_AT_A_TIME,
+    );
+
+    expect(listed).toMatchObject({
+      all: {
+        channels: [
+          { name: "grill", subscribed: false },
+          { name: "lounge", subscribed: true },
+        ],
+      },
+      subscribed: { channels: [{ name: "lounge", subscribed: true }] },
+    });
+  }).pipe(Effect.provide(testCookout())),
+);
+
 it.effect("unsubscribing or deleting a channel takes it off the subscribed list", () =>
   Effect.gen(function* changing() {
     const cookout = yield* TestCookout;

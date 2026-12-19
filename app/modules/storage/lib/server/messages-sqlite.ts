@@ -1,6 +1,13 @@
 import type { AppendMessageResult, Deleting, MessagesSection, NewMessage, Placement } from "./messages.ts";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
-import { MentionsText, dataText, messageColumns, replyTargets, toMessage } from "./message-rows-sqlite.ts";
+import {
+  MentionsText,
+  dataText,
+  messageColumns,
+  replyTargets,
+  roleMentionsText,
+  toMessage,
+} from "./message-rows-sqlite.ts";
 import type { Message, MessageId, ReadReceipt, ThreadResponse, TopLevelMessage } from "../../../messages/index.ts";
 import { insertAttachments, sqlAttachments } from "./attachments.ts";
 import { isPlaced, placeIn, placed, threadIdOf, withKnownMentions } from "./messages.ts";
@@ -22,8 +29,8 @@ const isFoundRow = Schema.is(Schema.Struct({ found: Schema.Literal(FOUND) }));
 
 const INSERT_MESSAGE = `INSERT INTO messages
   (id, channel, author_name, author_owner, text, data, reply_to, mentions, created_at, harness, scheduled_message_id,
-  title, title_set_by, title_set_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  title, title_set_by, title_set_at, role_mentions)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 type TitleColumns = readonly [string | null, string | null, string | null];
 
@@ -78,6 +85,7 @@ function scheduleOf({ scheduledMessage }: Message): number | null {
 function insert(db: SqlDatabase, message: Message, data: string | null): Fails<void> {
   return Effect.gen(function* insertMessage() {
     const mentions = yield* Schema.encodeEffect(MentionsText)(message.mentions).pipe(Effect.mapError(unreadable));
+    const roleMentions = yield* roleMentionsText(message);
     const owner = message.author.owner ?? null;
     const replyTo = replyToOf(message);
     const { harness = null, author, channel, createdAt, id, text } = message;
@@ -95,6 +103,7 @@ function insert(db: SqlDatabase, message: Message, data: string | null): Fails<v
       harness,
       schedule,
       ...titleColumnsOf(message),
+      roleMentions,
     ] as const;
     yield* db.run(INSERT_MESSAGE, ...columns);
   });
@@ -160,7 +169,7 @@ function threadMessages(db: SqlDatabase, parentId: MessageId): Fails<readonly Me
   return db.all(sql, parentId, parentId).pipe(Effect.flatMap((rows) => Effect.forEach(rows, toMessage, ONE_AT_A_TIME)));
 }
 
-function threadOf(db: SqlDatabase, id: MessageId): Fails<Omit<ThreadResponse, "receipts"> | undefined> {
+function threadOf(db: SqlDatabase, id: MessageId): Fails<Omit<ThreadResponse, "following" | "receipts"> | undefined> {
   return Effect.gen(function* getThread() {
     const found = yield* find(db, id);
     if (Predicate.isUndefined(found)) {

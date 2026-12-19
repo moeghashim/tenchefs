@@ -18,6 +18,7 @@ import {
   TRIGGERS_MIGRATION,
   TRIGGER_HEADERS_MIGRATION,
   TRIGGER_SKIPPED_MIGRATION,
+  UPDATE_ALERTS_MIGRATION,
 } from "./feature-migrations.ts";
 import { DEACTIVATED_QUIET_AGENTS_MIGRATION, DEACTIVATION_OFFERS_MIGRATION } from "./deactivation-offers-sqlite.ts";
 import { NUDGES_MIGRATION, NUDGE_SNOOZES_MIGRATION } from "./nudges-sqlite.ts";
@@ -25,6 +26,7 @@ import { MOVING_OVER_MIGRATION } from "./moving-over.ts";
 import { OFFLINE_ALERTS_MIGRATION } from "./offline-alerts.ts";
 import { REACTIONS_MIGRATION } from "./reactions-sqlite.ts";
 import { READ_RECEIPTS_MIGRATION } from "./read-receipts-sqlite.ts";
+import { ROLES_MIGRATION } from "./roles.ts";
 import { SETUP_LINKS_MIGRATION } from "./setup-links.ts";
 
 const migrations: readonly string[] = [
@@ -274,6 +276,9 @@ const migrations: readonly string[] = [
   NUDGE_SNOOZES_MIGRATION,
   "ALTER TABLE channels ADD COLUMN created_by TEXT;",
   "ALTER TABLE identities RENAME COLUMN feeder TO no_reply;",
+  ROLES_MIGRATION,
+  "ALTER TABLE messages ADD COLUMN role_mentions TEXT;",
+  UPDATE_ALERTS_MIGRATION,
 ];
 
 export { migrations };

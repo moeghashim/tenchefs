@@ -36,13 +36,13 @@ it("the layout publishes nothing for a choice it already holds", { timeout: 5000
   expect.hasAssertions();
 
   const store = layout();
-  const { identityFilter, identityKind, theme } = store.snapshot();
+  const { agentsShown, identityFilter, theme } = store.snapshot();
   const publishes = recordPublishes(store);
 
   store.chooseTheme(theme);
   store.closeSidebar();
   store.filterIdentities(identityFilter);
-  store.showKind(identityKind);
+  store.showAgents(agentsShown);
   store.resizeThread(threadWidths.start);
 
   expect(publishes.count()).toBe(NONE);

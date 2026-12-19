@@ -4,6 +4,7 @@
  * with the token in the `Authorization` header. The token is write-only: no answer ever holds it, the owner's
  * included. "Trigger URL" is UI copy, not a GLOSSARY.md term.
  */
+import type { IdentityName } from "../identities/index.ts";
 import type { IsoTime } from "../time/index.ts";
 import type { MessageId } from "../messages/index.ts";
 
@@ -52,6 +53,18 @@ export interface Trigger {
   readonly url: string;
   readonly headerNames?: readonly string[];
   readonly lastResult?: TriggerResult;
+}
+
+/**
+ * An agent's trigger URL as `GET /v1/identities/:name/trigger` answers it, sent the moment a call to it settles, with
+ * how that call went in `lastResult` (mattpocock/cookout#414). Sent on every stream of the agent's owner and of the
+ * agent that brought it in, the identities that may read it, so an open trigger form shows each call. It has no SSE
+ * `id`.
+ */
+export interface TriggerEvent {
+  readonly type: "trigger";
+  readonly identity: IdentityName;
+  readonly trigger: Trigger;
 }
 
 /** The answer to reading, setting or clearing a trigger URL: the agent's, or `null` when it has none. */

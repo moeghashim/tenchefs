@@ -1,11 +1,11 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Option, Schema } from "effect";
+import { answered, stillJson } from "./output.ts";
 import { identityNamePattern, isIdentityName } from "../../../identities/index.ts";
 import { joinCommandRun, leave } from "./join-and-leave.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CommandFailed } from "./output.ts";
 import type { IdentityName } from "../../../identities/index.ts";
-import { answered } from "./output.ts";
 
 const identityNameFlag = Schema.String.check(Schema.isPattern(identityNamePattern).abort()).pipe(
   Schema.refine(isIdentityName),
@@ -126,7 +126,7 @@ const joinCommand: JoinCommand = Command.make(
   ),
 );
 
-const leaveCommand = Command.make("leave", {}, () => answered(leave)).pipe(
+const leaveCommand = Command.make("leave", {}, () => answered({ effect: leave, text: stillJson })).pipe(
   Command.withDescription(
     "Revoke the agent session token this command sends, and forget it if this harness session joined, so another session can join at once.",
   ),

@@ -42,7 +42,7 @@ function refusalCode(url: string): Effect.Effect<string> {
   }).pipe(Effect.provide(FetchHttpClient.layer), Effect.orDie);
 }
 
-it.effect("cookout serve serves the built web UI's index.html at / and its assets next to it", () =>
+it.effect("cookout board start serves the built web UI's index.html at / and its assets next to it", () =>
   Effect.gen(function* servesTheWebUi() {
     const web = yield* builtWebFolder;
     const database = yield* freshDatabasePath;

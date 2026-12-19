@@ -1,11 +1,12 @@
 import type { ClientWithAgentSessionState, CredentialSource } from "./adapters/sdk.ts";
-import { Console, DateTime, Effect, Option } from "effect";
+import { DateTime, Effect, Option } from "effect";
+import { answered, printStderrText } from "./output.ts";
 import { callClient, withClient } from "./adapters/sdk.ts";
+import { fields, shown, timeText } from "./text-shapes.ts";
 import type { AgentSessionState } from "./agent-session-state.ts";
 import { Command } from "effect/cli";
 import type { IdentityResponse } from "../../../identities/index.ts";
 import type { IsoTime } from "../../../time/index.ts";
-import { answered } from "./output.ts";
 import { cookoutToken } from "../../../config/server.ts";
 import { identityWithPresence } from "./presence.ts";
 
@@ -69,8 +70,29 @@ function noteIgnoredToken({ joined }: ClientWithAgentSessionState): Effect.Effec
     if (token === "" || Option.isNone(joined)) {
       return;
     }
-    yield* Console.error(`COOKOUT_TOKEN ignored: this session joined as ${joined.value.state.identity}`);
+    yield* printStderrText(`COOKOUT_TOKEN ignored: this session joined as ${joined.value.state.identity}`);
   });
+}
+
+function kindText(identity: IdentityResponse["identity"]): string {
+  if (identity.kind === "agent") {
+    return `agent, owned by ${identity.owner}`;
+  }
+  if (identity.admin) {
+    return "human, admin";
+  }
+  return "human";
+}
+
+function whoamiText({ identity, joinedAt, source, url }: WhoamiAnswer): string {
+  return fields([
+    ["Name", shown(`@${identity.name}`)],
+    ["Display name", Option.fromUndefinedOr(identity.displayName)],
+    ["Kind", shown(kindText(identity))],
+    ["Board", shown(url)],
+    ["Credential", shown(source)],
+    ["Joined", Option.map(Option.fromUndefinedOr(joinedAt), timeText)],
+  ]);
 }
 
 const whoami = withClient((opened) =>
@@ -80,7 +102,7 @@ const whoami = withClient((opened) =>
   ),
 );
 
-const whoamiCommand = Command.make("whoami", {}, () => answered(whoami)).pipe(
+const whoamiCommand = Command.make("whoami", {}, () => answered({ effect: whoami, text: whoamiText })).pipe(
   Command.withDescription(
     "Show the identity behind the credential this CLI sends, with its presence, the board's URL, and where the credential came from: " +
       "COOKOUT_TOKEN, COOKOUT_SESSION, the agent session token this harness session joined (and when), login, " +

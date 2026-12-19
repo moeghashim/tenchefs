@@ -127,13 +127,13 @@ it("an identity deleted elsewhere shows no notice on a page not open on its prof
   expect.hasAssertions();
 
   await newIdentity({ kind: "agent", name: "web-live-gone-other-bot" });
-  const { boardStore, close } = await openBoardAs("web-live-gone-other-reader", "#/people");
+  const { boardStore, close } = await openBoardAs("web-live-gone-other-reader", "#/agents");
   await inPane().findByRole("link", { name: `${testAgentDisplayName("web-live-gone-other-bot")}, Offline` });
   await adminClient().deleteIdentity("web-live-gone-other-bot");
   await leftPeople("web-live-gone-other-bot");
   await heardDeleted(boardStore, "web-live-gone-other-bot");
 
-  expect([screen.queryByText(/was deleted/u), globalThis.location.hash]).toStrictEqual([null, "#/people"]);
+  expect([screen.queryByText(/was deleted/u), globalThis.location.hash]).toStrictEqual([null, "#/agents"]);
 
   await close();
 });

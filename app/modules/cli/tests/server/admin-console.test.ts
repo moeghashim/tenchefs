@@ -22,7 +22,7 @@ const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const BAD_REQUEST = 400;
 
-it.effect("cookout admin setup-link names the board by COOKOUT_PUBLIC_URL when it is set", () =>
+it.effect("cookout board setup-link names the board by COOKOUT_PUBLIC_URL when it is set", () =>
   Effect.gen(function* publicBoard() {
     const database = yield* freshDatabasePath;
     const printed = yield* runAdmin({
@@ -36,7 +36,7 @@ it.effect("cookout admin setup-link names the board by COOKOUT_PUBLIC_URL when i
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout admin on a file that isn't a database says why on stderr, and exits 1", () =>
+it.effect("cookout board setup-link on a file that isn't a database says why on stderr, and exits 1", () =>
   Effect.gen(function* notADatabase() {
     const fs = yield* FileSystem.FileSystem;
     const database = yield* freshDatabasePath;
@@ -97,7 +97,7 @@ it.effect("a setup link sent with a name already taken is refused, and still mak
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout admin login-link refuses a COOKOUT_SECRETS_KEY that isn't 32 bytes without showing it", () =>
+it.effect("cookout board login-link refuses a COOKOUT_SECRETS_KEY that isn't 32 bytes without showing it", () =>
   Effect.gen(function* badSecretsKey() {
     const database = yield* freshDatabasePath;
     const refused = yield* runAdmin({

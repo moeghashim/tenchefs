@@ -26,8 +26,11 @@
  * - `ListPane` is the main column of a split view, such as the inbox's (hidden on a narrow screen while `hiddenWhenNarrow`), beside any `ConversationPanel`.
  * - `ConversationPanel` is a named column (given `onFiles`, its body under the header a drop zone as a `Pane`'s) with a `BackLink` arrow (shown only on a narrow screen, where the panel takes the whole width), its detail, its header's `actions` as small buttons and any `open` link, each naming its `Shortcut` in `aria-keyshortcuts` and a tooltip, its `message` being what an identity card's Message does in it (an `IdentityCardComposer`). Given a `title`, its header is titled as a `SidePanel`'s. Given an `edge`, it is as wide as its edge says on a wide screen (never more than 60% of the space beside it), and its left edge is a `PanelEdge`.
  * - `Shortcut` is a control's keys as the keymap names them.
+ * - `PageTabs` is a named row of links under a `PaneHeader`, one per tab of the page, the open one underlined and marked `aria-current="page"`.
  * - `Toolbar` sits under a `PaneHeader` and holds a `FilterField` and `Chip`s.
  * - `ListArea` is named and scrolls from the top, holding `IdentityRow`s.
+ * - `ListSection` is a list's part of a page, headed by its label as a small muted uppercase heading that names it.
+ * - `DetailArea` is named and scrolls from the top, holding one thing's page in bands, such as a role's `RoleTitle`, its Add member `LabelledBlock` and its members' `ListSection`.
  * - `AppShell` is the page around the login view.
  * - `Card` is a shadcn-style card, centred in a scrolling column.
  * - `CardHeader` is the card's title row.
@@ -60,6 +63,9 @@ export {
   WorkspaceColumn,
   StatusBar,
   ListArea,
+  ListSection,
+  DetailArea,
   Toolbar,
+  PageTabs,
 } from "./lib/layout.ts";
 export type { PanelAction, PanelAloneParts, PanelEdgeParts, PanelTitling, ShortcutLinkParts } from "./lib/layout.ts";

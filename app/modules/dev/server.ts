@@ -7,9 +7,9 @@
  * passes `/v1` on to the cookout, and the URL of a relay in front of it that
  * a browser test can cut and restore (`cuttableRelay` in the http module). With `--probe`, the web UI's pages load the
  * probe module's script first, as a browser test run with `COOKOUT_BROWSER_PROBE=1` asks. With `--web <folder>`, the cookout
- * itself serves that built web UI (`vite build`'s output) as `serve` does, and `webUrl` is its own URL: the browser tests
+ * itself serves that built web UI (`vite build`'s output) as `board start` does, and `webUrl` is its own URL: the browser tests
  * run against one, which `scripts/lib/web-build.ts` builds. It runs on an adjustable clock, never
- * `serve`'s: it prints `clockUrl`, where `moveClockForward` from the testing module moves the clock days forward,
+ * `board start`'s: it prints `clockUrl`, where `moveClockForward` from the testing module moves the clock days forward,
  * waking every job then due. `seed` fills the cookout at `COOKOUT_URL` with a small
  * board through the SDK, as the admin in `COOKOUT_TOKEN`, and prints it as
  * JSON. Each command loads only its own code when it runs, and `start` loads Vite only once the cookout
