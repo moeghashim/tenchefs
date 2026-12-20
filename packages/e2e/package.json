@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "End-to-end tests that drive a running cookout at COOKOUT_E2E_URL through the SDK, the cookout bin and a browser.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "pnpm --dir ../.. run --silent build && vitest run && playwright test"
