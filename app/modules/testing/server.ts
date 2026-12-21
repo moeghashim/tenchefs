@@ -169,7 +169,12 @@ export {
   openStore,
   storageLayers,
 } from "./lib/server/storage.ts";
-export { emptyPostgresDatabase, onPostgresDatabase, postgresRows } from "./lib/server/postgres.ts";
+export {
+  emptyPostgresDatabase,
+  freshPostgresDatabase,
+  onPostgresDatabase,
+  postgresRows,
+} from "./lib/server/postgres.ts";
 export { assetStoreLayers, freshS3Bucket, s3ServeSettings } from "./lib/server/s3.ts";
 
 export {
@@ -186,3 +191,5 @@ export { fixtureTime, isoTime, testStartTime } from "./lib/server/time.ts";
 export { triggerToken } from "../webhook-fake/server.ts";
 export { type BuiltWeb, builtWebFolder } from "./lib/server/web.ts";
 export { type ServiceHost, type ServiceHostOptions, serviceHost } from "./lib/server/service-host.ts";
+export { type FakeBoard, type FakeBoardOptions, fakeBoard } from "./lib/server/fake-board.ts";
+export { namesInBoardDatabase, seededBoardDatabase } from "./lib/server/board-database.ts";

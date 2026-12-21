@@ -45,7 +45,7 @@ Whether the board is up, for a platform's health probe.
 
 Who may: anyone, with no token and any `Host`: it needs no [Session](../learn.md#session).
 
-Answer: `{ status: "ok", time }`, `time` being the board's clock.
+Answer: `{ status: "ok", time, version }`, `time` being the board's clock and `version` the version of cookout it runs.
 
 ## Identities
 
@@ -1204,6 +1204,18 @@ Body: none.
 Answer: `{ alert }`, now read.
 
 Refusals: 404 [`offline_alert_not_found`](refusals.md#offline_alert_not_found) when the caller has no alert with that ID.
+
+### `POST /v1/board/update`
+
+An update alert's Update button: updates a board installed with [`cookout board install`](cli.md#cookout-board-install) in place to the newest version of its Release track. It starts [`cookout board update`](cli.md#cookout-board-update) in a process of its own, outside the board's service, and answers before the board restarts. How the update went shows in the admins' Inboxes once the board is back: a healthy update clears the update alert, and a failed one turns it into an alert naming the version that failed.
+
+Who may: an admin.
+
+Body: none.
+
+Answer: 202, `{ version, running }`: the version the updater installs, and the version the board runs now.
+
+Refusals: 403 [`admin_only`](refusals.md#admin_only) for anyone but an admin; 409 [`board_not_installed`](refusals.md#board_not_installed) on a board `cookout board install` didn't install; 409 [`up_to_date`](refusals.md#up_to_date) when the Release track names no newer version; 503 [`update_not_started`](refusals.md#update_not_started) when the registry or the updater can't be reached.
 
 ### `POST /v1/inbox/nudges/:id/read`
 

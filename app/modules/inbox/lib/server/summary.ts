@@ -1,8 +1,8 @@
+import type { BoardUpdateResponse, InboxSummaryResponse } from "../../client.ts";
 import { Caller, refuseNoReply } from "../../../identities/server.ts";
 import { Effect, Schema } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { Inbox } from "./service.ts";
-import type { InboxSummaryResponse } from "../../client.ts";
 import type { Route } from "../../../http/server.ts";
 import { inboxSummaryOf } from "../../../inbox-counts/index.ts";
 import { inboxSummaryPath } from "../../client.ts";
@@ -47,4 +47,13 @@ const inboxSummaryRoute: Route<Caller | Inbox> = {
 
 const inboxSummaryRoutes: readonly Route<Caller | Inbox>[] = [inboxSummaryRoute];
 
-export { InboxSummaryResponseSchema, inboxSummaryRoutes };
+const BoardUpdateResponseSchema = matchesWire<BoardUpdateResponse>()(
+  Schema.Struct({ running: Schema.String, version: Schema.String }),
+);
+
+const inboxSummaryResponseSchemas = {
+  BoardUpdateResponse: BoardUpdateResponseSchema,
+  InboxSummaryResponse: InboxSummaryResponseSchema,
+};
+
+export { BoardUpdateResponseSchema, inboxSummaryResponseSchemas, inboxSummaryRoutes };

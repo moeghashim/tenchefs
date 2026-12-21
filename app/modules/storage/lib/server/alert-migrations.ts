@@ -51,5 +51,9 @@ const POSTGRES_UPDATE_ALERTS_MIGRATION: readonly string[] = [
    )`,
 ];
 
-export { POSTGRES_UPDATE_ALERTS_MIGRATION, UPDATE_ALERTS_MIGRATION };
+const FAILED_CHECK = "CHECK (update_failed IN ('rolled back', 'migrated'))";
+
+const UPDATE_FAILED_MIGRATION = `ALTER TABLE offline_alerts ADD COLUMN update_failed TEXT ${FAILED_CHECK};`;
+
+export { POSTGRES_UPDATE_ALERTS_MIGRATION, UPDATE_ALERTS_MIGRATION, UPDATE_FAILED_MIGRATION };
 export { POSTGRES_LOGIN_ALERT_AGENT_MIGRATION } from "./login-alerts-migrations.ts";

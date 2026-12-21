@@ -79,6 +79,46 @@ function stopOrRestart(asking: Asking): Effect.Effect<Stopped, CallFailure, Need
   });
 }
 
+interface Restarted {
+  readonly runner: "not_running" | "restarted";
+  readonly stoppedAtDeadline: readonly Run[];
+  readonly waitedFor: readonly Run[];
+}
+
+const notRunning: Restarted = { runner: "not_running", stoppedAtDeadline: [], waitedFor: [] };
+
+function restartedVia(
+  installed: Option.Option<Service>,
+  runs: Omit<Restarted, "runner">,
+): Effect.Effect<Restarted, CallFailure, Needs> {
+  return Effect.as(
+    Option.match(installed, {
+      onNone: () => Effect.void,
+      onSome: ({ control }) => runSteps({ name: "runner", steps: control.restart }),
+    }),
+    { ...runs, runner: "restarted" as const } satisfies Restarted,
+  );
+}
+
+function drainingRestart(deadline: `${number} minutes`): Effect.Effect<Restarted, CallFailure, Needs> {
+  return Effect.gen(function* restartWithin() {
+    const installed = yield* installedService;
+    const after = afterFor("restart", Option.isSome(installed));
+    const drained = yield* Effect.timeoutOption(stopVia({ after, now: false }), deadline);
+    if (Option.isSome(drained)) {
+      return yield* Option.match(drained.value, {
+        onNone: () => Effect.succeed(notRunning),
+        onSome: (waitedFor) => restartedVia(installed, { stoppedAtDeadline: [], waitedFor }),
+      });
+    }
+    const stoppedNow = yield* stopVia({ after, now: true });
+    return yield* restartedVia(installed, {
+      stoppedAtDeadline: Option.getOrElse(stoppedNow, Arr.empty),
+      waitedFor: [],
+    });
+  });
+}
+
 function runLine(now: boolean) {
   return ({ agent, messages }: Run): string => {
     const ids = Arr.join(Arr.map(messages, String), ", ");
@@ -134,4 +174,4 @@ const restartCommand = Command.make("restart", { now: nowFlag }, ({ now }) =>
   ),
 );
 
-export { restartCommand, stopCommand };
+export { drainingRestart, restartCommand, stopCommand };

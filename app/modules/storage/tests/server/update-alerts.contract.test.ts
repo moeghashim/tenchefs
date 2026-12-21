@@ -28,6 +28,8 @@ const FIRST = alertId(ONE);
 
 const newer: StoredUpdate = { running: "0.23.5", track: "latest", version: "0.24.0" };
 const newest: StoredUpdate = { running: "0.23.5", track: "latest", version: "0.25.0" };
+const rolledBack: StoredUpdate = { ...newer, failed: "rolled back" };
+const migrated: StoredUpdate = { ...newer, failed: "migrated", running: newer.version };
 const raisedAt = isoTime("2026-01-01T10:42:00.000Z");
 const nextDay = isoTime("2026-01-02T10:42:00.000Z");
 
@@ -129,5 +131,28 @@ it.effect.each(storageLayers)(
       const matt = yield* storage.listAlerts(nameOf("matt"));
 
       expect(matt).toStrictEqual([{ id: FIRST, raisedAt, read: true, update: onNext }]);
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a failed update's alert replaces the one for its version, and the check's raises nothing",
+  ({ layer }) =>
+    Effect.gen(function* failedUpdateAlert() {
+      const { storage } = yield* openStore(layer);
+      const raised = raisedOn(storage);
+      yield* boardOf(storage);
+      yield* raised({ owner: "matt", update: newer });
+      const failing = yield* raised({ at: nextDay, owner: "matt", update: rolledBack });
+      const checkedAgain = yield* raised({ at: nextDay, owner: "matt", update: newer });
+      yield* raised({ owner: "grace", update: migrated });
+      const matt = yield* storage.listAlerts(nameOf("matt"));
+      const grace = yield* storage.listAlerts(nameOf("grace"));
+
+      expect({ checkedAgain, grace, matt, replaced: idsOf(failing.replaced) }).toStrictEqual({
+        checkedAgain: { raised: null, replaced: [] },
+        grace: [{ id: alertId(ONE + ONE + ONE), raisedAt, read: false, update: migrated }],
+        matt: [{ id: alertId(ONE + ONE), raisedAt: nextDay, read: false, update: rolledBack }],
+        replaced: [FIRST],
+      });
     }),
 );

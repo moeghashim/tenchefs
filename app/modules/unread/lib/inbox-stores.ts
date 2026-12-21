@@ -52,6 +52,7 @@ type AlertsState = AlertsShown;
 interface Alerts extends Shown<AlertsState> {
   readonly markRead: (id: OfflineAlertId) => void;
   readonly revoke: (session: PublicId) => void;
+  readonly update: () => void;
 }
 
 type NudgesState = NudgesShown;
@@ -115,7 +116,12 @@ function noticeStores(
 ): Pick<InboxStores, "alerts" | "deactivatedQuietAgents" | "deactivationOffers" | "nudges"> {
   const calls = board.inboxCalls;
   return {
-    alerts: { ...shownBy(board, alertsOf), markRead: calls.markAlertRead, revoke: calls.revokeLoginSession },
+    alerts: {
+      ...shownBy(board, alertsOf),
+      markRead: calls.markAlertRead,
+      revoke: calls.revokeLoginSession,
+      update: calls.updateBoard,
+    },
     deactivatedQuietAgents: { ...shownBy(board, quietAgentsOf), markRead: calls.markQuietAgentRead },
     deactivationOffers: { ...shownBy(board, offersOf), keep: calls.keep },
     nudges: {

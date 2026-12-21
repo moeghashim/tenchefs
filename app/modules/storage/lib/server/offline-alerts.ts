@@ -123,10 +123,19 @@ interface UpdateRaised {
   readonly raised: UpdateAlertRaised;
 }
 
+interface Keeping {
+  readonly earlier: readonly StoredUpdateAlert[];
+  readonly update: NewUpdateAlert["update"];
+}
+
+function keepsEarlier({ earlier, update }: Keeping): boolean {
+  return Predicate.isUndefined(update.failed) && Arr.some(earlier, (alert) => alert.update.version === update.version);
+}
+
 function updateRaising({ alert, alerts, nextId }: UpdateRaising): UpdateRaised {
   const owned = Arr.filter(alerts, (stored) => stored.owner === alert.owner);
   const earlier = Arr.filter(Arr.map(owned, withoutOwner), isStoredUpdateAlert);
-  if (Arr.some(earlier, ({ update }) => update.version === alert.update.version)) {
+  if (keepsEarlier({ earlier, update: alert.update })) {
     return { alerts, raised: NOTHING_RAISED };
   }
   const replacedIds = new Set(Arr.map(earlier, ({ id }) => id));
@@ -206,6 +215,7 @@ export {
   TRIGGER_FAILED,
   isOfflineAlert,
   isStoredUpdateAlert,
+  keepsEarlier,
   memoryOfflineAlerts,
   offlineOnly,
   sortedById,

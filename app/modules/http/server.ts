@@ -7,7 +7,6 @@
 import {
   Boolean as Bool,
   ByteSize,
-  DateTime,
   Effect,
   FileSystem,
   Function,
@@ -29,10 +28,10 @@ import { HttpIncomingMessage, HttpServer, HttpServerRequest, HttpServerResponse 
 import { guardRefusal, notFound, respond, toRefusal } from "./lib/server/refusals.ts";
 import type { HttpPlatform } from "effect/http";
 import type { Refusal } from "./index.ts";
-import { Storage } from "../storage/server.ts";
+import type { Storage } from "../storage/server.ts";
 import { dispatch } from "./lib/server/router.ts";
+import { healthAnswer } from "./lib/server/health.ts";
 import { healthPath } from "./index.ts";
-import { isoTimeOf } from "../time/server.ts";
 import { layer as nodeHttpLayer } from "@effect/platform-node/NodeHttpServer";
 import { serverDroppingSilentConnections } from "./lib/server/node-http-server.ts";
 
@@ -55,21 +54,14 @@ interface ServedRoutes<Needs, OpenNeeds> {
 
 type NodeHttp = ReturnType<typeof nodeHttpLayer>;
 
-const MEBIBYTE = 1_048_576;
-const maxBodySize = ByteSize.bytes(MEBIBYTE);
-
 const healthRoute: Route<Storage> = {
-  handle: () =>
-    Effect.gen(function* healthCheck() {
-      const storage = yield* Storage;
-      yield* storage.checkHealth();
-      const now = yield* DateTime.now;
-      const time = isoTimeOf(now);
-      return yield* HttpServerResponse.schemaJson(HealthResponseSchema)({ status: "ok", time });
-    }),
+  handle: () => Effect.flatMap(healthAnswer, HttpServerResponse.schemaJson(HealthResponseSchema)),
   method: "GET",
   path: healthPath,
 };
+
+const MEBIBYTE = 1_048_576;
+const maxBodySize = ByteSize.bytes(MEBIBYTE);
 
 type WebNeeds = FileSystem.FileSystem | HttpPlatform.HttpPlatform | Path.Path;
 
@@ -202,6 +194,9 @@ export type { Gate, Route } from "./lib/server/router.ts";
  * sends with the web UI, so a page the CSP blocks fails in dev and in browser tests as it does on the live board.
  */
 export { contentSecurityPolicy } from "./lib/server/wire.ts";
+
+/** The version of cookout the server runs, which the health check answers with: its package's unless a test sets another. */
+export { RunningVersion } from "./lib/server/health.ts";
 export type { Listen, Serving };
 
 /** The response Schemas of `/v1/health`, of every refusal and of an `invalid_request` refusal's details, for the SDK's generated validators. */

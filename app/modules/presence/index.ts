@@ -166,11 +166,15 @@ export interface OfflineAlert {
 /** The code of a mark read naming an offline alert the caller has none of. */
 export const offlineAlertNotFound = "offline_alert_not_found";
 
-/**
- * The codes presence ends a stream with, the code of an offline alert not found, and the codes setting a trigger URL
- * (which presence reports on) is refused with.
- */
-export const presenceErrorCodes = [watchReplaced, offlineAlertNotFound, ...triggerErrorCodes] as const;
+/** The codes presence ends a stream with, and refuses an alert, a trigger URL or an Update press with (#1264). */
+export const presenceErrorCodes = [
+  watchReplaced,
+  offlineAlertNotFound,
+  ...triggerErrorCodes,
+  "board_not_installed",
+  "up_to_date",
+  "update_not_started",
+] as const;
 
 /** What an admin did to someone's credentials, as a Login alert tells them. */
 export type AdminAct =
@@ -225,10 +229,20 @@ export interface LoginAlert {
 export type ReleaseTrack = "latest" | "next";
 
 /**
+ * How an update made in place failed (mattpocock/cookout#1264): `rolled back` to the version and data from before it, or
+ * `migrated`: on Postgres a migration ran, so the board stays on the new version (Matt, 2026-12-15, board msg 14179).
+ */
+export const updateFailures = ["rolled back", "migrated"] as const;
+
+/** One of `updateFailures`. */
+export type UpdateFailure = (typeof updateFailures)[number];
+
+/**
  * What an update alert reports (mattpocock/cookout#1263): the newer `version` the board's Release track names, the
  * `running` version, the `track`, `whatsNew` (a link to that version's CHANGELOG section, or for a `next` snapshot
  * the commit comparison), the `command` that updates the board, and `database`, `postgres` on a board that can't back
- * up its database, so the admin takes their own backup first (Q132, board msg 14179).
+ * up its database, so the admin takes their own backup first (Q132, board msg 14179). `inPlace` on a board `cookout
+ * board install` installed, which has an Update button; `failed` when updating to `version` in place failed (#1264).
  */
 export interface UpdateAlertRelease {
   readonly version: string;
@@ -237,6 +251,8 @@ export interface UpdateAlertRelease {
   readonly whatsNew: string;
   readonly command: string;
   readonly database: "sqlite" | "postgres";
+  readonly inPlace: boolean;
+  readonly failed?: UpdateFailure;
 }
 
 /**

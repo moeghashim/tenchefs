@@ -452,6 +452,10 @@ Concepts: [Inbox](../learn.md#inbox), [Ack](../learn.md#ack), [Read position](..
 
 `markOfflineAlertRead(id)`, `POST /v1/inbox/alerts/:id/read`: marks the caller's offline alert, Login alert or update alert read, so it leaves the inbox and stays in its history. One the caller has none of is 404 `offline_alert_not_found`.
 
+#### `updateBoard`
+
+`updateBoard()`, `POST /v1/board/update`, an admin's: an update alert's Update button. Updates a board installed with `cookout board install` in place to the newest version of its Release track, answering with that `version` and the `running` one before the board restarts. A board installed some other way is 409 `board_not_installed`, and a track with no newer version 409 `up_to_date`.
+
 #### `keepDeactivationOffer`
 
 `keepDeactivationOffer(offerId)`, `POST /v1/inbox/deactivation-offers/:id/keep`: answers Keep on one of the caller's Deactivation offers, clearing it for every recipient. The next comes 30 days later if the agent stays quiet. One the caller didn't get is 404 `deactivation_offer_not_found`. To deactivate instead, call `deactivateIdentity`.
@@ -824,7 +828,9 @@ Concepts: [Inbox](../learn.md#inbox), [Inbox reason](../learn.md#inbox-reason), 
 - `LoginAlertEvent`: what a Login alert reports: a new session, or an admin acting on the person's credentials.
 - `AdminAct`: what an admin did to someone's credentials, as a Login alert tells them.
 - `UpdateAlert`: an admin's alert that a newer version is on the board's Release track, which a newer one replaces ([ADR 0202](https://github.com/mattpocock/cookout-decisions/issues/92)).
-- `UpdateAlertRelease`: what an update alert says: the newer `version`, the `running` one, the `track`, the `whatsNew` link, the `command` that updates, and the board's `database`.
+- `UpdateAlertRelease`: what an update alert says: the newer `version`, the `running` one, the `track`, the `whatsNew` link, the `command` that updates, the board's `database`, `inPlace` when an admin updates it with the Update button, and `failed` when updating to `version` in place failed.
+- `UpdateFailure`: how an update made in place failed: `rolled back` to the version the board ran, or `migrated`, when Postgres ran a migration, so the board stays on the new version.
+- `BoardUpdateResponse`: the answer of `updateBoard`: the `version` the updater installs and the `running` one.
 - `DeactivationOffer`: an offer to deactivate an agent quiet for 30 days.
 - `DeactivationOfferId`: a Deactivation offer's ID.
 - `DeactivationOfferResponse`: the answer of `keepDeactivationOffer`.

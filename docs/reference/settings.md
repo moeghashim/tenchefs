@@ -176,6 +176,12 @@ Default `latest`. Accepts `latest` or `next`. Flag: `--track` on [`cookout board
 
 The Release track the board follows to update: `latest`, the versioned releases, or `next`, a snapshot of each commit Release moves main to. Each is an npm dist-tag of `@ai-hero/cookout`. Once a day, unless [`COOKOUT_UPDATE_CHECK`](#cookout_update_check) is `false`, the board reads that dist-tag's version from the npm registry, and when it is newer than the board's own version each admin gets one update alert in their Inbox, naming both versions ([ADR 0202](https://github.com/mattpocock/cookout-decisions/issues/92)).
 
+### `COOKOUT_BOARD_INSTALLED`
+
+Default `false`. Accepts the same values as [`COOKOUT_UPDATE_CHECK`](#cookout_update_check).
+
+True on a board [`cookout board install`](cli.md#cookout-board-install) runs as a service, which sets it in the service's environment: the board updates in place, so each update alert has an Update button for admins, which starts [`cookout board update`](cli.md#cookout-board-update), and as it starts the board reads the failure a failed update left in its board folder. On any other board the alert shows the command to update with instead, and a press is refused with [`board_not_installed`](refusals.md#board_not_installed).
+
 ### `COOKOUT_UPDATE_CHECK`
 
 Default `true`. Accepts `true`, `yes`, `on`, `y` or `1` for true, and `false`, `no`, `off`, `n` or `0` for false.

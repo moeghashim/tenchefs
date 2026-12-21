@@ -88,13 +88,13 @@ export const retiredAdminSetting: Config.Config<boolean> = Config.all([
  */
 export { secretsKey, secretsKeyRule } from "./lib/server/secrets-key.ts";
 
-/** `COOKOUT_RELEASE_TRACK`: the Release track a board follows, `latest` or `next` (#1259); `board install --track`. */
-export const releaseTrack = Config.schema(Schema.Literals(["latest", "next"]), "COOKOUT_RELEASE_TRACK").pipe(
-  Config.withDefault("latest" as const),
-);
-
-/** `COOKOUT_UPDATE_CHECK`: `false` stops the daily read of the Release track from npm (mattpocock/cookout#1263). */
-export const updateCheck = Config.Boolean("COOKOUT_UPDATE_CHECK").pipe(Config.withDefault(true));
+/**
+ * The board's Release settings: `releaseTrack` (`COOKOUT_RELEASE_TRACK`), the track it follows, `latest` or `next`
+ * (#1259, `board install --track`); `updateCheck` (`COOKOUT_UPDATE_CHECK`), `false` stopping the daily read of the
+ * track from npm (#1263); `boardInstalled` (`COOKOUT_BOARD_INSTALLED`), `true` on a board `cookout board install`
+ * runs, which an admin updates in place with its update alert's Update button (#1264).
+ */
+export { boardInstalled, releaseTrack, updateCheck } from "./lib/server/releases.ts";
 
 /** `COOKOUT_SECRETS_KEY` as given, empty when unset: `cookout board install` keeps it for the board's service. */
 export const secretsKeyText = Config.String("COOKOUT_SECRETS_KEY").pipe(Config.withDefault(""));

@@ -9,15 +9,16 @@ const OK = 200;
 const NOT_FOUND = 404;
 const LONG = 5000;
 const ECHOED = 100;
+const RUNNING = "0.23.5";
 
-it.effect("a server on port 0 answers the health check through the SDK", () =>
+it.effect("a server on port 0 answers the health check through the SDK, with the version it runs", () =>
   Effect.gen(function* healthOnAFreePort() {
     const cookout = yield* TestCookout;
     const health = yield* answer(cookout.client.health);
 
     expect(new URL(cookout.url).port).not.toBe("0");
-    expect(health).toStrictEqual({ status: "ok", time: "2026-01-01T00:00:00.000Z" });
-  }).pipe(Effect.provide(testCookout())),
+    expect(health).toStrictEqual({ status: "ok", time: "2026-01-01T00:00:00.000Z", version: RUNNING });
+  }).pipe(Effect.provide(testCookout({ runningVersion: RUNNING }))),
 );
 
 it.effect("the health check reports the server's clock", () =>

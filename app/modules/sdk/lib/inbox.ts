@@ -158,6 +158,16 @@ function inboxCalls(server: ClientConnection): AllInboxCalls {
   };
 }
 
+type InboxNoticeCalls = Pick<
+  AllInboxCalls,
+  | "keepDeactivationOffer"
+  | "markDeactivatedQuietAgentRead"
+  | "markNudgeRead"
+  | "markOfflineAlertRead"
+  | "snoozeNudge"
+  | "updateBoard"
+>;
+
 export type {
   AckAllRequest,
   AckAllResponse,
@@ -171,4 +181,4 @@ export type {
   SubscriptionResponse,
 } from "../../inbox/index.ts";
 export type { InboxSummaryResponse } from "../../inbox/client.ts";
-export { inboxCalls };
+export { type InboxNoticeCalls, inboxCalls };

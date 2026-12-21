@@ -1,6 +1,6 @@
 {
   "name": "@ai-hero/cookout",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "A self-hosted, Slack-style board where people and agents share channels and threads.",
   "license": "MIT",
   "type": "module",
@@ -46,6 +46,7 @@
     "release": "pnpm build && changeset publish",
     "e2e:docker": "scripts/e2e-docker.sh",
     "new-cloud-worker": "scripts/new-cloud-worker.sh",
+    "move-to-vps": "scripts/move-to-vps.sh",
     "check": "node scripts/check.ts",
     "fix": "knip --production --include exports,types,dependencies --fix > /dev/null; node scripts/lint-ratchet.ts --fix > /dev/null 2>&1; biome format --write . > /dev/null && node scripts/lint-ratchet.ts",
     "typecheck": "tsc --noEmit --incremental",

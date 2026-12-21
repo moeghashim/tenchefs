@@ -21,6 +21,7 @@ interface InboxBodyProps {
   readonly selected: SectionsProps["selected"];
   readonly onMarkAlertRead: (id: OfflineAlertId) => void;
   readonly onRevokeSession: (session: PublicId) => void;
+  readonly onUpdateBoard: () => void;
   readonly notices: SectionsProps["notices"];
 }
 
@@ -40,7 +41,12 @@ export function InboxBody(props: InboxBodyProps): ReactNode {
   return (
     <>
       {unread.items.length + besideCountOf(unread) === NONE && <FeedNote place="empty">{TEXT.empty}</FeedNote>}
-      <InboxAlerts alerts={unread.alerts} onMarkRead={props.onMarkAlertRead} onRevoke={props.onRevokeSession} />
+      <InboxAlerts
+        alerts={unread.alerts}
+        onMarkRead={props.onMarkAlertRead}
+        onRevoke={props.onRevokeSession}
+        onUpdate={props.onUpdateBoard}
+      />
       <InboxSections
         actions={props.actions}
         besides={besideCountOf(unread) - unread.alerts.length}

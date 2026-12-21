@@ -7,10 +7,23 @@ import {
   loginAlertOf,
   loginColumnValues,
 } from "./login-alert-rows.ts";
-import type { NewUpdateAlert, StoredInboxAlert, StoredLoginAlert, StoredUpdateAlert } from "./inbox-alerts.ts";
+import type {
+  NewUpdateAlert,
+  StoredInboxAlert,
+  StoredLoginAlert,
+  StoredUpdate,
+  StoredUpdateAlert,
+} from "./inbox-alerts.ts";
 import type { SqlDatabase, SqlValue } from "./adapters/sql-database.ts";
-import { TRIGGER_FAILED, isOfflineAlert, isStoredUpdateAlert, offlineOnly, sortedById } from "./offline-alerts.ts";
-import { isOfflineAlertId, offlineReasons } from "../../../presence/index.ts";
+import {
+  TRIGGER_FAILED,
+  isOfflineAlert,
+  isStoredUpdateAlert,
+  keepsEarlier,
+  offlineOnly,
+  sortedById,
+} from "./offline-alerts.ts";
+import { isOfflineAlertId, offlineReasons, updateFailures } from "../../../presence/index.ts";
 import type { Fails } from "./errors.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import type { OfflineAlert } from "../../../presence/index.ts";
@@ -39,6 +52,7 @@ const AlertRow = Schema.Struct({
   trigger_error: Schema.NullOr(Schema.String),
   trigger_message: Schema.NullOr(MessageIdColumn),
   trigger_status: Schema.NullOr(Schema.Int),
+  update_failed: Schema.NullOr(Schema.Literals(updateFailures)),
   update_running: Schema.NullOr(Schema.String),
   update_track: Schema.NullOr(Schema.Literals(releaseTracks)),
   update_version: Schema.NullOr(Schema.String),
@@ -79,6 +93,13 @@ function offlineAlertOf(row: Row, fields: Pick<OfflineAlert, "id" | "raisedAt" |
   }).pipe(Option.map((offline) => ({ ...offline, ...fields, ...triggerOf(row), ...backOnlineOf(row) })));
 }
 
+function failedOf(row: Row): Pick<StoredUpdate, "failed"> {
+  if (Predicate.isNull(row.update_failed)) {
+    return {};
+  }
+  return { failed: row.update_failed };
+}
+
 function updateAlertOf(
   row: Row,
   fields: Pick<StoredUpdateAlert, "id" | "raisedAt" | "read">,
@@ -87,7 +108,7 @@ function updateAlertOf(
     running: Option.fromNullOr(row.update_running),
     track: Option.fromNullOr(row.update_track),
     version: Option.fromNullOr(row.update_version),
-  }).pipe(Option.map((update) => ({ ...fields, update })));
+  }).pipe(Option.map((update) => ({ ...fields, update: { ...update, ...failedOf(row) } })));
 }
 
 function alertOf(row: Row): Option.Option<StoredInboxAlert> {
@@ -127,7 +148,7 @@ function isStoredLoginAlert(alert: StoredInboxAlert): alert is StoredLoginAlert 
 }
 
 const COLUMNS = `id, agent_name, offline_reason, raised_at, read, back_online_at, trigger_message, trigger_status,
-  trigger_error, ${LOGIN_COLUMNS}, update_version, update_running, update_track`;
+  trigger_error, ${LOGIN_COLUMNS}, update_version, update_running, update_track, update_failed`;
 
 type TriggerColumns = readonly [SqlValue, SqlValue, SqlValue];
 
@@ -182,19 +203,21 @@ function raisedUpdate(db: SqlDatabase): OfflineAlertsSection["raiseUpdateAlert"]
           ),
           alertsOf,
         ).pipe(Effect.map((alerts) => Arr.filter(alerts, isStoredUpdateAlert)));
-        if (Arr.some(earlier, (alert) => alert.update.version === update.version)) {
+        if (keepsEarlier({ earlier, update })) {
           return { raised: null, replaced: [] };
         }
         yield* db.run("DELETE FROM offline_alerts WHERE owner_name = ? AND update_version IS NOT NULL", owner);
         const raised = yield* Effect.flatMap(
           db.all(
-            `INSERT INTO offline_alerts (owner_name, raised_at, read, update_version, update_running, update_track)
-             VALUES (?, ?, ${FALSE[db.dialect]}, ?, ?, ?) RETURNING ${COLUMNS}`,
+            `INSERT INTO offline_alerts
+               (owner_name, raised_at, read, update_version, update_running, update_track, update_failed)
+             VALUES (?, ?, ${FALSE[db.dialect]}, ?, ?, ?, ?) RETURNING ${COLUMNS}`,
             owner,
             raisedAt,
             update.version,
             update.running,
             update.track,
+            update.failed ?? null,
           ),
           alertsOf,
         ).pipe(Effect.flatMap(firstOf(isStoredUpdateAlert)));

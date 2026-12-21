@@ -5,7 +5,7 @@
 # a packed tarball of the commit in the build context, as /context/<file>.tgz, so the image it tests is the commit's.
 
 FROM node:22-slim
-ARG COOKOUT_VERSION=0.25.0
+ARG COOKOUT_VERSION=0.26.0
 ARG COOKOUT_PACKAGE=@ai-hero/cookout@${COOKOUT_VERSION}
 ENV NODE_ENV=production \
     PORT=8080 \

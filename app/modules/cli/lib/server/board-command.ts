@@ -5,6 +5,7 @@ import { loginLinkCommand, setupLinkCommand } from "./board-links.ts";
 import { port, publicUrl, releaseTrack } from "../../../config/server.ts";
 import { startCommand, startSyntax } from "./serve.ts";
 import type { ServeLayers } from "./serve-stores.ts";
+import { updateBoard } from "./board-update.ts";
 
 const installCommand = Command.make(
   "install",
@@ -31,6 +32,37 @@ const installCommand = Command.make(
   ),
 );
 
+const boardUpdateCommand = Command.make(
+  "update",
+  {
+    db: Flag.String("db").pipe(
+      Flag.optional,
+      Flag.withDescription(
+        "The SQLite file, when DATABASE_URL is unset: board install's, in the board folder, unless given.",
+      ),
+    ),
+    port: Flag.Int("port").pipe(
+      Flag.withFallbackConfig(port),
+      Flag.withDescription("The port the board listens on (PORT)."),
+    ),
+    version: Flag.String("version").pipe(
+      Flag.optional,
+      Flag.withDescription(
+        "The version to install: the newest of the board's Release track (COOKOUT_RELEASE_TRACK) unless given.",
+      ),
+    ),
+  },
+  (settings) => answered({ effect: updateBoard(settings), text: stillJson }),
+).pipe(
+  Command.withDescription(
+    "Update a board installed with cookout board install in place, as its update alert's Update button does: back " +
+      "up its SQLite file to one backup beside it, install the new version with npm, restart the service and wait up " +
+      "to 60 s for /v1/health to answer with the new version. If it doesn't, put the old version and the backup back " +
+      "and restart again (update_rolled_back). On Postgres it takes no backup, and rolls back only when no migration " +
+      "ran (update_kept_after_migration otherwise). Either failure shows in the admins' Inboxes once the board is back.",
+  ),
+);
+
 const uninstallCommand = Command.make("uninstall", {}, () =>
   answered({ effect: boardUninstall, text: stillJson }),
 ).pipe(
@@ -45,7 +77,14 @@ const BOARD_DESCRIPTION =
 
 const boardSyntax = Command.make("board").pipe(
   Command.withDescription(BOARD_DESCRIPTION),
-  Command.withSubcommands([startSyntax, setupLinkCommand, loginLinkCommand, installCommand, uninstallCommand]),
+  Command.withSubcommands([
+    startSyntax,
+    setupLinkCommand,
+    loginLinkCommand,
+    installCommand,
+    uninstallCommand,
+    boardUpdateCommand,
+  ]),
 );
 
 type Start = ReturnType<typeof startCommand>;
@@ -64,6 +103,7 @@ function boardCommand(layers: ServeLayers): BoardCommand {
       loginLinkCommand,
       installCommand,
       uninstallCommand,
+      boardUpdateCommand,
     ]),
   );
 }

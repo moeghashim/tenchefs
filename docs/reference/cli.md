@@ -129,6 +129,26 @@ Refusals: [`npm_folder_unwritable`](refusals.md#npm_folder_unwritable) when your
 
 Concept: [Admin](../learn/1-start-a-board.md#admin).
 
+### `cookout board update`
+
+Update a board installed with cookout board install in place, as its update alert's Update button does: back up its SQLite file to one backup beside it, install the new version with npm, restart the service and wait up to 60 s for /v1/health to answer with the new version. If it doesn't, put the old version and the backup back and restart again (update_rolled_back). On Postgres it takes no backup, and rolls back only when no migration ran (update_kept_after_migration otherwise). Either failure shows in the admins' Inboxes once the board is back.
+
+```sh
+cookout board update [flags]
+```
+
+Flags:
+
+- `--db` <string>: The SQLite file, when DATABASE_URL is unset: board install's, in the board folder, unless given.
+- `--port` <integer>: The port the board listens on (PORT).
+- `--version` <string>: The version to install: the newest of the board's Release track (COOKOUT_RELEASE_TRACK) unless given.
+
+Output: prints `{ updated, version, from, backup }`: `updated` true with the `version` it installed, the version it ran (`from`) and, on SQLite, the `backup` it took (`cookout.db.backup` beside the database, the only one kept: each update replaces it); or `updated` false, with the `version` the board runs, when that is the version asked for or newer. It reads the version the board runs from its health check, so the board must be up. It runs where the board's service runs, as the user who installed it, and the Update button starts it there in a process of its own (a `systemd-run --user` unit on Linux, a detached process on macOS), so the board's restart can't cut it off. A failed update also leaves `update-failed` in the board folder, which the board reads as it starts, turning it into each admin's update alert for that version: `rolled back`, or on Postgres after a migration, `migrated`, saying to restore the database from your own backup. A healthy update clears the update alert as the board starts on the new version.
+
+Refusals: [`update_not_started`](refusals.md#update_not_started) when no board answers the health check on the port, the backup or the database can't be read, or HOME and COOKOUT_STATE_DIR are both unset; [`update_rolled_back`](refusals.md#update_rolled_back) when the new version didn't come up and the board went back; [`update_kept_after_migration`](refusals.md#update_kept_after_migration) when on Postgres the new version changed the database before failing; `service_command_failed` when npm or a service command fails.
+
+Concept: [Admin](../learn/1-start-a-board.md#admin).
+
 ### `cookout board uninstall`
 
 Stop and remove the service board install made, keeping the board's data. With none there, it does nothing.
@@ -147,7 +167,7 @@ Concept: [Admin](../learn/1-start-a-board.md#admin).
 
 ### `cookout update`
 
-Update the CLI to the newest version of its Release track (latest unless set with --track): install it beside this one, check that its cookout --version runs, then switch the npm i -g install to it. For a cookout installed some other way it changes nothing and prints the command to run.
+Update the CLI to the newest version of its Release track (latest unless set with --track): install it beside this one, check that its cookout --version runs, then switch the npm i -g install to it. For a cookout installed some other way it changes nothing and prints the command to run. After switching it restarts a running runner as cookout runner restart does, waiting for the wake runs in progress to end on the old version, but for at most 15 minutes: then it stops the rest as --now does, and their mentions wake after the restart. With no runner running it says so and restarts nothing.
 
 ```sh
 cookout update [flags]
@@ -157,7 +177,7 @@ Flags:
 
 - `--track` <choice>: Follow this Release track from now on, kept in the config folder: latest or next. (choices: latest, next)
 
-Output: prints `{ from, track, updated: true, version }` after an update, from the version it ran to the one it installed; with nothing newer on the track, `{ track, updated: false, version }` with the version it runs. It reads the track's version from the npm registry's dist-tags of `@ai-hero/cookout` ([`NPM_CONFIG_REGISTRY`](settings.md#npm_config_registry), default `https://registry.npmjs.org`), failing `unreachable` when the registry doesn't answer in 5 s, installs that version with `npm install --prefix` into a temporary folder, runs that copy's `cookout --version`, and only when it prints the new version runs `npm install -g @ai-hero/cookout@<version>`; the temporary folder is removed either way. `--track` is kept in release-track in the config folder (`$XDG_CONFIG_HOME/cookout`, default `~/.config/cookout`), so later updates and the notice follow it. It doesn't restart a running [runner](../learn.md#runner) yet.
+Output: prints `{ from, track, updated: true, version, runner, waitedFor, stoppedAtDeadline }` after an update, from the version it ran to the one it installed; with nothing newer on the track, `{ track, updated: false, version }` with the version it runs. It reads the track's version from the npm registry's dist-tags of `@ai-hero/cookout` ([`NPM_CONFIG_REGISTRY`](settings.md#npm_config_registry), default `https://registry.npmjs.org`), failing `unreachable` when the registry doesn't answer in 5 s, installs that version with `npm install --prefix` into a temporary folder, runs that copy's `cookout --version`, and only when it prints the new version runs `npm install -g @ai-hero/cookout@<version>`; the temporary folder is removed either way. `--track` is kept in release-track in the config folder (`$XDG_CONFIG_HOME/cookout`, default `~/.config/cookout`), so later updates and the notice follow it. Then it restarts the [runner](../learn.md#runner) for this [`COOKOUT_STATE_DIR`](settings.md#cookout_state_dir) as [`cookout runner restart`](#cookout-runner-restart) does: `runner` is `restarted`, or `not_running` when no runner is running, and then it restarts nothing, not even an installed service that is stopped. `waitedFor` lists each wake run that ended within 15 minutes, as `{ agent, messages }`; if any is still going at 15 minutes, it stops them as `cookout runner restart --now` does and lists them in `stoppedAtDeadline` instead, and their mentions stay unread and wake after the restart. A runner `cookout runner install` made restarts through its service manager, onto the new version; one started in a terminal starts again in its own process, still on the version it was started with, until you start it again.
 
 Every other command but the `board` ones, at most once a day and never in a wake run, reads the track's version first and, when it is newer, prints `cookout <version> is available: run cookout update` on stderr, never on stdout; the time of that check is kept in update-checked in the config folder, and a registry it can't reach in 5 s says nothing.
 

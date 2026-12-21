@@ -6,7 +6,7 @@ import type { AgentJoinRequestsEvent, AgentSessionEvent, ChannelDeletedEvent, Ch
 import type { ErrorResponse, HealthResponse, SchemaProblems } from "../../../http/index.ts";
 import type { DeactivateIdentityResponse, IdentityMessageCountResponse, IdentityResponse, IdentityWithLoginLinkResponse, ListIdentitiesResponse, LoginLinkResponse } from "../../../identities/index.ts";
 import type { AckAllResponse, AckResponse, DeactivatedQuietAgentResponse, DeactivationOfferResponse, FollowResponse, InboxHistoryResponse, InboxResponse, MarkUnreadResponse, NudgeResponse, OfflineAlertResponse, ReadPositionsResponse, SubscriptionResponse } from "../../../inbox/index.ts";
-import type { InboxSummaryResponse } from "../../../inbox/client.ts";
+import type { BoardUpdateResponse, InboxSummaryResponse } from "../../../inbox/client.ts";
 import type { CreateAgentKeyResponse, ListAgentKeysResponse, ListSessionsResponse, LogOutEverywherePreview, LogOutEverywhereResponse, LoginCollectedResponse, LoginRequestResponse, LoginRequestStartedResponse, LogoutResponse, RevokeAgentKeyResponse, RevokeSessionResponse, WebLoginCollectedResponse } from "../../../logins/index.ts";
 import type { ListMessagesResponse, MessageResponse, ReactionsResponse, ThreadResponse, TopLevelMessageResponse, ListOpenThreadsResponse } from "../../../messages/index.ts";
 import type { DeletedMessageResponse } from "../../../messages/client.ts";
@@ -74,6 +74,7 @@ export declare function isNudgeResponse(data: unknown): data is NudgeResponse;
 export declare function isOfflineAlertResponse(data: unknown): data is OfflineAlertResponse;
 export declare function isReadPositionsResponse(data: unknown): data is ReadPositionsResponse;
 export declare function isSubscriptionResponse(data: unknown): data is SubscriptionResponse;
+export declare function isBoardUpdateResponse(data: unknown): data is BoardUpdateResponse;
 export declare function isInboxSummaryResponse(data: unknown): data is InboxSummaryResponse;
 export declare function isCreateAgentKeyResponse(data: unknown): data is CreateAgentKeyResponse;
 export declare function isListAgentKeysResponse(data: unknown): data is ListAgentKeysResponse;

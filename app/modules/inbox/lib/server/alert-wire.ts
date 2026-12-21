@@ -1,4 +1,4 @@
-import { isOfflineAlertId, offlineReasons } from "../../../presence/index.ts";
+import { isOfflineAlertId, offlineReasons, updateFailures } from "../../../presence/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import { Schema } from "effect";
 import type { UpdateAlert } from "../../../presence/index.ts";
@@ -12,6 +12,8 @@ const OfflineReasonSchema = Schema.Literals(offlineReasons);
 const UpdateAlertReleaseSchema = Schema.Struct({
   command: Schema.String,
   database: Schema.Literals(["sqlite", "postgres"]),
+  failed: Schema.optionalKey(Schema.Literals(updateFailures)),
+  inPlace: Schema.Boolean,
   running: Schema.String,
   track: Schema.Literals(releaseTracks),
   version: Schema.String,

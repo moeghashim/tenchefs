@@ -10,17 +10,24 @@ interface InboxAlertsProps {
   readonly alerts: readonly InboxAlert[];
   readonly onMarkRead: (id: OfflineAlertId) => void;
   readonly onRevoke: (session: PublicId) => void;
+  readonly onUpdate: () => void;
 }
 
 export function InboxAlerts(props: InboxAlertsProps): ReactNode {
-  const { alerts, onMarkRead, onRevoke } = props;
+  const { alerts, onMarkRead, onRevoke, onUpdate } = props;
   return (
     alerts.length > NONE && (
       <>
         <FeedHeading count={alerts.length} title={TITLE} />
         <FeedList label={TITLE}>
           {alerts.map((alert) => (
-            <UnreadAlertRow alert={alert} key={alert.id} onMarkRead={onMarkRead} onRevoke={onRevoke} />
+            <UnreadAlertRow
+              alert={alert}
+              key={alert.id}
+              onMarkRead={onMarkRead}
+              onRevoke={onRevoke}
+              onUpdate={onUpdate}
+            />
           ))}
         </FeedList>
       </>

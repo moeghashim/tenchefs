@@ -23,15 +23,8 @@ import {
   openIdentityRoutes,
   transferRoutes,
 } from "../../../identities/server.ts";
-import { channelRoutes, channelsLayer } from "../../../channels/server.ts";
 import {
-  deactivationOffersLayer,
-  inboxLayer,
-  inboxRoutes,
-  nudgesLayer,
-  offlineAlertsLayer,
-} from "../../../inbox/server.ts";
-import {
+  boardUpdateRoutes,
   liveRoutes,
   mentionTriggersLayer,
   presenceLayer,
@@ -42,6 +35,14 @@ import {
   triggerChangesLayer,
   updateCheckLayer,
 } from "./live-routes.ts";
+import { channelRoutes, channelsLayer } from "../../../channels/server.ts";
+import {
+  deactivationOffersLayer,
+  inboxLayer,
+  inboxRoutes,
+  nudgesLayer,
+  offlineAlertsLayer,
+} from "../../../inbox/server.ts";
 import { messageRoutes, messagesLayer, reactionsLayer, readReceiptsLayer } from "../../../messages/server.ts";
 import {
   webhookCommandChangesLayer,
@@ -65,6 +66,7 @@ type RouteNeeds =
   | NeedsOf<typeof agentSessionRoutes>
   | NeedsOf<typeof inboxRoutes>
   | NeedsOf<typeof liveRoutes>
+  | NeedsOf<typeof boardUpdateRoutes>
   | NeedsOf<typeof webhookCommandRoutes>
   | NeedsOf<typeof scheduledMessageRoutes>;
 
@@ -89,6 +91,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...joinCodeRoutes,
   ...inboxRoutes,
   ...liveRoutes,
+  ...boardUpdateRoutes,
   ...webhookCommandRoutes,
   ...scheduledMessageRoutes,
 ];
@@ -133,3 +136,4 @@ export const domainLayers = Layer.mergeAll(
 );
 
 export { BoardUrl, boardUrlLayer, releaseRegistryLive, triggerCallerLive } from "./live-routes.ts";
+export { installedBoardUpdates } from "./board-updates-live.ts";

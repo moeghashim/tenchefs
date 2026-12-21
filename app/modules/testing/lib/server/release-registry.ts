@@ -1,5 +1,6 @@
-import { ConfigProvider, Context, Effect, Layer, Record, Ref } from "effect";
-import { ReleaseRegistry, RunningVersion, releaseRegistryLive } from "../../../releases/server.ts";
+import { Array as Arr, ConfigProvider, Context, Effect, Layer, Option, Record, Ref } from "effect";
+import { BoardUpdates, ReleaseRegistry, RunningVersion, releaseRegistryLive } from "../../../releases/server.ts";
+import type { FailedUpdate } from "../../../releases/server.ts";
 import type { ReleaseTrack } from "../../../presence/index.ts";
 import type { Scope } from "effect";
 
@@ -9,6 +10,10 @@ interface ReleaseRegistryFakeService {
   readonly publish: (track: ReleaseTrack, version: string) => Effect.Effect<void>;
   readonly fail: Effect.Effect<void>;
   readonly reads: Effect.Effect<number>;
+  readonly install: (version: string) => Effect.Effect<void>;
+  readonly running: Effect.Effect<Context.Context<never>>;
+  readonly updatesStarted: Effect.Effect<readonly string[]>;
+  readonly leaveFailure: (failure: FailedUpdate) => Effect.Effect<void>;
 }
 
 class ReleaseRegistryFake extends Context.Service<ReleaseRegistryFake, ReleaseRegistryFakeService>()(
@@ -27,9 +32,12 @@ function versionOn(tracks: Published, track: ReleaseTrack): Effect.Effect<string
   return Effect.mapError(Effect.fromOption(Record.get(tracks, track)), () => UNREACHABLE);
 }
 
-const fakeFrom = Effect.gen(function* startReleaseRegistryFake() {
+const fakeFrom = Effect.fnUntraced(function* startReleaseRegistryFake(running: string) {
   const published = yield* Ref.make<Published>({});
   const reads = yield* Ref.make(NO_READS);
+  const installed = yield* Ref.make(running);
+  const started = yield* Ref.make<readonly string[]>([]);
+  const failure = yield* Ref.make(Option.none<FailedUpdate>());
   const registry = ReleaseRegistry.of({
     trackVersion: (track) =>
       Effect.andThen(
@@ -39,10 +47,21 @@ const fakeFrom = Effect.gen(function* startReleaseRegistryFake() {
   });
   const fake = ReleaseRegistryFake.of({
     fail: Ref.set(published, FAILING),
+    install: (version) => Ref.set(installed, version),
+    leaveFailure: (failed) => Ref.set(failure, Option.some(failed)),
     publish: (track, version) => Ref.update(published, (tracks) => ({ ...tracks, [track]: version })),
     reads: Ref.get(reads),
+    running: Effect.map(Ref.get(installed), (version) => Context.make(RunningVersion, version)),
+    updatesStarted: Ref.get(started),
   });
-  return Context.make(ReleaseRegistry, registry).pipe(Context.add(ReleaseRegistryFake, fake));
+  const updates = BoardUpdates.of({
+    start: (version) => Ref.update(started, Arr.append(version)),
+    takeFailure: Ref.getAndSet(failure, Option.none()),
+  });
+  return Context.make(ReleaseRegistry, registry).pipe(
+    Context.add(ReleaseRegistryFake, fake),
+    Context.add(BoardUpdates, updates),
+  );
 });
 
 interface RegistryOptions {
@@ -65,10 +84,9 @@ function registryAt(
 function releaseRegistryFor({ releaseRegistryUrl, runningVersion }: RegistryOptions): Layer.Layer<Registry> {
   return Layer.effectContext(
     Effect.gen(function* readTestRegistry() {
-      const fake = yield* fakeFrom;
+      const fake = yield* fakeFrom(runningVersion ?? RunningVersion.defaultValue());
       const real = yield* registryAt(releaseRegistryUrl ?? null);
-      const running = Context.make(RunningVersion, runningVersion ?? RunningVersion.defaultValue());
-      return Context.merge(Context.merge(fake, real), running);
+      return Context.merge(fake, real);
     }),
   );
 }

@@ -8,6 +8,7 @@ import { UpdateAlertRow } from "./update-alert-row.tsx";
 interface AlertRowProps {
   readonly alert: InboxAlert;
   readonly onRevoke?: (session: PublicId) => void;
+  readonly onUpdate?: () => void;
   readonly children?: ReactNode;
 }
 
@@ -21,7 +22,11 @@ export function AlertRow(props: AlertRowProps): ReactNode {
     );
   }
   if (isUpdateAlert(alert)) {
-    return <UpdateAlertRow alert={alert}>{props.children}</UpdateAlertRow>;
+    return (
+      <UpdateAlertRow alert={alert} onUpdate={props.onUpdate}>
+        {props.children}
+      </UpdateAlertRow>
+    );
   }
   return <OfflineAlertRow alert={alert}>{props.children}</OfflineAlertRow>;
 }

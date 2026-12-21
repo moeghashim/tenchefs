@@ -12,6 +12,7 @@ import type {
   FollowResponse,
   InboxHistoryQuery,
   InboxHistoryResponse,
+  InboxNoticeCalls,
   InboxResponse,
   InboxSummaryResponse,
   MarkUnreadResponse,
@@ -98,10 +99,7 @@ export type CookoutClientOptions = {
 };
 
 export type CookoutClient = CallGroups &
-  Pick<
-    ReturnType<typeof inboxCalls>,
-    "keepDeactivationOffer" | "markDeactivatedQuietAgentRead" | "markNudgeRead" | "markOfflineAlertRead" | "snoozeNudge"
-  > & {
+  InboxNoticeCalls & {
     /** `GET /v1/health`. Resolves when the server and its storage are usable. */
     readonly health: () => Promise<HealthResponse>;
     /** `GET /v1/whoami`: the identity behind this client's token. */

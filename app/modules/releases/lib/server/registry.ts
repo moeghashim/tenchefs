@@ -2,16 +2,11 @@ import { Context, Effect, Layer, Record, Schema, String as Str } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import type { ReleaseTrack } from "../../../presence/index.ts";
 import { npmRegistry } from "../../../config/server.ts";
-import packageJson from "../../../../../package.json" with { type: "json" };
 import { releasePackage } from "../../index.ts";
 
 interface ReleaseRegistryService {
   readonly trackVersion: (track: ReleaseTrack) => Effect.Effect<string, string>;
 }
-
-const RunningVersion = Context.Reference<string>("@ai-hero/cookout/releases/lib/server/registry/RunningVersion", {
-  defaultValue: () => packageJson.version,
-});
 
 class ReleaseRegistry extends Context.Service<ReleaseRegistry, ReleaseRegistryService>()(
   "@ai-hero/cookout/releases/lib/server/registry/ReleaseRegistry",
@@ -55,4 +50,4 @@ const releaseRegistryLive: Layer.Layer<ReleaseRegistry> = Layer.unwrap(
   Effect.map(Effect.orDie(npmRegistry), (registry) => releaseRegistryAt(Str.replace(TRAILING_SLASH, "")(registry))),
 );
 
-export { ReleaseRegistry, RunningVersion, releaseRegistryLive };
+export { ReleaseRegistry, releaseRegistryLive };

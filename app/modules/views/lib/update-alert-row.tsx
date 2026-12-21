@@ -1,15 +1,24 @@
-import { ItemRow, Muted, QuietLink } from "../../design-system/content.tsx";
-import { postgresBackupWarning, updateAvailableText } from "../../releases/index.ts";
-import { ButtonRow } from "../../design-system/controls.tsx";
+import { ItemRow, Muted } from "../../design-system/content.tsx";
+import { postgresBackupWarning, updateAvailableText, updateFailedText } from "../../releases/index.ts";
 import type { ReactNode } from "react";
 import type { UpdateAlert } from "../../sdk/index.ts";
+import { UpdateAlertButtons } from "./update-alert-buttons.tsx";
 import { useTimeAgo } from "./use-time-ago.ts";
 
-const TEXT = { update: "Update with ", whatsNew: "What's new" } as const;
+const TEXT = { update: "Update with " } as const;
 
 interface UpdateAlertRowProps {
   readonly alert: UpdateAlert;
+  readonly onUpdate: (() => void) | undefined;
   readonly children?: ReactNode;
+}
+
+function lineOf({ update }: UpdateAlert): string {
+  const failed = update.failed ?? null;
+  if (failed === null) {
+    return updateAvailableText(update);
+  }
+  return updateFailedText({ ...update, failed });
 }
 
 export function UpdateAlertRow(props: UpdateAlertRowProps): ReactNode {
@@ -17,14 +26,13 @@ export function UpdateAlertRow(props: UpdateAlertRowProps): ReactNode {
   const raised = useTimeAgo(props.alert.raisedAt);
   return (
     <ItemRow>
-      <span className="text-sm">{updateAvailableText(update)}</span>
+      <span className="text-sm">{lineOf(props.alert)}</span>
       {update.database === "postgres" && <Muted>{postgresBackupWarning}</Muted>}
       <Muted>{raised}</Muted>
-      <Muted>{`${TEXT.update}${update.command}`}</Muted>
-      <ButtonRow>
-        <QuietLink href={update.whatsNew}>{TEXT.whatsNew}</QuietLink>
+      {!update.inPlace && <Muted>{`${TEXT.update}${update.command}`}</Muted>}
+      <UpdateAlertButtons onUpdate={props.onUpdate} update={update}>
         {props.children}
-      </ButtonRow>
+      </UpdateAlertButtons>
     </ItemRow>
   );
 }

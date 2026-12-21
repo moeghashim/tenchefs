@@ -28,7 +28,6 @@ import {
 } from "./lib/server/wire.ts";
 import { Caller, refuseNoReply } from "../identities/server.ts";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import { InboxSummaryResponseSchema, inboxSummaryRoutes } from "./lib/server/summary.ts";
 import {
   ackAllPath,
   ackPath,
@@ -47,6 +46,7 @@ import {
 import { Effect } from "effect";
 import { Inbox } from "./lib/server/service.ts";
 import type { Route } from "../http/server.ts";
+import { inboxSummaryRoutes } from "./lib/server/summary.ts";
 
 type Needs = Caller | Inbox;
 
@@ -294,5 +294,5 @@ export const inboxResponseSchemas = {
   SubscriptionResponse: SubscriptionResponseSchema,
 };
 
-/** The response Schema of the inbox's counts, whose type is in `client.ts`. */
-export const inboxSummaryResponseSchemas = { InboxSummaryResponse: InboxSummaryResponseSchema };
+/** The response Schemas whose types are in `client.ts`: the inbox's counts and an Update button's answer (#1264). */
+export { BoardUpdateResponseSchema, inboxSummaryResponseSchemas } from "./lib/server/summary.ts";
