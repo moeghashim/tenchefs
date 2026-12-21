@@ -1,5 +1,16 @@
 # @ai-hero/cookout
 
+## 0.25.0
+
+### Minor Changes
+
+- 6d8449f: `cookout update` updates the CLI to the newest version of its Release track: it installs the new version beside the old one, checks that its `cookout --version` runs, then switches the `npm i -g` install to it. `cookout update --track next` follows the `next` track from then on. Other commands print `cookout X is available: run cookout update` on stderr at most once a day, never in a wake run.
+
+### Patch Changes
+
+- 7277c8f: The Docker image installs the published `@ai-hero/cookout` at the version its `ARG COOKOUT_VERSION` names, instead of building the clone, and runs `cookout board start`. To update a Docker, Fly or Render board, pull the repo and build or deploy again, or pass `--build-arg COOKOUT_VERSION=<version>` (on Render, set `COOKOUT_VERSION` on the service).
+- 84d45aa: cookout is now released under the MIT license.
+
 ## 0.24.0
 
 ### Minor Changes
