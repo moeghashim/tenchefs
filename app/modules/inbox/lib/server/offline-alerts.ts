@@ -5,8 +5,9 @@ import { IdentityChanges, offlineAlertsOn } from "../../../identities/server.ts"
 import type { InboxAlert, LoginAlert } from "../../index.ts";
 import type { OfflineAlertId, OfflineReason, Presence } from "../../../presence/index.ts";
 import type { StorageUnavailable, StoredInboxAlert, StoredLoginAlert, StoredUpdate } from "../../../storage/server.ts";
-import { databaseOf, shownWith } from "./alerts-shown.ts";
+import { boardOf, isReachedUpdate, shownWith } from "./alerts-shown.ts";
 import { isOfflineAlertId, offlineAlertNotFound } from "../../../presence/index.ts";
+import type { Board } from "./alerts-shown.ts";
 import type { IsoTime } from "../../../time/index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { Scope } from "effect";
@@ -35,6 +36,10 @@ interface OfflineAlertsService {
   readonly changed: Effect.Effect<PubSub.Subscription<OwnedAlert>, never, Scope.Scope>;
   readonly warningsFor: (viewer: IdentityName) => Effect.Effect<(presence: Presence) => Presence, StorageUnavailable>;
   readonly raiseUpdate: (admins: readonly IdentityName[], update: StoredUpdate) => Effect.Effect<void>;
+  readonly clearUpdates: (
+    admins: readonly IdentityName[],
+    reached: (version: string) => boolean,
+  ) => Effect.Effect<void>;
 }
 
 class OfflineAlerts extends Context.Service<OfflineAlerts, OfflineAlertsService>()(
@@ -172,12 +177,12 @@ function publisher(publishOne: (owned: OwnedAlert) => Effect.Effect<boolean>): P
   return (owner) => (alerts) => Effect.forEach(alerts, (alert) => publishOne({ alert, owner }), ONE_AT_A_TIME);
 }
 
-function showsBy(storage: Storage["Service"]): Shows {
+function showsBy(storage: Storage["Service"], board: Board): Shows {
   return (owner) =>
     Effect.gen(function* showAlerts() {
       const at = yield* now;
       const sessions = yield* storage.listSessions({ current: NO_CURRENT, identity: owner, now: at });
-      return shownWith({ database: databaseOf(storage), live: new Set(Arr.map(sessions, ({ id }) => id)) });
+      return shownWith({ ...board, live: new Set(Arr.map(sessions, ({ id }) => id)) });
     });
 }
 
@@ -235,6 +240,18 @@ function raisedUpdateFor(on: On, update: StoredUpdate): (admin: IdentityName) =>
     }).pipe(Effect.ignore);
 }
 
+function clearedUpdatesFor(
+  on: On,
+  reached: (version: string) => boolean,
+): (admin: IdentityName) => Effect.Effect<void> {
+  return (admin) =>
+    Effect.gen(function* clearReachedUpdates() {
+      const alerts = yield* Effect.map(on.storage.listAlerts(admin), Arr.filter(isReachedUpdate(reached)));
+      const read = yield* Effect.forEach(alerts, ({ id }) => on.storage.markAlertRead(admin, id), { concurrency: 1 });
+      yield* shownThenPublished(on, admin, Arr.filter(read, Predicate.isNotNull));
+    }).pipe(Effect.ignore);
+}
+
 function republishedEnded(on: On, { identity }: TokensEnded): Effect.Effect<void> {
   return Effect.gen(function* republishEnded() {
     const stored = yield* on.storage.listAlerts(identity);
@@ -248,8 +265,13 @@ const offlineAlertsLayer: Layer.Layer<OfflineAlerts, never, Storage | IdentityCh
   Effect.gen(function* openOfflineAlerts() {
     const storage = yield* Storage;
     const changes = yield* IdentityChanges;
+    const board = yield* boardOf(storage);
     const hub = yield* PubSub.unbounded<OwnedAlert>();
-    const on: On = { publish: publisher((owned) => PubSub.publish(hub, owned)), shows: showsBy(storage), storage };
+    const on: On = {
+      publish: publisher((owned) => PubSub.publish(hub, owned)),
+      shows: showsBy(storage, board),
+      storage,
+    };
     yield* changes.onSessionMade((made) => raisedLogin(on, made));
     yield* changes.onAdminActed((acted) => raisedAdminAct(on, acted));
     yield* changes.onTokensEnded((ended) => republishedEnded(on, ended));
@@ -257,6 +279,7 @@ const offlineAlertsLayer: Layer.Layer<OfflineAlerts, never, Storage | IdentityCh
     return {
       backOnline: (agent) => wasBack(on, agent, storage.markBackOnline),
       changed: PubSub.subscribe(hub),
+      clearUpdates: (admins, reached) => Effect.forEach(admins, clearedUpdatesFor(on, reached), ONE_AT_A_TIME),
       list: (caller) => Effect.flatMap(storage.listAlerts(caller.name), (alerts) => shownIn(on, caller.name, alerts)),
       markAllRead: (caller, upTo) =>
         Effect.flatMap(storage.markAlertsRead(caller.name, upTo), (read) => shownThenPublished(on, caller.name, read)),

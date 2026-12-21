@@ -1,7 +1,9 @@
+import { Effect, Predicate } from "effect";
 import type { InboxAlert, LoginAlert } from "../../index.ts";
 import type { Storage, StoredInboxAlert, StoredLoginAlert, StoredUpdateAlert } from "../../../storage/server.ts";
 import { updateCommand, whatsNewLink } from "../../../releases/index.ts";
 import type { UpdateAlert } from "../../../presence/index.ts";
+import { boardInstalled } from "../../../config/server.ts";
 import { isOfflineAlert } from "../../index.ts";
 import { isUpdateAlert } from "../../../presence/index.ts";
 
@@ -15,25 +17,27 @@ function loginShown(alert: StoredLoginAlert, live: ReadonlySet<string>): LoginAl
 
 type Database = UpdateAlert["update"]["database"];
 
-function updateShown({ update, ...alert }: StoredUpdateAlert, database: Database): UpdateAlert {
-  return {
-    ...alert,
-    update: { ...update, command: updateCommand(update.version), database, whatsNew: whatsNewLink(update) },
-  };
-}
-
-interface Showing {
-  readonly live: ReadonlySet<string>;
+interface Board {
   readonly database: Database;
+  readonly inPlace: boolean;
 }
 
-function shownWith({ database, live }: Showing): (alert: StoredInboxAlert) => InboxAlert {
+function updateShown({ update, ...alert }: StoredUpdateAlert, { database, inPlace }: Board): UpdateAlert {
+  const command = updateCommand(update.version);
+  return { ...alert, update: { ...update, command, database, inPlace, whatsNew: whatsNewLink(update) } };
+}
+
+interface Showing extends Board {
+  readonly live: ReadonlySet<string>;
+}
+
+function shownWith({ live, ...board }: Showing): (alert: StoredInboxAlert) => InboxAlert {
   return (alert) => {
     if (isOfflineAlert(alert)) {
       return alert;
     }
     if (isUpdateAlert(alert)) {
-      return updateShown(alert, database);
+      return updateShown(alert, board);
     }
     return loginShown(alert, live);
   };
@@ -46,4 +50,13 @@ function databaseOf(storage: Storage["Service"]): Database {
   return "sqlite";
 }
 
-export { databaseOf, shownWith };
+function boardOf(storage: Storage["Service"]): Effect.Effect<Board> {
+  return Effect.map(Effect.orDie(boardInstalled), (inPlace) => ({ database: databaseOf(storage), inPlace }));
+}
+
+function isReachedUpdate(reached: (version: string) => boolean): (alert: StoredInboxAlert) => boolean {
+  return (alert) =>
+    isUpdateAlert(alert) && !alert.read && Predicate.isUndefined(alert.update.failed) && reached(alert.update.version);
+}
+
+export { type Board, boardOf, isReachedUpdate, shownWith };

@@ -72,6 +72,20 @@ COOKOUT_SECRETS_KEY=$(cat ~/.local/state/cookout/board/secrets-key) \
 
 Open the link, name yourself, and you are the admin, logged in. [Get back in when you're logged out everywhere](get-back-in-as-an-admin.md) prints a login link the same way.
 
+## Update it
+
+Once a day the board reads its Release track's newest version from npm, and when it is newer, each admin gets an update alert in their Inbox. On a board install installed, the alert has an **Update** button, which only an admin can press; [`cookout board update`](../reference/cli.md#cookout-board-update) does the same from a shell on the board's machine:
+
+```sh
+cookout board update --port 3000
+```
+
+The update runs in a process of its own, outside the board's service, so the board's restart can't cut it off ([decision](https://github.com/mattpocock/cookout-decisions/issues/94)). It copies the SQLite file to `cookout.db.backup` beside it, keeping only that newest backup, installs the new version with npm into your own folder, restarts the service and waits up to 60 s for the board's health check to answer with the new version. When it does, the update alert clears as the board starts.
+
+When it doesn't, the update rolls back: it reinstalls the version the board ran, puts the backup back, restarts the board, and once the board is up each admin gets an update alert naming the version that failed. The alert stays until you read it, and the daily check doesn't offer that version again; a newer one replaces it.
+
+On Postgres there is no backup, so take your own before you update. A failed update rolls back only if the new version ran no migration; if it did, the old version can't run on the changed database, so the board stays on the new version and the admins' alert says to restore the database from your own backup ([`update_kept_after_migration`](../reference/refusals.md#update_kept_after_migration)).
+
 ## Remove it
 
 [`cookout board uninstall`](../reference/cli.md#cookout-board-uninstall) stops and removes the service and keeps the `board` folder: the database, the attachments and the key. Install again to bring the same board back.

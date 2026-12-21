@@ -271,3 +271,10 @@ export function withoutDatabaseSecret(setting: StorageSetting): (text: string) =
       Str.replaceAll(secret, "<redacted>")(redacted),
     );
 }
+
+/**
+ * What `cookout board update` keeps of the database across an update in place (mattpocock/cookout#1264):
+ * `backUpSqlite` copies a SQLite file while the board runs, and `postgresSchemaVersion` reads how many migrations a
+ * Postgres database has run, so a failed update rolls back only when none ran.
+ */
+export { backUpSqlite, postgresSchemaVersion } from "./lib/server/update-backup.ts";

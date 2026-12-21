@@ -108,6 +108,14 @@ it.effect("the board's systemd unit runs board start with the port, public URL, 
   }).pipe(Effect.provide(commandLineServices)),
 );
 
+it.effect("the board's service says it was installed with board install, so the board updates in place", () =>
+  Effect.gen(function* installedMarker() {
+    const { text } = yield* installedOn(linux.options, { file: UNIT_FILE });
+
+    expect(text).toContain('Environment="COOKOUT_BOARD_INSTALLED=true"');
+  }).pipe(Effect.provide(commandLineServices)),
+);
+
 it.effect("the board's launchd plist runs cookout board start at load and is kept alive", () =>
   Effect.gen(function* plistText() {
     const { text } = yield* installedOn(macos.options, { file: macos.file });

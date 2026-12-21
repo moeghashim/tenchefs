@@ -11,6 +11,7 @@ const postgresFiles = [
   "app/modules/storage/tests/server/postgres-no-replies.test.ts",
   "app/modules/storage/tests/server/postgres-moving-over.test.ts",
   "app/modules/cli/tests/server/serve-postgres.test.ts",
+  "app/modules/cli/tests/server/board-update-postgres.test.ts",
 ];
 
 const wholeRepoFiles = ["scripts/tests/lint-changed.test.ts"];

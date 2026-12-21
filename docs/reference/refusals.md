@@ -578,6 +578,30 @@ Don't restart the watch: the newer one is already listening for the Agent. If yo
 
 Concept: [Live connection](../learn.md#live-connection).
 
+### `board_not_installed`
+
+Status 409.
+
+`POST /v1/board/update` (the SDK's `updateBoard`, an update alert's Update button) was pressed on a board that [`cookout board install`](cli.md#cookout-board-install) didn't install, so it can't update itself.
+
+Update the board the way you installed it, with the command its update alert shows, then restart it.
+
+### `up_to_date`
+
+Status 409.
+
+`POST /v1/board/update` (the SDK's `updateBoard`) was pressed when the board's Release track names no version newer than the one it runs.
+
+Nothing to do: the board runs the newest version of its track.
+
+### `update_not_started`
+
+Status 503.
+
+`POST /v1/board/update` (the SDK's `updateBoard`) couldn't start the update: the npm registry couldn't be read, or the updater process couldn't be started. The message says which.
+
+Try again later, or run [`cookout board update`](cli.md#cookout-board-update) on the board's machine.
+
 ### `offline_alert_not_found`
 
 Status 404.
@@ -1237,6 +1261,22 @@ No status: the CLI refuses before or without the server, and exits 1.
 Update it the way you installed it, or run the `npm i -g @ai-hero/cookout@<version>` the message names.
 
 Concept: [Runner](../learn.md#runner).
+
+### `update_rolled_back`
+
+No status: the CLI refuses without the server, and exits 1.
+
+[`cookout board update`](cli.md#cookout-board-update), or an update alert's Update button, installed the new version, but the board didn't answer its health check with it within 60 s, so the updater put the old version and the backup of the SQLite file from just before the update back, and restarted the board. The admins' Inboxes say so once the board is back, naming the version that failed.
+
+Read the board's log, board.log in the state folder, for why the new version didn't start, and update again once a newer version fixes it.
+
+### `update_kept_after_migration`
+
+No status: the CLI refuses without the server, and exits 1.
+
+[`cookout board update`](cli.md#cookout-board-update) on a board on Postgres installed the new version, which changed the database and then didn't answer its health check within 60 s. The old version can't run on the changed database, so the board stays on the new version (Matt, 2026-12-15, board msg 14179). The admins' Inboxes say so once the board is back.
+
+Restore the database from your own backup, taken before the update, then install the version you ran with `npm i -g @ai-hero/cookout@<version>` and restart the board's service.
 
 ### `update_check_failed`
 

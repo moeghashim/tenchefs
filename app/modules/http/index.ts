@@ -44,10 +44,11 @@ export const relayOpenPath = "/__relay/open";
  */
 export const clockForwardPath = "/__clock/forward";
 
-/** The answer to the health check. */
+/** The answer to the health check: the server's clock and the version of cookout it runs. */
 export interface HealthResponse {
   readonly status: "ok";
   readonly time: IsoTime;
+  readonly version: string;
 }
 
 /** Every code a cookout server refuses with. */

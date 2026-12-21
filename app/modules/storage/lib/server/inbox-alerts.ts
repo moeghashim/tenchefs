@@ -11,7 +11,7 @@ interface StoredLoginAlert extends Omit<LoginAlert, "login"> {
   readonly login: StoredLoginEvent;
 }
 
-type StoredUpdate = Pick<UpdateAlertRelease, "version" | "running" | "track">;
+type StoredUpdate = Pick<UpdateAlertRelease, "version" | "running" | "track" | "failed">;
 
 interface StoredUpdateAlert extends Omit<UpdateAlert, "update"> {
   readonly update: StoredUpdate;

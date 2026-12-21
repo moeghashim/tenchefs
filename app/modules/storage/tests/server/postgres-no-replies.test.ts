@@ -23,7 +23,7 @@ const BEFORE_NO_REPLIES = [
   "DROP TABLE setup_links",
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",
-  "UPDATE schema_version SET version = version - 12",
+  "UPDATE schema_version SET version = version - 13",
 ];
 
 it.effect(
@@ -49,6 +49,7 @@ it.effect(
 );
 
 const BEFORE_RENAME = [
+  "ALTER TABLE offline_alerts DROP COLUMN update_failed",
   "ALTER TABLE offline_alerts DROP CONSTRAINT offline_alerts_one_kind",
   "ALTER TABLE offline_alerts DROP COLUMN update_version, DROP COLUMN update_running, DROP COLUMN update_track",
   `ALTER TABLE offline_alerts ADD CONSTRAINT offline_alerts_one_kind
@@ -56,7 +57,7 @@ const BEFORE_RENAME = [
   "ALTER TABLE messages DROP COLUMN role_mentions",
   "DROP TABLE role_members, roles",
   "ALTER TABLE identities RENAME COLUMN no_reply TO feeder",
-  "UPDATE schema_version SET version = version - 4",
+  "UPDATE schema_version SET version = version - 5",
 ];
 
 it.effect("an agent that was a feeder on Postgres before the rename is no-reply after it, and the others aren't", () =>
@@ -91,7 +92,7 @@ it.effect("an agent that was a feeder on Postgres before the rename is no-reply 
 const BEFORE_SETUP_LINKS = [
   ...UNDO_MOVING_OVER,
   "DROP TABLE setup_links",
-  "UPDATE schema_version SET version = version - 10",
+  "UPDATE schema_version SET version = version - 11",
 ];
 const grace = identityFixture("grace", { admin: true, kind: "human" });
 const setupLinkHash = tokenHash("hash:setup");

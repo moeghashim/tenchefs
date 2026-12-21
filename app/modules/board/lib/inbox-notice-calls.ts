@@ -39,6 +39,7 @@ type InboxCallsClient = InboxClient &
     | "markUnread"
     | "revokeSession"
     | "snoozeNudge"
+    | "updateBoard"
   >;
 
 interface Calling {
@@ -57,6 +58,7 @@ interface NoticeCalls {
   readonly keep: (id: DeactivationOfferId) => void;
   readonly markQuietAgentRead: (id: DeactivatedQuietAgentId) => void;
   readonly revokeLoginSession: (session: PublicId) => void;
+  readonly updateBoard: () => void;
 }
 
 interface JoinCalls {
@@ -136,6 +138,11 @@ function noticeCalls(calling: Calling): NoticeCalls {
     revokeLoginSession: (session) => {
       after(async () => {
         await client.revokeSession(session);
+      });
+    },
+    updateBoard: () => {
+      after(async () => {
+        await client.updateBoard();
       });
     },
   };

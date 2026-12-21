@@ -24,6 +24,7 @@ export function InboxFeed(props: InboxFeedProps): ReactNode {
   const { me, rows, selected, state } = props;
   const handleMarkAlertRead = props.unread.alerts.markRead;
   const handleRevokeSession = props.unread.alerts.revoke;
+  const handleUpdateBoard = props.unread.alerts.update;
   return (
     <Feed label={props.label}>
       {state.status === "loaded" && <MarkAllFailed markAll={state.markAll} />}
@@ -33,6 +34,7 @@ export function InboxFeed(props: InboxFeedProps): ReactNode {
         notices={props.notices}
         onMarkAlertRead={handleMarkAlertRead}
         onRevokeSession={handleRevokeSession}
+        onUpdateBoard={handleUpdateBoard}
         rows={rows}
         selected={selected}
         unread={state}

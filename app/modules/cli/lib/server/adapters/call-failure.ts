@@ -27,6 +27,8 @@ const cliErrorCodes = [
   "npm_folder_unwritable",
   "not_an_npm_install",
   "update_check_failed",
+  "update_rolled_back",
+  "update_kept_after_migration",
   "usage",
   "login_request_expired",
   "not_a_cookout",

@@ -82,7 +82,7 @@ function flyReportOf({
 }
 
 export const HealthResponseSchema = matchesWire<HealthResponse>()(
-  Schema.Struct({ status: Schema.Literal("ok"), time: IsoTimeSchema }),
+  Schema.Struct({ status: Schema.Literal("ok"), time: IsoTimeSchema, version: Schema.String }),
 );
 
 export const ErrorResponseSchema = matchesWire<ErrorResponse>()(Schema.Struct({ error: ErrorBodySchema }));

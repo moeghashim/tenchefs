@@ -78,6 +78,7 @@ it.effect("the update check gives every admin one update alert for a newer versi
         update: {
           command: `npm i -g @ai-hero/cookout@${NEWER}`,
           database: "sqlite",
+          inPlace: false,
           running: RUNNING,
           track: "latest",
           version: NEWER,

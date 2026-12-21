@@ -22,10 +22,11 @@ interface Asking<Request, Answer> {
 }
 
 interface Connection {
+  readonly destroy: () => unknown;
   readonly end: (text: string) => unknown;
   readonly setEncoding: (encoding: "utf8") => unknown;
   readonly on: (event: "data", listener: (chunk: unknown) => void) => unknown;
-  readonly once: ((event: "connect" | "end", listener: () => void) => unknown) &
+  readonly once: ((event: "close" | "connect" | "end", listener: () => void) => unknown) &
     ((event: "error", listener: (problem: Readonly<Error>) => void) => unknown);
 }
 
@@ -105,11 +106,28 @@ function answerOnLocalSocket<Request, Answer>({
   return Effect.gen(function* listenOnLocalSocket() {
     const run = yield* FiberSet.makeRuntime();
     const handle = answerOne(answering);
+    const open = new Set<Connection>();
     const server = createServer(HALF_OPEN, (connection: Connection) => {
+      open.add(connection);
+      connection.once("close", () => {
+        open.delete(connection);
+      });
       const answered = handle(connection);
       run(answered);
     });
-    yield* Effect.acquireRelease(listening(server, path), closed);
+    yield* Effect.acquireRelease(listening(server, path), (listener) =>
+      Effect.andThen(
+        Effect.forEach(
+          Arr.fromIterable(open),
+          (connection) =>
+            Effect.sync(() => {
+              connection.destroy();
+            }),
+          { concurrency: "unbounded", discard: true },
+        ),
+        closed(listener),
+      ),
+    );
   });
 }
 
@@ -129,6 +147,7 @@ function askOnLocalSocket<Request, Answer>({
       connection.once("connect", () => {
         connection.end(text);
       });
+      return Effect.sync(() => connection.destroy());
     });
     return yield* Effect.mapError(decodeAnswer(answered), failedWith);
   });

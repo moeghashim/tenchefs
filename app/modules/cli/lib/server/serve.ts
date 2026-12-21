@@ -3,6 +3,7 @@ import {
   BoardUrl,
   boardUrlLayer,
   domainLayers,
+  installedBoardUpdates,
   openRoutes,
   releaseRegistryLive,
   routes,
@@ -127,9 +128,12 @@ const startOn = Effect.fnUntraced(function* startOnStorage(
     behindFly: onFly,
     frameAncestors,
   });
-  const services = yield* Layer.build(
-    Layer.provideMerge(server, stores).pipe(Layer.provide(Layer.merge(triggerCallerLive, releaseRegistryLive))),
-  ).pipe(
+  const callsOut = Layer.mergeAll(
+    triggerCallerLive,
+    releaseRegistryLive,
+    installedBoardUpdates({ db: path, port: listen.port }),
+  );
+  const services = yield* Layer.build(Layer.provideMerge(server, stores).pipe(Layer.provide(callsOut))).pipe(
     Effect.catchTags({
       SecretsKeyMismatch: () => otherSecretsKey,
       StorageUnavailable: storageUnavailable(served.redact),

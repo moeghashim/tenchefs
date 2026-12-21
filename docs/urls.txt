@@ -114,6 +114,7 @@ docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#put-https-in-front-of-it
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#remove-it
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#run-a-board-on-your-own-machine-or-a-vps
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#the-public-url-cloud-workers-need
+docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#update-it
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#what-it-assumes
 docs/guides/run-in-docker.md
 docs/guides/run-in-docker.md#become-the-admin
@@ -335,6 +336,7 @@ docs/reference/cli.md#cookout-board-login-link
 docs/reference/cli.md#cookout-board-setup-link
 docs/reference/cli.md#cookout-board-start
 docs/reference/cli.md#cookout-board-uninstall
+docs/reference/cli.md#cookout-board-update
 docs/reference/cli.md#cookout-channel-create
 docs/reference/cli.md#cookout-channel-delete
 docs/reference/cli.md#cookout-channel-get
@@ -505,6 +507,7 @@ docs/reference/http-api.md#post-v1ack
 docs/reference/http-api.md#post-v1agent-join-requests
 docs/reference/http-api.md#post-v1agent-join-requestscollect
 docs/reference/http-api.md#post-v1agent-session
+docs/reference/http-api.md#post-v1boardupdate
 docs/reference/http-api.md#post-v1channels
 docs/reference/http-api.md#post-v1channelsnamerestore
 docs/reference/http-api.md#post-v1commands
@@ -602,6 +605,7 @@ docs/reference/refusals.md#avatar_not_png
 docs/reference/refusals.md#avatar_too_large
 docs/reference/refusals.md#avatar_wrong_size
 docs/reference/refusals.md#bad_response
+docs/reference/refusals.md#board_not_installed
 docs/reference/refusals.md#body_too_large
 docs/reference/refusals.md#channel_creator_only
 docs/reference/refusals.md#channel_exists
@@ -709,7 +713,11 @@ docs/reference/refusals.md#unknown_channel
 docs/reference/refusals.md#unknown_identity
 docs/reference/refusals.md#unreachable
 docs/reference/refusals.md#unsupported_platform
+docs/reference/refusals.md#up_to_date
 docs/reference/refusals.md#update_check_failed
+docs/reference/refusals.md#update_kept_after_migration
+docs/reference/refusals.md#update_not_started
+docs/reference/refusals.md#update_rolled_back
 docs/reference/refusals.md#url_missing
 docs/reference/refusals.md#usage
 docs/reference/refusals.md#wake_command_failed
@@ -869,6 +877,7 @@ docs/reference/sdk.md#unfollow
 docs/reference/sdk.md#unknownerrorcode
 docs/reference/sdk.md#unreact
 docs/reference/sdk.md#unsubscribe
+docs/reference/sdk.md#updateboard
 docs/reference/sdk.md#updatechannel
 docs/reference/sdk.md#watch
 docs/reference/sdk.md#watchoptions
@@ -890,6 +899,7 @@ docs/reference/settings.md#cookout_allow_local_triggers
 docs/reference/settings.md#cookout_asset_store
 docs/reference/settings.md#cookout_assets_dir
 docs/reference/settings.md#cookout_auth
+docs/reference/settings.md#cookout_board_installed
 docs/reference/settings.md#cookout_command_calls_per_minute
 docs/reference/settings.md#cookout_db
 docs/reference/settings.md#cookout_frame_ancestors
@@ -1010,6 +1020,7 @@ docs/verification.md#reproduce-a-web-tests-missing-wait
 docs/verification.md#resize-or-close-a-thread-by-its-edge
 docs/verification.md#resize-the-sidebar-by-its-edge
 docs/verification.md#run-it-in-docker
+docs/verification.md#run-it-on-a-vps
 docs/verification.md#run-the-asset-store-tests-on-s3
 docs/verification.md#run-the-end-to-end-suite
 docs/verification.md#run-the-storage-tests-on-postgres

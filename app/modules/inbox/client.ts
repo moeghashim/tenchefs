@@ -16,6 +16,19 @@ import type {
   OfflineAlertResponse,
 } from "./index.ts";
 
+/**
+ * `POST /v1/board/update` (an admin), an update alert's Update button: updates a board installed with `cookout board
+ * install` in place to its Release track's newest version, starting `cookout board update` in a process of its own
+ * and answering 202 before the board restarts (mattpocock/cookout#1264).
+ */
+export const boardUpdatePath = "/v1/board/update";
+
+/** The answer to `POST /v1/board/update`: the version the updater installs, and the version the board runs now. */
+export interface BoardUpdateResponse {
+  readonly version: string;
+  readonly running: string;
+}
+
 /** `GET /v1/inbox/summary`: the caller's inbox, counted, with no messages. */
 export const inboxSummaryPath = "/v1/inbox/summary";
 
@@ -51,6 +64,13 @@ export interface OfflineAlertCalls {
    * history. An alert the caller has none of is 404 `offline_alert_not_found`.
    */
   readonly markOfflineAlertRead: (id: OfflineAlertId) => Promise<OfflineAlertResponse>;
+  /**
+   * `POST /v1/board/update` (an admin; 403 `admin_only` otherwise), an update alert's Update button: updates a board
+   * installed with `cookout board install` in place to the newest version of its Release track, answering with that
+   * version and the one it runs before the board restarts. A board installed some other way is 409
+   * `board_not_installed`; a track with no newer version 409 `up_to_date`.
+   */
+  readonly updateBoard: () => Promise<BoardUpdateResponse>;
 }
 
 /** The SDK's call on a Nudge. */

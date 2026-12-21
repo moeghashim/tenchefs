@@ -143,4 +143,4 @@ export {
   PENDING,
   collected,
 };
-export { originColumns, originOf } from "./request-origins.ts";
+export { POSTGRES_REQUEST_ORIGINS_MIGRATION, originColumns, originOf } from "./request-origins.ts";

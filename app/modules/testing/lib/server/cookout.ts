@@ -79,12 +79,14 @@ export type TestCookoutOptions = {
   readonly triggers?: "receiver" | "scripted";
   readonly allowLocalTriggers?: false;
   readonly updateCheck?: false;
+  readonly boardInstalled?: true;
   readonly releaseTrack?: "latest" | "next";
   readonly releaseRegistryUrl?: string;
   readonly runningVersion?: string;
 };
 
 type Setting =
+  | "boardInstalled"
   | "commandCallsPerMinute"
   | "maxIdleExpiry"
   | "noTokenRequestsPerMinute"
@@ -95,6 +97,7 @@ type Setting =
   | "webhookTimeoutSeconds";
 
 const settingNames: readonly (readonly [Setting, string])[] = [
+  ["boardInstalled", "COOKOUT_BOARD_INSTALLED"],
   ["commandCallsPerMinute", "COOKOUT_COMMAND_CALLS_PER_MINUTE"],
   ["maxIdleExpiry", "COOKOUT_MAX_IDLE_EXPIRY"],
   ["noTokenRequestsPerMinute", "COOKOUT_NO_TOKEN_REQUESTS_PER_MINUTE"],
@@ -202,8 +205,10 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
     const { ageLogin, storage } = yield* Effect.provideContext(agedStorageFor(options), services);
     const logs = yield* capturedLogs;
     const env = serverEnv(options);
+    const registry = Context.get(services, ReleaseRegistryFake);
     const boot = Effect.orDie(
       Effect.gen(function* bootServer() {
+        const running = yield* Effect.map(registry.running, (version) => Context.merge(services, version));
         const server = cookoutServer({
           behindFly: Predicate.isNotUndefined(options.flyAppName),
           frameAncestors: options.frameAncestors ?? [],
@@ -214,7 +219,7 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
         return yield* booted(
           server.pipe(
             Layer.provideMerge(storage),
-            Layer.provideMerge(Layer.succeedContext(services)),
+            Layer.provideMerge(Layer.succeedContext(running)),
             Layer.provide(logs.layer),
           ),
         );
@@ -234,7 +239,7 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
       boot,
       logIn,
       logs: logs.lines,
-      registry: Context.get(services, ReleaseRegistryFake),
+      registry,
       triggers: scriptedTriggersIn(services),
     };
   });

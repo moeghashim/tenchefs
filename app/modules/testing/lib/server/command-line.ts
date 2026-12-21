@@ -53,6 +53,7 @@ interface ServeOptions {
   readonly env?: Readonly<Record<string, string>>;
   readonly database?: string;
   readonly port?: number;
+  readonly runnerHost?: NonNullable<ServeLayers["runnerHost"]>;
   readonly storage?: ServeLayers["storage"];
   readonly webFolder?: string;
 }

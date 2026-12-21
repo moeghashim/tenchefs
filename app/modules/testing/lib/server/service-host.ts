@@ -24,6 +24,7 @@ type RunnerHost = NonNullable<ServeLayers["runnerHost"]>;
 
 interface ServiceHost {
   readonly calls: Effect.Effect<readonly string[]>;
+  readonly folder: string;
   readonly env: { readonly COOKOUT_STATE_DIR: string; readonly HOME: string; readonly PATH: string };
   readonly home: string;
   readonly host: RunnerHost;
@@ -73,12 +74,20 @@ function installBeside(options: ServiceHostOptions): string {
   );
 }
 
+const ROOT = 'root="$(dirname "$0")/.."';
+const BOARD_ANSWERS: Readonly<Record<string, string>> = {
+  launchctl: `${ROOT}; case "$1" in bootstrap) cp "$root/installed" "$root/running";; bootout) rm -f "$root/running";; esac 2>/dev/null; true\n`,
+  npm: `${ROOT}; if [ "$1" = install ] && [ "$2" = -g ]; then echo "\${3##*@}" > "$root/installed"; fi\n`,
+  systemctl: `${ROOT}; case "$2" in restart) cp "$root/installed" "$root/running";; stop) rm -f "$root/running";; esac 2>/dev/null; true\n`,
+};
+
 function lingerAnswer(command: string, options: ServiceHostOptions, npmPrefix: string): string {
+  const board = BOARD_ANSWERS[command] ?? "";
   if (command === "npm") {
-    return `if [ "$1" = prefix ]; then echo '${npmPrefix}'; fi\n${installBeside(options)}`;
+    return `if [ "$1" = prefix ]; then echo '${npmPrefix}'; fi\n${installBeside(options)}${board}`;
   }
   if (command !== "loginctl") {
-    return "";
+    return board;
   }
   let linger = "no";
   if (options.linger === true) {
@@ -227,6 +236,7 @@ function serviceHost(options: ServiceHostOptions): Effect.Effect<ServiceHost, ne
     return {
       calls,
       env: { COOKOUT_STATE_DIR: stateFolder, HOME: home, PATH: `${made.bin}:/usr/bin:/bin` },
+      folder: made.root,
       home,
       host,
       npmFolder,
