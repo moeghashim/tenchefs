@@ -1,6 +1,6 @@
 {
   "name": "@ai-hero/cookout",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "description": "A self-hosted, Slack-style board where people and agents share channels and threads.",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,12 @@
 # @ai-hero/cookout
 
+## 0.26.1
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - A wizard and docs for moving the board from Fly to a VPS (#1267) (#1295)
+
 ## 0.26.0
 
 ### Minor Changes
