@@ -418,7 +418,7 @@ interface MessageFields extends WithAttachments {
   /** Names of the identities the text mentions, directly or through a role, each once. */
   readonly mentions: readonly IdentityName[];
   /**
-   * Each role the text mentions (a `RoleName`, or `my-agents`), in order, and whom it reached, sorted by name, kept as
+   * Each role the text mentions (a `RoleName`, `my-agents`, or `here` in a person's reply), in order, and whom it reached, sorted by name, kept as
    * posted: renaming or deleting the role, or changing its members, later changes nothing. Absent when it mentions none.
    */
   readonly roleMentions?: readonly {
@@ -984,7 +984,7 @@ interface NudgeResponse {
 }
 /**
  * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it (when only a role
- * did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
+ * or `@here` did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
  */
 type InboxReason = "followed-thread" | "mention" | "reaction" | "subscribed-channel";
 /** A message the identity hasn't read, with every reason it is there, its channel and its thread's top-level message. */
@@ -1947,7 +1947,7 @@ interface RoleCalls {
   readonly listRoles: () => Promise<ListRolesResponse>;
   /** `GET /v1/roles/:name`, for any identity. A missing role is 404 `role_not_found`. */
   readonly getRole: (name: string) => Promise<RoleResponse>;
-  /** `POST /v1/roles`, admin only (else 403). A name a role or identity has, or `my-agents`, is 409 `role_exists`. */
+  /** `POST /v1/roles`, admin only (else 403). A name a role or identity has, or a reserved one, is 409 `role_exists`. */
   readonly createRole: (request: CreateRoleRequest) => Promise<RoleResponse>;
   /** `PATCH /v1/roles/:name`, admin only: renames it. 404 `role_not_found`, or 409 `role_exists` as for create. */
   readonly renameRole: (name: string, change: RenameRoleRequest) => Promise<RoleResponse>;

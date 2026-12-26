@@ -11,7 +11,7 @@
  * and caret: when the caret sits just after `@` and the start of a name, as
  * `mentionPattern` reads a mention (one space may follow the `@`, as dictation types "@ "), the suggestions are the identities whose
  * names start with it, and the roles whose names do (the board store's roles, and `my-agents`, reaching the logged-in
- * identity's active agents that no agent brought in, #1239), a thread's members first (those `draft` is given,
+ * identity's active agents that no agent brought in, #1239), and in a thread's box `@here`, its followers (#1298), a thread's members first (those `draft` is given,
  * most recent poster first), then the rest by name; a channel's box puts its `channelPosters` first (#666), a replier
  * other than a thread's latest counting as posting just after the thread's starter, as the page has no time for them. `choose` swaps that `@` and prefix for the whole
  * mention and a space (or puts it at the caret if no mention is being typed),
@@ -271,18 +271,18 @@ export function createComposer(options: ComposerOptions): Composer {
   function me(): IdentityName | null {
     return loggedInName(options.boardStore.snapshot());
   }
-  function keptDraft(box: string, sources: Omit<Sources, "channels" | "identities" | "me" | "roles">): Draft {
+  function keptDraft(box: string, sources: Pick<Sources, "inThread" | "members">): Draft {
     const kept = keptText(me(), box);
-    const all = { ...sources, channels: list.channels, identities: list.identities, me, roles: list.roles };
+    const { channels, identities, roles } = list;
+    const all = { ...sources, channels, commands: COMMANDS, identities, me, roles, webhookCommands };
     return storeIn({ key: kept.key, make: () => withAttachments(createDraft(list, all, kept)), stores: drafts });
   }
   list.onChange(readers.notify);
   return {
     ...profileStoresOf({ crop: options.crop, list }),
-    channelDraft: (channel) =>
-      keptDraft(channel, { commands: COMMANDS, members: () => list.posters(channel), webhookCommands }),
+    channelDraft: (channel) => keptDraft(channel, { inThread: false, members: () => list.posters(channel) }),
     channelPosters: list.posters,
-    draft: (key, members) => keptDraft(key, { commands: COMMANDS, members, webhookCommands }),
+    draft: (key, members) => keptDraft(key, { inThread: true, members }),
     identities: identitiesOf({ adminChanges: createAdminChanges(list), deletion, list, readers }),
   };
 }

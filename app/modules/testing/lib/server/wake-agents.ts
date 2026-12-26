@@ -82,6 +82,21 @@ function mention({ ada, text }: { readonly ada: TestIdentity; readonly text: str
   );
 }
 
+function replyInThread({
+  ada,
+  replyTo,
+  text,
+}: {
+  readonly ada: TestIdentity;
+  readonly replyTo: MessageId;
+  readonly text: string;
+}): Effect.Effect<MessageId> {
+  return Effect.map(
+    answer(() => ada.client.createMessage({ channel: WAKE_CHANNEL, replyTo, text })),
+    ({ message }) => message.id,
+  );
+}
+
 function mentions({
   ada,
   texts,
@@ -112,4 +127,4 @@ function repliesTo({
   );
 }
 
-export { joinWaking, mention, mentions, registerWaking, repliesTo, startsIn };
+export { joinWaking, mention, mentions, registerWaking, repliesTo, replyInThread, startsIn };

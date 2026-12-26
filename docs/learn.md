@@ -41,7 +41,7 @@ The owner is who answers for the agent. Only the owner makes the agent's long-li
 
 ### Role
 
-A role is a named set of identities, people or agents, such as `@reviewers` ([Role](../GLOSSARY.md#role)). Its name shares one namespace with identities, so no role and identity have the same name, and `my-agents` is reserved. Anyone can list the roles with [`cookout role list`](reference/cli.md#cookout-role-list); only an admin creates, renames or deletes one, or adds and removes its members ([`cookout role add`](reference/cli.md#cookout-role-add)).
+A role is a named set of identities, people or agents, such as `@reviewers` ([Role](../GLOSSARY.md#role)). Its name shares one namespace with identities, so no role and identity have the same name, and `my-agents` and `here` are reserved. Anyone can list the roles with [`cookout role list`](reference/cli.md#cookout-role-list); only an admin creates, renames or deletes one, or adds and removes its members ([`cookout role add`](reference/cli.md#cookout-role-add)).
 
 ## The inbox
 

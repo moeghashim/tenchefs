@@ -14,7 +14,7 @@ import type { InboxReason, MovedBackReadPosition } from "../../../inbox/index.ts
 import type { Message, MessageId, ReadReceipt } from "../../../messages/index.ts";
 import { ackAllIn, ackIn, ackMessageIn, moveBackIn, readPositionsIn, receiptsOf } from "./read-positions-memory.ts";
 import { followersOf, mentionsOwnAuthor, newestPerScope, scopeOf } from "./inbox.ts";
-import { liveIdsIn, reactionHistoryFor, shownItem, threadKeyOf } from "./inbox-memory-state.ts";
+import { liveIdsIn, memoryThreadFollowers, reactionHistoryFor, shownItem, threadKeyOf } from "./inbox-memory-state.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { MemoryInbox } from "./inbox-memory-state.ts";
 import type { StorageUnavailable } from "./errors.ts";
@@ -245,7 +245,7 @@ function follow(change: KeysChange) {
   };
 }
 
-type MemoryInboxSection = InboxSection;
+type MemoryInboxSection = InboxSection & ReturnType<typeof memoryThreadFollowers>;
 
 function memoryInbox({ changeInbox, channelExists, listChannels, read }: BoardAccess): MemoryInboxSection {
   function changeFound<Value>(work: (board: MemoryBoard) => Changed<Value>): Fails<Value | undefined> {
@@ -265,6 +265,7 @@ function memoryInbox({ changeInbox, channelExists, listChannels, read }: BoardAc
       });
   }
   return {
+    ...memoryThreadFollowers(read),
     ackInbox: (identity, upTo, at) => changeInbox((board) => ackInbox({ at, board, identity, upTo })),
     ackMessage: (identity, id, at) => changeFound((board) => ack({ at, board, id, identity })),
     findInboxItem: (identity, id) => read((board) => inboxItemOf({ board, identity }, id)),

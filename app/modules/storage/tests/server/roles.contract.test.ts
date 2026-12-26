@@ -139,7 +139,7 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): a role can't take an identity's or another role's name, or my-agents",
+  "storage contract ($adapter): a role can't take an identity's or another role's name, my-agents or here",
   ({ layer }) =>
     Effect.gen(function* roleNamespace() {
       const storage = yield* seeded(layer);
@@ -149,9 +149,11 @@ it.effect.each(storageLayers)(
           storage.createRole(newRole("ada")),
           storage.createRole(newRole("proposal-reviewers")),
           storage.createRole(newRole("my-agents")),
+          storage.createRole(newRole("here")),
           storage.renameRole(REVIEWERS, roleName("ada")),
           storage.renameRole(REVIEWERS, roleName("reviewers")),
           storage.renameRole(REVIEWERS, roleName("my-agents")),
+          storage.renameRole(REVIEWERS, roleName("here")),
         ],
         ONE_AT_A_TIME,
       );
@@ -163,7 +165,7 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): an identity can't take a role's name, or my-agents",
+  "storage contract ($adapter): an identity can't take a role's name, my-agents or here",
   ({ layer }) =>
     Effect.gen(function* identityNamespace() {
       const storage = yield* seeded(layer);
@@ -171,12 +173,13 @@ it.effect.each(storageLayers)(
         [
           storage.createIdentity(identity("proposal-reviewers", HUMAN), hashC),
           storage.createIdentity(identity("my-agents", HUMAN), hashC),
+          storage.createIdentity(identity("here", HUMAN), hashC),
         ],
         ONE_AT_A_TIME,
       );
       const people = yield* storage.listIdentities();
 
-      expect(refused).toStrictEqual(["name_taken", "name_taken"]);
+      expect(refused).toStrictEqual(["name_taken", "name_taken", "name_taken"]);
       expect(Arr.map(people, (person) => person.name)).not.toContain("proposal-reviewers");
     }),
 );

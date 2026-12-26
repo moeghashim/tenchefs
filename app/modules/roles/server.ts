@@ -1,7 +1,7 @@
 /**
  * Roles on the backend: the `Roles` service over `Storage`, and the routes that list, get, create, rename and delete
  * roles and add or remove their members. Any identity lists and gets roles; only an admin changes them. Roles and
- * identities share one namespace, and `my-agents` is reserved, which `Storage` checks in the same change that writes.
+ * identities share one namespace, and `my-agents` and `here` are reserved, which `Storage` checks in the same change that writes.
  * Every change is published for the live stream, which sends it to every identity. The routes sit behind the server's
  * token gate.
  */
@@ -107,7 +107,7 @@ export interface RolesService {
   readonly get: (name: string) => Answer;
   /**
    * Makes a role with no members, created by `creator` now. Refuses with 409 `role_exists` when a role or identity has
-   * the name, or it is `my-agents`.
+   * the name, or it is reserved.
    */
   readonly create: (creator: Member, name: RoleName) => Answer;
   /** Renames the role `name` to `to`. Refuses with 404 `role_not_found`, or 409 `role_exists` as `create` does. */

@@ -1,6 +1,6 @@
 import type { Identity, IdentityName, Role } from "../../sdk/index.ts";
+import { hereName, reservedRoleName } from "../../roles/index.ts";
 import { isNoReply } from "../../identities/no-replies.ts";
-import { reservedRoleName } from "../../roles/index.ts";
 
 interface IdentitySuggestion {
   readonly kind: "identity";
@@ -13,20 +13,26 @@ interface RoleSuggestion {
   readonly members: number;
 }
 
-type MentionSuggestion = IdentitySuggestion | RoleSuggestion;
+interface HereSuggestion {
+  readonly kind: "here";
+  readonly name: string;
+}
+
+type MentionSuggestion = HereSuggestion | IdentitySuggestion | RoleSuggestion;
 
 interface Mentionable {
   readonly identities: () => readonly Identity[];
   readonly roles: () => readonly Role[];
   readonly me: () => IdentityName | null;
   readonly members: () => readonly IdentityName[];
+  readonly inThread: boolean;
 }
 
 function nameOf(suggestion: MentionSuggestion): string {
-  if (suggestion.kind === "role") {
-    return suggestion.name;
+  if (suggestion.kind === "identity") {
+    return suggestion.identity.name;
   }
-  return suggestion.identity.name;
+  return suggestion.name;
 }
 
 function byName(first: MentionSuggestion, second: MentionSuggestion): number {
@@ -71,6 +77,13 @@ function rolesOf(sources: Mentionable): readonly RoleSuggestion[] {
   return [...roles, ...myAgents(sources)];
 }
 
+function hereIn({ inThread }: Mentionable): readonly HereSuggestion[] {
+  if (!inThread) {
+    return [];
+  }
+  return [{ kind: "here", name: hereName }];
+}
+
 function membersFirst(
   matches: readonly MentionSuggestion[],
   members: readonly IdentityName[],
@@ -91,8 +104,8 @@ function mentionSuggestionsOf({ prefix, sources }: Typed): readonly MentionSugge
     .identities()
     .filter((identity) => !unmentionable(identity) && startsWithTyped(identity, prefix))
     .map((identity): MentionSuggestion => ({ identity, kind: "identity" }));
-  const roles = rolesOf(sources).filter((role) => role.name.startsWith(prefix));
-  return membersFirst([...identities, ...roles].toSorted(byName), sources.members());
+  const named = [...rolesOf(sources), ...hereIn(sources)].filter(({ name }) => name.startsWith(prefix));
+  return membersFirst([...identities, ...named].toSorted(byName), sources.members());
 }
 
 export { type MentionSuggestion, mentionSuggestionsOf, nameOf, unmentionable };

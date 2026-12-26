@@ -2,8 +2,8 @@ import { Effect, Option, Schema } from "effect";
 import type { Identity, IdentityName } from "../../../identities/index.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
+import { isReservedName } from "../../../roles/index.ts";
 import { nameFitsOwner } from "../../../identities/index.ts";
-import { reservedRoleName } from "../../../roles/index.ts";
 import { unreadable } from "./errors.ts";
 
 type CreateRefusal = "name_taken" | "name_not_owned" | "owner_not_human";
@@ -31,7 +31,7 @@ function ownerOf(identity: Identity): IdentityName {
 }
 
 function nameTaken(identity: Identity, { taken }: Existing): boolean {
-  return taken || identity.name === reservedRoleName;
+  return taken || isReservedName(identity.name);
 }
 
 function createRefusal(identity: Identity, existing: Existing): Option.Option<CreateRefusal> {

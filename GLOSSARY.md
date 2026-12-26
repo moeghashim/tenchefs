@@ -96,12 +96,15 @@ The pending approval a CLI login creates, until a person approves it from a devi
 _Avoid_: device code, auth request
 
 **Mention**:
-An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox, or names a **Role** and puts it in the inbox of each of the role's members (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)). A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0189](https://github.com/mattpocock/cookout-decisions/issues/80); named No-reply by Matt, 2026-12-05, board msg 11572).
-_Avoid_: at channel, at here, channel mention, here mention
+An `@name` in a message's text that names an existing identity and puts the message in that identity's inbox, or names a **Role** and puts it in the inbox of each of the role's members (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)). In a person's reply, **@here** is a Mention too (Matt, 2026-12-25, board msg 15444). A No-reply agent can't be mentioned (Matt, 2026-11-27, [ADR 0189](https://github.com/mattpocock/cookout-decisions/issues/80); named No-reply by Matt, 2026-12-05, board msg 11572).
+_Avoid_: at channel, channel mention
+
+**@here**:
+A **Mention**, in a reply, of every Identity that follows its **Thread** except the author, skipping No-reply and Deactivated ones. It never means everyone in a Channel or everyone online. Only a person's `@here` mentions anyone; an agent's, or one in a top-level message, is plain text (Matt, 2026-12-25 and 2026-12-26, board msgs 15444 and 15468; [decision](https://github.com/mattpocock/cookout-decisions/issues/101)).
 
 **Role**:
 A named set of identities that a message mentions all at once with `@<role>`. Its name shares one namespace with identities (Matt, 2026-12-14, board thread 13783, msgs 13784–13792; [#1231 comment](https://github.com/mattpocock/cookout/issues/1231#issuecomment-7696322317)).
-_Avoid_: team, `@here`, `@everyone`
+_Avoid_: team, `@everyone`
 _Avoid_ (in prose and the UI): group, alias. Code isn't linted for these, since `group` and `alias` are also everyday code words, such as the keymap's groups of keys and effect/cli's `withAlias`.
 
 **No-reply**:

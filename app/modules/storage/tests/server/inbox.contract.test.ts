@@ -247,6 +247,27 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
+  "storage contract ($adapter): a thread's followers, by name, are read from any message in it",
+  ({ layer }) =>
+    Effect.gen(function* threadFollowers() {
+      const storage = yield* storeWithPeople(layer);
+      const parent = yield* appendTo(storage)(newMessage("grill", "parent", BOB));
+      const reply = yield* appendTo(storage)(newMessage("grill", "reply", { ...ANN, replyTo: parent.id }));
+      const other = yield* appendTo(storage)(newMessage("grill", "elsewhere", { author: { name: "cat" } }));
+      const listed = yield* Effect.forEach(
+        [parent.id, reply.id, other.id, messageId(MISSING)],
+        (id) => storage.listThreadFollowers(id),
+        ONE_AT_A_TIME,
+      );
+      yield* storage.unfollowThread(nameOf("bob"), parent.id);
+      const afterUnfollow = yield* storage.listThreadFollowers(parent.id);
+
+      expect(listed).toStrictEqual([["ann", "bob"], ["ann", "bob"], ["cat"], []]);
+      expect(afterUnfollow).toStrictEqual(["ann"]);
+    }),
+);
+
+it.effect.each(storageLayers)(
   "storage contract ($adapter): following, acking or subscribing to what doesn't exist finds nothing",
   ({ layer }) =>
     Effect.gen(function* missingTargets() {
