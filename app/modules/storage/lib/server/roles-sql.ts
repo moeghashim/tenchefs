@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Predicate, Schema } from "effect";
 import type { MemberAdded, NameTaken, RolesSection } from "./roles.ts";
 import type { Role, RoleName } from "../../../roles/index.ts";
-import { isRoleName, reservedRoleName } from "../../../roles/index.ts";
+import { isReservedName, isRoleName } from "../../../roles/index.ts";
 import type { Fails } from "./errors.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
@@ -35,7 +35,7 @@ const NAME_IN_USE = `SELECT 1 AS found FROM roles WHERE name = ?1
   UNION ALL SELECT 1 AS found FROM identities WHERE name = ?1`;
 
 function nameInUse(db: SqlDatabase, name: RoleName): Fails<boolean> {
-  if (name === reservedRoleName) {
+  if (isReservedName(name)) {
     return Effect.succeed(true);
   }
   return Effect.map(db.get(NAME_IN_USE, name), Predicate.isNotUndefined);

@@ -16,12 +16,24 @@ export type RoleName = string & { readonly [brand]: "RoleName" };
 /** The rule every role name follows, for the backend's Schemas: the plain-name rule. */
 export const roleNamePattern = plainNamePattern;
 
-/** The name no role or identity can take: `@my-agents` reaches the author's own agents. */
+/** A name no role or identity can take: `@my-agents` reaches the author's own agents. */
 export const reservedRoleName = "my-agents";
 
+/** A name no role or identity can take: `@here`, in a person's reply, reaches everyone who follows its thread. */
+export const hereName = "here";
+
 /**
- * Whether `value` follows the role-name rule; if so, it is a `RoleName`. The reserved `my-agents` follows it too: the
- * server refuses it when a role or identity is created.
+ * Whether no role or identity can take `name`, because `@<name>` already means something: `my-agents` or `here`.
+ * @param name The name to check.
+ * @returns Whether the name is reserved.
+ */
+export function isReservedName(name: string): boolean {
+  return name === reservedRoleName || name === hereName;
+}
+
+/**
+ * Whether `value` follows the role-name rule; if so, it is a `RoleName`. The reserved names follow it too: the
+ * server refuses them when a role or identity is created.
  * @param value The name to check.
  * @returns Whether `value` is a `RoleName`.
  */
@@ -40,8 +52,8 @@ export interface Role {
 }
 
 /**
- * A role a message mentions (`@<role>` or `@my-agents`), and the identities it reached when the message was posted,
- * sorted by name. Renaming or deleting the role, or changing its members, later changes nothing.
+ * A role a message mentions (`@<role>`, `@my-agents` or `@here`), and the identities it reached when the message was
+ * posted, sorted by name. Renaming or deleting the role, or changing its members, later changes nothing.
  */
 export interface RoleMention {
   readonly role: RoleName;
@@ -108,7 +120,7 @@ export interface RoleCalls {
   readonly listRoles: () => Promise<ListRolesResponse>;
   /** `GET /v1/roles/:name`, for any identity. A missing role is 404 `role_not_found`. */
   readonly getRole: (name: string) => Promise<RoleResponse>;
-  /** `POST /v1/roles`, admin only (else 403). A name a role or identity has, or `my-agents`, is 409 `role_exists`. */
+  /** `POST /v1/roles`, admin only (else 403). A name a role or identity has, or a reserved one, is 409 `role_exists`. */
   readonly createRole: (request: CreateRoleRequest) => Promise<RoleResponse>;
   /** `PATCH /v1/roles/:name`, admin only: renames it. 404 `role_not_found`, or 409 `role_exists` as for create. */
   readonly renameRole: (name: string, change: RenameRoleRequest) => Promise<RoleResponse>;

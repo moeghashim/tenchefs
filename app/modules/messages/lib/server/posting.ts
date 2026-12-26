@@ -179,7 +179,12 @@ function postWith(posting: Posting): (author: Identity, message: PostMessage) =>
         return yield* Effect.fail(unfit.value);
       }
       const { attachments = [], ...rest } = message;
-      const mentioned = yield* mentionsOf({ author, storage: posting.storage, text: rest.text });
+      const mentioned = yield* mentionsOf({
+        author,
+        replyTo: rest.replyTo,
+        storage: posting.storage,
+        text: rest.text,
+      });
       const files = yield* posting.attaching.store({ attachments, text: rest.text });
       const now = yield* DateTime.now;
       const stored = withAttachments(

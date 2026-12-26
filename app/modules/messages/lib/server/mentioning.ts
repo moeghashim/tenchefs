@@ -1,8 +1,9 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import type { Identity, IdentityName } from "../../../identities/index.ts";
+import type { Message, MessageId } from "../../index.ts";
 import type { Storage, StorageUnavailable } from "../../../storage/server.ts";
-import type { Message } from "../../index.ts";
 import type { RoleMention } from "../../../roles/index.ts";
+import { hereName } from "../../../roles/index.ts";
 import { isIdentityName } from "../../../identities/index.ts";
 import { mentionPattern } from "../../index.ts";
 import { roleMentionsIn } from "../../../roles/server.ts";
@@ -16,6 +17,7 @@ interface Asking {
   readonly author: Identity;
   readonly storage: Storage["Service"];
   readonly text: string;
+  readonly replyTo: MessageId | undefined;
 }
 
 function mentionedNames(text: string): readonly string[] {
@@ -38,10 +40,14 @@ function withRoles(direct: readonly IdentityName[], roleMentions: readonly RoleM
   return { mentions: Arr.dedupe([...direct, ...reached]), roleMentions };
 }
 
-function mentionsOf({ author, storage, text }: Asking): Effect.Effect<Mentions, StorageUnavailable> {
+function namesIdentity(name: string): name is IdentityName {
+  return isIdentityName(name) && name !== hereName;
+}
+
+function mentionsOf({ author, replyTo, storage, text }: Asking): Effect.Effect<Mentions, StorageUnavailable> {
   const names = mentionedNames(text);
-  return Effect.map(roleMentionsIn({ author, names, storage }), (roleMentions) =>
-    withRoles(Arr.filter(names, isIdentityName), roleMentions),
+  return Effect.map(roleMentionsIn({ author, names, replyTo, storage }), (roleMentions) =>
+    withRoles(Arr.filter(names, namesIdentity), roleMentions),
   );
 }
 

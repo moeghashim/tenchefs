@@ -18,7 +18,7 @@ it.effect("an @name of an existing identity is a mention, and an unknown one sta
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("@channel and @here mention nobody", () =>
+it.effect("@channel, and @here from an agent, mention nobody", () =>
   Effect.gen(function* noBroadcastMentions() {
     const cookout = yield* TestCookout;
     const agent = yield* cookout.createIdentity("auth-griller");

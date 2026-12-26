@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Order, Predicate } from "effect";
 import type { MemberAdded, NameTaken, RolesSection } from "./roles.ts";
 import type { Role, RoleName } from "../../../roles/index.ts";
-import { isRoleName, reservedRoleName } from "../../../roles/index.ts";
+import { isReservedName, isRoleName } from "../../../roles/index.ts";
 import type { Fails } from "./errors.ts";
 import type { FindIdentity } from "./identity-row.ts";
 import type { IdentitiesSection } from "./identities.ts";
@@ -72,7 +72,7 @@ function roleStore({ findIdentity, state }: MemoryRolesOptions): RoleStore {
     return Effect.andThen(state.ensureOpen, Effect.sync(work));
   }
   function takesName(name: string): boolean {
-    return name === reservedRoleName || (isRoleName(name) && roles.has(name));
+    return isReservedName(name) || (isRoleName(name) && roles.has(name));
   }
   function hasIdentity(name: string): boolean {
     return isIdentityName(name) && Predicate.isNotUndefined(findIdentity(name));

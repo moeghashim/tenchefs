@@ -130,7 +130,15 @@ export {
   fakeSystemdRun,
   stubSystemdRun,
 } from "./lib/server/memory-cap.ts";
-export { joinWaking, mention, mentions, registerWaking, repliesTo, startsIn } from "./lib/server/wake-agents.ts";
+export {
+  joinWaking,
+  mention,
+  mentions,
+  registerWaking,
+  repliesTo,
+  replyInThread,
+  startsIn,
+} from "./lib/server/wake-agents.ts";
 export {
   type ClaudeCodeHome,
   type FakeClaudeSession,

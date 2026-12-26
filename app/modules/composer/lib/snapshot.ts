@@ -47,6 +47,7 @@ interface Sources {
   readonly channels: () => readonly ChannelName[];
   readonly roles: () => readonly Role[];
   readonly me: () => IdentityName | null;
+  readonly inThread: boolean;
 }
 
 const EMPTY = {

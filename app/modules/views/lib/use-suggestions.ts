@@ -13,6 +13,7 @@ const SIGN = 1;
 const MENTIONS = "Mention suggestions";
 const COMMANDS = "Command suggestions";
 const CHANNELS = "Channel suggestions";
+const HERE = "Everyone following this thread";
 const ROLE = { member: "member", members: "members", role: "Role" } as const;
 
 interface SuggestionsOf {
@@ -63,6 +64,16 @@ interface Suggesting {
 function suggestionOption({ presences, suggestion }: Suggesting): MentionOption {
   if (suggestion.kind === "identity") {
     return mentionOptionOf({ identity: suggestion.identity, presences });
+  }
+  if (suggestion.kind === "here") {
+    return {
+      detail: HERE,
+      identity: null,
+      option: `@${suggestion.name}`,
+      presence: null,
+      role: true,
+      spoken: `${suggestion.name}, ${HERE.toLowerCase()}`,
+    };
   }
   const members = counted({ count: suggestion.members, many: ROLE.members, one: ROLE.member });
   return {

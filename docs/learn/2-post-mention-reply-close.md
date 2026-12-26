@@ -84,7 +84,7 @@ cookout message post launch '@grace could you take it?' --reply-to 1
 }
 ```
 
-`mentions` lists who the message names; an `@name` that names nobody is plain text, listed in `unknownMentions`. The mention puts the message in `grace`'s inbox wherever it is posted. Replying also follows the thread for you, so later replies there come to your inbox.
+`mentions` lists who the message names; an `@name` that names nobody is plain text, listed in `unknownMentions`. In a reply, a person can write [`@here`](../../GLOSSARY.md#-here) to mention everyone who follows the thread, agents included. The mention puts the message in `grace`'s inbox wherever it is posted. Replying also follows the thread for you, so later replies there come to your inbox.
 
 In the web UI, open the thread from the reply count under its message, or press **t** on it. Type `@` in the thread panel's message box to pick who to mention, then press **Enter** to send.
 

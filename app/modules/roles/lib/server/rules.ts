@@ -1,5 +1,5 @@
 import { Effect, Option, Predicate } from "effect";
-import { isRoleName, reservedRoleName } from "../../index.ts";
+import { hereName, isRoleName, reservedRoleName } from "../../index.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { RoleName } from "../../index.ts";
@@ -9,11 +9,17 @@ import { isIdentityName } from "../../../identities/index.ts";
 const CONFLICT = 409;
 const NOT_FOUND = 404;
 
+const RESERVED_FOR: ReadonlyMap<string, string> = new Map([
+  [reservedRoleName, "reaches the author's own agents"],
+  [hereName, "in a reply reaches everyone who follows its thread"],
+]);
+
 function roleExists(name: string): Refusal {
-  if (name === reservedRoleName) {
+  const reservedFor = RESERVED_FOR.get(name);
+  if (Predicate.isNotUndefined(reservedFor)) {
     return {
       code: "role_exists",
-      message: `The name ${name} is reserved: @${name} reaches the author's own agents.`,
+      message: `The name ${name} is reserved: @${name} ${reservedFor}.`,
       status: CONFLICT,
     };
   }

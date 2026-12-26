@@ -57,7 +57,7 @@ export interface MessageFields extends WithAttachments {
   /** Names of the identities the text mentions, directly or through a role, each once. */
   readonly mentions: readonly IdentityName[];
   /**
-   * Each role the text mentions (a `RoleName`, or `my-agents`), in order, and whom it reached, sorted by name, kept as
+   * Each role the text mentions (a `RoleName`, `my-agents`, or `here` in a person's reply), in order, and whom it reached, sorted by name, kept as
    * posted: renaming or deleting the role, or changing its members, later changes nothing. Absent when it mentions none.
    */
   readonly roleMentions?: readonly { readonly role: string; readonly reached: readonly IdentityName[] }[];
@@ -154,7 +154,7 @@ export interface MessageResponse {
 /**
  * The names `@`-mentioned in a message's text, matched all at once: a name follows an `@` that is not straight after a
  * letter, digit, `.`, `-` or `@` (so an email address mentions nobody), and may be namespaced, as `@matt/triage-agent`.
- * `@channel` and `@here` are names like any other.
+ * `@channel` is a name like any other; what `@here` mentions is worked out when the message is posted.
  */
 export const mentionPattern = /(?<=(?<![\w.@-])@)[a-z0-9-]+(?:\/[a-z0-9-]+)?/gu;
 

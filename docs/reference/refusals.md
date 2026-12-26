@@ -294,7 +294,7 @@ Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 Status 409.
 
-`POST /v1/roles` or `PATCH /v1/roles/:name` named a Role that already exists, an Identity's name (Roles and Identities share one namespace), or `my-agents`, which is reserved.
+`POST /v1/roles` or `PATCH /v1/roles/:name` named a Role that already exists, an Identity's name (Roles and Identities share one namespace), or `my-agents` or `here`, which are reserved.
 
 Choose another name. See the Roles with [`cookout role list`](cli.md#cookout-role-list).
 

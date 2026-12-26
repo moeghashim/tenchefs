@@ -120,7 +120,7 @@ it.effect("a person or an agent who isn't an admin gets 403 changing a role, but
 );
 
 it.effect(
-  "a name a role or identity has, or my-agents, is 409 role_exists for a role and identity_exists for an identity",
+  "a name a role or identity has, my-agents or here, is 409 role_exists for a role and identity_exists for an identity",
   () =>
     Effect.gen(function* sharedNamespace() {
       const cookout = yield* TestCookout;
@@ -132,6 +132,7 @@ it.effect(
           refusal(() => cookout.client.createRole({ name: "ada" })),
           refusal(() => cookout.client.createRole({ name: "reviewers" })),
           refusal(() => cookout.client.createRole({ name: "my-agents" })),
+          refusal(() => cookout.client.createRole({ name: "here" })),
           refusal(() => cookout.client.renameRole("proposal-reviewers", { name: "ada" })),
           refusal(() => cookout.client.renameRole("proposal-reviewers", { name: "my-agents" })),
         ],
@@ -141,12 +142,14 @@ it.effect(
         [
           refusal(() => cookout.client.createIdentity({ kind: "human", name: "proposal-reviewers" })),
           refusal(() => cookout.client.createIdentity({ kind: "human", name: "my-agents" })),
+          refusal(() => cookout.client.createIdentity({ kind: "human", name: "here" })),
         ],
         ONE_AT_A_TIME,
       );
 
-      expect(roles).toMatchObject(Array.from({ length: 5 }, () => ({ code: "role_exists", status: CONFLICT })));
+      expect(roles).toMatchObject(Array.from({ length: 6 }, () => ({ code: "role_exists", status: CONFLICT })));
       expect(identities).toMatchObject([
+        { code: "identity_exists", status: CONFLICT },
         { code: "identity_exists", status: CONFLICT },
         { code: "identity_exists", status: CONFLICT },
       ]);

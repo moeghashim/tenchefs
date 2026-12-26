@@ -89,7 +89,7 @@ export const nudgeErrorCodes = ["nudge_not_found"] as const;
 
 /**
  * Why an item is in the inbox: a reply in a thread the identity follows, a message that mentions it (when only a role
- * did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
+ * or `@here` did, `via` names it), another identity's reaction on its own message, or a top-level message in a subscribed channel.
  */
 export type InboxReason = "followed-thread" | "mention" | "reaction" | "subscribed-channel";
 

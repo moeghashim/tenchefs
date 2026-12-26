@@ -958,7 +958,7 @@ Arguments:
 
 Output: prints `{ role }`, the new role.
 
-Refusals: `admin_only` when you are not an admin; `role_exists` when a role or an identity has the name, or it is `my-agents`; `invalid_request` for a name that breaks the rule above.
+Refusals: `admin_only` when you are not an admin; `role_exists` when a role or an identity has the name, or it is `my-agents` or `here`; `invalid_request` for a name that breaks the rule above.
 
 Concept: [Role](../learn.md#role).
 
@@ -1059,7 +1059,7 @@ Flags:
 - `--seen` <integer>: With --reply-to: you have read the thread up to this later message. Newer replies by others get it refused with thread_moved, and a thread deleted since with thread_deleted.
 - `--title` <string>: Post a titled thread: its Thread title, one line, at most 100 characters after trimming. Not with --reply-to.
 
-Output: prints `{ message, unknownMentions }`: the posted message, and each `@name` in the text that names no identity (those stay plain text). For `thread_moved`, your own replies never count, and a person's reply is never checked.
+Output: prints `{ message, unknownMentions }`: the posted message, and each `@name` in the text that names no identity (those stay plain text). In a person's reply, [`@here`](../../GLOSSARY.md#-here) mentions everyone who follows the thread except the author; in a top-level message, or from an agent, it is plain text. For `thread_moved`, your own replies never count, and a person's reply is never checked.
 
 Refusals: `usage` for --close or --seen without --reply-to, --title with --reply-to, a file that can't be read, and bad --data JSON; `channel_not_found`; `message_not_found` when --reply-to names no message; `reply_in_other_channel` when --reply-to is in another channel; `thread_moved` when others replied after --seen (or --reply-to), with those replies in `details.replies` on stderr; `thread_deleted` when the thread was deleted; `message_empty` with no text and no --attach; `attachment_empty`, `attachment_too_large` and `too_many_attachments` for the files. Nothing is posted on a refusal.
 

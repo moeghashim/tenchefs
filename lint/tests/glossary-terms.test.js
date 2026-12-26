@@ -16,8 +16,8 @@ ruleTester.run("glossary-terms", rule, {
       options,
     },
     {
-      code: "const at_here_mention = 1;",
-      errors: [{ data: { name: "at_here_mention", term: "at here" }, messageId: "avoided" }],
+      code: "const at_channel_mention = 1;",
+      errors: [{ data: { name: "at_channel_mention", term: "at channel" }, messageId: "avoided" }],
       options,
     },
   ],

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
 import type { Message, MessageId, Reaction, ReadReceipt, Reply, TopLevelMessage } from "../../../messages/index.ts";
 import type { NewReaction, ReactionKey, ReactionsSection } from "./reactions.ts";
 import { counted, threadIdOf } from "./messages.ts";
@@ -6,6 +6,8 @@ import type { IdentityName } from "../../../identities/index.ts";
 import type { InboxReason } from "../../../inbox/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import type { StoredHistoryItem } from "./inbox.ts";
+import type { ThreadFollowersSection } from "./thread-followers.ts";
+import { isIdentityName } from "../../../identities/index.ts";
 import { sortedReactions } from "./reactions.ts";
 
 interface MemoryInbox {
@@ -209,13 +211,40 @@ interface ThreadKey {
   readonly thread: MessageId;
 }
 
+function threadKeyEndOf(thread: MessageId): string {
+  return ` thread ${String(thread)}`;
+}
+
 function threadKeyOf({ identity, thread }: ThreadKey): string {
-  return `${identity} thread ${String(thread)}`;
+  return `${identity}${threadKeyEndOf(thread)}`;
+}
+
+function followersIn({ follows }: MemoryInbox): (message: Message) => readonly IdentityName[] {
+  return (message) => {
+    const end = threadKeyEndOf(threadIdOf(message));
+    const names = Arr.map(Arr.filter([...follows], Str.endsWith(end)), Str.replace(end, ""));
+    return Arr.sort(Arr.filter(names, isIdentityName), Order.String);
+  };
+}
+
+function memoryThreadFollowers(
+  read: <Value>(work: (board: MemoryBoard) => Value) => Fails<Value>,
+): ThreadFollowersSection {
+  return {
+    listThreadFollowers: (id) =>
+      read(({ inbox, messages }) =>
+        Arr.findFirst(messages, (message) => message.id === id).pipe(
+          Option.map(followersIn(inbox)),
+          Option.getOrElse(Arr.empty),
+        ),
+      ),
+  };
 }
 
 export {
   EMPTY_INBOX,
   liveIdsIn,
+  memoryThreadFollowers,
   type MemoryInbox,
   memoryReactions,
   reactionHistoryFor,
