@@ -108,6 +108,8 @@ type StoredPage = Omit<ListMessagesResponse, "cursor" | "receipts">;
 
 type StoredThread = Omit<ThreadResponse, "following" | "receipts">;
 
+type StoredThreadSummary = Pick<TopLevelMessage, "channel" | "closedAt" | "id" | "text" | "title">;
+
 interface ThreadStateChange {
   readonly changed: boolean;
   readonly parent: TopLevelMessage;
@@ -122,6 +124,7 @@ interface MessagesSection extends OpenThreadsSection, SearchSection, Attachments
   readonly appendMessage: (message: NewMessage) => Fails<AppendMessageResult>;
   readonly listChannelMessages: (channel: ChannelName, page: ChannelPageRequest) => Fails<StoredPage | undefined>;
   readonly getThread: (id: MessageId) => Fails<StoredThread | undefined>;
+  readonly getThreadSummary: (id: MessageId) => Fails<StoredThreadSummary | undefined>;
   readonly latestMessageId: Effect.Effect<MessageId | undefined, StorageUnavailable>;
   readonly closeThread: (id: MessageId, closing: Closing) => Fails<ThreadStateChange | undefined>;
   readonly reopenThread: (id: MessageId, reopenedAt: IsoTime) => Fails<ThreadStateChange | undefined>;
@@ -242,6 +245,7 @@ export {
   type ReplyTarget,
   type StoredPage,
   type StoredThread,
+  type StoredThreadSummary,
   type ThreadStateChange,
   type Titling,
   asMessageId,
@@ -255,4 +259,4 @@ export {
   withKnownMentions,
 };
 
-export { attachmentIn } from "./attachments.ts";
+export { attachmentIn, storedAttachmentsIn } from "./attachments.ts";

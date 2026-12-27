@@ -1,10 +1,19 @@
-import type { ChannelName, Message, MessageId, ReadReceipt, Reply, TopLevelMessage } from "../../sdk/index.ts";
+import type {
+  ChannelName,
+  Message,
+  MessageId,
+  ReadReceipt,
+  Reply,
+  ThreadSummary,
+  TopLevelMessage,
+} from "../../sdk/index.ts";
 import type { Failure, PostState } from "./failure.ts";
 import type { PageLoaded, ReadState, ThreadLoaded } from "./message-states.ts";
 import type { CallState } from "./webhook-command-call.ts";
 import type { MessagesHeld } from "./messages-table.ts";
 import type { ThreadPlace } from "./threads-part.ts";
 import { heldTopLevel } from "./messages-table.ts";
+import { summaryIn } from "./thread-summary-events.ts";
 import { threadKey } from "./threads-part.ts";
 
 const LOADING = { status: "loading" } as const;
@@ -126,4 +135,8 @@ function threadMessages(place: ThreadPlace): (held: MessagesHeld) => ThreadMessa
   };
 }
 
-export { type ChannelMessagesState, type ThreadMessagesState, channelMessages, threadMessages };
+function threadSummary(id: MessageId): (held: MessagesHeld) => ThreadSummary | null {
+  return (held) => summaryIn({ held, id });
+}
+
+export { type ChannelMessagesState, type ThreadMessagesState, channelMessages, threadMessages, threadSummary };

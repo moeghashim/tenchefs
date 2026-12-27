@@ -17,7 +17,14 @@ const EXIT_SUCCESS = 0;
 const SHARED_FILE = 0o644;
 const OPEN_FOLDER = 0o755;
 const WINDOWS_FOLDER = 0o777;
-const WINDOWS_HOST = { cookout: [], osRelease: "", platform: "win32", uid: 0, wslConf: "" } as const;
+const WINDOWS_HOST = {
+  boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
+  cookout: [],
+  osRelease: "",
+  platform: "win32",
+  uid: 0,
+  wslConf: "",
+} as const;
 const unsafe = { exitCode: EXIT_FAILURE, stderrJson: { error: { code: "agent_session_state_unsafe" } } };
 const OWNER_ONLY = "600";
 const OCTAL = 8;

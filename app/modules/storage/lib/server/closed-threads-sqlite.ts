@@ -6,12 +6,13 @@ import type { MessageReader } from "./inbox-sqlite.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import { sqlOpenThreads } from "./open-threads-sqlite.ts";
+import { sqlThreadSummaries } from "./thread-summaries.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 
 type ClosedThreadsSection = Pick<
   MessagesSection,
-  "closeThread" | "reopenThread" | "listOpenThreads" | "setThreadTitle" | "clearThreadTitle"
+  "closeThread" | "reopenThread" | "getThreadSummary" | "listOpenThreads" | "setThreadTitle" | "clearThreadTitle"
 >;
 
 interface ClosedThreadsOptions {
@@ -85,6 +86,7 @@ function sqlClosedThreads(options: ClosedThreadsOptions): ClosedThreadsSection {
   const { db } = options;
   return {
     ...sqlOpenThreads(options),
+    ...sqlThreadSummaries(db),
     clearThreadTitle: (id) => changeThread(options, id, (parent) => db.get(CLEAR_TITLE, parent)),
     closeThread: (id, { closedAt, closedBy }) =>
       changeThread(options, id, (parent) => db.get(CLOSE, closedAt, closedBy, parent)),

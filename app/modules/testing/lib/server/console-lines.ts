@@ -1,6 +1,5 @@
-import { Array as Arr, Deferred, Effect, Option, Schema } from "effect";
-import type { Console } from "effect";
-import { TestConsole } from "effect/testing";
+import { Array as Arr, Console, Deferred, Effect, Option, Schedule, Schema, String as Str } from "effect";
+import { TestClock, TestConsole } from "effect/testing";
 import { firstAdminName } from "../../../identities/index.ts";
 import { parseLine } from "./cli.ts";
 import { sessionFromLoginLink } from "../../../../../scripts/lib/login-link-session.ts";
@@ -14,6 +13,27 @@ interface Watched<During> {
 
 function textOf(lines: readonly unknown[]): string {
   return Arr.join(Arr.map(lines, String), "\n");
+}
+
+const PRINTED_EVERY = "2 millis";
+
+function linesOnce(printed: Effect.Effect<readonly unknown[]>): (text: string) => Effect.Effect<readonly string[]> {
+  return (text) =>
+    printed.pipe(
+      Effect.map((lines) => Arr.filter(Arr.map(lines, String), Str.includes(text))),
+      Effect.repeat({ schedule: Schedule.spaced(PRINTED_EVERY), until: Arr.isReadonlyArrayNonEmpty }),
+      TestClock.withLive,
+    );
+}
+
+function linesLogged<Failure, Services>(
+  effect: Effect.Effect<void, Failure, Services>,
+): Effect.Effect<readonly unknown[], Failure, Services> {
+  return Effect.gen(function* captureLogged() {
+    const console = yield* TestConsole.make;
+    yield* Effect.provideService(effect, Console.Console, console);
+    return yield* console.logLines;
+  });
 }
 
 interface SignallingConsole {
@@ -84,5 +104,5 @@ function setupLinkSession({ lines, url }: Printed): Effect.Effect<string> {
   });
 }
 
-export { type Watched, setupLinkSession, signallingConsole, textOf, watched };
+export { type Watched, linesLogged, linesOnce, setupLinkSession, signallingConsole, textOf, watched };
 export { parseLine } from "./cli.ts";

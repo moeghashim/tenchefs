@@ -32,6 +32,7 @@ import type { CallFailure } from "./adapters/call-failure.ts";
 import type { CommandFailed } from "./output.ts";
 import type { RunnerHost } from "./host.ts";
 import type { SecretsCipher } from "../../../secrets/server.ts";
+import { missingAssetsWarned } from "../../../asset-store/server.ts";
 import { refused } from "./output.ts";
 import { secretsCipher } from "../../../secrets/server.ts";
 
@@ -149,6 +150,12 @@ const frameAncestorsOrRefuse: Effect.Effect<readonly string[], CommandFailed> = 
   (value) => Effect.fromOption(frameAncestorsOf(value)),
 ).pipe(Effect.catchTags({ ConfigError: refusedBadAncestors, NoSuchElementError: refusedBadAncestors }));
 
+function assetStoreChecked({ redact }: ServedStorage): Effect.Effect<void, never, AssetStore | Storage> {
+  return Effect.catchTag(missingAssetsWarned, "StorageUnavailable", ({ message }: { readonly message: string }) =>
+    Effect.logWarning(`The asset store couldn't be checked for missing attachments and avatars: ${redact(message)}`),
+  );
+}
+
 interface ServeLayers {
   readonly runnerHost?: RunnerHost;
   readonly storage: ServeStorage;
@@ -156,6 +163,13 @@ interface ServeLayers {
   readonly webFolder?: string;
 }
 
-export { chosenAssetStore, frameAncestorsOrRefuse, otherSecretsKey, secretsCipherOrRefuse, servedStorage };
+export {
+  assetStoreChecked,
+  chosenAssetStore,
+  frameAncestorsOrRefuse,
+  otherSecretsKey,
+  secretsCipherOrRefuse,
+  servedStorage,
+};
 export { secretsSealed } from "../../../storage/server.ts";
 export type { ServeLayers, ServedStorage };

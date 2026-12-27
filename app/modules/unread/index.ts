@@ -86,7 +86,9 @@
  * 5 s, the "Marked as read" note. `markUnread` (also the note's Undo) marks
  * the conversation unread from its first message that was unread when the
  * reader started, or from its newest if none was, and holds the read rule off
- * (`held`) until the reader starts afresh. Time passes on the `Clock` it is
+ * (`held`) until the reader starts afresh; so does `markUnread` or `menu.markUnread` on any message the reader
+ * `shows`, from its menu, its keys or Alt-click, which the reader hears through `onMarkUnread` before the call is sent,
+ * so a count already running can't read the message again (#1312). Time passes on the `Clock` it is
  * made with: `browserReadingTools()` are `browserClock` and the document's focus,
  * and tests bring a clock they move on by hand.
  */
@@ -106,6 +108,7 @@ import type { ChannelName, MessageId } from "../sdk/index.ts";
 import type { NewLine, WithNewLines } from "./lib/new-lines.ts";
 import { inboxMovesBack, inboxNewLine } from "../board/index.ts";
 import type { ReadInPlace } from "./lib/read-in-place.ts";
+import { createMarkingUnread } from "./lib/marking-unread.ts";
 import { createReadInPlace } from "./lib/read-in-place.ts";
 import { inboxStoresOf } from "./lib/inbox-stores.ts";
 import { withNewLines } from "./lib/new-lines.ts";
@@ -137,6 +140,8 @@ export interface Unread {
   readonly markChannel: MarkChannel;
   /** Marks a message, and everything after it in its thread or channel, unread again; a refusal shows as `menu.refusal`. */
   readonly markUnread: (messageId: MessageId) => void;
+  /** Calls `listener` with each message this page marks unread, before the call is sent, until the returned function is called. */
+  readonly onMarkUnread: (listener: (messageId: MessageId) => void) => () => void;
   /** What a message's actions menu needs: Mark unread, and why the last one was refused. An external store of its own. */
   readonly menu: MessageMenu;
   /** Every offline alert of the caller's, read or not, newest first, and marking one read: an external store of its own. */
@@ -182,6 +187,7 @@ export function createUnread(options: UnreadOptions): Unread {
   const { boardStore } = options;
   const stores = inboxStoresOf(boardStore);
   const calls = boardStore.inboxCalls;
+  const { markUnread, onMarkUnread } = createMarkingUnread(calls.markUnread);
   return withNewLines<Omit<Unread, "newLine" | "selection">>({
     agentJoinRequests: stores.agentJoinRequests,
     alerts: stores.alerts,
@@ -193,10 +199,11 @@ export function createUnread(options: UnreadOptions): Unread {
     markAllRead: calls.markAllRead,
     markChannel: stores.markChannel,
     markChannelRead: calls.markChannelRead,
-    markUnread: calls.markUnread,
-    menu: stores.menu,
+    markUnread,
+    menu: { ...stores.menu, markUnread },
     movesBack: (channel, thread) => inboxMovesBack({ channel, state: boardStore.snapshot(), thread }),
     nudges: stores.nudges,
+    onMarkUnread,
     readInPlace: createReadInPlace(),
     snapshot: stores.inbox.snapshot,
     subscribe: stores.inbox.subscribe,

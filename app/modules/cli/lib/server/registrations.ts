@@ -2,6 +2,7 @@ import type { AgentSessionStateFailure, AgentSessionStateFile, AgentSessionState
 import { Array as Arr, Effect, FileSystem, Function, Option, Path, Predicate, Schema, String as Str } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import type { HarnessSession, HarnessSessionId } from "../../../config/index.ts";
+import { SESSION_ID_PLACEHOLDER, claudeCodeWakeCommand } from "./default-wake-command.ts";
 import { identityNamePattern, isIdentityName } from "../../../identities/index.ts";
 import { joinPlace, toFailure } from "./adapters/sdk.ts";
 import { baseUrlOf } from "../../../http/client.ts";
@@ -10,17 +11,11 @@ import { filesBeside } from "./agent-session-state.ts";
 import { notJoined } from "./adapters/call-failure.ts";
 import { pathVariable } from "../../../config/server.ts";
 
-const SESSION_ID_PLACEHOLDER = "{session-id}";
 const REGISTRATION_SUFFIX = ".registration.json";
 const RUNNER_SUFFIX = ".runner.json";
 const DROPPED_SUFFIX = ".dropped.json";
 const PRETTY = 2;
 const NOTHING = {};
-
-const noWakeCommand: CallFailure = {
-  code: "usage",
-  message: `Give the wake command after --, such as: cookout runner register -- claude -p --resume ${SESSION_ID_PLACEHOLDER}`,
-};
 
 const RegistrationSchema = Schema.Struct({
   agent: Schema.String.check(Schema.isPattern(identityNamePattern).abort()).pipe(Schema.refine(isIdentityName)),
@@ -74,6 +69,10 @@ function registrationFor({
   });
 }
 
+function saveRegistration({ file, registration }: RegisteredSession): Effect.Effect<void, AgentSessionStateFailure> {
+  return Effect.flatMap(Effect.orDie(encodeRegistration(registration)), file.beside(REGISTRATION_SUFFIX).write);
+}
+
 function register({
   file,
   place,
@@ -87,28 +86,24 @@ function register({
     }
     const { identity, url } = stored.value;
     const registration = yield* registrationFor({ agent: identity, harness, sessionId, url, wake });
-    const text = yield* Effect.orDie(encodeRegistration(registration));
-    yield* file.beside(REGISTRATION_SUFFIX).write(text);
+    yield* saveRegistration({ file, registration });
     yield* file.beside(DROPPED_SUFFIX).remove;
     return registration;
   });
 }
 
-function wakeOf(words: readonly string[]): Effect.Effect<Wake, CallFailure> {
-  if (!Arr.isReadonlyArrayNonEmpty(words)) {
-    return Effect.fail(noWakeCommand);
-  }
-  return Effect.succeed({ command: words });
+function wakeOf(words: readonly string[]): Wake {
+  return {
+    command: Option.getOrElse(Option.liftPredicate(words, Arr.isReadonlyArrayNonEmpty), () => claudeCodeWakeCommand),
+  };
 }
 
 function registerHere(words: readonly string[]): Effect.Effect<Registration, CallFailure, AgentSessionStateNeeds> {
-  return Effect.flatMap(wakeOf(words), (wake) =>
-    Effect.flatMap(joinPlace, ({ file, place }) =>
-      Option.match(file, {
-        onNone: () => Effect.fail(notJoined),
-        onSome: (found) => register({ file: found, place, wake }),
-      }),
-    ),
+  return Effect.flatMap(joinPlace, ({ file, place }) =>
+    Option.match(file, {
+      onNone: () => Effect.fail(notJoined),
+      onSome: (found) => register({ file: found, place, wake: wakeOf(words) }),
+    }),
   );
 }
 
@@ -191,7 +186,6 @@ export {
   DROPPED_SUFFIX,
   REGISTRATION_SUFFIX,
   RUNNER_SUFFIX,
-  SESSION_ID_PLACEHOLDER,
   forgetRegistration,
   latestRegistration,
   opened,
@@ -199,6 +193,7 @@ export {
   registerHere,
   registeredSessions,
   registrationsFound,
+  saveRegistration,
   unregister,
   wakeOf,
 };

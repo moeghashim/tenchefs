@@ -43,7 +43,6 @@ function joinedBrigid(wake: readonly string[]): Effect.Effect<JoinedBrigid, neve
 it.effect.each([
   { args: ["join", "--as", "brigid", "--", "claude"], how: "a wake command without --wake" },
   { args: ["join", "--as", "brigid", "--print-env", "--wake", "--", "claude"], how: "--wake with --print-env" },
-  { args: ["runner", "register"], how: "runner register with no wake command" },
   {
     args: ["runner", "start", "--wake-run-memory", "lots"],
     how: "runner start with a --wake-run-memory that isn't a size",

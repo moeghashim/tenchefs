@@ -18,6 +18,7 @@ import type { StorageUnavailable } from "./errors.ts";
 import { activityPage } from "./thread-activity.ts";
 import { memorySearch } from "./search-memory.ts";
 import { reopened } from "../../../messages/index.ts";
+import { summaryOf } from "./thread-summaries.ts";
 
 interface MemoryThreads {
   readonly messages: readonly Message[];
@@ -62,7 +63,13 @@ interface ChangedBy {
 
 type ThreadsSection = Pick<
   MessagesSection,
-  "closeThread" | "reopenThread" | "listOpenThreads" | "searchMessages" | "setThreadTitle" | "clearThreadTitle"
+  | "closeThread"
+  | "reopenThread"
+  | "getThreadSummary"
+  | "listOpenThreads"
+  | "searchMessages"
+  | "setThreadTitle"
+  | "clearThreadTitle"
 >;
 
 function findMessage({ id, messages }: Finding): Option.Option<Message> {
@@ -231,6 +238,8 @@ function memoryThreads({ change, read }: ThreadsOn): ThreadsSection {
     ...memorySearch((work) => read((data) => work(data.messages))),
     clearThreadTitle: (id) => change(changedThread(id, untitling)),
     closeThread: (id, closed) => change(changedThread(id, closing(closed))),
+    getThreadSummary: (id) =>
+      read(({ messages }) => Option.getOrUndefined(Option.map(parentOf(messages, id), summaryOf))),
     listOpenThreads: (identity, page) => read((data) => openThreadsIn(data, identity, page)),
     reopenThread: (id, at) => change((data) => reopenAt(data, { at, id })),
     setThreadTitle: (id, titled) => change(changedThread(id, titling(titled))),

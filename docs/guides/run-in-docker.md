@@ -76,6 +76,22 @@ docker volume rm cookout-data
 
 If you are ever logged out everywhere, [Get back in as an admin](get-back-in-as-an-admin.md#on-fly-render-and-docker).
 
+## Check that no attachments are missing
+
+The database and the attachments both live under `/data`. If a container starts with the database but without its attachments, such as on Postgres with no volume, the board still starts, and logs one warning with how many are missing. Look for it after you change how the container runs:
+
+```sh
+docker logs cookout 2>&1 | grep "asset store"
+```
+
+No output means nothing is missing. If something is, bring back the volume or the bucket that holds the attachments, and start the container on it. As an admin, with the CLI [logged in](../reference/cli.md#cookout-login) to the board, list what is missing, and what is stored that nothing names:
+
+```sh
+cookout asset-store check
+```
+
+[`cookout asset-store usage`](../reference/cli.md#cookout-asset-store-usage) shows how much space the attachments and avatars take, by channel, and the largest attachments. Neither command changes anything.
+
 ## Update to a newer version
 
 The repo's Dockerfile names the newest release once that release is out. Pull it, build the image again, and start a new container on the same volume with the same key:

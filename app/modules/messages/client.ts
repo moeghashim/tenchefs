@@ -100,6 +100,27 @@ export interface ClosedThreadCalls {
   readonly setThreadTitle: (messageId: MessageId, title: string) => Promise<TopLevelMessageResponse>;
 }
 
+/** `GET /v1/messages/:id/thread/summary`: the thread holding the message, without its replies. */
+export const threadSummaryPath = "/v1/messages/:id/thread/summary";
+
+/** What a link to a thread shows of it: fields of its top-level message, with no replies and no counts of them. */
+export type ThreadSummary = Pick<TopLevelMessage, "channel" | "closedAt" | "id" | "text" | "title">;
+
+/** The answer to reading a thread's summary. */
+export interface ThreadSummaryResponse {
+  readonly thread: ThreadSummary;
+}
+
+/** Reading a thread's summary. */
+export interface ThreadSummaryCalls {
+  /**
+   * `GET /v1/messages/:id/thread/summary`: the ID, channel and text of the top-level message of the thread holding the
+   * message (any message in it), its `title` while titled and `closedAt` while closed. It never reads the replies:
+   * `getThread` does. A message `getThread` refuses is refused here the same way, 404 `message_not_found`.
+   */
+  readonly getThreadSummary: (messageId: MessageId) => Promise<ThreadSummaryResponse>;
+}
+
 /** The query of an Open threads page. With no `cursor`, the page starts at the stalest open thread. */
 export interface ListOpenThreadsQuery {
   /** Every open thread on the board, not only the ones involving the caller. */

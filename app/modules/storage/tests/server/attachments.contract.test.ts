@@ -92,3 +92,32 @@ it.effect.each(storageLayers)(
       });
     }),
 );
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): the attachments of kept and of deleted messages are listed apart, a deleted channel's among the kept",
+  ({ layer }) =>
+    Effect.gen(function* attachmentsListed() {
+      const { storage } = yield* openStore(layer);
+      yield* Effect.all([storage.createChannel(channel("grill")), storage.createChannel(channel("lounge"))], ONE);
+      const gone = yield* appendTo(storage)({ ...newMessage("lounge", "gone"), attachments: [photo] });
+      const hidden = yield* appendTo(storage)({ ...newMessage("grill", "hidden"), attachments: [notes] });
+      const live = yield* appendTo(storage)({ ...newMessage("lounge", "live"), attachments: [kept] });
+      yield* Effect.andThen(
+        storage.deleteMessage(gone.id, { deletedAt: fixtureTime, deletedBy: gone.author.name }),
+        storage.deleteChannel(channel("grill").name, fixtureTime),
+      );
+      const [deleted, remaining] = yield* Effect.forEach(
+        ["deleted", "kept"] as const,
+        storage.listStoredAttachments,
+        ONE,
+      );
+
+      expect(deleted).toStrictEqual([
+        { channel: "lounge", id: photo.id, message: gone.id, name: photo.name, size: PHOTO_SIZE },
+      ]);
+      expect(remaining).toStrictEqual([
+        { channel: "grill", id: notes.id, message: hidden.id, name: notes.name, size: NOTES_SIZE },
+        { channel: "lounge", id: kept.id, message: live.id, name: kept.name, size: NOTES_SIZE },
+      ]);
+    }),
+);

@@ -887,6 +887,18 @@ Answer: `{ parent, replies, receipts }`. `receipts` holds the Read receipts of t
 
 Refusals: 404 [`message_not_found`](refusals.md#message_not_found) when there is no such Message, or its Thread was deleted.
 
+### `GET /v1/messages/:id/thread/summary`
+
+Reads what a link to the Thread holding the Message shows of it, such as a [Shortlink](../../GLOSSARY.md#shortlink)'s chip, without reading its Replies.
+
+Who may: any Identity.
+
+Body: none.
+
+Answer: `{ thread }`: the `id`, `channel` and `text` of the Thread's top-level Message, its `title` while it has a Thread title, and `closedAt` while it is closed.
+
+Refusals: 404 [`message_not_found`](refusals.md#message_not_found) when there is no such Message, or its Thread was deleted.
+
 ### `PUT /v1/messages/:id/reactions/:reaction`
 
 Leaves the caller's Reaction, `thumbs_up` or `thumbs_down`, on a Message; one already there stays as it is. The Message's author gets an Inbox item for it, unless the author is the caller or Deactivated.
@@ -1521,6 +1533,30 @@ Body: none.
 Answer: the bytes, not JSON. A PNG, JPEG, GIF or WebP image, judged by its first bytes, is served inline as that type; anything else as application/octet-stream with `Content-Disposition: attachment`. Every answer carries `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and a private `Cache-Control`.
 
 Refusals: 404 [`attachment_not_found`](refusals.md#attachment_not_found) when no Attachment has that ID.
+
+### `GET /v1/asset-store/check`
+
+Compares the database with the asset store, and changes nothing.
+
+Who may: an Admin.
+
+Body: none.
+
+Answer: `{ missing, unreferenced }`, each with a `count` of all its entries. `missing` is what the database names and the asset store doesn't hold: `attachments`, each `{ channel, id, message, name, size }`, and `avatars`, each `{ id, identity }`. `unreferenced` is what the asset store holds and nothing uses: `attachments`, those of deleted Messages, and `others`, each `{ key, size }`. A deleted Channel's Attachments are not unreferenced, since a restore brings them back.
+
+Refusals: 403 [`admin_only`](refusals.md#admin_only); 503 [`storage_unavailable`](refusals.md#storage_unavailable) when the database or the asset store can't be read.
+
+### `GET /v1/asset-store/usage`
+
+Adds up what the asset store holds, and changes nothing.
+
+Who may: an Admin.
+
+Body: none.
+
+Answer: `{ avatars, channels, largest, total, unreferenced }`, with every `size` in bytes. `total`, `avatars` and `unreferenced` are each `{ count, size }`, and `total` covers the Channels, the Avatars and what is unreferenced. `channels` is each Channel with Attachments, `{ channel, count, size }`, largest first, deleted ones included. `largest` is the 10 largest Attachments.
+
+Refusals: 403 [`admin_only`](refusals.md#admin_only); 503 [`storage_unavailable`](refusals.md#storage_unavailable) when the database or the asset store can't be read.
 
 ## The Webhook a Webhook command sends
 

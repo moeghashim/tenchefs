@@ -1,5 +1,5 @@
 import { Array as Arr, Duration, Effect, Option, Schedule } from "effect";
-import type { HarnessLiveDelivery, LiveDeliveryNeeds } from "./live-delivery-seam.ts";
+import type { BackgroundSessions, HarnessLiveDelivery, LiveDeliveryNeeds } from "./live-delivery-seam.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
 import type { RunnerLog } from "./runner-log.ts";
@@ -91,4 +91,8 @@ function refusedAsBusy(registration: Registration): (output: string) => boolean 
   return liveDeliveryFor(registration).refusedAsBusy;
 }
 
-export { intoRunning, liveFirst, refusedAsBusy };
+function backgroundOf(registration: Registration): Option.Option<BackgroundSessions> {
+  return liveDeliveryFor(registration).backgroundOf(registration);
+}
+
+export { backgroundOf, intoRunning, liveFirst, refusedAsBusy };

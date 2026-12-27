@@ -11,7 +11,7 @@
  * being read is applied again on what the read brings, so the event wins, and an event heard twice changes nothing.
  * When the link comes back, each slice someone is showing is read again, and one nobody is showing
  * is read again when it is next shown, and the triggers called while the link was down are forgotten, as a fresh load
- * would have none; that is the store's one catch-up. Inbox items, and the unacked reaction items, the server replays
+ * would have none. Inbox items, and the unacked reaction items, the server replays
  * after `Last-Event-ID` (ADR 0071, https://github.com/mattpocock/cookout-decisions/issues/39) apply by message ID, so
  * one already held changes nothing. Everything else the server keeps no events for, so each slice reads its snapshot
  * again and compares (ADR 0068); the catch-up is one function (`catchUpOf`), the one place that becomes replaying events
@@ -86,9 +86,10 @@
  * back, so a result row follows `message` and `thread` events like every other view of that message.
  * A `message-deleted` event applies a reply's updated top-level message to the table, and marks the message's slot in
  * each channel page and thread that holds it (`deleted`, a deleted top-level message marking its thread's every slot),
- * so a shown view keeps it, to draw as "Message deleted", through a catch-up read after a link back; opening the page
- * or thread again drops the marked slots (a thread whose top-level message is deleted is read anew), as the server's
- * reads no longer have them.
+ * so a shown view keeps it, to draw as "Message deleted", through a catch-up read; opening the page
+ * or thread again drops the marked slots (a thread whose top-level message is deleted is read anew).
+ *
+ * `threadSummaries` reads a Shortlink chip's thread once, no replies.
  *
  * The Inbox is one slice, `inbox`, shown with `subscribeShowing("inbox")`. One load reads `GET /v1/inbox`, the read
  * positions and the history's first page, once each, for every part: For you (`inboxOf`, the items no read position
@@ -253,6 +254,7 @@ export {
   scheduleListOf,
   subscribedChannels,
   threadOf,
+  threadSummaryOf,
   titleAsked,
 } from "./lib/board-selectors.ts";
 export { searchResultsOf } from "./lib/search-selectors.ts";

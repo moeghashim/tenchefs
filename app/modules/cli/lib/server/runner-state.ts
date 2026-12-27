@@ -221,7 +221,11 @@ function failedCode({ error, type }: Ending): string {
 
 function endingText(ended: Ending): string {
   if (Predicate.isNumber(ended.exitCode)) {
-    return `exited ${String(ended.exitCode)}`;
+    const why = Option.match(Option.fromNullishOr(ended.error), {
+      onNone: () => "",
+      onSome: ({ message }) => ` (${message})`,
+    });
+    return `exited ${String(ended.exitCode)}${why}`;
   }
   return `failed: ${failedCode(ended)}`;
 }

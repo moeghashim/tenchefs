@@ -180,13 +180,14 @@ function contentDisposition({ image, name }: Pick<Attachment, "image" | "name">)
 }
 
 function served(attachment: Attachment): Effect.Effect<HttpServerResponse.HttpServerResponse, never, AssetStore> {
-  return Effect.map(AssetStore, (assets) =>
-    HttpServerResponse.stream(assets.read(attachment.id), {
+  return Effect.gen(function* serveBytes() {
+    const assets = yield* AssetStore;
+    return HttpServerResponse.stream(assets.read(attachment.id), {
       contentLength: attachment.size,
       contentType: attachment.contentType,
       headers: { ...serving, "content-disposition": contentDisposition(attachment) },
-    }),
-  );
+    });
+  });
 }
 
 const assetRoute: Route<Storage | AssetStore> = {

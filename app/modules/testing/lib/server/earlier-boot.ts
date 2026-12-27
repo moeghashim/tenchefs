@@ -1,0 +1,88 @@
+import { Effect, FileSystem, Path, Schema } from "effect";
+import type { FakeClaude } from "./fake-claude.ts";
+import type { RunnerHost } from "./service-host.ts";
+import type { Scope } from "effect";
+
+type Files = FileSystem.FileSystem | Path.Path;
+
+const MACHINE = "5e55101f";
+const NOW_NAMESPACE = "pid:[4026532215]";
+const BEFORE_NAMESPACE = "pid:[4026531111]";
+const BOOTED_AT = 1_700_000_000;
+const HOUR = 3600;
+const NO_TIME = 0;
+const BEFORE_BOOT = BOOTED_AT - HOUR;
+const SINCE_BOOT = BOOTED_AT + HOUR;
+const NO_SUCH_PID = 2_147_483_647;
+const pidDomains = {
+  earlier: `linux:${MACHINE}:${BEFORE_NAMESPACE}`,
+  otherMachine: `linux:0ddba11:${BEFORE_NAMESPACE}`,
+  own: `linux:${MACHINE}:${NOW_NAMESPACE}`,
+};
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+
+interface Booting {
+  readonly clockMovedOn?: number;
+}
+
+interface LeftSession {
+  readonly claude: FakeClaude;
+  readonly named?: Readonly<Record<string, string>>;
+  readonly pid?: number;
+  readonly updated?: number;
+}
+
+function hostIn(folder: string, path: Path.Path): RunnerHost {
+  return {
+    boot: {
+      deviceFile: path.join(folder, "null"),
+      kernelStat: path.join(folder, "stat"),
+      machine: path.join(folder, "machine-id"),
+      pidNamespace: path.join(folder, "pid"),
+    },
+    cookout: [],
+    osRelease: "",
+    platform: "linux",
+    uid: 501,
+    wslConf: "",
+  };
+}
+
+function bootedHost({ clockMovedOn = NO_TIME }: Booting): Effect.Effect<RunnerHost, never, Files | Scope.Scope> {
+  return Effect.gen(function* writeBootFiles() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const folder = yield* fs.makeTempDirectoryScoped({ prefix: "boot-" });
+    const host = hostIn(folder, path);
+    const { deviceFile, kernelStat, machine, pidNamespace } = host.boot;
+    yield* Effect.andThen(fs.writeFileString(deviceFile, ""), fs.utimes(deviceFile, BOOTED_AT, BOOTED_AT));
+    yield* fs.writeFileString(machine, `${MACHINE}\n`);
+    yield* fs.symlink(NOW_NAMESPACE, pidNamespace);
+    yield* fs.writeFileString(kernelStat, `cpu 1 2 3\nbtime ${String(BOOTED_AT + clockMovedOn)}\nprocesses 9\n`);
+    return host;
+  }).pipe(Effect.orDie);
+}
+
+const hostWithNoProc: Effect.Effect<RunnerHost, never, Path.Path> = Effect.map(Path.Path, (path) =>
+  hostIn("/no-such-folder", path),
+);
+
+function leaveSession({
+  claude,
+  named = {},
+  pid = NO_SUCH_PID,
+  updated = BEFORE_BOOT,
+}: LeftSession): Effect.Effect<string, never, Files> {
+  return Effect.gen(function* writeLeftSession() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const file = path.join(claude.folder, "sessions", `${String(pid)}.json`);
+    const session = { kind: "interactive", pid, promptedAt: 1, sessionId: "session-brigid", status: "idle", ...named };
+    const text = yield* encodeJson(session);
+    yield* fs.writeFileString(file, text);
+    yield* fs.utimes(file, updated, updated);
+    return file;
+  }).pipe(Effect.orDie);
+}
+
+export { type LeftSession, HOUR, SINCE_BOOT, bootedHost, hostWithNoProc, leaveSession, pidDomains };

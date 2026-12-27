@@ -1,6 +1,8 @@
 import { Array as Arr, Effect, FileSystem, Function, Option, Path, Predicate, String as Str } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { cappingSessions, uncappedSessions } from "./session-memory.ts";
 import { dbusSessionBusAddress, pathVariable, xdgRuntimeDir } from "../../../config/server.ts";
+import type { SessionMemory } from "./session-memory.ts";
 
 interface ExitFailure {
   readonly cause?: unknown;
@@ -10,7 +12,9 @@ interface ExitFailure {
 interface WakeRunMemory {
   readonly cap: Option.Option<string>;
   readonly command: (wakeCommand: Arr.NonEmptyReadonlyArray<string>) => Arr.NonEmptyReadonlyArray<string>;
+  readonly detached: (command: Arr.NonEmptyReadonlyArray<string>) => Arr.NonEmptyReadonlyArray<string>;
   readonly environment: readonly (readonly [string, string])[];
+  readonly sessions: SessionMemory;
   readonly stoppedByCap: (failure: ExitFailure) => boolean;
   readonly uncapped: Option.Option<string>;
 }
@@ -22,18 +26,21 @@ interface Probing {
 
 const SYSTEMD_RUN = "systemd-run";
 const PATH_SEPARATOR = ":";
+const SCOPE = ["--user", "--scope", "--quiet"] as const;
 const SUCCESS = 0;
 const KILLED = "'SIGKILL'";
 
 function scopeArguments(cap: string): readonly string[] {
-  return ["--user", "--scope", "--quiet", "-p", `MemoryMax=${cap}`, "-p", "MemorySwapMax=0", "-p", "OOMPolicy=kill"];
+  return [...SCOPE, "-p", `MemoryMax=${cap}`, "-p", "MemorySwapMax=0", "-p", "OOMPolicy=kill"];
 }
 
 function uncappedBecause(reason: string): WakeRunMemory {
   return {
     cap: Option.none(),
     command: Function.identity,
+    detached: Function.identity,
     environment: [],
+    sessions: uncappedSessions,
     stoppedByCap: Function.constFalse,
     uncapped: Option.some(reason),
   };
@@ -59,10 +66,11 @@ const onPath: Effect.Effect<Option.Option<string>, never, FileSystem.FileSystem 
   },
 );
 
-function cappedWith({ cap, program }: Probing): Effect.Effect<WakeRunMemory> {
+function cappedWith({ cap, program }: Probing): Effect.Effect<WakeRunMemory, never, Path.Path> {
   return Effect.gen(function* busEnvironment() {
     const runtime = yield* xdgRuntimeDir;
     const bus = yield* dbusSessionBusAddress;
+    const sessions = yield* cappingSessions({ cap, program });
     const environment = Arr.filter(
       [
         ["XDG_RUNTIME_DIR", runtime],
@@ -74,14 +82,18 @@ function cappedWith({ cap, program }: Probing): Effect.Effect<WakeRunMemory> {
       cap: Option.some(cap),
       command: (wakeCommand: Arr.NonEmptyReadonlyArray<string>) =>
         Arr.prepend([...scopeArguments(cap), "--", ...wakeCommand], program),
+      detached: (command: Arr.NonEmptyReadonlyArray<string>) => Arr.prepend([...SCOPE, "--", ...command], program),
       environment,
+      sessions,
       stoppedByCap: killedBySignal,
       uncapped: Option.none(),
     };
   }).pipe(Effect.orDie);
 }
 
-function probed(probing: Probing): Effect.Effect<WakeRunMemory, never, ChildProcessSpawner.ChildProcessSpawner> {
+function probed(
+  probing: Probing,
+): Effect.Effect<WakeRunMemory, never, ChildProcessSpawner.ChildProcessSpawner | Path.Path> {
   const probe = ChildProcess.make(probing.program, [...scopeArguments(probing.cap), "--", "true"], { extendEnv: true });
   const exitCode = Effect.scoped(
     Effect.gen(function* probeExitCode() {

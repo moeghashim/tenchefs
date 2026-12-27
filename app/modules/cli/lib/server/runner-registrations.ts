@@ -147,4 +147,4 @@ function listenAll({ place, registered, skipped }: Waking): Effect.Effect<void, 
   });
 }
 
-export { listenAll };
+export { type Needs, type Waking, listenAll };

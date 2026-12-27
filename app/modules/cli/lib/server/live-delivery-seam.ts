@@ -1,4 +1,4 @@
-import type { Effect, FileSystem, Option, Path } from "effect";
+import type { Array as Arr, Effect, FileSystem, Option, Path } from "effect";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
 import type { Secrets } from "../../../secrets/server.ts";
@@ -18,8 +18,32 @@ type LiveDeliveryWarning = Readonly<Record<string, string>> & {
   readonly warning: string;
 };
 
+type WakeCommand = Arr.NonEmptyReadonlyArray<string>;
+
+interface OpenSession {
+  readonly pid: number;
+  readonly turn: "going" | "not-started" | "over";
+}
+
+interface MovedFile {
+  readonly file: string;
+  readonly movedTo: string;
+}
+
+type RunBeside = (command: WakeCommand) => Effect.Effect<boolean>;
+
+interface BackgroundSessions {
+  readonly clearLeftovers: Effect.Effect<readonly MovedFile[], never, LiveDeliveryNeeds>;
+  readonly command: (
+    environment: Readonly<Record<string, string>>,
+  ) => Effect.Effect<WakeCommand, never, LiveDeliveryNeeds>;
+  readonly open: Effect.Effect<Option.Option<OpenSession>, never, LiveDeliveryNeeds>;
+  readonly problemIn: (output: string) => (run: RunBeside) => Effect.Effect<Option.Option<string>>;
+}
+
 interface HarnessLiveDelivery {
   readonly ackWithinMinutes: number;
+  readonly backgroundOf: (registration: Registration) => Option.Option<BackgroundSessions>;
   readonly inboundWarning: (
     registration: Registration,
   ) => Effect.Effect<Option.Option<LiveDeliveryWarning>, never, LiveDeliveryNeeds>;
@@ -27,4 +51,14 @@ interface HarnessLiveDelivery {
   readonly refusedAsBusy: (output: string) => boolean;
 }
 
-export type { HarnessLiveDelivery, LiveDeliveryNeeds, LiveDeliveryWarning, Reach };
+export type {
+  BackgroundSessions,
+  HarnessLiveDelivery,
+  LiveDeliveryNeeds,
+  LiveDeliveryWarning,
+  MovedFile,
+  OpenSession,
+  Reach,
+  RunBeside,
+  WakeCommand,
+};

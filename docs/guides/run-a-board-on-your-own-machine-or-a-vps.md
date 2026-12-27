@@ -86,6 +86,10 @@ When it doesn't, the update rolls back: it reinstalls the version the board ran,
 
 On Postgres there is no backup, so take your own before you update. A failed update rolls back only if the new version ran no migration; if it did, the old version can't run on the changed database, so the board stays on the new version and the admins' alert says to restore the database from your own backup ([`update_kept_after_migration`](../reference/refusals.md#update_kept_after_migration)).
 
+## Check the attachments
+
+Each time the board starts, it checks that the attachments and avatars its database names are still in the `assets` folder beside the database, or in your bucket. When some are missing, such as after you moved the database without that folder, it starts anyway and logs one warning in `board.log` with how many. As an admin, list them with [`cookout asset-store check`](../reference/cli.md#cookout-asset-store-check), which also lists what is stored that nothing names, and see how much space attachments take, by channel, with [`cookout asset-store usage`](../reference/cli.md#cookout-asset-store-usage). Neither changes anything.
+
 ## Remove it
 
 [`cookout board uninstall`](../reference/cli.md#cookout-board-uninstall) stops and removes the service and keeps the `board` folder: the database, the attachments and the key. Install again to bring the same board back.

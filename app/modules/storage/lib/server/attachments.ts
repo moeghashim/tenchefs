@@ -4,6 +4,8 @@ import type { DialectForms, SqlDatabase } from "./adapters/sql-database.ts";
 import { isAttachmentId, opaqueContentType } from "../../../attachments/index.ts";
 import type { Message } from "../../../messages/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
+import type { StoredAttachmentsSection } from "./stored-attachments.ts";
+import { sqlStoredAttachments } from "./stored-attachments.ts";
 import { unreadable } from "./errors.ts";
 
 type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
@@ -11,7 +13,7 @@ type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 const IMAGE = 1;
 const NOT_IMAGE = 0;
 
-interface AttachmentsSection {
+interface AttachmentsSection extends StoredAttachmentsSection {
   readonly findAttachment: (id: AttachmentId) => Fails<Attachment | undefined>;
 }
 
@@ -150,6 +152,7 @@ const FIND_ATTACHMENT = `SELECT a.id, a.name, a.size, a.content_type, a.image, a
 
 function sqlAttachments(db: SqlDatabase): AttachmentsSection {
   return {
+    ...sqlStoredAttachments(db),
     findAttachment: (id) =>
       db.get(FIND_ATTACHMENT, id).pipe(
         Effect.flatMap((row) => {
@@ -182,3 +185,4 @@ export {
   insertAttachments,
   sqlAttachments,
 };
+export { storedAttachmentsIn } from "./stored-attachments.ts";

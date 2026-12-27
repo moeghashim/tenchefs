@@ -5,13 +5,13 @@ import {
   commandLineServices,
   fakeBoard,
   namesInBoardDatabase,
+  pastHealthWait,
   runCookout,
   seededBoardDatabase,
   serviceHost,
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import type { Scope } from "effect";
-import { TestClock } from "effect/testing";
 
 interface Updated {
   readonly calls: readonly string[];
@@ -74,25 +74,18 @@ function breaksOn(fs: FileSystem.FileSystem, file: string): (version: string) =>
   };
 }
 
-function finishedOnTheClock<Value>(
-  run: Effect.Effect<Value, never, CommandLineNeeds>,
-): Effect.Effect<Value, never, CommandLineNeeds> {
-  const tick = Effect.andThen(TestClock.withLive(Effect.sleep("20 millis")), TestClock.adjust("5 seconds"));
-  return Effect.race(run, Effect.forever(tick));
-}
-
 function updated(
   on: ServiceHost,
   { args = [], board }: { readonly args?: readonly string[]; readonly board: BoardOptions },
 ): Effect.Effect<Updated, never, CommandLineNeeds | Scope.Scope> {
   return Effect.gen(function* updateBoard() {
-    const { port } = yield* fakeBoard({ ...board, on });
+    const answering = yield* fakeBoard({ ...board, on });
     const run = runCookout({
-      args: ["board", "update", "--port", String(port), ...args],
+      args: ["board", "update", "--port", String(answering.port), ...args],
       env: on.env,
       runnerHost: on.host,
     });
-    const result = yield* finishedOnTheClock(run);
+    const result = yield* pastHealthWait({ board: answering, run });
     const calls = yield* on.calls;
     return { calls, result };
   });
@@ -186,8 +179,11 @@ it.effect("with no version given, the update installs the newest version of the 
     const on = yield* boardHost;
     const { port } = yield* fakeBoard({ on, runs: RUNNING });
     const env = { ...on.env, NPM_CONFIG_REGISTRY: registry.url };
-    const run = runCookout({ args: ["board", "update", "--port", String(port)], env, runnerHost: on.host });
-    const result = yield* finishedOnTheClock(run);
+    const result = yield* runCookout({
+      args: ["board", "update", "--port", String(port)],
+      env,
+      runnerHost: on.host,
+    });
 
     expect(result).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { updated: true, version: NEWER } });
   }).pipe(Effect.provide([commandLineServices, webhookFake])),

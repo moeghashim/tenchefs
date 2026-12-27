@@ -11,6 +11,8 @@ import type {
 } from "../../sdk/index.ts";
 import type { PageState, ThreadLoaded, ThreadState } from "./message-states.ts";
 import { LOADING } from "./message-states.ts";
+import type { Summaries } from "./thread-summary-events.ts";
+import { appliedToSummaries } from "./thread-summary-events.ts";
 import { closedAs } from "./thread-closing.ts";
 import { titledAs } from "./thread-titling.ts";
 import { viewsMarked } from "./message-deletions.ts";
@@ -23,6 +25,7 @@ interface MessagesHeld {
   readonly pages: ReadonlyMap<ChannelName, PageState>;
   readonly threads: ReadonlyMap<string, ThreadState>;
   readonly threadsClosed: ReadonlyMap<MessageId, boolean>;
+  readonly summaries: Summaries;
 }
 
 interface Fresh {
@@ -51,6 +54,7 @@ const NONE = 0;
 const NOTHING_HELD: MessagesHeld = {
   pages: new Map(),
   receipts: new Map(),
+  summaries: new Map(),
   table: new Map(),
   threads: new Map(),
   threadsClosed: new Map(),
@@ -254,7 +258,8 @@ function appliedToItems({ event, held }: HeldEvent): MessagesHeld {
   return held;
 }
 
-function appliedToMessages({ event, held }: HeldEvent): MessagesHeld {
+function appliedToMessages({ event, held: before }: HeldEvent): MessagesHeld {
+  const held = appliedToSummaries({ event, held: before });
   if (event.type === "message") {
     return withMessage(held, event.message);
   }

@@ -12,6 +12,7 @@ export { ClosedFold } from "./closed-fold.tsx";
 export { DeletedMessage } from "./deleted-message.tsx";
 export { ThreadBar } from "./thread-bar.tsx";
 export { RepliesDivider } from "./replies-divider.tsx";
+export { ThreadChip } from "./thread-chip.tsx";
 export { ThreadSummary } from "./thread-summary.tsx";
 export { StandaloneMessage } from "./standalone-message.tsx";
 export { Mention } from "./mention.tsx";

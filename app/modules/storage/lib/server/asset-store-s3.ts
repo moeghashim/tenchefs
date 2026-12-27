@@ -1,10 +1,11 @@
+import { Array as Arr, Effect, Layer, Option, Record as Rec, Redacted, String as Str, Stream } from "effect";
 import { AssetStore, missing } from "./asset-store.ts";
-import { Effect, Layer, Option, Record as Rec, Redacted, String as Str, Stream } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import type { AssetKey } from "./asset-store.ts";
 import { AwsV4Signer } from "aws4fetch";
 import type { HttpClientResponse } from "effect/http";
 import { StorageUnavailable } from "./errors.ts";
+import { everyObject } from "./asset-store-s3-list.ts";
 
 interface S3Bucket {
   readonly bucket: string;
@@ -20,7 +21,7 @@ type Response = HttpClientResponse.HttpClientResponse;
 
 interface Sending {
   readonly method: Method;
-  readonly id: AssetKey;
+  readonly url: string;
   readonly body: Option.Option<Uint8Array>;
 }
 
@@ -34,9 +35,9 @@ function unreachable({ message }: { readonly message: string }): StorageUnavaila
   return StorageUnavailable.make({ message: `The asset store's S3 bucket could not be reached: ${message}` });
 }
 
-function refusedBy(method: Method, id: AssetKey, status: number): StorageUnavailable {
+function refusedBy(asked: string, status: number): StorageUnavailable {
   return StorageUnavailable.make({
-    message: `The asset store's S3 bucket answered ${String(status)} to ${method} for asset ${id}.`,
+    message: `The asset store's S3 bucket answered ${String(status)} to ${asked}.`,
   });
 }
 
@@ -44,18 +45,33 @@ function succeeded(response: Response): boolean {
   return response.status >= OK && response.status <= LAST_SUCCESS;
 }
 
-function objectUrl({ bucket, endpoint }: S3Bucket, id: AssetKey): string {
-  return `${Str.replace(TRAILING_SLASHES, "")(endpoint)}/${encodeURIComponent(bucket)}/${encodeURIComponent(id)}`;
+function bucketUrl({ bucket, endpoint }: S3Bucket): string {
+  return `${Str.replace(TRAILING_SLASHES, "")(endpoint)}/${encodeURIComponent(bucket)}`;
 }
 
-function signed(settings: S3Bucket, { method, id }: Sending): Effect.Effect<HttpClientRequest.HttpClientRequest> {
+function objectUrl(settings: S3Bucket, id: AssetKey): string {
+  return `${bucketUrl(settings)}/${encodeURIComponent(id)}`;
+}
+
+function listUrl(settings: S3Bucket, query: Readonly<Record<string, string>>): string {
+  const pairs = Arr.map(
+    Rec.toEntries(query),
+    ([name, value]: readonly [string, string]) => `${name}=${encodeURIComponent(value)}`,
+  );
+  return `${bucketUrl(settings)}?${Arr.join(pairs, "&")}`;
+}
+
+function signed(
+  settings: S3Bucket,
+  { method, url: sentTo }: Sending,
+): Effect.Effect<HttpClientRequest.HttpClientRequest> {
   const signer = new AwsV4Signer({
     accessKeyId: settings.accessKey,
     method,
     region: settings.region,
     secretAccessKey: Redacted.value(settings.secret),
     service: "s3",
-    url: objectUrl(settings, id),
+    url: sentTo,
   });
   return Effect.gen(function* signRequest() {
     const { headers, url } = yield* Effect.promise(() => signer.sign());
@@ -76,7 +92,7 @@ function expectSuccess(method: Method, id: AssetKey) {
     if (succeeded(response)) {
       return Effect.void;
     }
-    return Effect.fail(refusedBy(method, id, response.status));
+    return Effect.fail(refusedBy(`${method} for asset ${id}`, response.status));
   };
 }
 
@@ -86,10 +102,17 @@ function bodyOf(id: AssetKey) {
       return Stream.fail(missing(id));
     }
     if (!succeeded(response)) {
-      return Stream.fail(refusedBy("GET", id, response.status));
+      return Stream.fail(refusedBy(`GET for asset ${id}`, response.status));
     }
     return Stream.mapError(response.stream, unreachable);
   };
+}
+
+function listingOf(response: Response): Effect.Effect<string, StorageUnavailable> {
+  if (!succeeded(response)) {
+    return Effect.fail(refusedBy("a request to list its objects", response.status));
+  }
+  return Effect.mapError(response.text, unreachable);
 }
 
 const neverRedirected = FetchHttpClient.layer.pipe(
@@ -106,14 +129,20 @@ function openS3Assets(settings: S3Bucket): Effect.Effect<AssetStore["Service"], 
       );
     }
     const none = Option.none<Uint8Array>();
+    function sendAsset(method: Method, id: AssetKey, body = none): Effect.Effect<Response, StorageUnavailable> {
+      return send({ body, method, url: objectUrl(settings, id) });
+    }
+    function listed(query: Readonly<Record<string, string>>): Effect.Effect<string, StorageUnavailable> {
+      return Effect.flatMap(send({ body: none, method: "GET", url: listUrl(settings, query) }), listingOf);
+    }
     return AssetStore.of({
-      put: (id, bytes) =>
-        Effect.flatMap(send({ body: Option.some(bytes), id, method: "PUT" }), expectSuccess("PUT", id)),
-      read: (id) => Stream.unwrap(Effect.map(send({ body: none, id, method: "GET" }), bodyOf(id))),
+      list: everyObject(listed),
+      put: (id, bytes) => Effect.flatMap(sendAsset("PUT", id, Option.some(bytes)), expectSuccess("PUT", id)),
+      read: (id) => Stream.unwrap(Effect.map(sendAsset("GET", id), bodyOf(id))),
       remove: (ids) =>
         Effect.forEach(
           ids,
-          (id) => Effect.flatMap(send({ body: none, id, method: "DELETE" }), expectSuccess("DELETE", id)),
+          (id) => Effect.flatMap(sendAsset("DELETE", id), expectSuccess("DELETE", id)),
           ONE_AT_A_TIME,
         ),
     });

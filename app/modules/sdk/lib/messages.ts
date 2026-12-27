@@ -6,6 +6,7 @@ import type {
   MessageDeleteCalls,
   OpenThreadCalls,
   SearchCalls,
+  ThreadSummaryCalls,
 } from "../../messages/client.ts";
 import type {
   ListMessagesResponse,
@@ -34,15 +35,22 @@ import {
   isReactionsResponse,
   isSearchResponse,
   isThreadResponse,
+  isThreadSummaryResponse,
   isTopLevelMessageResponse,
 } from "./generated/validators.js";
-import { openThreadsPath, searchQueryParam } from "../../messages/client.ts";
+import { openThreadsPath, searchQueryParam, threadSummaryPath } from "../../messages/client.ts";
 import type { ClientConnection } from "./request.ts";
 import type { CreateMessageRequest } from "./attachments.ts";
 import { searchPath } from "../../search/index.ts";
 import { send } from "./request.ts";
 
-interface MessageCalls extends AttachmentCalls, ClosedThreadCalls, MessageDeleteCalls, OpenThreadCalls, SearchCalls {
+interface MessageCalls
+  extends AttachmentCalls,
+    ClosedThreadCalls,
+    MessageDeleteCalls,
+    OpenThreadCalls,
+    SearchCalls,
+    ThreadSummaryCalls {
   readonly createMessage: (request: CreateMessageRequest) => Promise<MessageResponse>;
   readonly listMessages: (channel: string, query?: ListMessagesQuery) => Promise<ListMessagesResponse>;
   readonly getThread: (messageId: MessageId) => Promise<ThreadResponse>;
@@ -94,6 +102,26 @@ function reactionCall(server: ClientConnection, method: "PUT" | "DELETE") {
   };
 }
 
+function threadCalls(server: ClientConnection): Pick<MessageCalls, "getThread" | "getThreadSummary"> {
+  return {
+    getThread: async (messageId) => {
+      const params = { id: String(messageId) };
+      const thread = await send(server, { isExpected: isThreadResponse, method: "GET", params, path: threadPath });
+      return thread;
+    },
+    getThreadSummary: async (messageId) => {
+      const params = { id: String(messageId) };
+      const summary = await send(server, {
+        isExpected: isThreadSummaryResponse,
+        method: "GET",
+        params,
+        path: threadSummaryPath,
+      });
+      return summary;
+    },
+  };
+}
+
 const NOT_ALL = {};
 
 function allQuery(all: boolean | undefined): { readonly all?: "true" } {
@@ -106,6 +134,7 @@ function allQuery(all: boolean | undefined): { readonly all?: "true" } {
 function messageCalls(server: ClientConnection): MessageCalls {
   return {
     ...attachmentCalls(server),
+    ...threadCalls(server),
     closeThread: closedCall(server, "PUT"),
     createMessage: async (request) => {
       const body = postBody(request);
@@ -113,11 +142,6 @@ function messageCalls(server: ClientConnection): MessageCalls {
       return posted;
     },
     deleteMessage: deleteCall(server),
-    getThread: async (messageId) => {
-      const params = { id: String(messageId) };
-      const thread = await send(server, { isExpected: isThreadResponse, method: "GET", params, path: threadPath });
-      return thread;
-    },
     listMessages: async (channel, { cursor, limit } = {}) => {
       const page = await send(server, {
         isExpected: isListMessagesResponse,

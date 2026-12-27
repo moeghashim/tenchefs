@@ -19,8 +19,8 @@ import {
   exitCodeAfterFailure,
   runCookout as runCommandLine,
 } from "../../../cli/server.ts";
+import { linesOnce, parseLine, setupLinkSession, signallingConsole, textOf, watched } from "./console-lines.ts";
 import { memoryStorage, storageLayer } from "../../../storage/server.ts";
-import { parseLine, setupLinkSession, signallingConsole, textOf, watched } from "./console-lines.ts";
 import type { NodeServices } from "@effect/platform-node/NodeServices";
 import type { Scope } from "effect";
 import type { Secrets } from "../../../secrets/server.ts";
@@ -42,6 +42,7 @@ interface CliResult {
 
 interface ServeProcess {
   readonly adminSession: string;
+  readonly untilPrinted: ReturnType<typeof linesOnce>;
   readonly lines: readonly unknown[];
   readonly stdout: string;
   readonly stderr: string;
@@ -81,6 +82,7 @@ interface CommandLine {
 }
 
 interface Started<Line> {
+  readonly untilPrinted: ServeProcess["untilPrinted"];
   readonly line: Line;
   readonly lines: readonly unknown[];
   readonly stdout: string;
@@ -192,6 +194,7 @@ function startUntil<Line>(
       stderr: textOf(errors),
       stdout: textOf(lines),
       stop: Fiber.interrupt(server),
+      untilPrinted: linesOnce(output.logLines),
     } satisfies Started<Line>;
   });
 }

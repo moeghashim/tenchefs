@@ -175,7 +175,7 @@ const wakeUsage: CallFailure = {
   code: "usage",
   message:
     "Give a wake command only with --wake, after --: cookout join --as <name> --wake -- " +
-    "<wake command…>. --print-env keeps nothing to register.",
+    "<wake command…>, or --wake alone for this harness's default. --print-env keeps nothing to register.",
 };
 
 function nothingAsked({ asked, command }: WakeAsk): boolean {
@@ -187,8 +187,8 @@ function wakeCommandOf(ask: WakeAsk): Effect.Effect<Option.Option<Wake>, CallFai
   if (nothingAsked(ask)) {
     return Effect.succeedNone;
   }
-  if (asked && Arr.isReadonlyArrayNonEmpty(command)) {
-    return Effect.asSome(wakeOf(command));
+  if (asked) {
+    return Effect.succeedSome(wakeOf(command));
   }
   return Effect.fail(wakeUsage);
 }

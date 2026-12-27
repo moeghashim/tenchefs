@@ -1,4 +1,4 @@
-import { Context, Effect, FileSystem, Layer, Option, Path, Ref, Stream } from "effect";
+import { Array as Arr, Context, Effect, FileSystem, Layer, Option, Path, Ref, Stream } from "effect";
 import type { AttachmentId } from "../../../attachments/index.ts";
 import type { AvatarId } from "../../../avatars/index.ts";
 import { StorageUnavailable } from "./errors.ts";
@@ -7,7 +7,13 @@ type Fails<Value> = Effect.Effect<Value, StorageUnavailable>;
 
 type AssetKey = AttachmentId | AvatarId;
 
+interface HeldAsset {
+  readonly key: string;
+  readonly size: number;
+}
+
 interface AssetStoreService {
+  readonly list: Fails<readonly HeldAsset[]>;
   readonly put: (id: AssetKey, bytes: Uint8Array) => Fails<void>;
   readonly read: (id: AssetKey) => Stream.Stream<Uint8Array, StorageUnavailable>;
   readonly remove: (ids: readonly AssetKey[]) => Fails<void>;
@@ -20,6 +26,7 @@ class AssetStore extends Context.Service<AssetStore, AssetStoreService>()(
 const OWNER_ONLY_FOLDER = 0o700;
 const OWNER_ONLY_FILE = 0o600;
 const ONE_AT_A_TIME = { concurrency: 1, discard: true } as const;
+const STATS_AT_ONCE = { concurrency: 32 } as const;
 const PARTIAL = ".partial";
 
 function missing(id: AssetKey): StorageUnavailable {
@@ -30,9 +37,17 @@ function unavailable({ message }: { readonly message: string }): StorageUnavaila
   return StorageUnavailable.make({ message });
 }
 
+function heldIn(assets: ReadonlyMap<AssetKey, Uint8Array>): readonly HeldAsset[] {
+  return Arr.map([...assets.entries()], ([key, bytes]: readonly [AssetKey, Uint8Array]) => ({
+    key,
+    size: bytes.length,
+  }));
+}
+
 const openMemoryAssets: Effect.Effect<AssetStoreService> = Effect.gen(function* openMemoryAssets() {
   const held = yield* Ref.make<ReadonlyMap<AssetKey, Uint8Array>>(new Map());
   return {
+    list: Effect.map(Ref.get(held), heldIn),
     put: (id, bytes) => Ref.update(held, (current) => new Map([...current, [id, Uint8Array.from(bytes)]])),
     read: (id) =>
       Stream.unwrap(
@@ -72,6 +87,30 @@ function diskPut({ directory, fs, path }: DiskFolder): AssetStoreService["put"] 
   };
 }
 
+function isFile(type: FileSystem.File.Type): boolean {
+  return type === "File";
+}
+
+function heldFile({ directory, fs, path }: DiskFolder): (key: string) => Fails<Option.Option<HeldAsset>> {
+  return (key) =>
+    fs.stat(path.join(directory, key)).pipe(
+      Effect.map(({ size, type }) =>
+        Option.map(Option.liftPredicate(type, isFile), () => ({ key, size: Number(size) })),
+      ),
+      Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone),
+      Effect.mapError(unavailable),
+    );
+}
+
+function diskList(folder: DiskFolder): AssetStoreService["list"] {
+  const heldAt = heldFile(folder);
+  return folder.fs.readDirectory(folder.directory).pipe(
+    Effect.mapError(unavailable),
+    Effect.flatMap((keys: readonly string[]) => Effect.forEach(keys, heldAt, STATS_AT_ONCE)),
+    Effect.map(Arr.getSomes),
+  );
+}
+
 function openDiskAssets(
   directory: string,
 ): Effect.Effect<AssetStoreService, StorageUnavailable, FileSystem.FileSystem | Path.Path> {
@@ -81,6 +120,7 @@ function openDiskAssets(
     yield* fs.makeDirectory(directory, { mode: OWNER_ONLY_FOLDER, recursive: true }).pipe(Effect.mapError(unavailable));
     const folder = { directory, fs, path };
     return {
+      list: diskList(folder),
       put: diskPut(folder),
       read: (id) => fs.stream(path.join(directory, id)).pipe(Stream.mapError(() => missing(id))),
       remove: (ids) =>
@@ -99,4 +139,4 @@ function diskAssetStore(
   return Layer.effect(AssetStore, openDiskAssets(directory));
 }
 
-export { type AssetKey, AssetStore, diskAssetStore, memoryAssetStore, missing };
+export { type AssetKey, AssetStore, type HeldAsset, diskAssetStore, memoryAssetStore, missing };

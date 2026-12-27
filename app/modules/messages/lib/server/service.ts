@@ -17,6 +17,7 @@ import type {
   ReplyTarget,
   Storage,
   StorageUnavailable,
+  StoredThreadSummary,
 } from "../../../storage/server.ts";
 import type { PubSub, Scope } from "effect";
 import {
@@ -56,6 +57,16 @@ function refusalInThread({ channel, target, threadId }: InThread, message: PostM
 }
 
 const ONE_AT_A_TIME = 1;
+
+function threadSummaryIn(storage: Storage["Service"]): MessagesService["threadSummary"] {
+  return (id) =>
+    Effect.flatMap(storage.getThreadSummary(id), (thread) => {
+      if (Predicate.isUndefined(thread)) {
+        return Effect.fail(messageNotFound(String(id)));
+      }
+      return Effect.succeed({ thread });
+    });
+}
 
 interface MessagesOn {
   readonly storage: Storage["Service"];
@@ -114,6 +125,7 @@ function messagesOn({ attaching, hub, reactions, storage }: MessagesOn): Omit<Me
         const following = yield* storage.isFollowingThread(caller.name, thread.parent.id);
         return { ...shown, following };
       }),
+    threadSummary: threadSummaryIn(storage),
     unreact: (caller, id, reaction) => unreact({ asked: { caller, id, reaction }, hub: reactions, storage }),
   };
 }
@@ -134,6 +146,7 @@ export interface MessagesService {
   readonly postInThread: (author: Identity, message: PostMessage, threadId: MessageId) => Fails<MessageResponse>;
   readonly postScheduled: (author: Identity, message: PostMessage, run: ScheduledRunParts) => Fails<MessageResponse>;
   readonly thread: (caller: Identity, id: MessageId) => Fails<ThreadResponse>;
+  readonly threadSummary: (id: MessageId) => Fails<{ readonly thread: StoredThreadSummary }>;
   readonly page: (channel: string, query: ChannelPageQuery) => Fails<ListMessagesResponse>;
   readonly posted: Effect.Effect<PubSub.Subscription<Message>, never, Scope.Scope>;
   readonly latestId: Effect.Effect<MessageId | undefined, StorageUnavailable>;

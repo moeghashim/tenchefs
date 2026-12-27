@@ -44,6 +44,11 @@ function readerSources({ ack, me, messages, selection, unread }: Sources): Reade
     firstUnread: () => firstOf(selection.snapshot().items),
     markUnread: unread.markUnread,
     newest: () => newestOf(messages.snapshot(), me),
+    onMarkUnread: unread.onMarkUnread,
+    shows: (id) => {
+      const state = messages.snapshot();
+      return state.status === "loaded" && state.replies.some((reply) => reply.id === id);
+    },
     subscribe: messages.subscribe,
     subscribeToUnread: selection.subscribe,
   };
