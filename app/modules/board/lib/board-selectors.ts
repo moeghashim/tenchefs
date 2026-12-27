@@ -1,7 +1,7 @@
 import type { ChannelMessagesState, ThreadMessagesState } from "./message-selectors.ts";
-import type { ChannelName, MessageId, ScheduledMessageId } from "../../sdk/index.ts";
+import type { ChannelName, MessageId, ScheduledMessageId, ThreadSummary } from "../../sdk/index.ts";
 import type { ChannelsState, WebhookCommandsState } from "./listed-slices.ts";
-import { channelMessages, threadMessages } from "./message-selectors.ts";
+import { channelMessages, threadMessages, threadSummary } from "./message-selectors.ts";
 import type { BoardState } from "./board-store.ts";
 import type { ChannelDeleting } from "./channel-deleting.ts";
 import type { ClosingRefusal } from "./thread-closing.ts";
@@ -74,6 +74,11 @@ function threadOf(place: ThreadPlace): (state: BoardState) => ThreadMessagesStat
   return (state) => select(state.messages);
 }
 
+function threadSummaryOf(id: MessageId): (state: BoardState) => ThreadSummary | null {
+  const select = threadSummary(id);
+  return (state) => select(state.messages);
+}
+
 export {
   channelDeleting,
   channelList,
@@ -86,5 +91,6 @@ export {
   scheduleListOf,
   subscribedChannels,
   threadOf,
+  threadSummaryOf,
   titleAsked,
 };

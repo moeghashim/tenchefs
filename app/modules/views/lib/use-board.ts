@@ -12,7 +12,7 @@ import type {
   ThreadMessagesState,
   WebhookCommandsState,
 } from "../../board/index.ts";
-import type { ChannelName, MessageId, SearchResult } from "../../sdk/index.ts";
+import type { ChannelName, MessageId, SearchResult, ThreadSummary } from "../../sdk/index.ts";
 import {
   channelList,
   channelPage,
@@ -23,6 +23,7 @@ import {
   searchResultsOf,
   subscribedChannels,
   threadOf,
+  threadSummaryOf,
   webhookCommandList,
 } from "../../board/index.ts";
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
@@ -180,6 +181,15 @@ function useThreadRead({ place: { channel, id } }: ThreadReading): Read<ThreadMe
   return useMemo(() => threadRead({ place: { channel, id }, store }), [channel, id, store]);
 }
 
+function useThreadSummary(id: MessageId): ThreadSummary | null {
+  const store = useBoardStore();
+  const read = useMemo(
+    () => readOf(store, store.threadSummaries.subscribeShowing(id), threadSummaryOf(id)),
+    [id, store],
+  );
+  return useRead(read);
+}
+
 function useShownThread(reading: ThreadReading): ShownThread {
   const read = useThreadRead(reading);
   return { closing: useBoardStore().calls, read, state: useRead(read) };
@@ -226,5 +236,6 @@ export {
   useSubscriptions,
   useThreadCalls,
   useThreadRead,
+  useThreadSummary,
   type WebhookCommandCalls,
 };

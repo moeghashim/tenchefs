@@ -56,6 +56,13 @@ import { inboxCalls } from "./lib/inbox.ts";
 import { messageCalls } from "./lib/messages.ts";
 
 export type {
+  AssetStoreAttachment,
+  AssetStoreAvatar,
+  AssetStoreChannelUsage,
+  AssetStoreCheckResponse,
+  AssetStoreObject,
+  AssetStoreTotal,
+  AssetStoreUsageResponse,
   Channel,
   ChannelName,
   ChannelResponse,
@@ -73,7 +80,6 @@ export type {
 } from "./lib/channels.ts";
 export type * from "./lib/command-types.ts";
 export type { HealthResponse, SchemaProblem } from "../http/index.ts";
-export type { IsoTime } from "../time/index.ts";
 export type * from "./lib/identity-types.ts";
 export type * from "./lib/message-types.ts";
 export type * from "./lib/agent-session-types.ts";

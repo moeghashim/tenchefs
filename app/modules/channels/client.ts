@@ -21,3 +21,4 @@ export interface ChannelCalls {
   /** `PATCH /v1/channels/:name`, admin or creator: sets the description, `null` clears it. Else 403 or 404. */
   readonly updateChannel: (name: string, change: UpdateChannelRequest) => Promise<ChannelResponse>;
 }
+export type { AssetStoreCalls } from "../asset-store/index.ts";

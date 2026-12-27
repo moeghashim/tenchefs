@@ -99,6 +99,13 @@ function closedByOf({ parent, reader }: Posted): () => Promise<string> {
   };
 }
 
+function unreadOf({ reader }: Posted): () => Promise<number> {
+  return async () => {
+    const { items } = await reader.client.inbox();
+    return items.length;
+  };
+}
+
 async function copiedLink(page: Page, link: string): Promise<string> {
   const root = page.locator("html");
 
@@ -111,6 +118,9 @@ async function copiedLink(page: Page, link: string): Promise<string> {
 test("alt+Enter on a focused message marks it and everything after it unread, and says so", async ({ page }) => {
   const thread = await posted(unique("browser-message-action-keys-unread"));
   await openedAt(page, thread);
+
+  await expect.poll(unreadOf(thread)).toBe(NONE);
+
   await focusOn(channelMessage(page, "Second topic."));
 
   await page.keyboard.press("Alt+Enter");

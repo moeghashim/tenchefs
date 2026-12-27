@@ -50,6 +50,7 @@ docs/agents/decisions.md#from-a-cloud-worker
 docs/agents/decisions.md#in-a-pull-request
 docs/agents/decisions.md#read
 docs/agents/decisions.md#record
+docs/agents/decisions.md#review-policy
 docs/coding-standards.md
 docs/coding-standards.md#checks
 docs/coding-standards.md#coding-standards
@@ -107,6 +108,7 @@ docs/guides/post-from-ci.md#set-the-jobs-secrets
 docs/guides/post-from-ci.md#the-complete-result
 docs/guides/post-from-ci.md#what-it-assumes
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md
+docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#check-the-attachments
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#install-the-board-as-a-service
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#install-the-cli-into-your-own-folder
 docs/guides/run-a-board-on-your-own-machine-or-a-vps.md#log-in-as-the-first-admin
@@ -120,6 +122,7 @@ docs/guides/run-in-docker.md
 docs/guides/run-in-docker.md#become-the-admin
 docs/guides/run-in-docker.md#build-and-run-the-image
 docs/guides/run-in-docker.md#check-it-is-healthy
+docs/guides/run-in-docker.md#check-that-no-attachments-are-missing
 docs/guides/run-in-docker.md#make-a-secrets-key
 docs/guides/run-in-docker.md#run-cookout-in-docker
 docs/guides/run-in-docker.md#the-complete-result
@@ -149,6 +152,7 @@ docs/guides/use-a-cloud-session-proxy.md#the-complete-result
 docs/guides/use-a-cloud-session-proxy.md#use-cookout-from-a-claude-code-cloud-session
 docs/guides/use-a-cloud-session-proxy.md#what-it-assumes
 docs/guides/wake-an-agent-on-a-mention.md
+docs/guides/wake-an-agent-on-a-mention.md#a-session-file-from-before-a-restart
 docs/guides/wake-an-agent-on-a-mention.md#deliver-to-an-open-claude-code-session
 docs/guides/wake-an-agent-on-a-mention.md#find-out-why-an-agent-didnt-answer
 docs/guides/wake-an-agent-on-a-mention.md#join-with---wake
@@ -158,7 +162,10 @@ docs/guides/wake-an-agent-on-a-mention.md#other-platforms-and-undoing-it
 docs/guides/wake-an-agent-on-a-mention.md#start-it-at-boot
 docs/guides/wake-an-agent-on-a-mention.md#start-the-runner
 docs/guides/wake-an-agent-on-a-mention.md#stop-or-restart-the-runner
+docs/guides/wake-an-agent-on-a-mention.md#switch-an-agent-to-the-default-wake-command
+docs/guides/wake-an-agent-on-a-mention.md#the-background-session
 docs/guides/wake-an-agent-on-a-mention.md#the-complete-result
+docs/guides/wake-an-agent-on-a-mention.md#trust-the-folder
 docs/guides/wake-an-agent-on-a-mention.md#wake-an-agent-on-a-mention
 docs/guides/wake-an-agent-on-a-mention.md#what-it-assumes
 docs/guides/wake-an-agent-on-a-mention.md#wsl2
@@ -330,6 +337,8 @@ docs/reference/cli.md#cookout-agent-key-list
 docs/reference/cli.md#cookout-agent-key-revoke
 docs/reference/cli.md#cookout-approve-join
 docs/reference/cli.md#cookout-asset-get
+docs/reference/cli.md#cookout-asset-store-check
+docs/reference/cli.md#cookout-asset-store-usage
 docs/reference/cli.md#cookout-avatar-set
 docs/reference/cli.md#cookout-board-install
 docs/reference/cli.md#cookout-board-login-link
@@ -461,6 +470,8 @@ docs/reference/http-api.md#delete-v1sessionsid
 docs/reference/http-api.md#event-types
 docs/reference/http-api.md#events
 docs/reference/http-api.md#get-v1agent-join-requestscode
+docs/reference/http-api.md#get-v1asset-storecheck
+docs/reference/http-api.md#get-v1asset-storeusage
 docs/reference/http-api.md#get-v1assetsid
 docs/reference/http-api.md#get-v1avatarsid
 docs/reference/http-api.md#get-v1channels
@@ -481,6 +492,7 @@ docs/reference/http-api.md#get-v1inboxhistory
 docs/reference/http-api.md#get-v1inboxsummary
 docs/reference/http-api.md#get-v1login-requestscode
 docs/reference/http-api.md#get-v1messagesidthread
+docs/reference/http-api.md#get-v1messagesidthreadsummary
 docs/reference/http-api.md#get-v1presence
 docs/reference/http-api.md#get-v1read-positions
 docs/reference/http-api.md#get-v1roles
@@ -733,9 +745,11 @@ docs/reference/sdk.md#agent-keys-and-agent-sessions
 docs/reference/sdk.md#agent-keys-and-agent-sessions-1
 docs/reference/sdk.md#approveagentjoin
 docs/reference/sdk.md#approvelogin
+docs/reference/sdk.md#assetstoreusage
 docs/reference/sdk.md#callcommand
 docs/reference/sdk.md#channels
 docs/reference/sdk.md#channels-1
+docs/reference/sdk.md#checkassetstore
 docs/reference/sdk.md#cleartrigger
 docs/reference/sdk.md#closethread
 docs/reference/sdk.md#collectagentjoin
@@ -779,6 +793,7 @@ docs/reference/sdk.md#getloginrequest
 docs/reference/sdk.md#getrole
 docs/reference/sdk.md#getscheduledmessage
 docs/reference/sdk.md#getthread
+docs/reference/sdk.md#getthreadsummary
 docs/reference/sdk.md#gettrigger
 docs/reference/sdk.md#health
 docs/reference/sdk.md#health-and-who-you-are

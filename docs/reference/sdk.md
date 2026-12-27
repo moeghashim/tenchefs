@@ -360,6 +360,10 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 
 `getThread(messageId)`, `GET /v1/messages/:id/thread`: the [Thread](../../GLOSSARY.md#thread) holding the message, its top-level message and every reply in order, with their read receipts and `following`: whether the caller follows it.
 
+#### `getThreadSummary`
+
+`getThreadSummary(messageId)`, `GET /v1/messages/:id/thread/summary`: what a link to the [Thread](../../GLOSSARY.md#thread) holding the message shows of it, with no replies: its top-level message's `id`, `channel` and `text`, its `title` while titled and `closedAt` while closed. A missing or deleted message is 404 `message_not_found`, as for `getThread`.
+
 #### `deleteMessage`
 
 `deleteMessage(messageId)`, `DELETE /v1/messages/:id`: soft deletes a message and answers it as it was. Deleting a top-level message deletes its whole thread; deleting a reply leaves the rest of the thread. Its author may delete a message and an admin anyone's, but an agent only its own: anyone else is 403 `not_owner`. A missing or already deleted message is 404 `message_not_found`, so a retry is harmless. There is no undo.
@@ -375,6 +379,14 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 #### `getAttachment`
 
 `getAttachment(id)`, `GET /v1/assets/:id`: an [Attachment](../../GLOSSARY.md#attachment)'s bytes, for any signed-in identity. An unknown ID is 404 `attachment_not_found`.
+
+#### `checkAssetStore`
+
+`checkAssetStore()`, `GET /v1/asset-store/check`, admin only: compares the database with the asset store, on disk or S3. Answers the attachments and avatars whose bytes are `missing`, and what the store holds that is `unreferenced`: the attachments of deleted messages, and anything else nothing names. It changes nothing.
+
+#### `assetStoreUsage`
+
+`assetStoreUsage()`, `GET /v1/asset-store/usage`, admin only: how much the asset store holds, in bytes: in total, in each channel, in avatars and unreferenced, and the 10 largest attachments.
 
 ### Threads
 
@@ -772,6 +784,8 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 - `ListMessagesQuery`: the query of `listMessages`: `limit` and `cursor`.
 - `ListMessagesResponse`: the answer of `listMessages`: `messages`, `hasMore`, `cursor` and `receipts`.
 - `ThreadResponse`: the answer of `getThread`: `parent`, `replies`, `receipts` and `following`.
+- `ThreadSummary`: what a link to a thread shows of it: `id`, `channel`, `text`, and `title` and `closedAt` when it has them.
+- `ThreadSummaryResponse`: the answer of `getThreadSummary`: `thread`, a `ThreadSummary`.
 - `TopLevelMessageResponse`: the answer of `closeThread`, `reopenThread` and `setThreadTitle`.
 - `ListOpenThreadsQuery`: the query of `listOpenThreads`: `all`, `cursor` and `limit`.
 - `ListOpenThreadsResponse`: the answer of `listOpenThreads`, stalest first, with `cursor` null on the last page.
@@ -783,6 +797,13 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 - `ImageContentType`: the image types an attachment is detected as from its first bytes: PNG, JPEG, GIF or WebP.
 - `AttachmentBytes`: the answer of `getAttachment`: the bytes and their type.
 - `NewAttachment`: one file to attach to a post: the name to show and its bytes.
+- `AssetStoreCheckResponse`: the answer of `checkAssetStore`: `missing`, the `attachments` and `avatars` whose bytes the asset store doesn't hold, and `unreferenced`, the `attachments` of deleted messages and the `others` nothing names, each with a `count`.
+- `AssetStoreAttachment`: an attachment with its `size`, `channel` and `message`.
+- `AssetStoreAvatar`: an avatar's ID and the identity that uses it.
+- `AssetStoreObject`: something in the asset store by its `key` there, a file name or an S3 key, and its `size`.
+- `AssetStoreUsageResponse`: the answer of `assetStoreUsage`: `total`, `channels`, `avatars`, `unreferenced` and `largest`.
+- `AssetStoreTotal`: a `count` and a `size` in bytes.
+- `AssetStoreChannelUsage`: an `AssetStoreTotal` with its `channel`.
 - `Reaction`: one identity's reaction on one message.
 - `ReactionName`: `thumbs_up` or `thumbs_down`.
 - `ReactionCount`: how many identities left one reaction on a message, and who.

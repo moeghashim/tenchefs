@@ -36,7 +36,13 @@ const SYSTEMD_RUN = /^--user --collect --quiet --unit=cookout-board-update (?:--
 
 type Needs = FileSystem.FileSystem | Path.Path | Scope.Scope;
 
-const macosHost = { osRelease: "", platform: "darwin", uid: 501, wslConf: "" };
+const macosHost = {
+  boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
+  osRelease: "",
+  platform: "darwin",
+  uid: 501,
+  wslConf: "",
+};
 
 const argvRecorder = Effect.gen(function* writeArgvRecorder() {
   const fs = yield* FileSystem.FileSystem;

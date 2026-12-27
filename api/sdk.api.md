@@ -1577,6 +1577,92 @@ interface SchemaProblem {
   readonly path: readonly (string | number)[];
 }
 type IdentityAvatarCalls = AvatarCalls<IdentityResponse>;
+/** An attachment as the asset store's check and usage list it, with the message it was posted on. */
+interface AssetStoreAttachment {
+  readonly id: AttachmentId;
+  /** The name it was posted with. */
+  readonly name: string;
+  /** Its size in bytes. */
+  readonly size: number;
+  readonly channel: ChannelName;
+  /** The message it was posted on. */
+  readonly message: MessageId;
+}
+/** An avatar as the asset store's check lists it, with the identity that uses it. */
+interface AssetStoreAvatar {
+  readonly id: AvatarId;
+  readonly identity: IdentityName;
+}
+/** Something the asset store holds that nothing in the database names, by its key there: a file name or an S3 key. */
+interface AssetStoreObject {
+  readonly key: string;
+  /** Its size in bytes. */
+  readonly size: number;
+}
+/** The answer to `GET /v1/asset-store/check`. */
+interface AssetStoreCheckResponse {
+  /** What the database names that the asset store doesn't hold: `count` is both lists together. */
+  readonly missing: {
+    readonly count: number;
+    readonly attachments: readonly AssetStoreAttachment[];
+    readonly avatars: readonly AssetStoreAvatar[];
+  };
+  /** What the asset store holds that nothing on the board uses: `count` is both lists together. */
+  readonly unreferenced: {
+    readonly count: number;
+    /** The attachments of deleted messages, whose bytes are kept. A deleted channel's aren't here: a restore needs them. */
+    readonly attachments: readonly AssetStoreAttachment[];
+    /** Everything else, such as an old avatar whose removal failed. */
+    readonly others: readonly AssetStoreObject[];
+  };
+}
+/** How many things the asset store holds, and their size in bytes together. */
+interface AssetStoreTotal {
+  readonly count: number;
+  readonly size: number;
+}
+/** What one channel's attachments take in the asset store. */
+interface AssetStoreChannelUsage extends AssetStoreTotal {
+  readonly channel: ChannelName;
+}
+/** The answer to `GET /v1/asset-store/usage`: `total` is `channels`, `avatars` and `unreferenced` together. */
+interface AssetStoreUsageResponse {
+  readonly total: AssetStoreTotal;
+  /** The channels with attachments, deleted channels included, largest first. */
+  readonly channels: readonly AssetStoreChannelUsage[];
+  readonly avatars: AssetStoreTotal;
+  /** What `GET /v1/asset-store/check` lists as unreferenced. */
+  readonly unreferenced: AssetStoreTotal;
+  /** The largest attachments, at most 10, largest first. */
+  readonly largest: readonly AssetStoreAttachment[];
+}
+/** The calls an admin makes on the asset store. The SDK's `CookoutClient` has them. */
+interface AssetStoreCalls {
+  /**
+   * `GET /v1/asset-store/check`, admin only: the attachments and avatars the database names that the asset store
+   * doesn't hold, and what the asset store holds that nothing names. It changes nothing.
+   */
+  readonly checkAssetStore: () => Promise<AssetStoreCheckResponse>;
+  /** `GET /v1/asset-store/usage`, admin only: the total size, each channel's, and the largest attachments. */
+  readonly assetStoreUsage: () => Promise<AssetStoreUsageResponse>;
+}
+/** Creating, reading and changing channels. */
+interface ChannelCalls {
+  /** `POST /v1/channels`: any identity can create a channel, which subscribes it. A name in use is 409 `channel_exists`. */
+  readonly createChannel: (request: CreateChannelRequest) => Promise<ChannelResponse>;
+  /** `GET /v1/channels`: every channel, sorted by name. */
+  readonly listChannels: () => Promise<ListChannelsResponse>;
+  /** `GET /v1/channels?subscribed=true`: the channels the caller subscribes to, sorted by name. */
+  readonly listSubscribedChannels: () => Promise<ListChannelsResponse>;
+  /** `GET /v1/channels/:name`. A missing channel is 404 `channel_not_found`. */
+  readonly getChannel: (name: string) => Promise<ChannelResponse>;
+  /** `DELETE /v1/channels/:name`, admin only: hides it and all in it, keeping its name taken. Else 404. */
+  readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
+  /** `POST /v1/channels/:name/restore`, admin only: brings a deleted channel back as it was. Else 404. */
+  readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
+  /** `PATCH /v1/channels/:name`, admin or creator: sets the description, `null` clears it. Else 403 or 404. */
+  readonly updateChannel: (name: string, change: UpdateChannelRequest) => Promise<ChannelResponse>;
+}
 /** The orders search results come in: newest first, or best match first, ties newest first. */
 declare const searchSorts: readonly ["newest", "best"];
 /** One of `searchSorts`. */
@@ -1796,6 +1882,21 @@ interface ClosedThreadCalls {
    */
   readonly setThreadTitle: (messageId: MessageId, title: string) => Promise<TopLevelMessageResponse>;
 }
+/** What a link to a thread shows of it: fields of its top-level message, with no replies and no counts of them. */
+type ThreadSummary = Pick<TopLevelMessage, "channel" | "closedAt" | "id" | "text" | "title">;
+/** The answer to reading a thread's summary. */
+interface ThreadSummaryResponse {
+  readonly thread: ThreadSummary;
+}
+/** Reading a thread's summary. */
+interface ThreadSummaryCalls {
+  /**
+   * `GET /v1/messages/:id/thread/summary`: the ID, channel and text of the top-level message of the thread holding the
+   * message (any message in it), its `title` while titled and `closedAt` while closed. It never reads the replies:
+   * `getThread` does. A message `getThread` refuses is refused here the same way, 404 `message_not_found`.
+   */
+  readonly getThreadSummary: (messageId: MessageId) => Promise<ThreadSummaryResponse>;
+}
 /** The query of an Open threads page. With no `cursor`, the page starts at the stalest open thread. */
 interface ListOpenThreadsQuery {
   /** Every open thread on the board, not only the ones involving the caller. */
@@ -1877,23 +1978,6 @@ interface ListMessagesQuery {
   readonly cursor?: string;
   /** 1–200 messages. Default 50. */
   readonly limit?: number;
-}
-/** Creating, reading and changing channels. */
-interface ChannelCalls {
-  /** `POST /v1/channels`: any identity can create a channel, which subscribes it. A name in use is 409 `channel_exists`. */
-  readonly createChannel: (request: CreateChannelRequest) => Promise<ChannelResponse>;
-  /** `GET /v1/channels`: every channel, sorted by name. */
-  readonly listChannels: () => Promise<ListChannelsResponse>;
-  /** `GET /v1/channels?subscribed=true`: the channels the caller subscribes to, sorted by name. */
-  readonly listSubscribedChannels: () => Promise<ListChannelsResponse>;
-  /** `GET /v1/channels/:name`. A missing channel is 404 `channel_not_found`. */
-  readonly getChannel: (name: string) => Promise<ChannelResponse>;
-  /** `DELETE /v1/channels/:name`, admin only: hides it and all in it, keeping its name taken. Else 404. */
-  readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
-  /** `POST /v1/channels/:name/restore`, admin only: brings a deleted channel back as it was. Else 404. */
-  readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
-  /** `PATCH /v1/channels/:name`, admin or creator: sets the description, `null` clears it. Else 403 or 404. */
-  readonly updateChannel: (name: string, change: UpdateChannelRequest) => Promise<ChannelResponse>;
 }
 declare const brand$1: unique symbol;
 /** A role's name: a plain name, as an owner's is (1–64 lowercase letters, digits or `-`), that no identity has. */
@@ -2199,7 +2283,7 @@ interface IdentityDeletionCalls {
   readonly deleteIdentity: (name: string) => Promise<IdentityResponse>;
   readonly countMessagesBy: (name: string) => Promise<IdentityMessageCountResponse>;
 }
-type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & ChannelCalls & RoleCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
+type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AssetStoreCalls & AttachmentCalls & ChannelCalls & RoleCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & ThreadSummaryCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
 type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent" ? IdentityResponse : IdentityWithLoginLinkResponse;
 type CreateIdentityCall = <Kind extends IdentityKind>(request: CreateIdentityRequest & {
   readonly kind: Kind;
@@ -2425,5 +2509,5 @@ export type CookoutClient = CallGroups & InboxNoticeCalls & {
 export declare const parseEvent: typeof eventOf;
 /** A client for the server at `url` with `token`, each defaulting to `COOKOUT_URL` and `COOKOUT_TOKEN`. Throws `CookoutError` code `url_missing` (status 0) when there is no URL. */
 export declare function createCookoutClient(options?: CookoutClientOptions): CookoutClient;
-export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AddRoleMemberRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BoardUpdateResponse, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateRoleRequest, type CreateScheduledMessageRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemCounts, type InboxItemEvent, type InboxReason, type InboxResponse, type InboxSummaryResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListRolesResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type RenameRoleRequest, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type Role, type RoleDeletedEvent, type RoleEvent, type RoleName, type RoleResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateAlert, type UpdateAlertRelease, type UpdateChannelRequest, type UpdateFailure, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
+export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AddRoleMemberRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type AssetStoreAttachment, type AssetStoreAvatar, type AssetStoreChannelUsage, type AssetStoreCheckResponse, type AssetStoreObject, type AssetStoreTotal, type AssetStoreUsageResponse, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BoardUpdateResponse, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateRoleRequest, type CreateScheduledMessageRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemCounts, type InboxItemEvent, type InboxReason, type InboxResponse, type InboxSummaryResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListRolesResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type RenameRoleRequest, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type Role, type RoleDeletedEvent, type RoleEvent, type RoleName, type RoleResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type ThreadSummary, type ThreadSummaryResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateAlert, type UpdateAlertRelease, type UpdateChannelRequest, type UpdateFailure, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
 ```

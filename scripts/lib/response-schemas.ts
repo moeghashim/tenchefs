@@ -1,13 +1,13 @@
 import { agentSessionResponseSchemas, joinCodeResponseSchemas } from "../../app/modules/agent-sessions/server.ts";
+import { assetStoreResponseSchemas, channelResponseSchemas } from "../../app/modules/asset-store/server.ts";
 import { identityResponseSchemas, loginResponseSchemas } from "../../app/modules/identities/server.ts";
 import { inboxResponseSchemas, inboxSummaryResponseSchemas } from "../../app/modules/inbox/server.ts";
 import {
-  messageDeleteResponseSchemas,
+  messageClientResponseSchemas,
   messageResponseSchemas,
   scheduledMessageResponseSchemas,
   searchResponseSchemas,
 } from "../../app/modules/scheduled-messages/server.ts";
-import { channelResponseSchemas } from "../../app/modules/channels/server.ts";
 import { eventResponseSchemas } from "../../app/modules/events/server.ts";
 import { httpResponseSchemas } from "../../app/modules/http/server.ts";
 import { roleResponseSchemas } from "../../app/modules/roles/server.ts";
@@ -17,6 +17,7 @@ import { webhookCommandResponseSchemas } from "../../app/modules/webhook-command
 const responseSchemas = {
   "agent-sessions": agentSessionResponseSchemas,
   "agent-sessions/join-codes.ts": joinCodeResponseSchemas,
+  "asset-store": assetStoreResponseSchemas,
   channels: channelResponseSchemas,
   events: eventResponseSchemas,
   http: httpResponseSchemas,
@@ -25,7 +26,7 @@ const responseSchemas = {
   "inbox/client.ts": inboxSummaryResponseSchemas,
   logins: loginResponseSchemas,
   messages: messageResponseSchemas,
-  "messages/client.ts": messageDeleteResponseSchemas,
+  "messages/client.ts": messageClientResponseSchemas,
   roles: roleResponseSchemas,
   "scheduled-messages": scheduledMessageResponseSchemas,
   search: searchResponseSchemas,

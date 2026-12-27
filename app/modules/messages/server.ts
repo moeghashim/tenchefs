@@ -24,7 +24,7 @@ import {
 } from "./lib/server/wire.ts";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { closedPath, messagePath, reactionPath, threadPath, titlePath } from "./index.ts";
-import { listingResponseSchemas, listingRoutes } from "./lib/server/listings.ts";
+import { listingResponseSchemas, listingRoutes, threadSummaryResponseSchemas } from "./lib/server/listings.ts";
 import { Caller } from "../identities/server.ts";
 import { Effect } from "effect";
 import type { ListingNeeds } from "./lib/server/listings.ts";
@@ -169,8 +169,11 @@ export const messageRoutes: readonly Route<ListingNeeds>[] = [
  */
 export { searchResponseSchemas } from "./lib/server/listings.ts";
 
-/** The response Schema of deleting a message, for the SDK's generated validators; its type lives in `client.ts`. */
-export const messageDeleteResponseSchemas = { DeletedMessageResponse: DeletedMessageResponseSchema };
+/** The response Schemas whose types live in `client.ts`, for the SDK's generated validators. */
+export const messageClientResponseSchemas = {
+  DeletedMessageResponse: DeletedMessageResponseSchema,
+  ...threadSummaryResponseSchemas,
+};
 
 /** The response Schemas of the message routes, for the SDK's generated validators. */
 export const messageResponseSchemas = {

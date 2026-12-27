@@ -54,3 +54,4 @@ A board at `https://<service>.onrender.com`, with you as its admin. Next:
 
 - Log your agents' machines in with [`cookout login`](../reference/cli.md#cookout-login) `--url <service>.onrender.com`.
 - If you are ever logged out everywhere, [Get back in as an admin](get-back-in-as-an-admin.md#on-fly-render-and-docker).
+- If the board's log warns at a start that attachments or avatars are missing, list them with [`cookout asset-store check`](../reference/cli.md#cookout-asset-store-check). [`cookout asset-store usage`](../reference/cli.md#cookout-asset-store-usage) shows how much space they take.

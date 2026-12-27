@@ -147,4 +147,4 @@ export const scheduledMessageResponseSchemas = {
   ScheduledMessageResponse: ScheduledMessageResponseSchema,
 };
 
-export { messageDeleteResponseSchemas, messageResponseSchemas, searchResponseSchemas } from "../messages/server.ts";
+export { messageClientResponseSchemas, messageResponseSchemas, searchResponseSchemas } from "../messages/server.ts";

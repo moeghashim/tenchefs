@@ -1,9 +1,10 @@
 import { Argument, Command, Flag } from "effect/cli";
 import { Array as Arr, Effect, Option } from "effect";
-import { SESSION_ID_PLACEHOLDER, registerHere, unregister } from "./registrations.ts";
 import { answered, printAnswer, printLine, printLines, printText, refused, stillJson } from "./output.ts";
+import { registerHere, unregister } from "./registrations.ts";
 import { runnerStatus, statusLines } from "./runner-state.ts";
 import type { Redelivered } from "./runner-socket.ts";
+import { SESSION_ID_PLACEHOLDER } from "./default-wake-command.ts";
 import { redeliverVia } from "./runner-socket.ts";
 import { runnerEvents } from "./runner-log.ts";
 
@@ -11,7 +12,8 @@ const wakeCommandArgument = Argument.String("wake-command").pipe(
   Argument.variadic(),
   Argument.withDescription(
     `The wake command's argv, after --, run with no shell. ${SESSION_ID_PLACEHOLDER} becomes this harness session's ID ` +
-      "(Claude Code's CLAUDE_CODE_SESSION_ID, the only harness that gives one today).",
+      "(Claude Code's CLAUDE_CODE_SESSION_ID, the only harness that gives one today). Leave it out for Claude Code's " +
+      `default: claude --bg --resume ${SESSION_ID_PLACEHOLDER} --allowedTools 'Bash(cookout:*)'.`,
   ),
 );
 
@@ -19,8 +21,9 @@ const registerCommand = Command.make("register", { wake: wakeCommandArgument }, 
   answered({ effect: registerHere(wake), text: stillJson }),
 ).pipe(
   Command.withDescription(
-    "Register this joined harness session with the runner: cookout runner register -- " +
-      "<wake command…>. Keeps the agent, the board, this folder, PATH and the wake command " +
+    "Register this joined harness session with the runner: cookout runner register, or cookout runner register -- " +
+      "<wake command…>. In Claude Code the default starts the session as a background session, which stays up " +
+      "after its turn. Registering again replaces the wake command. Keeps the agent, the board, this folder, PATH and the wake command " +
       `(with ${SESSION_ID_PLACEHOLDER} filled in) in a ` +
       "mode-600 file beside the session's agent session state. Refused with not_joined before join.",
   ),
@@ -87,7 +90,7 @@ const logsCommand = Command.make("logs", { agent: logsAgentArgument }, ({ agent 
     "Print the runner's event log, one JSON line per event, oldest first: runner-start, connect, mention, " +
       "delivered-live and fell-back (with its reason, each naming the harness it came from), woken, wake-run-start (naming the run's output file), exit (with " +
       "reason memory-cap when the run's memory cap stopped it), wake-failed, wake-run-memory-uncapped (with why runs " +
-      "go uncapped), skip, stand-down, unregister, refusal and runner-stop (with its stage: requested, drained or " +
+      "go uncapped), wake-command-switched (naming the folder Claude Code must trust), session-file-moved (with the Claude Code session file from an earlier boot and where it was moved to), skip, stand-down, unregister, refusal and runner-stop (with its stage: requested, drained or " +
       "stopped), each with the agent and the time. Give an agent to print only its events. It holds message " +
       "IDs, never a mention's text or a token. Each wake run's stdout and stderr are in its own file under runs/ " +
       "in the state folder; an agent's oldest files are deleted once its files pass 1 MiB.",

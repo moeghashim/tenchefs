@@ -33,3 +33,4 @@ export type {
   DescriptionCalls,
   UpdateIdentityRequest,
 } from "../../identities/client.ts";
+export type { IsoTime } from "../../time/index.ts";

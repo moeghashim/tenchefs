@@ -43,6 +43,11 @@ function readerSources({ channel, me, store, unread }: Sources): ReaderSources {
       }
       return newest;
     },
+    onMarkUnread: unread.onMarkUnread,
+    shows: (id) => {
+      const state = page.snapshot();
+      return state.status === "loaded" && state.messages.some((message) => message.id === id);
+    },
     subscribe: page.subscribe,
     subscribeToUnread: selection.subscribe,
   };

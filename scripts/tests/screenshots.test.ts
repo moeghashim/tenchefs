@@ -114,6 +114,7 @@ const STANDARD_SCREENS = [
   "mention-suggestions",
   "thread-mention-suggestions",
   "jump-box",
+  "shortlinks",
   "reconnecting",
 ];
 

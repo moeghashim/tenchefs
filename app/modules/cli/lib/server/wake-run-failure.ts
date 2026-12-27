@@ -7,6 +7,7 @@ import { machineName } from "./adapters/machine.ts";
 
 interface RunFailure extends WakeRunFailure {
   readonly memoryCap: Option.Option<string>;
+  readonly problem: Option.Option<string>;
 }
 
 interface Reply {
@@ -17,7 +18,11 @@ interface Reply {
 
 function exitText(failure: RunFailure): string {
   return Option.match(failure.memoryCap, {
-    onNone: () => `My wake run exited ${String(failure.exitCode)}.`,
+    onNone: () =>
+      Option.match(failure.problem, {
+        onNone: () => `My wake run exited ${String(failure.exitCode)}.`,
+        onSome: (problem) => `My wake run failed: ${problem}`,
+      }),
     onSome: (cap) => `My wake run went past its ${cap} memory cap and was stopped.`,
   });
 }

@@ -200,6 +200,13 @@ const SCREENS: readonly Screen[] = [
     press: "Control+k",
     text: "#general",
   },
+  {
+    clip: 'main article:has-text("Moved to")',
+    hash: "#/channels/general",
+    name: "shortlinks",
+    send: "Moved to #general/1, now #deploys/8 is closed. #deploys/999 is gone.",
+    text: "/rollback",
+  },
   { hash: "#/channels/general", liveDown: true, name: "reconnecting", text: "Reconnecting…" },
 ];
 

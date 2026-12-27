@@ -9,6 +9,19 @@ import {
   openJoinRequestRoutes,
 } from "../../../agent-sessions/server.ts";
 import {
+  assetStoreRoutes,
+  boardUpdateRoutes,
+  liveRoutes,
+  mentionTriggersLayer,
+  presenceLayer,
+  roleRoutes,
+  rolesLayer,
+  scheduledMessageRoutes,
+  scheduledMessagesLayer,
+  triggerChangesLayer,
+  updateCheckLayer,
+} from "./live-routes.ts";
+import {
   avatarRoutes,
   deactivationRoutes,
   deletionRoutes,
@@ -23,18 +36,6 @@ import {
   openIdentityRoutes,
   transferRoutes,
 } from "../../../identities/server.ts";
-import {
-  boardUpdateRoutes,
-  liveRoutes,
-  mentionTriggersLayer,
-  presenceLayer,
-  roleRoutes,
-  rolesLayer,
-  scheduledMessageRoutes,
-  scheduledMessagesLayer,
-  triggerChangesLayer,
-  updateCheckLayer,
-} from "./live-routes.ts";
 import { channelRoutes, channelsLayer } from "../../../channels/server.ts";
 import {
   deactivationOffersLayer,
@@ -68,7 +69,8 @@ type RouteNeeds =
   | NeedsOf<typeof liveRoutes>
   | NeedsOf<typeof boardUpdateRoutes>
   | NeedsOf<typeof webhookCommandRoutes>
-  | NeedsOf<typeof scheduledMessageRoutes>;
+  | NeedsOf<typeof scheduledMessageRoutes>
+  | NeedsOf<typeof assetStoreRoutes>;
 
 type OpenNeeds = NeedsOf<typeof openIdentityRoutes> | NeedsOf<typeof openJoinRequestRoutes>;
 
@@ -94,6 +96,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...boardUpdateRoutes,
   ...webhookCommandRoutes,
   ...scheduledMessageRoutes,
+  ...assetStoreRoutes,
 ];
 
 export const openRoutes: readonly Route<OpenNeeds>[] = [

@@ -4,6 +4,14 @@ The cookout's decisions are issues in the **home repo**, [mattpocock/cookout-dec
 
 The ADRs that lived in `docs/adr/` are issues there too, labelled `adr`: ADR NNNN is the issue titled "ADR NNNN: …", and [docs/adr/README.md](../adr/README.md) maps each number to its issue.
 
+## Review policy
+
+Before you file a decision or merge a PR, read the review policy:
+
+```sh
+gh api repos/mattpocock/cookout-decisions/contents/REVIEW-POLICY.md -H "Accept: application/vnd.github.raw"
+```
+
 ## Read
 
 Before working on an area, read its decisions in force. Open ones are still in review: the direction of travel, not settled.

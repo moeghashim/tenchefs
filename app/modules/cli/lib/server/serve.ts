@@ -13,8 +13,8 @@ import { Command, Flag } from "effect/cli";
 import { CommandFailed, printStderrText } from "./output.ts";
 import type { ServeLayers, ServedStorage } from "./serve-stores.ts";
 import { announced, retiredAdminSettingWarned, storageUnavailable } from "./serve-boot.ts";
-import { behindFly, databasePath, host, port, publicUrl, retiredAdminSetting } from "../../../config/server.ts";
 import {
+  assetStoreChecked,
   chosenAssetStore,
   frameAncestorsOrRefuse,
   otherSecretsKey,
@@ -22,6 +22,7 @@ import {
   secretsSealed,
   servedStorage,
 } from "./serve-stores.ts";
+import { behindFly, databasePath, host, port, publicUrl, retiredAdminSetting } from "../../../config/server.ts";
 import { httpServer, serverUrl } from "../../../http/server.ts";
 import type { Serving } from "../../../http/server.ts";
 import { requireTokenWithinLimit } from "./gate.ts";
@@ -139,7 +140,10 @@ const startOn = Effect.fnUntraced(function* startOnStorage(
       StorageUnavailable: storageUnavailable(served.redact),
     }),
   );
-  yield* Effect.provideContext(announced({ publicUrl: listen.publicUrl, served }), services);
+  yield* announced({ publicUrl: listen.publicUrl, served }).pipe(
+    Effect.andThen(Effect.forkScoped(assetStoreChecked(served))),
+    Effect.provideContext(services),
+  );
 });
 
 const runServer = (layers: ServeLayers, listen: Omit<Serving, "webFolder">, path: string) =>

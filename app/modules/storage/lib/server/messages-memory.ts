@@ -19,6 +19,7 @@ import {
   placeIn,
   placed,
   stampedAfter,
+  storedAttachmentsIn,
   threadIdOf,
   withKnownMentions,
 } from "./messages.ts";
@@ -173,12 +174,13 @@ function withDeleted(
   return [Option.getOrUndefined(Option.map(found, (message) => asItWas(data.messages, message))), next];
 }
 
-type Lookups = Pick<MessagesSection, "findAttachment" | "findReplyTarget">;
+type Lookups = Pick<MessagesSection, "findAttachment" | "findReplyTarget" | "listStoredAttachments">;
 
 function lookupsIn(readBoard: <Value>(work: (data: MemoryMessages) => Value) => Fails<Value>): Lookups {
   return {
     findAttachment: (id) => readBoard((data) => attachmentIn(id)(data.messages)),
     findReplyTarget: (id) => readBoard((data) => targetIn(data, id)),
+    listStoredAttachments: (which) => readBoard(storedAttachmentsIn(which)),
   };
 }
 

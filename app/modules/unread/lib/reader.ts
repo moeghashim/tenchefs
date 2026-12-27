@@ -23,6 +23,8 @@ interface ReaderSources {
   readonly subscribeToUnread: (listener: () => void) => () => void;
   readonly firstUnread: () => MessageId | null;
   readonly markUnread: (id: MessageId) => void;
+  readonly onMarkUnread: (listener: (id: MessageId) => void) => () => void;
+  readonly shows: (id: MessageId) => boolean;
 }
 
 interface ReaderState {
@@ -132,15 +134,19 @@ function unreadChanged(run: Run): void {
   }
 }
 
+function hold(run: Run): void {
+  run.reading.cancel();
+  run.note.cancel();
+  run.state.publish({ held: true, marked: false });
+}
+
 function markUnread(run: Run): void {
   const { first, newest } = run.seen.current();
   const from = first ?? idOf(newest);
   if (from === null) {
     return;
   }
-  run.reading.cancel();
-  run.note.cancel();
-  run.state.publish({ held: true, marked: false });
+  hold(run);
   run.sources.markUnread(from);
 }
 
@@ -151,6 +157,11 @@ function start(run: Run): readonly (() => void)[] {
     }),
     run.sources.subscribeToUnread(() => {
       unreadChanged(run);
+    }),
+    run.sources.onMarkUnread((id) => {
+      if (run.sources.shows(id)) {
+        hold(run);
+      }
     }),
     run.page.subscribe(() => {
       arm(run);

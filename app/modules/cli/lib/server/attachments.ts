@@ -173,3 +173,4 @@ function postAttaching({ files, request }: Attaching): Local<MessageResponse> {
 }
 
 export { assetCommand, attachFlag, postAttaching };
+export { assetStoreCommand } from "./asset-store-command.ts";

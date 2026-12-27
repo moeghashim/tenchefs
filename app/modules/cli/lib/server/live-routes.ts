@@ -5,6 +5,7 @@ import { triggerRoutes } from "../../../triggers/server.ts";
 const liveRoutes = [...eventRoutes, ...presenceRoutes, ...triggerRoutes] as const;
 
 export { liveRoutes };
+export { assetStoreRoutes } from "../../../asset-store/server.ts";
 export { presenceLayer } from "../../../presence/server.ts";
 export { boardUpdateRoutes, releaseRegistryLive, updateCheckLayer } from "../../../releases/server.ts";
 export { roleRoutes, rolesLayer } from "../../../roles/server.ts";

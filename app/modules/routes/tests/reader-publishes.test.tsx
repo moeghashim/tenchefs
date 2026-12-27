@@ -23,6 +23,8 @@ it("a conversation's reader publishes nothing when it is marked unread again", {
     firstUnread: () => id,
     markUnread: vi.fn<(id: MessageId) => void>(),
     newest: () => ({ id, mine: false }),
+    onMarkUnread: () => vi.fn<() => void>(),
+    shows: () => false,
     subscribe: () => vi.fn<() => void>(),
     subscribeToUnread: () => vi.fn<() => void>(),
   });

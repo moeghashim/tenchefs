@@ -1,3 +1,4 @@
+import type { AssetStoreCalls, ChannelCalls } from "../../channels/client.ts";
 import { channelPath, channelRestorePath, channelsPath } from "../../channels/index.ts";
 import { getJson, send } from "./request.ts";
 import {
@@ -7,10 +8,10 @@ import {
   isRoleResponse,
 } from "./generated/validators.js";
 import { roleMemberPath, roleMembersPath, rolePath, rolesPath } from "../../roles/index.ts";
-import type { ChannelCalls } from "../../channels/client.ts";
 import type { ClientConnection } from "./request.ts";
 import type { RoleCalls } from "../../roles/index.ts";
 import type { ScheduledMessageCalls } from "../../scheduled-messages/client.ts";
+import { assetStoreCalls } from "./asset-store.ts";
 import { scheduledMessageCalls } from "./scheduled-messages.ts";
 
 type ChangeCalls = Pick<ChannelCalls, "deleteChannel" | "restoreChannel" | "updateChannel">;
@@ -48,8 +49,9 @@ function channelChangeCalls(server: ClientConnection): ChangeCalls {
   };
 }
 
-function channelCalls(server: ClientConnection): ChannelCalls & ScheduledMessageCalls {
+function channelCalls(server: ClientConnection): AssetStoreCalls & ChannelCalls & ScheduledMessageCalls {
   return {
+    ...assetStoreCalls(server),
     ...scheduledMessageCalls(server),
     ...channelChangeCalls(server),
     createChannel: async (body) => {
@@ -154,6 +156,15 @@ export type {
   UpdateChannelRequest,
 } from "../../channels/index.ts";
 export { channelCalls };
+export type {
+  AssetStoreAttachment,
+  AssetStoreAvatar,
+  AssetStoreChannelUsage,
+  AssetStoreCheckResponse,
+  AssetStoreObject,
+  AssetStoreTotal,
+  AssetStoreUsageResponse,
+} from "../../asset-store/index.ts";
 export { roleCalls };
 export type {
   AddRoleMemberRequest,

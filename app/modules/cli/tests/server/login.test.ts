@@ -16,7 +16,14 @@ import { isUserCode } from "../../../logins/index.ts";
 const PERMISSIONS = 0o1000;
 const PRIVATE_FILE = 0o600;
 const SHARED_FILE = 0o644;
-const WINDOWS_HOST = { cookout: [], osRelease: "", platform: "win32", uid: 0, wslConf: "" } as const;
+const WINDOWS_HOST = {
+  boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
+  cookout: [],
+  osRelease: "",
+  platform: "win32",
+  uid: 0,
+  wslConf: "",
+} as const;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 
 type Env = Readonly<Record<string, string>>;

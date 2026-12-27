@@ -11,9 +11,9 @@ import {
 } from "./inbox-command.ts";
 import { agentKeyCommand, avatarCommand, identityCommand, keepCommand, nudgeCommand } from "./identity.ts";
 import { approveJoinCommand, denyJoinCommand, joinCommand, leaveCommand, runnerCommand } from "./join-command.ts";
+import { assetCommand, assetStoreCommand } from "./attachments.ts";
 import { messageCommand, messageIdArgument, scheduleCommand } from "./message-command.ts";
 import { searchCommand, threadCommandFor } from "./thread.ts";
-import { assetCommand } from "./attachments.ts";
 import { channelCommand } from "./channel-command.ts";
 import { helpCommand } from "./help-monitor.ts";
 import { roleCommand } from "./role-command.ts";
@@ -28,6 +28,7 @@ export const verbCommands = [
   roleCommand,
   messageCommand,
   assetCommand,
+  assetStoreCommand,
   avatarCommand,
   threadCommand,
   searchCommand,

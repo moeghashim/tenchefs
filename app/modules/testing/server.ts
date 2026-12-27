@@ -12,7 +12,8 @@
  * test is about the process itself, since each spawn costs a cold start. That process, and the fake wake command's,
  * is a bundle the `server` project's global setup builds from the current source once per test run (#1158), not the package's `dist/`, which a run can't tell is current, nor the web tests' server bundle, which the two projects' setups would race to build, nor only on CI, which would let a local run and a CI run differ;
  * `watchCookout` and `watchCookoutBinary` read a long-running command's
- * stdout line by line, and `signalWatchBinary` sends a started `cookout watch` process SIGTERM and times, on the
+ * stdout line by line, `linesLogged` runs an effect and gives what it logged, a started server's `untilPrinted` waits
+ * for the first stdout lines that hold a text, and `signalWatchBinary` sends a started `cookout watch` process SIGTERM and times, on the
  * live clock, how long it takes to exit.
  * Tests run effects with `@effect/vitest`, which provides `TestClock`: a
  * test cookout starts at `testStartTime`, and an agent session token's expiry moves with it.
@@ -38,9 +39,19 @@
  * `untilRunnerEvents` read its event log through `cookout runner logs`. `claudeCodeHome` makes a fake Claude Code
  * config folder: a session file and a real inbox socket the test reads from, its `runningAs` rewrites the session file
  * with another pid, as a session that opens or closes does, and `sentLine` and `inboxJson` read a line it got.
+ * `backgroundAgent` joins an agent whose wake command is a fake `claude --bg` and starts its runner: the fake starts a
+ * session that outlives its turn, in a config folder of its own, whose turn and background job the test ends with `mark`,
+ * and logs what it was given and what came in live. `wokenOnce` takes it through one turn, and `untilEvents` and
+ * `whilePassingTime` move the test clock while they wait, so wait with them only once the state the runner looks for is
+ * there; `untilEventsNow` waits with the clock still. `leaveSession` leaves the fake a session file its process didn't
+ * remove, `bootedHost` is a machine whose boot the runner can date (`SINCE_BOOT` is an `HOUR` after it), with `pidDomains`
+ * to name in the file, and `hostWithNoProc` one it can't.
  * `fakeSystemdRun` writes a `systemd-run` that caps a wake run's memory as a systemd user scope would, for the
  * runner's `PATH`, and `allocatingWakeCommand` is a wake command that holds so many bytes until it is stopped. `stubSystemdRun` writes
  * one from a script and file mode of the test's own, such as one that exits 1 or can't be run.
+ * `fakeBoard` answers the health check as the version a `serviceHost` runs, and 503 while that version is `broken`.
+ * `pastHealthWait` runs `cookout board update` against it with the clock still, and moves it past the update's 60 s
+ * health wait only once a broken version was asked for health, so no slow reply from a real server times out.
  * `silentConnection` connects to a server and sends nothing. `cuttableRelay`,
  * from the http module, is a link a test can cut and restore, from another
  * process too, as the browser tests do.
@@ -68,7 +79,7 @@ export {
   startServe,
   watchCookout,
 } from "./lib/server/command-line.ts";
-export type { Watched } from "./lib/server/console-lines.ts";
+export { type Watched, linesLogged } from "./lib/server/console-lines.ts";
 export { interruptCookout } from "./lib/server/cli-interrupt.ts";
 export {
   type DevProcess,
@@ -147,6 +158,27 @@ export {
   inboxJson,
   sentLine,
 } from "./lib/server/claude-code-home.ts";
+export {
+  type LeftSession,
+  HOUR,
+  SINCE_BOOT,
+  bootedHost,
+  hostWithNoProc,
+  leaveSession,
+  pidDomains,
+} from "./lib/server/earlier-boot.ts";
+export type { FakeClaude, FakeClaudeLine } from "./lib/server/fake-claude.ts";
+export {
+  type BackgroundAgent,
+  ackAs,
+  backgroundAgent,
+  turnTaken,
+  untilEvents,
+  untilEventsNow,
+  whilePassingTime,
+  wokenOnce,
+} from "./lib/server/background-agent.ts";
+export { parseLine } from "./lib/server/cli.ts";
 export { type IdentityFixtureOptions, identityFixture, identityName } from "./lib/server/identities.ts";
 export { type CuttableLink, cuttableLink } from "./lib/server/cuttable-link.ts";
 export { cuttableRelay } from "../http/server.ts";
@@ -199,5 +231,5 @@ export { fixtureTime, isoTime, testStartTime } from "./lib/server/time.ts";
 export { triggerToken } from "../webhook-fake/server.ts";
 export { type BuiltWeb, builtWebFolder } from "./lib/server/web.ts";
 export { type ServiceHost, type ServiceHostOptions, serviceHost } from "./lib/server/service-host.ts";
-export { type FakeBoard, type FakeBoardOptions, fakeBoard } from "./lib/server/fake-board.ts";
+export { type FakeBoard, type FakeBoardOptions, fakeBoard, pastHealthWait } from "./lib/server/fake-board.ts";
 export { namesInBoardDatabase, seededBoardDatabase } from "./lib/server/board-database.ts";

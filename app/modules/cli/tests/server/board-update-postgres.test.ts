@@ -5,6 +5,7 @@ import {
   fakeBoard,
   freshPostgresDatabase,
   onPostgresDatabase,
+  pastHealthWait,
   runCookout,
   serviceHost,
 } from "../../../testing/server.ts";
@@ -46,27 +47,21 @@ function leftIn(on: ServiceHost): Effect.Effect<Pick<Updated, "backups" | "failu
   });
 }
 
-function onTheClock<Value>(
-  run: Effect.Effect<Value, never, CommandLineNeeds>,
-): Effect.Effect<Value, never, CommandLineNeeds> {
-  const tick = Effect.andThen(TestClock.withLive(Effect.sleep("20 millis")), TestClock.adjust("5 seconds"));
-  return Effect.race(run, Effect.forever(tick));
-}
-
 function updatedOnPostgres(
   board: (url: Redacted.Redacted) => Omit<FakeBoardOptions, "on">,
 ): Effect.Effect<Updated, never, CommandLineNeeds | Scope.Scope> {
   return Effect.gen(function* updateOnPostgres() {
     const url = yield* Effect.orDie(freshPostgresDatabase);
     const on = yield* serviceHost(LINUX);
-    const { port } = yield* fakeBoard({ ...board(url), on });
-    const result = yield* onTheClock(
-      runCookout({
-        args: ["board", "update", "--port", String(port), "--version", NEWER],
+    const answering = yield* fakeBoard({ ...board(url), on });
+    const result = yield* pastHealthWait({
+      board: answering,
+      run: runCookout({
+        args: ["board", "update", "--port", String(answering.port), "--version", NEWER],
         env: { ...on.env, DATABASE_URL: Redacted.value(url) },
         runnerHost: on.host,
       }),
-    );
+    });
     const calls = yield* on.calls;
     const left = yield* leftIn(on);
     return { ...left, calls: serviceCalls(calls), result };
