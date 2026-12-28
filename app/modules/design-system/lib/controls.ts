@@ -10,6 +10,7 @@ export { QuietButton } from "./quiet-button.tsx";
 export { Button } from "./button.tsx";
 export { CheckField } from "./check-field.tsx";
 export { ChoiceGroup } from "./choice-group.tsx";
+export { ChoiceList } from "./choice-list.tsx";
 export { DataArea } from "./data-area.tsx";
 export { LinesArea } from "./lines-area.tsx";
 export { Form } from "./form.tsx";

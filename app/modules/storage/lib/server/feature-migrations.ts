@@ -20,9 +20,9 @@ export { LOGIN_EXPIRY_MIGRATION, LOGIN_LINKS_MIGRATION } from "./login-migration
 export { REQUEST_ORIGINS_MIGRATION } from "./request-origins.ts";
 export { LOGIN_REQUEST_KINDS_MIGRATION } from "./login-requests.ts";
 export { POSTGRES_SECRETS_KEY_MIGRATION, SECRETS_KEY_MIGRATION } from "./sealed-secrets.ts";
+export { SECTIONS_MIGRATION } from "./sidebar-sections.ts";
 export { SEARCH_MIGRATION } from "./search-sqlite.ts";
 export {
-  POSTGRES_TRIGGERS_MIGRATION,
   TRIGGER_HEADERS_MIGRATION,
   TRIGGER_SKIPPED_MIGRATION,
   TRIGGERS_MIGRATION,

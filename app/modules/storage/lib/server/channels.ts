@@ -246,3 +246,4 @@ export {
   toChannel,
 };
 export { memoryRoles } from "./roles-memory.ts";
+export { memorySidebarSections } from "./sidebar-sections-memory.ts";

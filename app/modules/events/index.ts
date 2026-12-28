@@ -4,6 +4,7 @@
  * its SSE `data` is the event as JSON. The stream starts with one `connected` event, which isn't a `CookoutEvent`: the
  * SDK reads it for the caller. A stream that can't go on ends with one `refusal` event instead.
  */
+import type { Channel, SectionsEvent } from "../channels/index.ts";
 import type {
   DeactivatedQuietAgent,
   DeactivationOffer,
@@ -20,7 +21,6 @@ import type { Identity, IdentityName } from "../identities/index.ts";
 import type { LiveConnectionId, Presence, presenceName } from "../presence/index.ts";
 import type { Message, MessageId, ReactionsResponse, ReadReceipt, TopLevelMessage } from "../messages/index.ts";
 import type { RoleDeletedEvent, RoleEvent } from "../roles/index.ts";
-import type { Channel } from "../channels/index.ts";
 import type { MessageDeletedEvent } from "../messages/client.ts";
 import type { RegisteredWebhookCommand } from "../webhook-commands/index.ts";
 import type { ScheduledMessageEvent } from "../scheduled-messages/index.ts";
@@ -29,6 +29,7 @@ import type { TriggerEvent } from "../triggers/index.ts";
 export type { MessageDeletedEvent } from "../messages/client.ts";
 export type { RoleDeletedEvent, RoleEvent } from "../roles/index.ts";
 export type { ScheduledMessageEvent } from "../scheduled-messages/index.ts";
+export type { SectionsEvent, SectionsResponse } from "../channels/index.ts";
 export type { TriggerEvent } from "../triggers/index.ts";
 export type {
   LiveConnectionDetail,
@@ -271,7 +272,8 @@ export type CookoutEvent =
   | TriggerEvent
   | ScheduledMessageEvent
   | RoleEvent
-  | RoleDeletedEvent;
+  | RoleDeletedEvent
+  | SectionsEvent;
 
 /**
  * `GET /v1/events`: the caller's Server-Sent Events stream, one per connection. With `allChannelsQuery` as its query

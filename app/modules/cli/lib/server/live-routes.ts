@@ -9,6 +9,7 @@ export { assetStoreRoutes } from "../../../asset-store/server.ts";
 export { presenceLayer } from "../../../presence/server.ts";
 export { boardUpdateRoutes, releaseRegistryLive, updateCheckLayer } from "../../../releases/server.ts";
 export { roleRoutes, rolesLayer } from "../../../roles/server.ts";
+export { sectionRoutes, sectionsLayer } from "../../../sections/server.ts";
 export { scheduledMessageRoutes, scheduledMessagesLayer } from "../../../scheduled-messages/server.ts";
 export {
   BoardUrl,

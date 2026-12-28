@@ -4,7 +4,7 @@ import type {
   NoReplyCalls,
   OfflineAlertsCalls,
 } from "../../identities/client.ts";
-import type { AssetStoreCalls, ChannelCalls } from "../../channels/client.ts";
+import type { AssetStoreCalls, ChannelCalls, SectionCalls } from "../../channels/client.ts";
 import type {
   AttachmentCalls,
   ClosedThreadCalls,
@@ -34,6 +34,7 @@ export type CallGroups = LoginCalls &
   AttachmentCalls &
   ChannelCalls &
   RoleCalls &
+  SectionCalls &
   IdentityAvatarCalls &
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &

@@ -18,6 +18,8 @@ import {
   rolesLayer,
   scheduledMessageRoutes,
   scheduledMessagesLayer,
+  sectionRoutes,
+  sectionsLayer,
   triggerChangesLayer,
   updateCheckLayer,
 } from "./live-routes.ts";
@@ -63,6 +65,7 @@ type RouteNeeds =
   | NeedsOf<typeof agentSessionOwnerRoutes>
   | NeedsOf<typeof channelRoutes>
   | NeedsOf<typeof roleRoutes>
+  | NeedsOf<typeof sectionRoutes>
   | NeedsOf<typeof messageRoutes>
   | NeedsOf<typeof agentSessionRoutes>
   | NeedsOf<typeof inboxRoutes>
@@ -86,6 +89,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...deletionRoutes,
   ...channelRoutes,
   ...roleRoutes,
+  ...sectionRoutes,
   ...messageRoutes,
   ...agentSessionRoutes,
   ...agentSessionOwnerRoutes,
@@ -124,6 +128,7 @@ export const domainLayers = Layer.mergeAll(
       offlineAlertsLayer,
       channelsLayer,
       rolesLayer,
+      sectionsLayer,
     ),
   ),
   Layer.provideMerge(

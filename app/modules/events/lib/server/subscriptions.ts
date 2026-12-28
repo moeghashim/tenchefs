@@ -1,7 +1,8 @@
+import { Array as Arr, Effect, Stream } from "effect";
 import type { Connected, StreamRequest } from "./source.ts";
-import { Effect, Stream } from "effect";
 import { Inbox, OfflineAlerts } from "../../../inbox/server.ts";
-import { OfflineAlertEventSchema, SubscriptionEventSchema } from "./wire.ts";
+import { OfflineAlertEventSchema, SectionsEventSchema, SubscriptionEventSchema } from "./wire.ts";
+import { Sections, sectionsHolding } from "../../../sections/server.ts";
 import { TriggerChanges, TriggerEventSchema } from "../../../triggers/server.ts";
 import { Channels } from "../../../channels/server.ts";
 import type { Identity } from "../../../identities/index.ts";
@@ -12,6 +13,7 @@ import { sseEvent } from "./source.ts";
 
 const subscriptionEvent = sseEvent(SubscriptionEventSchema);
 const offlineAlertEvent = sseEvent(OfflineAlertEventSchema);
+const sectionsEvent = sseEvent(SectionsEventSchema);
 const triggerEvent = sseEvent(TriggerEventSchema);
 
 function subscriptions({ caller }: StreamRequest): Connected<Inbox | Channels> {
@@ -61,6 +63,31 @@ function triggers({ caller }: StreamRequest): Connected<TriggerChanges> {
   });
 }
 
+function ownSections({ caller }: StreamRequest): Connected<Sections | Channels> {
+  return Effect.gen(function* subscribeToSections() {
+    if (caller.kind !== "human") {
+      return Stream.empty;
+    }
+    const service = yield* Sections;
+    const channels = yield* Channels;
+    const changed = yield* service.changed;
+    const restored = yield* channels.restored;
+    const own = Stream.fromSubscription(changed).pipe(
+      Stream.filter(({ person }) => person === caller.name),
+      Stream.map(({ sections }) => sections),
+    );
+    const afterRestore = Stream.fromSubscription(restored).pipe(
+      Stream.mapEffect(({ name }) => Effect.map(Effect.orDie(service.list(caller.name)), sectionsHolding(name))),
+      Stream.filter(Arr.isReadonlyArrayNonEmpty),
+    );
+    return Stream.merge(own, afterRestore).pipe(
+      Stream.mapEffect((sections) => sectionsEvent({ sections, type: "sections" })),
+    );
+  });
+}
+
 type TriggerNeeds = TriggerChanges;
 
-export { type TriggerNeeds, offlineAlerts, subscriptions, triggers };
+type SectionNeeds = Sections;
+
+export { type SectionNeeds, type TriggerNeeds, offlineAlerts, ownSections, subscriptions, triggers };

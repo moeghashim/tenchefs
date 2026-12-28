@@ -18,3 +18,9 @@ export type { MemberBoxSnapshot, RoleMemberBox } from "./role-member-box.ts";
 export type { RoleSending } from "./role-sending.ts";
 export type { RoleEditing };
 export { createRoleEditing };
+export {
+  type SectionDialog,
+  type SectionEditing,
+  type SectionEditingSnapshot,
+  createSectionEditing,
+} from "./section-editing.ts";

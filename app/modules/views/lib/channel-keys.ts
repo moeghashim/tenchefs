@@ -1,3 +1,4 @@
+import { NONE, hasUnread } from "./unread-counts.ts";
 import type { Unread, UnreadCounts } from "../../unread/index.ts";
 import { hrefOf, locationOf } from "../../paths/index.ts";
 import { openChannel, steppedTo } from "./channel-order.ts";
@@ -5,21 +6,22 @@ import type { Act } from "../../keymap/index.ts";
 import type { BoardStore } from "../../board/index.ts";
 import type { ChannelName } from "../../sdk/index.ts";
 import { NO_COUNTS } from "../../unread/index.ts";
+import type { SectionKeys } from "./section-keys.ts";
 import type { Step } from "./channel-order.ts";
-import { hasUnread } from "./unread-counts.ts";
+import { sectionOf } from "./sidebar-channels.ts";
 import { subscribedChannels } from "../../board/index.ts";
 
 const TEXT = {
   markedRead: (channel: ChannelName) => `#${channel} marked read`,
   noOther: "No other channels",
+  noSections: "No Sections yet",
   noUnread: "No unread channels",
   nothingUnread: (channel: ChannelName) => `Nothing unread in #${channel}`,
   subscribed: (channel: ChannelName) => `Subscribed to #${channel}`,
   unsubscribed: (channel: ChannelName) => `Unsubscribed from #${channel}`,
 } as const;
 
-interface ChannelKeys {
-  readonly announce: (text: string) => void;
+interface ChannelKeys extends SectionKeys {
   readonly counts: ReadonlyMap<ChannelName, UnreadCounts>;
   readonly land: () => void;
   readonly order: readonly ChannelName[];
@@ -125,4 +127,19 @@ function openSchedules(keys: ChannelKeys): Act {
   };
 }
 
-export { type ChannelKeys, markRead, markShownRead, openSchedules, stepTo, toggleSubscription };
+function moveToSection(keys: ChannelKeys): Act {
+  return ({ target }) => {
+    const channel = rowChannel(keys, target);
+    if (channel === null) {
+      return false;
+    }
+    if (keys.sections.length === NONE) {
+      keys.announce(TEXT.noSections);
+      return true;
+    }
+    keys.sectionEditing.openPlace(channel, sectionOf({ channel, sections: keys.sections }));
+    return true;
+  };
+}
+
+export { type ChannelKeys, markRead, markShownRead, moveToSection, openSchedules, stepTo, toggleSubscription };

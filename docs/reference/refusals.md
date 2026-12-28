@@ -290,6 +290,16 @@ Ask an admin, or the identity that created the channel, to change it.
 
 Concept: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
+### `section_not_found`
+
+Status 404.
+
+The caller has no Section with the ID: it was deleted, perhaps in another of the caller's sessions, or is another person's. It answers `PATCH` and `DELETE /v1/sections/:id` and `PUT /v1/channels/:name/section`.
+
+List the caller's Sections again with `GET /v1/sections`.
+
+Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel), [Section](../../GLOSSARY.md#section).
+
 ### `role_exists`
 
 Status 409.

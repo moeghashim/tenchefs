@@ -2,7 +2,13 @@ import type { Board, DevCookout } from "./lib/seeded-board.ts";
 import type { Browser, Page } from "@playwright/test";
 import { DROPPED_AGENT, seededBoard, startDevCookout } from "./lib/seeded-board.ts";
 import type { Scenario, Screen, Shot, Theme, ThemePass } from "./lib/screenshots.ts";
-import { attachScreenFiles, setScreenPresences, shootScreen, titleScreenThread } from "./lib/screen-triggers.ts";
+import {
+  attachScreenFiles,
+  setScreenPresences,
+  shootScreen,
+  titleScreenThread,
+  withSections,
+} from "./lib/screen-triggers.ts";
 import { hillsPng, moveClockForward } from "../app/modules/testing/index.ts";
 import { lessonPages, loggedIn } from "./lib/screen-logins.ts";
 import { mkdirSync, mkdtempSync } from "node:fs";
@@ -62,8 +68,13 @@ async function interact(page: Page, shot: Shot): Promise<void> {
   await attachScreenFiles({ image: hillsPng(), page, screen: shot.screen, timeout: RENDER_MS });
 }
 
-async function render(page: Page, shot: Shot): Promise<void> {
+async function sized(page: Page, shot: Shot): Promise<void> {
   await page.setViewportSize(viewportOf(shot));
+  await withSections({ page, sections: shot.screen.sections === true });
+}
+
+async function render(page: Page, shot: Shot): Promise<void> {
+  await sized(page, shot);
   if (typeof shot.screen.history === "string") {
     await withOlderHistory({ history: shot.screen.history, page });
   }

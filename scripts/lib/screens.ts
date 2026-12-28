@@ -1,3 +1,5 @@
+import { SECTION_SCREENS } from "./section-screens.ts";
+
 type Lesson = "lesson-0" | "lesson-1" | "lesson-2";
 
 interface Screen {
@@ -20,6 +22,7 @@ interface Screen {
   readonly noPresence?: boolean;
   readonly daysLater?: number;
   readonly history?: "more" | "loading";
+  readonly sections?: boolean;
 }
 
 const NUDGE_TEXT = "Quiet for 3 days: close it, or follow up?";
@@ -83,6 +86,7 @@ const SCREENS: readonly Screen[] = [
     name: "channel-menu",
     text: "Mark all as read",
   },
+  ...SECTION_SCREENS,
   {
     click: "@grace actions",
     clickIn: 'article:has-text("Lunch at 12:30.") header',

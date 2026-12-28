@@ -81,6 +81,7 @@ it("right-clicking a sidebar channel opens its actions menu, every item with an 
     ["Mark all as read", true, true],
     ["Unsubscribe", true, false],
     ["Scheduled messages", true, false],
+    ["Move to a Section", true, true],
   ]);
 
   close();
@@ -98,6 +99,7 @@ it("a sidebar channel's More actions button opens the same menu", { timeout: 500
     ["Mark all as read", true, true],
     ["Unsubscribe", true, false],
     ["Scheduled messages", true, false],
+    ["Move to a Section", true, true],
   ]);
 
   close();
@@ -108,7 +110,7 @@ const KEYS = [
   ["Shift+F10", "F10", true],
 ] as const;
 
-const EVERY_ITEM = 3;
+const EVERY_ITEM = 4;
 
 async function chooseFor(channel: string, name: string): Promise<void> {
   fireEvent.contextMenu(await channelLink(channel));

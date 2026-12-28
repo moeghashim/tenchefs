@@ -38,3 +38,10 @@ export type {
 } from "../../attachments/index.ts";
 export type { CreateMessageRequest } from "./attachments.ts";
 export type { AttachmentBytes } from "../../messages/client.ts";
+export type {
+  ChangeSectionRequest,
+  CreateSectionRequest,
+  Section,
+  SectionId,
+  SectionsResponse,
+} from "../../channels/index.ts";

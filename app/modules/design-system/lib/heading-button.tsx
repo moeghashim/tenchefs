@@ -1,10 +1,14 @@
 import { PlusIcon } from "./plus-icon.tsx";
 import type { ReactNode } from "react";
+import { SectionIcon } from "./section-icon.tsx";
 import { useFocusOnOpen } from "./focus-on-open.ts";
+
+const ICONS = { plus: <PlusIcon />, section: <SectionIcon /> } as const;
 
 interface HeadingButtonParts {
   readonly label: string;
   readonly expanded: boolean;
+  readonly icon?: "plus" | "section";
   readonly focused: boolean;
   readonly onClick: () => void;
   readonly onFocused?: () => void;
@@ -25,7 +29,7 @@ export function HeadingButton(parts: HeadingButtonParts): ReactNode {
       title={parts.label}
       type="button"
     >
-      <PlusIcon />
+      {ICONS[parts.icon ?? "plus"]}
     </button>
   );
 }

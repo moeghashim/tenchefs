@@ -2,9 +2,9 @@ import type { Act } from "../../keymap/index.ts";
 
 const SIDEBAR = "Sidebar";
 const NAV = `nav[aria-label="${SIDEBAR}"]`;
-const LINKS = `${NAV} a[href]`;
+const LINKS = `:is(${NAV} a[href], ${NAV} button[data-section])`;
 const CURRENT = `${LINKS}[aria-current="page"]`;
-const ROW_BUTTONS = `${NAV} li button`;
+const ROW_BUTTONS = `:is(${NAV} li button, ${NAV} [data-nav-row] button:not([data-section]))`;
 const IN_TAB_ORDER = 0;
 const OUT_OF_TAB_ORDER = -1;
 const NOT_FOUND = -1;
@@ -18,8 +18,8 @@ function sidebar(): Element | null {
   return globalThis.document.querySelector(NAV);
 }
 
-function linksIn(): readonly HTMLAnchorElement[] {
-  return [...globalThis.document.querySelectorAll<HTMLAnchorElement>(LINKS)];
+function linksIn(): readonly HTMLElement[] {
+  return [...globalThis.document.querySelectorAll<HTMLElement>(LINKS)];
 }
 
 function focusedAt(): number {

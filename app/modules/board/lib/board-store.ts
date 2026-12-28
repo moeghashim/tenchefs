@@ -4,9 +4,9 @@ import type {
   IdentityCalls,
   IdentityParts,
   IdentityPartsClient,
+  ListCalls,
+  ListsHeld,
   LoginLink,
-  RoleCalls,
-  Roles,
   SessionState,
   SetupLink,
   WebLogin,
@@ -19,19 +19,18 @@ import type { OwnClient, OwnShowing, OwnState } from "./own-showing.ts";
 import type { PresenceClient, Presences } from "./presence-slice.ts";
 import type { ReactionParts, Reactions, ReactionsClient, Toggle, ToggleClient } from "./reaction-parts.ts";
 import { followerOf, linkedTo } from "./live-following.ts";
+import { identityPartsOf, listCalls, listsHeld } from "./identity-parts.ts";
 import type { Part } from "./slice.ts";
 import { createCalledTriggers } from "./triggers-slice.ts";
 import { createListeners } from "./listeners.ts";
 import { createOwn } from "./own-showing.ts";
 import { createPart } from "./slice.ts";
-import { identityPartsOf } from "./identity-parts.ts";
 import { inboxPartsOf } from "./inbox-part.ts";
 import { presenceSlice } from "./presence-slice.ts";
 import { reactionPartsOf } from "./reaction-parts.ts";
 
-interface BoardState extends OwnState, InboxHeld {
+interface BoardState extends OwnState, InboxHeld, ListsHeld {
   readonly presence: Presences;
-  readonly roles: Roles;
   readonly triggers: CalledTriggers;
   readonly reactions: Reactions;
   readonly reactionRefusal: Refusal | null;
@@ -49,20 +48,20 @@ type Shown =
   | "reactions"
   | "roles"
   | "schedules"
+  | "sections"
   | "session"
   | "subscriptions"
   | "triggers";
 
 type Subscribe = (listener: () => void) => () => void;
 
-interface BoardStore extends OwnShowing, Linked {
+interface BoardStore extends OwnShowing, Linked, ListCalls {
   readonly subscribe: Subscribe;
   readonly snapshot: () => BoardState;
   readonly subscribeShowing: (shown: Shown) => Subscribe;
   readonly toggle: (toggle: Toggle) => void;
   readonly subscribeShowingSessions: (agent: IdentityName) => Subscribe;
   readonly identityCalls: IdentityCalls;
-  readonly roleCalls: RoleCalls;
   readonly inboxCalls: InboxCalls;
   readonly session: Session;
 }
@@ -194,7 +193,7 @@ function followOf(parts: Parts, live: FollowedLive): () => void {
   const { identities, own, presence, reactions, roles, session, sessions, triggers } = parts;
   return followerOf({
     live,
-    parts: [own.parts, presence, reactions, roles, identities, sessions, triggers, parts.inboxFollowed],
+    parts: [own.parts, presence, reactions, roles, identities, sessions, triggers, parts.sections, parts.inboxFollowed],
     rereads: [session.back],
   });
 }
@@ -227,19 +226,20 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
     presence: showing({ follow, part: presence, subscribe }),
     reactions: showing({ follow, part: reactions, subscribe }),
     roles: showing({ follow, part: parts.roles, subscribe }),
+    sections: showing({ follow, part: parts.sections, subscribe }),
     session: showingUnfollowed({ part: session, subscribe }),
     triggers: followedOnly(follow, subscribe),
   };
   function snapshotOf(): BoardState {
     snapshot ??= {
       ...own.state(),
+      ...listsHeld(parts),
       agentSessions: sessions.state(),
       identities: identities.state(),
       ...parts.inboxHeld(),
       presence: presence.state(),
       reactionRefusal: reactionToggle.refusal(),
       reactions: reactions.state(),
-      roles: parts.roles.state(),
       session: session.shown(identities.state()),
       triggers: triggers.state(),
     };
@@ -248,9 +248,9 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
   return {
     ...own.showing({ follow, subscribe }),
     ...linkedTo(options.live),
+    ...listCalls(parts),
     identityCalls,
     inboxCalls: parts.inboxCalls,
-    roleCalls: parts.roleCalls,
     session: { ...sessionCalls(parts), snapshot: () => snapshotOf().session, subscribe: subscribers.session },
     snapshot: snapshotOf,
     subscribe,

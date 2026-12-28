@@ -67,3 +67,4 @@ export {
   ROLE_FORGETS_IDENTITY,
   type RolesSection,
 };
+export { POSTGRES_TRIGGERS_MIGRATION } from "./triggers.ts";

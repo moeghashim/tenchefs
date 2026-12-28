@@ -55,6 +55,7 @@ async function edgeMoved(page: Page): Promise<void> {
   const edge = edgeOf(page);
   const steps: readonly Step[] = [
     ["Tab", sidebarLink({ label: "Inbox", page })],
+    ["Tab", button(page, "New Section")],
     ["Tab", button(page, "New channel")],
     ["Tab", edge],
   ];
@@ -89,6 +90,7 @@ test("every sidebar link, the new channel form and the sidebar's edge work by ke
       ["Shift+Tab", button(page, "New channel")],
       ["Enter", form.getByRole("textbox", { exact: true, name: "Name" })],
       ["Escape", button(page, "New channel")],
+      ["Shift+Tab", button(page, "New Section")],
       ["Shift+Tab", button(page, "Collapse sidebar")],
       ["Enter", button(page, "Expand sidebar")],
       ["Enter", button(page, "Collapse sidebar")],
@@ -120,6 +122,7 @@ test("every channel row action works by keys alone, its menu gives focus back an
           /^Mark all as read/u,
           /^Unsubscribe/u,
           /^Scheduled messages/u,
+          /^Move to a Section/u,
         ]);
       },
       ["Escape", row],

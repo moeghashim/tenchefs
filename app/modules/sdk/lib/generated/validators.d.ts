@@ -3,7 +3,7 @@ import type { AgentJoinCollectedResponse, AgentJoinRequestResponse, AgentJoinReq
 import type { JoinCodeResponse } from "../../../agent-sessions/join-codes.ts";
 import type { AssetStoreCheckResponse, AssetStoreUsageResponse } from "../../../asset-store/index.ts";
 import type { ChannelResponse, ListChannelsResponse } from "../../../channels/index.ts";
-import type { AgentJoinRequestsEvent, AgentSessionEvent, ChannelDeletedEvent, ChannelEvent, CleanCloseResponse, CommandEvent, ConnectedEvent, DeactivatedQuietAgentEvent, DeactivationOfferEvent, IdentityDeletedEvent, IdentityEvent, InboxItemEvent, MessageDeletedEvent, MessageEvent, NudgeEvent, NudgeReadEvent, OfflineAlertEvent, PresenceEvent, PresenceResponse, ReactionEvent, ReadPositionEvent, ReadPositionMovedBackEvent, ReadReceiptEvent, SubscriptionEvent, ThreadEvent, WakeRunResponse } from "../../../events/index.ts";
+import type { AgentJoinRequestsEvent, AgentSessionEvent, ChannelDeletedEvent, ChannelEvent, CleanCloseResponse, CommandEvent, ConnectedEvent, DeactivatedQuietAgentEvent, DeactivationOfferEvent, IdentityDeletedEvent, IdentityEvent, InboxItemEvent, MessageDeletedEvent, MessageEvent, NudgeEvent, NudgeReadEvent, OfflineAlertEvent, PresenceEvent, PresenceResponse, ReactionEvent, ReadPositionEvent, ReadPositionMovedBackEvent, ReadReceiptEvent, SectionsEvent, SectionsResponse, SubscriptionEvent, ThreadEvent, WakeRunResponse } from "../../../events/index.ts";
 import type { ErrorResponse, HealthResponse, SchemaProblems } from "../../../http/index.ts";
 import type { DeactivateIdentityResponse, IdentityMessageCountResponse, IdentityResponse, IdentityWithLoginLinkResponse, ListIdentitiesResponse, LoginLinkResponse } from "../../../identities/index.ts";
 import type { AckAllResponse, AckResponse, DeactivatedQuietAgentResponse, DeactivationOfferResponse, FollowResponse, InboxHistoryResponse, InboxResponse, MarkUnreadResponse, NudgeResponse, OfflineAlertResponse, ReadPositionsResponse, SubscriptionResponse } from "../../../inbox/index.ts";
@@ -53,6 +53,8 @@ export declare function isReactionEvent(data: unknown): data is ReactionEvent;
 export declare function isReadPositionEvent(data: unknown): data is ReadPositionEvent;
 export declare function isReadPositionMovedBackEvent(data: unknown): data is ReadPositionMovedBackEvent;
 export declare function isReadReceiptEvent(data: unknown): data is ReadReceiptEvent;
+export declare function isSectionsEvent(data: unknown): data is SectionsEvent;
+export declare function isSectionsResponse(data: unknown): data is SectionsResponse;
 export declare function isSubscriptionEvent(data: unknown): data is SubscriptionEvent;
 export declare function isThreadEvent(data: unknown): data is ThreadEvent;
 export declare function isWakeRunResponse(data: unknown): data is WakeRunResponse;
