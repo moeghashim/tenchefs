@@ -215,6 +215,7 @@ function hostOn(made: Folders, options: ServiceHostOptions): Effect.Effect<Runne
       cookout,
       osRelease: path.join(made.root, "osrelease"),
       platform: options.platform,
+      processes: nowhere,
       uid: TEST_UID,
       wslConf: path.join(made.root, "wsl.conf"),
     };

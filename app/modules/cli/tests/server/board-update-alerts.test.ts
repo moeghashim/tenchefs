@@ -40,6 +40,7 @@ const macosHost = {
   boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
   osRelease: "",
   platform: "darwin",
+  processes: "",
   uid: 501,
   wslConf: "",
 };

@@ -32,8 +32,8 @@ interface LeftSession {
   readonly updated?: number;
 }
 
-function hostIn(folder: string, path: Path.Path): RunnerHost {
-  return {
+function hostIn(folder: string): Effect.Effect<RunnerHost, never, Path.Path> {
+  return Effect.map(Path.Path, (path) => ({
     boot: {
       deviceFile: path.join(folder, "null"),
       kernelStat: path.join(folder, "stat"),
@@ -43,17 +43,17 @@ function hostIn(folder: string, path: Path.Path): RunnerHost {
     cookout: [],
     osRelease: "",
     platform: "linux",
+    processes: path.join(folder, "processes"),
     uid: 501,
     wslConf: "",
-  };
+  }));
 }
 
 function bootedHost({ clockMovedOn = NO_TIME }: Booting): Effect.Effect<RunnerHost, never, Files | Scope.Scope> {
   return Effect.gen(function* writeBootFiles() {
     const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
     const folder = yield* fs.makeTempDirectoryScoped({ prefix: "boot-" });
-    const host = hostIn(folder, path);
+    const host = yield* hostIn(folder);
     const { deviceFile, kernelStat, machine, pidNamespace } = host.boot;
     yield* Effect.andThen(fs.writeFileString(deviceFile, ""), fs.utimes(deviceFile, BOOTED_AT, BOOTED_AT));
     yield* fs.writeFileString(machine, `${MACHINE}\n`);
@@ -63,9 +63,7 @@ function bootedHost({ clockMovedOn = NO_TIME }: Booting): Effect.Effect<RunnerHo
   }).pipe(Effect.orDie);
 }
 
-const hostWithNoProc: Effect.Effect<RunnerHost, never, Path.Path> = Effect.map(Path.Path, (path) =>
-  hostIn("/no-such-folder", path),
-);
+const hostWithNoProc: Effect.Effect<RunnerHost, never, Path.Path> = hostIn("/no-such-folder");
 
 function leaveSession({
   claude,
@@ -85,4 +83,4 @@ function leaveSession({
   }).pipe(Effect.orDie);
 }
 
-export { type LeftSession, HOUR, SINCE_BOOT, bootedHost, hostWithNoProc, leaveSession, pidDomains };
+export { type LeftSession, HOUR, SINCE_BOOT, bootedHost, hostIn, hostWithNoProc, leaveSession, pidDomains };

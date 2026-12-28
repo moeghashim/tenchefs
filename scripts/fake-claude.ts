@@ -26,6 +26,7 @@ const FAILED = 1;
 const JOB_ID_LENGTH = 8;
 const POLL_MILLIS = 10;
 const START_MILLIS = 50;
+const HELPER_SECONDS = ["301", "302", "303"] as const;
 const COPY = "0aad7dd5";
 
 const [folder = "", ...words] = process.argv.slice(FIRST_ARGUMENT);
@@ -61,8 +62,15 @@ function pidDomain(): string {
   }
 }
 
+function kindOfSession(): string {
+  if (isMarked("interactive")) {
+    return "interactive";
+  }
+  return "bg";
+}
+
 function writeSession(turn: Readonly<Record<string, unknown>>): void {
-  const shared = { cwd: process.cwd(), kind: "bg", messagingSocketPath: socket, peerProtocol: 1 };
+  const shared = { cwd: process.cwd(), kind: kindOfSession(), messagingSocketPath: socket, peerProtocol: 1 };
   const session = { ...shared, jobId: sessionId, pid: process.pid, pidDomain: pidDomain(), sessionId, ...turn };
   writeFileSync(path.join(sessions, `${String(process.pid)}.json`), JSON.stringify(session));
 }
@@ -111,8 +119,18 @@ async function goDeaf(): Promise<void> {
   log({ event: "deaf" });
 }
 
+function startHelpers(): void {
+  for (const seconds of HELPER_SECONDS) {
+    const { pid } = spawn("sleep", [seconds], { stdio: "ignore" });
+    appendFileSync(path.join(folder, "pids"), `${String(pid)}\n`);
+  }
+}
+
 async function runSession(): Promise<void> {
   listen();
+  if (isMarked("helpers")) {
+    startHelpers();
+  }
   await takeTurn();
   await Promise.all([goDeaf(), finishJob()]);
 }

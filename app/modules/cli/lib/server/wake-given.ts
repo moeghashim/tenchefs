@@ -117,7 +117,7 @@ function runGiven(queued: Queued) {
     Effect.gen(function* liveOrRun() {
       const registration = yield* latest;
       const items = yield* liveFirst({
-        log: place.log,
+        place,
         registration,
         unreadOf: stillUnread(asAgent),
       })(offered);

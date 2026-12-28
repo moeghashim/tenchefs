@@ -132,8 +132,8 @@ function intoTheRun(hearing: Hearing) {
   return (fresh: readonly InboxItem[]): Effect.Effect<void> =>
     Effect.gen(function* deliverIntoTheRun() {
       const registration = yield* waking.latest;
-      const left = yield* provided(intoRunning({ log: waking.place.log, registration, unreadOf })(fresh));
-      yield* fork(Effect.flatMap(left, requeued(hearing, fresh)));
+      const left = yield* provided(intoRunning({ place: waking.place, registration, unreadOf })(fresh));
+      yield* fork(Effect.flatMap(provided(left), requeued(hearing, fresh)));
     });
 }
 

@@ -19,6 +19,7 @@ import { stateJson } from "./agent-session-state.ts";
 const SessionFileSchema = Schema.Struct({
   cwd: Schema.optionalKey(Schema.String),
   jobId: Schema.optionalKey(Schema.String),
+  kind: Schema.optionalKey(Schema.String),
   messagingSocketPath: Schema.optionalKey(Schema.String),
   parkedJobId: Schema.optionalKey(Schema.String),
   peerProtocol: Schema.optionalKey(Schema.Unknown),
