@@ -22,6 +22,8 @@ type Mark =
   | "deaf"
   | "end-turn"
   | "finish-job"
+  | "helpers"
+  | "interactive"
   | "prompt"
   | "slow"
   | "stop"

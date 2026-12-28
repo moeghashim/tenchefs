@@ -12,6 +12,7 @@ interface RunnerHost {
   readonly cookout: readonly string[];
   readonly osRelease: string;
   readonly platform: string;
+  readonly processes: string;
   readonly uid: number;
   readonly wslConf: string;
 }
@@ -38,6 +39,7 @@ const RunnerHost = Context.Reference<RunnerHost>("cookout/cli/RunnerHost", {
     cookout: [process.execPath, ...process.argv.slice(SCRIPT_START, SCRIPT_END)],
     osRelease: "/proc/sys/kernel/osrelease",
     platform: process.platform,
+    processes: "/proc",
     uid: userId(),
     wslConf: "/etc/wsl.conf",
   }),

@@ -21,6 +21,7 @@ type LiveDeliveryWarning = Readonly<Record<string, string>> & {
 type WakeCommand = Arr.NonEmptyReadonlyArray<string>;
 
 interface OpenSession {
+  readonly inBackground: boolean;
   readonly pid: number;
   readonly turn: "going" | "not-started" | "over";
 }

@@ -21,6 +21,7 @@ const WINDOWS_HOST = {
   cookout: [],
   osRelease: "",
   platform: "win32",
+  processes: "",
   uid: 0,
   wslConf: "",
 } as const;

@@ -49,6 +49,8 @@
  * `fakeSystemdRun` writes a `systemd-run` that caps a wake run's memory as a systemd user scope would, for the
  * runner's `PATH`, and `allocatingWakeCommand` is a wake command that holds so many bytes until it is stopped. `stubSystemdRun` writes
  * one from a script and file mode of the test's own, such as one that exits 1 or can't be run.
+ * `fakeSystemd` adds a `busctl` and `systemctl` that log their calls, where `busctlThat` says what `busctl` does with a
+ * call, and `fakeProcesses` is a machine whose `/proc` the test writes, with `statOf` for a process's start time.
  * `fakeBoard` answers the health check as the version a `serviceHost` runs, and 503 while that version is `broken`.
  * `pastHealthWait` runs `cookout board update` against it with the clock still, and moves it past the update's 60 s
  * health wait only once a broken version was asked for health, so no slow reply from a real server times out.
@@ -141,6 +143,7 @@ export {
   fakeSystemdRun,
   stubSystemdRun,
 } from "./lib/server/memory-cap.ts";
+export { type FakeSystemd, busctlThat, fakeProcesses, fakeSystemd, statOf } from "./lib/server/fake-systemd.ts";
 export {
   joinWaking,
   mention,
@@ -167,6 +170,7 @@ export {
   leaveSession,
   pidDomains,
 } from "./lib/server/earlier-boot.ts";
+export type { RunnerHost } from "./lib/server/service-host.ts";
 export type { FakeClaude, FakeClaudeLine } from "./lib/server/fake-claude.ts";
 export {
   type BackgroundAgent,

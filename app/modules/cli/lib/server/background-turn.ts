@@ -2,6 +2,7 @@ import type { BackgroundSessions, LiveDeliveryNeeds, OpenSession } from "./live-
 import { Effect, Option, Schedule } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import type { SessionMemory } from "./session-memory.ts";
+import { capped } from "./session-cap.ts";
 
 type Needs = ChildProcessSpawner.ChildProcessSpawner | LiveDeliveryNeeds;
 
@@ -23,10 +24,9 @@ function hasStarted(open: Option.Option<OpenSession>): boolean {
 }
 
 function untilTurnOver({ background, memory, uncapped }: Turn) {
-  return ({ pid }: OpenSession): Effect.Effect<boolean, never, Needs> =>
+  return (session: OpenSession): Effect.Effect<boolean, never, Needs> =>
     Effect.gen(function* followTurn() {
-      const unable = yield* memory.cap(pid);
-      yield* Option.match(unable, { onNone: () => Effect.void, onSome: uncapped });
+      const { pid } = yield* capped({ memory, open: background.open, uncapped })(session);
       yield* Effect.timeoutOption(
         Effect.repeat(background.open, { schedule: POLL, until: (open) => Option.isNone(open) || hasStarted(open) }),
         UP_WITHIN,

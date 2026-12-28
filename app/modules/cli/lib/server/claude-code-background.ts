@@ -9,6 +9,7 @@ const SETTINGS_FLAG = "--settings";
 const NEXT = 1;
 const PRIVATE_FOLDER = 0o700;
 const JOB_ID_LENGTH = 8;
+const BACKGROUND = "bg";
 const BUSY = "busy";
 const COPIED = /started a (?:restricted )?copy as (?<copy>[\da-f][\da-f-]*)/u;
 const MOVED_FOLDER = "sessions-from-earlier-boots";
@@ -86,6 +87,7 @@ function withSettings(wakeCommand: WakeCommand, environment: Environment): Effec
 }
 
 interface TurnFile {
+  readonly kind?: string;
   readonly pid: number;
   readonly promptedAt?: number;
   readonly status?: string;
@@ -102,7 +104,7 @@ function turnOf({ promptedAt, status }: TurnFile): OpenSession["turn"] {
 }
 
 function openSession(session: TurnFile): OpenSession {
-  return { pid: session.pid, turn: turnOf(session) };
+  return { inBackground: session.kind === BACKGROUND, pid: session.pid, turn: turnOf(session) };
 }
 
 function movedInto(folder: string) {

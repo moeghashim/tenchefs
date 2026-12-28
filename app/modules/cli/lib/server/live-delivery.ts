@@ -1,13 +1,18 @@
 import { Array as Arr, Duration, Effect, Option, Schedule } from "effect";
-import type { BackgroundSessions, HarnessLiveDelivery, LiveDeliveryNeeds } from "./live-delivery-seam.ts";
+import type { BackgroundSessions, HarnessLiveDelivery } from "./live-delivery-seam.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
+import type { RunPlace } from "./run-place.ts";
 import type { RunnerLog } from "./runner-log.ts";
+import type { SessionMemory } from "./session-memory.ts";
+import type { Spawner } from "./wake-waiting.ts";
+import { capOpenBackgroundSession } from "./session-cap.ts";
 import { liveDeliveryFor } from "./live-delivery-harnesses.ts";
 
 interface Delivering {
   readonly harness: HarnessLiveDelivery;
   readonly log: RunnerLog;
+  readonly memory: SessionMemory;
   readonly registration: Registration;
   readonly unreadOf: (items: readonly InboxItem[]) => Effect.Effect<readonly InboxItem[]>;
 }
@@ -34,8 +39,22 @@ function fellBack({ log, registration }: Delivering, given: Given) {
     Effect.as(log.record(agent, { harness, messages: idsOf(given), reason, type: "fell-back" }), given);
 }
 
-function afterPosting(delivering: Delivering, given: Given): Effect.Effect<Given> {
-  return Effect.flatMap(untilAcked(delivering, given), (unread) => {
+function capSession(
+  { harness, log, memory, registration }: Delivering,
+  given: Given,
+): Effect.Effect<void, never, Spawner> {
+  function uncapped(reason: string): Effect.Effect<void> {
+    return log.record(registration.agent, { messages: idsOf(given), reason, type: "wake-run-memory-uncapped" });
+  }
+  return Option.match(harness.backgroundOf(registration), {
+    onNone: () => Effect.void,
+    onSome: ({ open }) => capOpenBackgroundSession({ memory, open, uncapped }),
+  });
+}
+
+function afterPosting(delivering: Delivering, given: Given): Effect.Effect<Given, never, Spawner> {
+  const acked = Effect.andThen(capSession(delivering, given), untilAcked(delivering, given));
+  return Effect.flatMap(acked, (unread) => {
     if (Arr.isReadonlyArrayNonEmpty(unread)) {
       return fellBack(delivering, unread)("not-acked");
     }
@@ -46,22 +65,24 @@ function afterPosting(delivering: Delivering, given: Given): Effect.Effect<Given
 }
 
 interface Asked {
-  readonly log: RunnerLog;
+  readonly place: RunPlace;
   readonly registration: Registration;
   readonly unreadOf: Delivering["unreadOf"];
 }
 
-type Attempt = Effect.Effect<Effect.Effect<Given>, never, LiveDeliveryNeeds>;
+type Attempt = Effect.Effect<Effect.Effect<Given, never, Spawner>, never, Spawner>;
 
 function now(left: Effect.Effect<Given>): Effect.Effect<Effect.Effect<Given>> {
   return Effect.map(left, Effect.succeed);
 }
 
 function attempted(asked: Asked, unreachable: (given: Given) => Effect.Effect<Given>) {
-  const { registration } = asked;
-  const delivering = { ...asked, harness: liveDeliveryFor(registration) };
+  const { place, registration, unreadOf } = asked;
+  const { log, memory } = place;
+  const harness = liveDeliveryFor(registration);
+  const delivering = { harness, log, memory: memory.sessions, registration, unreadOf };
   return (given: Given): Attempt =>
-    Effect.flatMap(delivering.harness.reachOf(registration), (reach) => {
+    Effect.flatMap(harness.reachOf(registration), (reach) => {
       if (reach.kind === "none") {
         return now(unreachable(given));
       }
@@ -77,10 +98,13 @@ function attempted(asked: Asked, unreachable: (given: Given) => Effect.Effect<Gi
 
 function liveFirst(asked: Asked) {
   function woken(given: Given): Effect.Effect<Given> {
-    return Effect.as(asked.log.record(asked.registration.agent, { messages: idsOf(given), type: "woken" }), given);
+    return Effect.as(
+      asked.place.log.record(asked.registration.agent, { messages: idsOf(given), type: "woken" }),
+      given,
+    );
   }
   const attempt = attempted(asked, woken);
-  return (given: Given): Effect.Effect<Given, never, LiveDeliveryNeeds> => Effect.flatten(attempt(given));
+  return (given: Given): Effect.Effect<Given, never, Spawner> => Effect.flatten(attempt(given));
 }
 
 function intoRunning(asked: Asked): (given: Given) => Attempt {
