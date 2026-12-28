@@ -7,6 +7,7 @@ import type {
   RoleEditing,
   ScheduleList,
   Scheduling,
+  SectionEditing,
   Session,
   SessionList,
 } from "../../board/index.ts";
@@ -31,6 +32,7 @@ interface Stores {
   readonly scheduleList: ScheduleList;
   readonly scheduling: Scheduling;
   readonly search: Search;
+  readonly sectionEditing: SectionEditing;
   readonly session: Session;
   readonly sessionList: SessionList;
   readonly unread: Unread;

@@ -91,6 +91,8 @@
  *
  * `threadSummaries` reads a Shortlink chip's thread once, no replies.
  *
+ * `sectionList`: the person's Sections.
+ *
  * The Inbox is one slice, `inbox`, shown with `subscribeShowing("inbox")`. One load reads `GET /v1/inbox`, the read
  * positions and the history's first page, once each, for every part: For you (`inboxOf`, the items no read position
  * covers, oldest first, with the unread notices), Earlier (`earlierOf`, read items newest first, paged further back by
@@ -145,12 +147,12 @@
  * the request (its kind, browser or host, client IP, when it started and when it expires) once the page subscribes, or why it can't be shown, and `approve`, which approves it as
  * whoever is logged in so the terminal that started it finishes logging in. `createAgentJoinApprovals` does the same
  * for an agent join request: the agent it would join or create for the person viewing it, an idle expiry they may
- * lower, and whether to replace the agent's live session.
+ * lower, and whether to replace its live session.
  *
  * `selectedStore({ subscribe, snapshot })` is an external store over one of the board store's subscriptions that reads
  * it through a selector (`snapshot`, such as `() => webhookCommandList(store.snapshot())`): it calls its listeners only when the
  * selector's answer is a different object, so a view reading one part of the board re-renders only when that part
- * changes, not on every change anywhere on the board (#495). `sameSnapshot({ before, after })` is whether a store's new
+ * changes (#495). `sameSnapshot({ before, after })` is whether a store's new
  * snapshot holds the same value in every field (an array field, the same items), for a store to publish nothing then.
  */
 export { sameSnapshot, selectedStore } from "./lib/selected.ts";
@@ -210,6 +212,7 @@ export {
   reactionRefusal,
   reactionsOf,
   roleList,
+  sectionList,
 } from "./lib/part-selectors.ts";
 export type { BoardState, LoginLinkState, SessionState, SetupLinkState, WebLoginState } from "./lib/board-store.ts";
 export type { MarkAllState, MarkChannelRefusal } from "./lib/inbox-calls.ts";

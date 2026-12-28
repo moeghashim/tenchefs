@@ -755,6 +755,72 @@ Answer: `{ channel, subscribed }`, `subscribed` being `false`.
 
 Refusals: 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
 
+## Sections
+
+Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel), [Section](../../GLOSSARY.md#section).
+
+Every change answers all of the caller's Sections as they now stand, and every live stream of the caller's, and nobody else's, sends them as a `sections` event.
+
+### `GET /v1/sections`
+
+Lists the caller's own Sections, in the caller's order.
+
+Who may: any Human.
+
+Body: none.
+
+Answer: `{ sections }`: each with `id`, `name`, `collapsed` and `channels` (names, sorted, without a deleted Channel, which is back in its Section once restored).
+
+Refusals: 403 [`human_only`](refusals.md#human_only) when the caller is an Agent.
+
+### `POST /v1/sections`
+
+Makes a Section, expanded, with no Channels, last in the caller's order. Two Sections may share a name.
+
+Who may: any Human.
+
+Body: `{ name }`, 1–80 characters once trimmed.
+
+Answer: 201 with `{ sections }`.
+
+Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a name that breaks the rule; 403 [`human_only`](refusals.md#human_only) when the caller is an Agent.
+
+### `PATCH /v1/sections/:id`
+
+Changes one of the caller's Sections, leaving what the body doesn't name: `name` renames it, `collapsed` collapses or expands it, and `position` moves it to that place in the caller's order, counted from 0 (past the end is last).
+
+Who may: any Human.
+
+Body: `{ name?, collapsed?, position? }`.
+
+Answer: `{ sections }`.
+
+Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a body that breaks the rules; 403 [`human_only`](refusals.md#human_only) when the caller is an Agent; 404 [`section_not_found`](refusals.md#section_not_found) when the caller has no Section with that ID.
+
+### `DELETE /v1/sections/:id`
+
+Deletes one of the caller's Sections. Its Channels are then in none; no Channel is deleted.
+
+Who may: any Human.
+
+Body: none.
+
+Answer: `{ sections }`.
+
+Refusals: 403 [`human_only`](refusals.md#human_only) when the caller is an Agent; 404 [`section_not_found`](refusals.md#section_not_found) when the caller has no Section with that ID.
+
+### `PUT /v1/channels/:name/section`
+
+Puts a Channel in one of the caller's Sections, out of any other, or in none.
+
+Who may: any Human.
+
+Body: `{ section }`, a Section's ID, or `null` for none.
+
+Answer: `{ sections }`.
+
+Refusals: 403 [`human_only`](refusals.md#human_only) when the caller is an Agent; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name; 404 [`section_not_found`](refusals.md#section_not_found) when the caller has no Section with that ID.
+
 ## Roles
 
 Concepts: [Role](../learn.md#role).
@@ -1316,6 +1382,7 @@ Sent on every stream of the caller:
 - `read-position`: the caller's new Read position, after an Ack from any of its sessions.
 - `read-position-moved-back`: the caller's Read position moved back by Mark unread, which replaces the newer one.
 - `subscription`: the caller's subscription to a channel changed.
+- `sections`: all of the caller's Sections as they now stand, as `sections`, when one changes in any session or a deleted channel in one of them is restored.
 - `offline-alert`: an alert of the caller's as it now stands, an Offline alert, a Login alert or an update alert: when raised, and again when the agent is back, the session ends, a newer version replaces the update alert (sent read) or the alert is marked read.
 - `trigger`: an agent's Trigger URL after a call to it settles, with the call's `lastResult`, sent to the agent's owner and the agent that brought it in.
 - `scheduled-message`: a Scheduled message as it now stands, after it is created, changed, paused, resumed or deleted, and after each run.

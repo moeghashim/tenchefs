@@ -5,6 +5,7 @@ import type {
   RoleEditing,
   ScheduleList,
   Scheduling,
+  SectionEditing,
   SessionList,
 } from "../../board/index.ts";
 import { browserClock, browserTimeZone } from "../../format/index.ts";
@@ -14,6 +15,7 @@ import {
   createRoleEditing,
   createScheduleList,
   createScheduling,
+  createSectionEditing,
   createSessionList,
 } from "../../board/index.ts";
 
@@ -25,6 +27,7 @@ interface BoardPageStores {
   readonly roleEditing: RoleEditing;
   readonly scheduleList: ScheduleList;
   readonly scheduling: Scheduling;
+  readonly sectionEditing: SectionEditing;
   readonly sessionList: SessionList;
 }
 
@@ -42,6 +45,7 @@ function boardPageStores(store: BoardStore): BoardPageStores {
       preview: store.calls.previewScheduledMessage,
       timeZone: browserTimeZone(),
     }),
+    sectionEditing: createSectionEditing(store.sectionCalls),
     sessionList: createSessionList(store.calls),
   };
 }

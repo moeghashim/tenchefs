@@ -1,5 +1,6 @@
 import { Effect, Predicate, Ref } from "effect";
-import { memoryChannelDeletes, memoryChannels, memoryRoles } from "./channels.ts";
+import { forgettingAll, openMemoryState } from "./memory-state.ts";
+import { memoryChannelDeletes, memoryChannels, memoryRoles, memorySidebarSections } from "./channels.ts";
 import { memoryIdentityLifecycle, memoryIdentitySections } from "./identity-sections.ts";
 import type { MemoryBoard } from "./service.ts";
 import type { Scope } from "effect";
@@ -8,7 +9,6 @@ import { memoryHealth } from "./health.ts";
 import { memoryMessages } from "./messages-memory.ts";
 import { memoryWebhookCommandCalls } from "./command-calls.ts";
 import { memoryWebhookCommands } from "./commands.ts";
-import { openMemoryState } from "./memory-state.ts";
 
 function subscribingCreator(
   create: MemoryBoard["createChannel"],
@@ -41,6 +41,7 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
     const { findDeletedChannel, forgetCreator, markDeleted, ...channels } = memoryChannels(state);
     const { findIdentity, placeHandler, removeIdentity, ...identities } = memoryIdentitySections(state);
     const { forgetMember, guardCreate, ...roles } = memoryRoles({ findIdentity, state });
+    const { forgetSections, ...sections } = memorySidebarSections({ findChannel: channels.findChannel, state });
     const { dropAgentSessionsOf, revokeAgentSessionsOf, ...agentSessions } = memoryAgentSessionSections({
       findIdentity,
       state,
@@ -57,6 +58,7 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
       ...identities,
       createIdentity: guardCreate(identities.createIdentity),
       ...roles,
+      ...sections,
       ...channels,
       ...messages,
       ...agentSessions,
@@ -68,8 +70,7 @@ export const openMemoryStorage: Effect.Effect<MemoryBoard, never, Scope.Scope> =
         dropAgentSessionsOf,
         dropWebhookCommandTokensOf,
         dropWebhookCommandsOf,
-        forgetIdentity: (name) =>
-          Effect.andThen(Effect.andThen(forgetCreator(name), forgetMember(name)), forgetIdentity(name)),
+        forgetIdentity: forgettingAll(forgetCreator, forgetMember, forgetSections, forgetIdentity),
         removeIdentity,
         revokeAgentSessionsOf,
       }),

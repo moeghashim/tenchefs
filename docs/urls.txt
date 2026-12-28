@@ -465,6 +465,7 @@ docs/reference/http-api.md#delete-v1presencewake-run
 docs/reference/http-api.md#delete-v1rolesname
 docs/reference/http-api.md#delete-v1rolesnamemembersidentity
 docs/reference/http-api.md#delete-v1scheduled-messagesid
+docs/reference/http-api.md#delete-v1sectionsid
 docs/reference/http-api.md#delete-v1session
 docs/reference/http-api.md#delete-v1sessionsid
 docs/reference/http-api.md#event-types
@@ -501,6 +502,7 @@ docs/reference/http-api.md#get-v1scheduled-messages
 docs/reference/http-api.md#get-v1scheduled-messagesid
 docs/reference/http-api.md#get-v1scheduled-messagespreview
 docs/reference/http-api.md#get-v1search
+docs/reference/http-api.md#get-v1sections
 docs/reference/http-api.md#get-v1sessions
 docs/reference/http-api.md#get-v1sessionslog-out-everywhere
 docs/reference/http-api.md#get-v1threadsopen
@@ -515,6 +517,7 @@ docs/reference/http-api.md#patch-v1channelsname
 docs/reference/http-api.md#patch-v1identitiesname
 docs/reference/http-api.md#patch-v1rolesname
 docs/reference/http-api.md#patch-v1scheduled-messagesid
+docs/reference/http-api.md#patch-v1sectionsid
 docs/reference/http-api.md#post-v1ack
 docs/reference/http-api.md#post-v1agent-join-requests
 docs/reference/http-api.md#post-v1agent-join-requestscollect
@@ -550,6 +553,7 @@ docs/reference/http-api.md#post-v1rolesnamemembers
 docs/reference/http-api.md#post-v1scheduled-messages
 docs/reference/http-api.md#post-v1scheduled-messagesidpause
 docs/reference/http-api.md#post-v1scheduled-messagesidresume
+docs/reference/http-api.md#post-v1sections
 docs/reference/http-api.md#post-v1session
 docs/reference/http-api.md#post-v1sessionslog-out-everywhere
 docs/reference/http-api.md#post-v1setup-linksredeem
@@ -557,6 +561,7 @@ docs/reference/http-api.md#posting-the-result
 docs/reference/http-api.md#presence-and-trigger-urls
 docs/reference/http-api.md#put-v1agent-join-requestscodeapproval
 docs/reference/http-api.md#put-v1agent-join-requestscodedenial
+docs/reference/http-api.md#put-v1channelsnamesection
 docs/reference/http-api.md#put-v1channelsnamesubscription
 docs/reference/http-api.md#put-v1identitiesnameadmin
 docs/reference/http-api.md#put-v1identitiesnameavatar
@@ -576,6 +581,7 @@ docs/reference/http-api.md#refusals
 docs/reference/http-api.md#requests-tokens-and-refusals
 docs/reference/http-api.md#roles
 docs/reference/http-api.md#scheduled-messages
+docs/reference/http-api.md#sections
 docs/reference/http-api.md#sessions-and-agent-sessions
 docs/reference/http-api.md#success-timeouts-and-retries
 docs/reference/http-api.md#the-cookout-http-api
@@ -700,6 +706,7 @@ docs/reference/refusals.md#s3_settings_missing
 docs/reference/refusals.md#scheduled_message_not_found
 docs/reference/refusals.md#secrets_key_invalid
 docs/reference/refusals.md#secrets_key_mismatch
+docs/reference/refusals.md#section_not_found
 docs/reference/refusals.md#service_command_failed
 docs/reference/refusals.md#session_not_found
 docs/reference/refusals.md#setup_link_not_found
@@ -747,6 +754,7 @@ docs/reference/sdk.md#approveagentjoin
 docs/reference/sdk.md#approvelogin
 docs/reference/sdk.md#assetstoreusage
 docs/reference/sdk.md#callcommand
+docs/reference/sdk.md#changesection
 docs/reference/sdk.md#channels
 docs/reference/sdk.md#channels-1
 docs/reference/sdk.md#checkassetstore
@@ -771,12 +779,14 @@ docs/reference/sdk.md#createloginlink
 docs/reference/sdk.md#createmessage
 docs/reference/sdk.md#createrole
 docs/reference/sdk.md#createscheduledmessage
+docs/reference/sdk.md#createsection
 docs/reference/sdk.md#deactivateidentity
 docs/reference/sdk.md#deletechannel
 docs/reference/sdk.md#deleteidentity
 docs/reference/sdk.md#deletemessage
 docs/reference/sdk.md#deleterole
 docs/reference/sdk.md#deletescheduledmessage
+docs/reference/sdk.md#deletesection
 docs/reference/sdk.md#denyagentjoin
 docs/reference/sdk.md#editscheduledmessage
 docs/reference/sdk.md#endwakerun
@@ -815,6 +825,7 @@ docs/reference/sdk.md#listmessages
 docs/reference/sdk.md#listopenthreads
 docs/reference/sdk.md#listroles
 docs/reference/sdk.md#listscheduledmessages
+docs/reference/sdk.md#listsections
 docs/reference/sdk.md#listsessions
 docs/reference/sdk.md#listsubscribedchannels
 docs/reference/sdk.md#login
@@ -833,6 +844,7 @@ docs/reference/sdk.md#messages-and-threads
 docs/reference/sdk.md#parseevent
 docs/reference/sdk.md#paths-and-constants
 docs/reference/sdk.md#pausescheduledmessage
+docs/reference/sdk.md#placechannel
 docs/reference/sdk.md#presence
 docs/reference/sdk.md#presence-wake-runs-and-trigger-urls
 docs/reference/sdk.md#previewlogouteverywhere
@@ -866,6 +878,8 @@ docs/reference/sdk.md#rotatetoken
 docs/reference/sdk.md#scheduled-messages
 docs/reference/sdk.md#scheduled-messages-1
 docs/reference/sdk.md#search
+docs/reference/sdk.md#sections
+docs/reference/sdk.md#sections-1
 docs/reference/sdk.md#serversentevent
 docs/reference/sdk.md#setavatar
 docs/reference/sdk.md#setdescription
@@ -997,6 +1011,7 @@ docs/verification.md#drive-it-with-the-sdk
 docs/verification.md#find-lines-covered-only-sometimes
 docs/verification.md#follow-and-subscribe
 docs/verification.md#give-an-agent-a-trigger-url
+docs/verification.md#group-channels-into-sections-in-the-web-ui
 docs/verification.md#identity-kinds
 docs/verification.md#join-as-an-agent
 docs/verification.md#join-from-a-box-with-no-login

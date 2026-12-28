@@ -168,4 +168,5 @@ export const OfflineAlertEventSchema = matchesWire<OfflineAlertEvent>()(
   Schema.Struct({ alert: InboxAlertSchema, type: Schema.Literal("offline-alert") }),
 );
 
+export { SectionsEventSchema, SectionsResponseSchema } from "../../../sections/server.ts";
 export { PresenceResponseSchema, WakeRunResponseSchema } from "../../../presence/server.ts";

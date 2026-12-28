@@ -312,6 +312,32 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 
 `unsubscribe(channel)`, `DELETE /v1/channels/:name/subscription`: they stop reaching it.
 
+### Sections
+
+Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel), [Section](../../GLOSSARY.md#section).
+
+The caller's own Sections. Only a human has any: for an agent each call is 403 `human_only`. Each answers all of them as they now stand.
+
+#### `listSections`
+
+`listSections()`, `GET /v1/sections`: the caller's Sections, in their order.
+
+#### `createSection`
+
+`createSection({ name })`, `POST /v1/sections`: makes an expanded Section with no channels, last.
+
+#### `changeSection`
+
+`changeSection(id, change)`, `PATCH /v1/sections/:id`: renames, collapses, expands or moves it. One the caller doesn't have is 404 `section_not_found`.
+
+#### `deleteSection`
+
+`deleteSection(id)`, `DELETE /v1/sections/:id`: deletes it, leaving its channels in no Section. One the caller doesn't have is 404 `section_not_found`.
+
+#### `placeChannel`
+
+`placeChannel(channel, section)`, `PUT /v1/channels/:name/section`: puts the channel in that Section, out of any other, or in none for `null`. A missing channel is 404 `channel_not_found`; a Section the caller doesn't have, 404 `section_not_found`.
+
 ### Roles
 
 Concepts: [Role](../learn.md#role).
@@ -646,6 +672,7 @@ Any event the stream sends, tagged by `type`, over the caller's [Live connection
 - `ReadPositionEvent`: `read-position`, the caller's new read position, the moment any session of the caller acks.
 - `ReadPositionMovedBackEvent`: `read-position-moved-back`, a read position moved back by a mark unread, replacing the one before.
 - `SubscriptionEvent`: `subscription`, the caller subscribed to or unsubscribed from a channel, in any session.
+- `SectionsEvent`: `sections`, all of the caller's Sections as they now stand, when one changes in any session or a deleted channel in one of them is restored.
 - `NudgeEvent`: `nudge`, a Nudge just raised for the caller.
 - `NudgeReadEvent`: `nudge-read`, the IDs of the caller's Nudges just marked read.
 - `OfflineAlertEvent`: `offline-alert`, an alert of the caller's as it now stands: raised, back online, or read.
@@ -754,6 +781,16 @@ Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel).
 - `ListedChannel`: a `Channel` in a list, with `subscribed`: whether the caller subscribes to it (never an agent).
 - `ListChannelsResponse`: the answer of `listChannels` and `listSubscribedChannels`, sorted by name, each a `ListedChannel`.
 - `SubscriptionResponse`: the answer of `subscribe` and `unsubscribe`.
+
+### Sections
+
+Concepts: [Channel](../learn/2-post-mention-reply-close.md#channel), [Section](../../GLOSSARY.md#section).
+
+- `Section`: one of a person's Sections: its `id`, `name`, whether it is `collapsed`, and its `channels` (names, sorted, without a deleted one).
+- `SectionId`: a positive whole number, never used again once the Section is deleted.
+- `CreateSectionRequest`: the body of `createSection`, `{ name }`, 1–80 characters once trimmed.
+- `ChangeSectionRequest`: the body of `changeSection`, `{ name?, collapsed?, position? }`, `position` counted from 0.
+- `SectionsResponse`: the answer of every Section call, `{ sections }`, in the person's order.
 
 ### Roles
 

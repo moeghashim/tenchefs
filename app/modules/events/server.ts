@@ -32,7 +32,8 @@
  * `too_many_streams`, ADR 0033); closing the stream frees its place. Every stream, whatever its query, is a live
  * connection of the caller's for as long as it is open, which keeps the caller online (`PresenceRegistry`), and the
  * all-channels feed sends each identity's changed presence as a `presence` event; `PresenceResponse`, the answer to
- * `GET /v1/presence`, is among the Schemas below so the SDK reads it with the event.
+ * `GET /v1/presence`, is among the Schemas below so the SDK reads it with the event, and so is
+ * `SectionsResponse`, the answer of the Section routes.
  */
 import {
   AgentJoinRequestsEventSchema,
@@ -58,6 +59,8 @@ import {
   ReadPositionEventSchema,
   ReadPositionMovedBackEventSchema,
   ReadReceiptEventSchema,
+  SectionsEventSchema,
+  SectionsResponseSchema,
   SubscriptionEventSchema,
   ThreadEventSchema,
   WakeRunResponseSchema,
@@ -137,6 +140,8 @@ export const eventResponseSchemas = {
   ReadPositionEvent: ReadPositionEventSchema,
   ReadPositionMovedBackEvent: ReadPositionMovedBackEventSchema,
   ReadReceiptEvent: ReadReceiptEventSchema,
+  SectionsEvent: SectionsEventSchema,
+  SectionsResponse: SectionsResponseSchema,
   SubscriptionEvent: SubscriptionEventSchema,
   ThreadEvent: ThreadEventSchema,
   WakeRunResponse: WakeRunResponseSchema,

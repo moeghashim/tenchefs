@@ -1,11 +1,19 @@
-import type { AssetStoreCalls, ChannelCalls } from "../../channels/client.ts";
-import { channelPath, channelRestorePath, channelsPath } from "../../channels/index.ts";
+import type { AssetStoreCalls, ChannelCalls, SectionCalls } from "../../channels/client.ts";
+import {
+  channelPath,
+  channelRestorePath,
+  channelSectionPath,
+  channelsPath,
+  sectionPath,
+  sectionsPath,
+} from "../../channels/index.ts";
 import { getJson, send } from "./request.ts";
 import {
   isChannelResponse,
   isListChannelsResponse,
   isListRolesResponse,
   isRoleResponse,
+  isSectionsResponse,
 } from "./generated/validators.js";
 import { roleMemberPath, roleMembersPath, rolePath, rolesPath } from "../../roles/index.ts";
 import type { ClientConnection } from "./request.ts";
@@ -49,8 +57,53 @@ function channelChangeCalls(server: ClientConnection): ChangeCalls {
   };
 }
 
-function channelCalls(server: ClientConnection): AssetStoreCalls & ChannelCalls & ScheduledMessageCalls {
+function sectionCalls(server: ClientConnection): SectionCalls {
   return {
+    changeSection: async (id, body) => {
+      const changed = await send(server, {
+        body,
+        isExpected: isSectionsResponse,
+        method: "PATCH",
+        params: { id: String(id) },
+        path: sectionPath,
+      });
+      return changed;
+    },
+    createSection: async (body) => {
+      const created = await send(server, { body, isExpected: isSectionsResponse, method: "POST", path: sectionsPath });
+      return created;
+    },
+    deleteSection: async (id) => {
+      const deleted = await send(server, {
+        isExpected: isSectionsResponse,
+        method: "DELETE",
+        params: { id: String(id) },
+        path: sectionPath,
+      });
+      return deleted;
+    },
+    listSections: async () => {
+      const listed = await getJson(server, sectionsPath, isSectionsResponse);
+      return listed;
+    },
+    placeChannel: async (name, section) => {
+      const placed = await send(server, {
+        body: { section },
+        isExpected: isSectionsResponse,
+        method: "PUT",
+        params: { name },
+        path: channelSectionPath,
+      });
+      return placed;
+    },
+  };
+}
+
+type ChannelGroups = AssetStoreCalls & ChannelCalls & ScheduledMessageCalls & SectionCalls;
+
+function channelCalls(server: ClientConnection): ChannelGroups {
+  return {
+    ...sectionCalls(server),
     ...assetStoreCalls(server),
     ...scheduledMessageCalls(server),
     ...channelChangeCalls(server),

@@ -3,6 +3,7 @@ import { IDENTITY_COLUMNS, IdentityRow, toIdentity } from "./identity-row.ts";
 import type { Identity, IdentityName, TokenHash } from "../../../identities/index.ts";
 import type { AvatarId } from "../../../avatars/index.ts";
 import { ROLE_FORGETS_IDENTITY } from "./roles.ts";
+import { SECTIONS_FORGET_IDENTITY } from "./sidebar-sections.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import { isAvatarId } from "../../../avatars/index.ts";
@@ -83,6 +84,7 @@ const DROP_ROWS = [
   "UPDATE identities SET brought_in_by = NULL WHERE brought_in_by = ?",
   "UPDATE channels SET created_by = NULL WHERE created_by = ?",
   ...ROLE_FORGETS_IDENTITY,
+  ...SECTIONS_FORGET_IDENTITY,
   "DELETE FROM identities WHERE name = ?",
 ];
 

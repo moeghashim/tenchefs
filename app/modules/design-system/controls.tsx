@@ -8,6 +8,7 @@
  * - `SwitchField` is a labelled switch, on or off (`on`), with a one-line `hint` read out as its description; a click,
  *   or Space or Enter on it, calls `onTurn` with its `value` and the state it turns to.
  * - `ChoiceGroup` is a radio group of a few choices.
+ * - `ChoiceList` is a radio group of any number of choices, one to a line, that takes focus on the chosen one when it appears, such as the Sections a channel can go in.
  * - `DividerButton` is a divider line led by a quiet button, such as one that shows the replies folded under it.
  * - `LineForm` is a named form of one labelled line of text, whose text its owner holds, with a Save button (disabled while saving; `submit` names its button, `Save` unless given) and anything under it, such as an `Alert`; with `submitLast` the button comes after what is under it, so Tab reaches a field there first.
  * - `AreaForm` is `LineForm`'s form of a few growing lines of text, up to `limit` characters shown as a counter, where Enter starts a new line and Ctrl/Cmd+Enter saves.
@@ -56,6 +57,7 @@ export {
   Button,
   CheckField,
   ChoiceGroup,
+  ChoiceList,
   DataArea,
   LinesArea,
   Form,

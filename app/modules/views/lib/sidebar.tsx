@@ -14,7 +14,7 @@ const TEXT = { name: PRODUCT_NAME } as const;
 
 const HOME = hrefOf({ name: "inbox", selected: null });
 
-interface SidebarProps extends Pick<SidebarLinksProps, "creation" | "keymap" | "route" | "unread"> {
+interface SidebarProps extends Pick<SidebarLinksProps, "creation" | "keymap" | "route" | "sectionEditing" | "unread"> {
   readonly identity: Identity;
   readonly layout: Layout;
 }
@@ -40,6 +40,7 @@ export function SidebarView(props: SidebarProps): ReactNode {
           keymap={props.keymap}
           me={props.identity.name}
           route={props.route}
+          sectionEditing={props.sectionEditing}
           unread={props.unread}
         />
       </SidebarBody>

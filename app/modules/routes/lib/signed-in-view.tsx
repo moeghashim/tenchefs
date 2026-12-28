@@ -27,9 +27,17 @@ export function SignedInView(props: SignedInViewProps): ReactNode {
         keymap={stores.keymap}
         layout={layout}
         route={props.route}
+        sectionEditing={stores.sectionEditing}
         unread={stores.unread}
       />
-      <SidebarKeys keymap={stores.keymap} layout={layout} me={props.identity.name} unread={stores.unread} />
+      <SidebarKeys
+        keymap={stores.keymap}
+        layout={layout}
+        me={props.identity.name}
+        route={props.route}
+        sectionEditing={stores.sectionEditing}
+        unread={stores.unread}
+      />
       <KeyAnnouncements keymap={stores.keymap} />
       <MessageDeleteConfirm />
       <WorkspaceBody

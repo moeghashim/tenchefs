@@ -1,4 +1,5 @@
 import type { DeactivationOffers, Inbox, Nudges, OfflineAlerts } from "../../../inbox/server.ts";
+import type { SectionNeeds, TriggerNeeds } from "./subscriptions.ts";
 import {
   agentJoinRequests,
   deactivatedQuietAgents,
@@ -11,13 +12,12 @@ import {
 import { allChannels, channels, reactions, readReceipts, threads } from "./all-channels.ts";
 import { connected, presence } from "./connected.ts";
 import { identities, identityDeletions, roles } from "./identities.ts";
-import { offlineAlerts, subscriptions, triggers } from "./subscriptions.ts";
+import { offlineAlerts, ownSections, subscriptions, triggers } from "./subscriptions.ts";
 import type { AllChannelsNeeds } from "./all-channels.ts";
 import type { BoardChangesNeeds } from "./board-changes.ts";
 import type { EventSource } from "./source.ts";
 import type { IdentitySourceNeeds } from "./identities.ts";
 import type { LiveConnectionNeeds } from "./connected.ts";
-import type { TriggerNeeds } from "./subscriptions.ts";
 import { boardChanges } from "./board-changes.ts";
 import { heartbeat } from "./source.ts";
 import { readPositions } from "./read-positions.ts";
@@ -31,6 +31,7 @@ type SourceNeeds =
   | IdentitySourceNeeds
   | BoardChangesNeeds
   | LiveConnectionNeeds
+  | SectionNeeds
   | TriggerNeeds;
 
 const listening: readonly EventSource<SourceNeeds>[] = [
@@ -43,6 +44,7 @@ const listening: readonly EventSource<SourceNeeds>[] = [
   agentJoinRequests,
   readPositions,
   subscriptions,
+  ownSections,
   offlineAlerts,
   triggers,
   allChannels,

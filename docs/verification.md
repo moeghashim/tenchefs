@@ -1066,6 +1066,10 @@ env $(cat /tmp/cookout-built.env) COOKOUT_TOKEN=$(jq -r '.identities[] | select(
 
 The screenshot shows the box under the messages with a `Mention suggestions` list holding `@triage-agent`. After `Send message` the `Messages` list ends with `@grace`, `Can @triage-agent take the flaky test?` and `0 replies`, and the box is empty. `triage-agent`'s inbox ends with that message and `["mention"]` (`[9,…]` on a fresh seed with nothing posted since); `grace`'s inbox doesn't have it.
 
+## Group channels into Sections in the web UI
+
+On the line of the sidebar's `Channels` heading is also a button named `New Section`, which asks for a name. A channel's menu (right-click its link, or `m` on it) has `Move to a Section`, off until there is one. A Section's header collapses and expands it, and its menu has `Rename`, `Move up`, `Move down` and `Delete`; `?` lists their keys. A collapsed Section still shows its unread channels and the open one. Sections are the logged-in person's own, on the server (`GET /v1/sections`), so a second browser logged in as `grace` shows them at once and `ada`'s sidebar doesn't. `app/modules/routes/tests/browser/sections.browser.test.ts` checks this.
+
 ## Create a channel in the web UI
 
 On the line of the sidebar's `Channels` heading is a `+` button named `New channel`. It opens, under the channel list, a form named `New channel` with a `Name` field (required) and a `Description` field, each with its rules under it, and `Cancel` and `Create` buttons. `Create` creates the channel as `cookout channel create` does (any identity can, and the creator is subscribed, so its Subscribe toggle shows `Subscribed`), adds it to the channel list, closes the form and opens the channel. A refusal shows `Couldn't create the channel (<code>): …` under the field it concerns (the description's when only the description breaks its rules, the name's otherwise) and keeps what was typed. Logged in as `grace` (the "Log in to the web UI" recipe, same session):

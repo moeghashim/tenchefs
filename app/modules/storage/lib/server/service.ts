@@ -4,6 +4,7 @@ import type {
   RolesSection,
   ScheduleMarking,
   ScheduledMessagesSection,
+  SidebarSectionsSection,
 } from "./message-section-types.ts";
 import type { AgentSessionsSection } from "./agent-sessions.ts";
 import type { ChannelsSection } from "./channels.ts";
@@ -18,6 +19,7 @@ type BoardStorage = HealthSection &
   IdentitySections &
   ChannelsSection &
   RolesSection &
+  SidebarSectionsSection &
   MessageSections &
   InboxSection &
   AgentSessionsSection &

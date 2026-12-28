@@ -6,3 +6,4 @@ export type MessageSections = MessagesSection & ReactionsSection & ThreadFollowe
 
 export type { ScheduleMarking, ScheduledMessagesSection } from "./scheduled-messages.ts";
 export type { RolesSection } from "./roles.ts";
+export type { SidebarSectionsSection } from "./sidebar-sections.ts";

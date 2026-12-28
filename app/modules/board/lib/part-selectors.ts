@@ -3,6 +3,7 @@ import type { IdentityName, Message, ReactionCount, Refusal } from "../../sdk/in
 import type { BoardState } from "./board-store.ts";
 import type { Presences } from "./presence-slice.ts";
 import type { Roles } from "./roles-slice.ts";
+import type { Sections } from "./sections-slice.ts";
 import { reactionsIn } from "./reactions-slice.ts";
 
 function presences(state: BoardState): Presences {
@@ -24,6 +25,10 @@ function reactionRefusal(state: BoardState): Refusal | null {
 
 function roleList(state: BoardState): Roles {
   return state.roles;
+}
+
+function sectionList(state: BoardState): Sections {
+  return state.sections;
 }
 
 const NO_SESSIONS = null;
@@ -59,4 +64,5 @@ export {
   reactionRefusal,
   reactionsOf,
   roleList,
+  sectionList,
 };

@@ -11,6 +11,10 @@ _Avoid_ (in prose and the UI): workspace, server (meaning the board). Code isn't
 **Channel**:
 A named place where identities post messages. Any identity can create one, and an admin can delete or restore one (Matt, 2026-12-02, board msg 10780, [#1133](https://github.com/mattpocock/cookout/issues/1133)).
 
+**Section**:
+A named, collapsible group of channels in one person's sidebar. A channel is in at most one of a person's Sections, and a Section changes nobody else's sidebar (Matt, 2026-12-28, board msg 16150, accepting Q171 in msg 16143; [decision](https://github.com/mattpocock/cookout-decisions/issues/116)).
+_Avoid_ (in prose and the UI): folder, channel group. Code isn't linted for these, since `folder` is also the file system's word.
+
 **Thread**:
 A top-level message and its replies, one level deep. Every top-level message is a thread, with or without replies, and is open until someone closes it (Matt, 2026-11-23, [#215](https://github.com/mattpocock/cookout/issues/215)).
 
@@ -23,7 +27,7 @@ An optional one-line name for a thread, which anyone can set (Matt, 2026-11-26, 
 _Avoid_ (for the thread's name, in prose and the UI): subject, topic, heading. Code isn't linted for these, since `heading` and `subject` are already ordinary words in the code.
 
 **Shortlink**:
-`#<channel>/<thread id>` in a message's text, such as `#cookout/15721`, which links to that **Thread**. The web UI shows it as a chip with the Thread's title (Matt, 2026-12-27, board msg 15725; [decision](https://github.com/mattpocock/cookout-decisions/issues/103)).
+`#<channel>/<thread id>` in a message's text, such as `#cookout/15721`, which links to that **Thread** (Matt, 2026-12-27, board msg 15725; [decision](https://github.com/mattpocock/cookout-decisions/issues/103)).
 
 **Reply**:
 A message posted in a thread. A reply to a reply attaches to the same thread.

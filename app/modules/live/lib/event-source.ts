@@ -32,6 +32,7 @@ const eventTypes = {
   role: true,
   "role-deleted": true,
   "scheduled-message": true,
+  sections: true,
   subscription: true,
   thread: true,
   trigger: true,
