@@ -31,6 +31,7 @@ interface SectionEditing {
   readonly choose: (section: SectionId | null) => void;
   readonly submit: (done: (() => void) | null) => void;
   readonly change: (section: SectionId, change: ChangeSectionRequest) => void;
+  readonly place: (channel: ChannelName, section: SectionId | null) => void;
 }
 
 const CLOSED: SectionEditingSnapshot = { dialog: { kind: "closed" }, refusal: null, sending: IDLE };
@@ -107,6 +108,19 @@ function openingOf({ current, opened, publish }: Held): Opening {
   };
 }
 
+type Asking = () => Promise<void>;
+
+function refusingIn({ current, publish }: Held): (step: Asking) => Asking {
+  return (step) => async () => {
+    try {
+      await step();
+      publish({ ...current(), refusal: null });
+    } catch (error: unknown) {
+      publish({ ...current(), refusal: refusalOf(error) });
+    }
+  };
+}
+
 function createSectionEditing(calls: SectionCalls): SectionEditing {
   const held = createHeld();
   const { current, publish } = held;
@@ -114,20 +128,25 @@ function createSectionEditing(calls: SectionCalls): SectionEditing {
   function queued(step: () => Promise<void>): void {
     queue = after({ previous: queue, step });
   }
+  const refusing = refusingIn(held);
   return {
     ...openingOf(held),
     change: (section, change) => {
-      queued(async () => {
-        try {
+      queued(
+        refusing(async () => {
           await calls.change(section, change);
-          publish({ ...current(), refusal: null });
-        } catch (error: unknown) {
-          publish({ ...current(), refusal: refusalOf(error) });
-        }
-      });
+        }),
+      );
     },
     close: () => {
       publish(CLOSED);
+    },
+    place: (channel, section) => {
+      queued(
+        refusing(async () => {
+          await calls.place(channel, section);
+        }),
+      );
     },
     snapshot: current,
     submit: (done) => {

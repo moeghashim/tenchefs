@@ -4,6 +4,7 @@ import { DROPPED_AGENT, seededBoard, startDevCookout } from "./lib/seeded-board.
 import type { Scenario, Screen, Shot, Theme, ThemePass } from "./lib/screenshots.ts";
 import {
   attachScreenFiles,
+  dragOnScreen,
   setScreenPresences,
   shootScreen,
   titleScreenThread,
@@ -64,13 +65,14 @@ async function interact(page: Page, shot: Shot): Promise<void> {
     const scope = page.locator(shot.screen.clickIn ?? "body");
     await scope.getByRole("button", { exact: true, name: shot.screen.click }).click({ timeout: RENDER_MS });
   }
+  await dragOnScreen({ page, screen: shot.screen, timeout: RENDER_MS });
   await sendAndFill(page, shot.screen);
   await attachScreenFiles({ image: hillsPng(), page, screen: shot.screen, timeout: RENDER_MS });
 }
 
 async function sized(page: Page, shot: Shot): Promise<void> {
   await page.setViewportSize(viewportOf(shot));
-  await withSections({ page, sections: shot.screen.sections === true });
+  await withSections({ page, sections: shot.screen.sections ?? null });
 }
 
 async function render(page: Page, shot: Shot): Promise<void> {

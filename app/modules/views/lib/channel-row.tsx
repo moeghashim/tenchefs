@@ -23,6 +23,7 @@ function ChannelRowView(props: ChannelRowProps): ReactNode {
   return (
     <NavLink
       active={props.open}
+      carried={channel}
       href={hrefOf({ channel, name: "channel" })}
       icon="channel"
       label={`#${channel}`}

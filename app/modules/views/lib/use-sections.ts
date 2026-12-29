@@ -2,19 +2,12 @@ import type { ChannelName, Section, SectionId } from "../../sdk/index.ts";
 import { sectionOf, sidebarChannels } from "./sidebar-channels.ts";
 import { useBoardStore, useChannels } from "./use-board.ts";
 import { useMemo, useSyncExternalStore } from "react";
-import type { Route } from "../../paths/index.ts";
 import type { SidebarChannels } from "./sidebar-channels.ts";
 import type { UnreadCounts } from "../../unread/index.ts";
-import { openChannel } from "./channel-order.ts";
 import { sectionList } from "../../board/index.ts";
 
 const NONE = 0;
 const NO_SECTIONS: readonly Section[] = [];
-
-interface SidebarShowing {
-  readonly counts: ReadonlyMap<ChannelName, UnreadCounts>;
-  readonly route: Route;
-}
 
 function useLoadedSections(): readonly Section[] | null {
   const store = useBoardStore();
@@ -25,16 +18,15 @@ function useSections(): readonly Section[] {
   return useLoadedSections() ?? NO_SECTIONS;
 }
 
-function useSidebarChannels({ counts, route }: SidebarShowing): SidebarChannels | null {
+function useSidebarChannels(counts: ReadonlyMap<ChannelName, UnreadCounts>): SidebarChannels | null {
   const channels = useChannels();
   const sections = useLoadedSections();
-  const open = openChannel(route);
   return useMemo(() => {
     if (channels.status === "loading" || sections === null) {
       return null;
     }
-    return sidebarChannels({ channels, counts, open, sections });
-  }, [channels, counts, open, sections]);
+    return sidebarChannels({ channels, counts, sections });
+  }, [channels, counts, sections]);
 }
 
 interface Placing {

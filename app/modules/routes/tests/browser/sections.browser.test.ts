@@ -1,8 +1,10 @@
 import type { Browser, Locator, Page } from "@playwright/test";
+import type { Listed, Naming, Reading } from "./section-rows.ts";
 import { adminClient, newIdentity } from "./people.ts";
 import { announced, hidden, shown, walk } from "./key-walk.ts";
 import { test as base, expect } from "@playwright/test";
-import { inDialog, inSidebar, sidebarLink } from "./regions.ts";
+import { channelIn, header, readerOf } from "./section-rows.ts";
+import { inDialog, inPane, inSidebar, sidebarLink } from "./regions.ts";
 import type { Person } from "./people.ts";
 import type { Step } from "./key-walk.ts";
 import { logInWithStream } from "./login.ts";
@@ -15,46 +17,13 @@ const DOWN = "ArrowDown";
 const UP = "ArrowUp";
 const SECTION_NAME = { exact: true, name: "Section name" } as const;
 
-interface Reading {
-  readonly channel: string;
-  readonly other: string;
-  readonly reader: Person;
-}
-
-interface Naming {
-  readonly name: string;
-  readonly page: Page;
-}
-
-interface Listed {
-  readonly channel: string;
-  readonly list: string;
-  readonly page: Page;
-}
-
 interface Walking {
   readonly channel: string;
   readonly page: Page;
 }
 
-async function readerOf(prefix: string): Promise<Reading> {
-  const [channel, other] = [`${prefix}-a`, `${prefix}-b`] as const;
-  await adminClient().createChannel({ name: channel });
-  await adminClient().createChannel({ name: other });
-  const reader = await newIdentity({ kind: "human", name: `${prefix}-reader` });
-  return { channel, other, reader };
-}
-
-function header({ name, page }: Naming): Locator {
-  return inSidebar(page).getByRole("button", { exact: true, name });
-}
-
 function dialogNamed({ name, page }: Naming): Locator {
   return page.getByRole("dialog", { exact: true, name });
-}
-
-function channelIn({ channel, list, page }: Listed): Locator {
-  return inSidebar(page).getByRole("list", { exact: true, name: list }).getByText(`#${channel}`, { exact: true });
 }
 
 async function openedAs(browser: Browser, { token }: Person): Promise<Page> {
@@ -96,9 +65,10 @@ async function collapsedHolding({ channel, other, reader }: Reading, page: Page)
   await logInWithStream({ page, token: reader.token });
 }
 
-async function markedRead({ channel, page }: Walking): Promise<void> {
-  await sidebarLink({ label: `#${channel}`, page }).focus();
-  await page.keyboard.press("e");
+async function openedByAddress({ channel, page }: Walking): Promise<void> {
+  await page.goto(`/#/channels/${channel}`);
+
+  await expect(inPane(page).getByRole("heading", { exact: true, name: `#${channel}` })).toBeVisible();
 }
 
 test("a person's Sections, and whether each is collapsed, show live in their second browser", async ({
@@ -137,22 +107,82 @@ test("another person's sidebar doesn't change", async ({ browser, page }) => {
   await theirs.close();
 });
 
-test("a collapsed Section still shows its unread channel, and hides it once it is read", async ({ page }) => {
+async function colourOf({ name, page }: Naming): Promise<string> {
+  const colour = await header({ name, page }).evaluate((element: unknown) => {
+    if (!(element instanceof Element)) {
+      return "";
+    }
+    return globalThis.getComputedStyle(element).color;
+  });
+  return colour;
+}
+
+async function hidesBoth({ channel, other }: Reading, page: Page): Promise<void> {
+  await expect(channelIn({ channel, list: "Work", page })).toBeHidden();
+  await expect(channelIn({ channel: other, list: "Work", page })).toBeHidden();
+}
+
+interface Colouring extends Naming {
+  readonly quiet: string;
+}
+
+async function looksUnread({ name, page, quiet }: Colouring): Promise<void> {
+  await expect(header({ name, page })).toBeVisible();
+  await expect(header({ name, page })).not.toHaveCSS("color", quiet);
+}
+
+async function looksRead({ name, page, quiet }: Colouring): Promise<void> {
+  await expect(header({ name, page })).toHaveAttribute("aria-expanded", "false");
+  await expect(header({ name, page })).toHaveCSS("color", quiet);
+}
+
+test("a collapsed Section hides its unread channel, and its header shows unread until it is read", async ({ page }) => {
   const reading = await readerOf(unique("browser-sections-unread"));
-  const unread = channelIn({ channel: reading.channel, list: "Work", page });
   await collapsedHolding(reading, page);
+  const quiet = await colourOf({ name: "Work", page });
+  await adminClient().createMessage({ channel: reading.channel, text: "Something unread." });
+  await looksUnread({ name: "Work 1 unread", page, quiet });
+  await hidesBoth(reading, page);
+  await openedByAddress({ channel: reading.channel, page });
+  await looksRead({ name: "Work", page, quiet });
+  await hidesBoth(reading, page);
+});
 
-  await expect(header({ name: "Work", page })).toHaveAttribute("aria-expanded", "false");
+async function mentionedInBoth({ channel, other }: Reading, name: string): Promise<void> {
+  await adminClient().createMessage({ channel, text: `@${name} first` });
+  await adminClient().createMessage({ channel: other, text: `@${name} second` });
+  await adminClient().createMessage({ channel, text: "Something unread." });
+}
 
+test("a collapsed Section's header counts the mentions in all its channels, and an expanded one's shows none", async ({
+  page,
+}) => {
+  const prefix = unique("browser-sections-mentions");
+  const reading = await readerOf(prefix);
+  await collapsedHolding(reading, page);
+  await mentionedInBoth(reading, `${prefix}-reader`);
+  const summed = header({ name: "Work 1 unread 2 for you", page });
+
+  await expect(summed.getByText("2", { exact: true })).toBeVisible();
+
+  await summed.click();
+
+  await expect(header({ name: "Work", page })).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebarLink({ label: `#${reading.other}`, page })).toHaveAccessibleName(`#${reading.other} 1 for you`);
+});
+
+test("alt+shift+↓ skips the unread channels of a collapsed Section", async ({ page }) => {
+  const reading = await readerOf(unique("browser-sections-skipped"));
+  await collapsedHolding(reading, page);
   await adminClient().createMessage({ channel: reading.channel, text: "Something unread." });
 
-  await expect(unread).toBeVisible();
-  await expect(channelIn({ channel: reading.other, list: "Work", page })).toBeHidden();
+  await expect(header({ name: "Work 1 unread", page })).toBeVisible();
 
-  await markedRead({ channel: reading.channel, page });
+  const before = page.url();
+  await page.keyboard.press("Alt+Shift+ArrowDown");
+  await announced({ page, text: "No unread channels" })();
 
-  await expect(unread).toBeHidden();
-  await expect(inSidebar(page).locator(":focus")).toBeVisible();
+  expect(page.url()).toBe(before);
 });
 
 function typed(page: Page, text: string): Step {

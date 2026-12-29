@@ -4,7 +4,7 @@ import { announced, feedMessage, shown, typing, walk } from "./key-walk.ts";
 import { test as base, expect } from "@playwright/test";
 import { inSidebar, inThread } from "./regions.ts";
 import type { Step } from "./key-walk.ts";
-import { logInWithStream } from "./login.ts";
+import { logInWithChannel } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { testAgentDisplayName } from "../../../testing/index.ts";
 import { unique } from "./names.ts";
@@ -29,7 +29,7 @@ async function opened(page: Page): Promise<string> {
   const { message } = await poster.client.createMessage({ channel, text: PARENT });
   await poster.client.createMessage({ channel, replyTo: message.id, text: "An answer." });
   await poster.client.createMessage({ channel, text: "Later topic." });
-  await logInWithStream({ page, token: reader.token, url: `/#/channels/${channel}` });
+  await logInWithChannel({ channel, page, token: reader.token });
   return channel;
 }
 
@@ -100,7 +100,6 @@ test("replying in a thread and leaving it work by keys alone", async ({ page }) 
       ["Tab", button(page, "Close thread")],
       ["Enter", button(page, "Reopen thread")],
       ["Enter", button(page, "Close thread")],
-      ["Escape", button(page, "Close thread")],
       ["Escape", parent],
     ],
   });

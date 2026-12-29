@@ -10,6 +10,7 @@ import type { Part } from "./slice.ts";
 import { createBoardCalls } from "./board-calls.ts";
 import { createMessagesPart } from "./messages-part.ts";
 import { createPart } from "./slice.ts";
+import { createUndoneClosings } from "./undone-closings.ts";
 import { schedulesSlice } from "./schedules-slice.ts";
 import { subscriptionsSlice } from "./subscriptions-slice.ts";
 
@@ -71,6 +72,7 @@ function createOwnParts(options: OwnOptions): OwnParts {
   const { changed } = options;
   const { channels, webhookCommands: commands, schedules, subscriptions } = listedParts(options);
   const messages = createMessagesPart(options);
+  const undone = createUndoneClosings(options.client);
   let notice: ChannelName | null = null;
   function apply(event: CookoutEvent): void {
     if (event.type === "channel-deleted" && leftIfOpen(event.channel.name)) {
@@ -86,7 +88,11 @@ function createOwnParts(options: OwnOptions): OwnParts {
     }
   }
   return {
-    apply,
+    apply: (event) => {
+      if (!undone.isUndone(event)) {
+        apply(event);
+      }
+    },
     back: () => {
       for (const part of [channels, commands, schedules, subscriptions, messages]) {
         part.back();
@@ -94,7 +100,7 @@ function createOwnParts(options: OwnOptions): OwnParts {
     },
     calls: createBoardCalls({
       changed,
-      client: options.client,
+      client: { ...options.client, ...undone.client },
       heard: apply,
       keepResults: messages.keepResults,
       subscriptionChanged: subscriptions.apply,

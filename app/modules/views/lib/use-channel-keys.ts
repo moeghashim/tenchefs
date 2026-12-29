@@ -3,7 +3,6 @@ import { useContext, useMemo } from "react";
 import type { ChannelKeys } from "./channel-keys.ts";
 import type { Keymap } from "../../keymap/index.ts";
 import { LandingContext } from "../../landing/index.ts";
-import type { Route } from "../../paths/index.ts";
 import type { SectionEditing } from "../../board/index.ts";
 import type { Unread } from "../../unread/index.ts";
 import { useBoardStore } from "./use-board.ts";
@@ -12,16 +11,15 @@ import { useSidebarCounts } from "./use-unread-levels.ts";
 interface SidebarKeys {
   readonly keymap: Keymap;
   readonly me: string;
-  readonly route: Route;
   readonly sectionEditing: SectionEditing;
   readonly unread: Unread;
 }
 
-function useChannelKeys({ keymap, me, route, sectionEditing, unread }: SidebarKeys): ChannelKeys {
+function useChannelKeys({ keymap, me, sectionEditing, unread }: SidebarKeys): ChannelKeys {
   const { announce } = keymap;
   const store = useBoardStore();
   const counts = useSidebarCounts({ me }).channels;
-  const shown = useSidebarChannels({ counts, route });
+  const shown = useSidebarChannels(counts);
   const sections = useSections();
   const land = useContext(LandingContext).ask;
   return useMemo(

@@ -34,7 +34,6 @@ export function SignedInView(props: SignedInViewProps): ReactNode {
         keymap={stores.keymap}
         layout={layout}
         me={props.identity.name}
-        route={props.route}
         sectionEditing={stores.sectionEditing}
         unread={stores.unread}
       />

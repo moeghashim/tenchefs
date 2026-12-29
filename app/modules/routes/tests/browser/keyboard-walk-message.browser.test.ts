@@ -4,7 +4,7 @@ import { feedMessage, hidden, shown, walk } from "./key-walk.ts";
 import { inPane, inSidebar } from "./regions.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
 import type { Page } from "@playwright/test";
-import { logInWithStream } from "./login.ts";
+import { logInWithChannel } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { testAgentDisplayName } from "../../../testing/index.ts";
 import { unique } from "./names.ts";
@@ -44,7 +44,7 @@ async function opened(page: Page): Promise<string> {
   const reader = await newIdentity({ kind: "human", name: `${channel}-reader` });
   await reader.client.subscribe(channel);
   await posted({ channel, client });
-  await logInWithStream({ page, token: reader.token, url: `/#/channels/${channel}` });
+  await logInWithChannel({ channel, page, token: reader.token });
   await walk({
     page,
     steps: [
