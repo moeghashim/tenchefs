@@ -1,19 +1,13 @@
-import { useCallback, useContext } from "react";
 import { ClosedBy } from "./closed-by.tsx";
 import type { Closing } from "../../messages/index.ts";
 import { ClosingRefusal } from "./closing-refusal.tsx";
-import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
 import { ThreadBar } from "../../design-system/messages.tsx";
 import type { ThreadClosing } from "../../board/index.ts";
 import type { TopLevelMessage } from "../../sdk/index.ts";
+import { useCallback } from "react";
 
 const TEXT = { close: "Close thread", reopen: "Reopen thread" } as const;
-
-const SWAPPED = {
-  close: `aside[aria-label="Thread"] button[aria-label="${TEXT.reopen}"]`,
-  reopen: `aside[aria-label="Thread"] button[aria-label="${TEXT.close}"]`,
-} as const;
 
 interface ThreadClosingBarProps {
   readonly closing: ThreadClosing;
@@ -28,27 +22,31 @@ function closingOf(parent: TopLevelMessage): Closing | null {
   return { closedAt, closedBy };
 }
 
+interface BarAction {
+  readonly icon: "close" | "reopen";
+  readonly name: string;
+}
+
+function actionOf(closed: Closing | null): BarAction {
+  if (closed === null) {
+    return { icon: "close", name: TEXT.close };
+  }
+  return { icon: "reopen", name: TEXT.reopen };
+}
+
 export function ThreadClosingBar(props: ThreadClosingBarProps): ReactNode {
   const { closing } = props;
   const { id } = props.parent;
   const closed = closingOf(props.parent);
-  const { watch } = useContext(LandingContext);
-  const handleClose = useCallback(() => {
-    watch(SWAPPED.close);
-    closing.close(id);
-  }, [closing, id, watch]);
-  const handleReopen = useCallback(() => {
-    watch(SWAPPED.reopen);
-    closing.reopen(id);
-  }, [closing, id, watch]);
+  const { icon, name } = actionOf(closed);
+  const handleAction = useCallback(() => {
+    closing[icon](id);
+  }, [closing, icon, id]);
   return (
     <>
-      {closed === null && <ThreadBar actionIcon="close" actionName={TEXT.close} onAction={handleClose} />}
-      {closed !== null && (
-        <ThreadBar actionIcon="reopen" actionName={TEXT.reopen} onAction={handleReopen}>
-          <ClosedBy closing={closed} />
-        </ThreadBar>
-      )}
+      <ThreadBar actionIcon={icon} actionName={name} onAction={handleAction}>
+        {closed !== null && <ClosedBy closing={closed} />}
+      </ThreadBar>
       <ClosingRefusal />
     </>
   );

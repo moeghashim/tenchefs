@@ -1,5 +1,7 @@
+import type { DragEvent, ReactNode } from "react";
 import type { NavLinkParts } from "./parts.ts";
-import type { ReactNode } from "react";
+import { startNavDrag } from "./nav-drag.ts";
+import { useCallback } from "react";
 
 const ICONS = {
   channel: null,
@@ -73,11 +75,21 @@ interface NavAnchorParts {
 
 export function NavAnchor(parts: NavAnchorParts): ReactNode {
   const { link } = parts;
+  const { carried } = link;
+  const handleDragStart = useCallback(
+    (event: DragEvent) => {
+      if (typeof carried === "string") {
+        startNavDrag({ carried, event });
+      }
+    },
+    [carried],
+  );
   return (
     <a
       aria-current={currentOf(link.active)}
       className={`mx-2 flex flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-[13.5px] ${linkStyle(link)}`}
       href={link.href}
+      onDragStart={handleDragStart}
       rel="noopener noreferrer"
       target={targetOf(link.external)}
     >

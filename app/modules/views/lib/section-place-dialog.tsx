@@ -6,7 +6,7 @@ import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
 import type { SectionEditing } from "../../board/index.ts";
 import type { SectionSending } from "./section-sending.ts";
-import { hrefOf } from "../../paths/index.ts";
+import { placedChannel } from "./placed-channel.ts";
 import { sendingError } from "./section-sending.ts";
 import { useSections } from "./use-sections.ts";
 
@@ -20,7 +20,6 @@ const TEXT = {
 } as const;
 
 const NO_SECTION = "";
-const SIDEBAR = 'nav[aria-label="Sidebar"]';
 
 interface SectionPlaceDialogProps {
   readonly channel: ChannelName;
@@ -41,12 +40,6 @@ function choicesOf(sections: readonly Section[]): readonly Choice[] {
   ];
 }
 
-function placeAfter(channel: ChannelName, section: SectionId | null): () => unknown {
-  return () =>
-    globalThis.document.querySelector(`${SIDEBAR} a[href="${hrefOf({ channel, name: "channel" })}"]`) ??
-    globalThis.document.querySelector(`${SIDEBAR} button[data-section="${String(section)}"]`);
-}
-
 export function SectionPlaceDialog(props: SectionPlaceDialogProps): ReactNode {
   const { channel, chosen, editing, sending } = props;
   const sections = useSections();
@@ -62,7 +55,7 @@ export function SectionPlaceDialog(props: SectionPlaceDialogProps): ReactNode {
   );
   const handleSubmit = useCallback(() => {
     editing.submit(() => {
-      watch(placeAfter(channel, chosen));
+      watch(placedChannel({ channel, section: chosen }));
     });
   }, [channel, chosen, editing, watch]);
   const error = sendingError({ failed: TEXT.failed, sending });

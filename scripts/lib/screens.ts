@@ -15,6 +15,8 @@ interface Screen {
   readonly attach?: "pending" | "refused";
   readonly focus?: string;
   readonly press?: string;
+  readonly drag?: string;
+  readonly dragOver?: string;
   readonly text: string;
   readonly narrow?: boolean;
   readonly admin?: boolean;
@@ -22,7 +24,7 @@ interface Screen {
   readonly noPresence?: boolean;
   readonly daysLater?: number;
   readonly history?: "more" | "loading";
-  readonly sections?: boolean;
+  readonly sections?: "collapsed" | "expanded";
 }
 
 const NUDGE_TEXT = "Quiet for 3 days: close it, or follow up?";

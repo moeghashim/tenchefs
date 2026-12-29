@@ -4,7 +4,7 @@ import { test as base, expect } from "@playwright/test";
 import { feedMessage, hidden, shown, typing, walk } from "./key-walk.ts";
 import { inSidebar, inThread } from "./regions.ts";
 import type { Step } from "./key-walk.ts";
-import { logInWithStream } from "./login.ts";
+import { logInWithChannel } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
 
@@ -32,7 +32,7 @@ async function opened(page: Page): Promise<string> {
   const reader = await newIdentity({ kind: "human", name: `${channel}-reader` });
   await reader.client.subscribe(channel);
   await adminClient().createMessage({ channel, text: `Walk hello ${channel}` });
-  await logInWithStream({ page, token: reader.token, url: `/#/channels/${channel}` });
+  await logInWithChannel({ channel, page, token: reader.token });
   return `Walk hello ${channel}`;
 }
 

@@ -10,10 +10,11 @@
  * - `WorkspaceMain` holds the route's panes on the right.
  * - `WorkspaceColumn` is the column of the route's panes, under any `StatusBar`. While the sidebar is open over it on a narrow screen it is inert, so Tab stays in the sidebar and the top bar.
  * - `StatusBar` is a named polite live region that shows its text in a bar, in the attention colours, only while `shown`, such as "Reconnecting…".
- * - `NavLink` is one link in the sidebar, bold when it has something new (`marked`), highlighted when it is the open item, with an icon and any `Pill` after it; a `menu` is its `ActionMenu`.
+ * - `NavLink` is one link in the sidebar, bold when it has something new (`marked`), highlighted when it is the open item, with an icon and any `Pill` after it; a `menu` is its `ActionMenu`. Given `carried`, dragging it carries that text to a `NavDropZone`, and dropping it anywhere else does nothing.
  * - `NavHeading` heads a `NavList` of links, with any `HeadingButton` on its line.
  * - `NavList` is a list of links under a `NavHeading`.
- * - `NavSection` heads the `NavList` of a Section: a button that collapses or expands it (`onToggle`), with a chevron that says which, its Section's ID in `data-section`, and an `ActionMenu`.
+ * - `NavSection` heads the `NavList` of a Section: a button that collapses or expands it (`onToggle`), with a chevron that says which, its Section's ID in `data-section`, any `Pill` after its label, and an `ActionMenu`; its label is in the foreground colour when a channel it hides has something new (`marked`).
+ * - `NavDropZone` holds a heading and its `NavList`, and hands what a `NavLink` dropped on it carried to `onDropped`, lit while one is dragged over it. It leaves alone a link dragged from inside itself, which its `zone`, a name no other zone has, tells it.
  * - `HeadingButton` is a small icon (a plus, or `icon` `section`) named by its label that starts something new, such as a channel. It takes focus while `focused`, and calls any `onFocused` whenever it takes focus.
  * - `FooterLink` is a link in the footer with a gear, such as Settings, highlighted when open.
  * - `Pane` is the main column (given `onFiles`, a drop zone over all of it, lit while files are dragged over it, that hands files dropped on it to `onFiles` and leaves anything else alone), with a `PaneHeader`, a named `Page` or `ScrollArea`, and anything under it, such as a message box in a `BoxFrame` with its keyboard hint.
@@ -44,6 +45,7 @@ export {
   CardBody,
   CardHeader,
   HeadingButton,
+  NavDropZone,
   NavHeading,
   NavLink,
   NavList,

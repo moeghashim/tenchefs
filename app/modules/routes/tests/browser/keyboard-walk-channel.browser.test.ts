@@ -5,7 +5,7 @@ import { test as base, expect } from "@playwright/test";
 import { inPane, inSidebar } from "./regions.ts";
 import type { Step } from "./key-walk.ts";
 import { createTestAgent } from "../../../testing/index.ts";
-import { logInWithStream } from "./login.ts";
+import { logInWithChannel } from "./login.ts";
 import { probeFixtures } from "./probe.ts";
 import { unique } from "./names.ts";
 
@@ -43,7 +43,7 @@ async function opened(page: Page): Promise<Opened> {
   await reader.client.subscribe(channel);
   const command = await withCommand(channel);
   await adminClient().createMessage({ channel, text: "Already here." });
-  await logInWithStream({ page, token: reader.token, url: `/#/channels/${channel}` });
+  await logInWithChannel({ channel, page, token: reader.token });
 
   await expect(feedMessage({ page, text: "Already here." })).toBeVisible();
 

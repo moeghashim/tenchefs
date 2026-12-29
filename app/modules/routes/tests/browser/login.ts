@@ -2,12 +2,17 @@ import type { LoginAlert } from "../../../sdk/index.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { sessionCookieName } from "../../../identities/index.ts";
+import { sidebarLink } from "./regions.ts";
 
 interface LogIn {
   readonly page: Page;
   readonly token: string;
   readonly url?: string;
   readonly waitUntil?: "commit" | "load";
+}
+
+interface LogInWithChannel extends Omit<LogIn, "url"> {
+  readonly channel: string;
 }
 
 const SESSION_PATH = "/v1/session";
@@ -55,6 +60,12 @@ export async function logInWithStream(login: LogIn): Promise<void> {
   const streamOpen = login.page.waitForResponse((response) => response.url().includes(STREAM_PATH));
   await logIn(login);
   await streamOpen;
+}
+
+export async function logInWithChannel({ channel, ...login }: LogInWithChannel): Promise<void> {
+  await logInWithStream({ ...login, url: `/#/channels/${channel}` });
+
+  await expect(sidebarLink({ label: `#${channel}`, page: login.page })).toHaveAttribute("aria-current", "page");
 }
 
 export async function sessionTokenOf(page: Page): Promise<string> {

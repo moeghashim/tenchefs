@@ -59,6 +59,11 @@ async function knownMention(page: Page, name: string): Promise<Locator> {
   return feed.getByRole("link", { exact: true, name: `@${name}` });
 }
 
+async function openedMenu(page: Page, author: string): Promise<void> {
+  const link = await knownName({ name: author, within: page.getByRole("feed", { exact: true, name: "Messages" }) });
+  await link.click({ button: "right" });
+}
+
 async function boxHolds(page: Page, name: string): Promise<void> {
   const text = `@${name} `;
 
@@ -150,7 +155,7 @@ test("Tab to a message's author, then m, puts @author in the message box", async
 
 test("the person menu shows Enter, m and c beside View profile, Message and Copy name", async ({ page }) => {
   const { author } = await postedAndOpen(page, unique("browser-person-keys-menu"));
-  await authorOf(page, author).click({ button: "right" });
+  await openedMenu(page, author);
   const menu = page.getByRole("menu", { exact: true, name: `@${author} actions` });
 
   await expect(menu.getByRole("menuitem", { exact: true, name: "View profile" })).toContainText("Enter");

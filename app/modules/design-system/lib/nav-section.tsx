@@ -16,9 +16,12 @@ export function NavSection(parts: NavSectionParts): ReactNode {
         <NavSectionButton
           collapsed={parts.collapsed}
           label={parts.label}
+          marked={parts.marked}
           onToggle={handleToggle}
           section={parts.section}
-        />
+        >
+          {parts.children}
+        </NavSectionButton>
       </ActionMenu>
     </h2>
   );

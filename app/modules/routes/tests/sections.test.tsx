@@ -118,16 +118,15 @@ it("deleting a Section asks first, then puts its channels back in the plain list
   close();
 });
 
-it("a collapsed Section hides its channels but the unread one and the open one", { timeout: 10_000 }, async () => {
+it("a collapsed Section hides all its channels, the unread one and the open one too", { timeout: 10_000 }, async () => {
   expect.hasAssertions();
 
   const { play, poster, reader, work } = await groupedReader("web-sections-collapsed");
   await poster.createMessage({ channel: work, text: "Unread" });
-  const close = openAt({ client: reader, hash: "#/inbox" });
+  const close = openAt({ client: reader, hash: `#/channels/${play}` });
   await toggled("Work", "Play");
-  await Promise.all([showsIn({ channels: [], list: "Play" }), showsIn({ channels: [work], list: "Work" })]);
-  globalThis.location.hash = `#/channels/${play}`;
-  await showsIn({ channels: [play], list: "Play" });
+  await Promise.all([showsIn({ channels: [], list: "Play" }), showsIn({ channels: [], list: "Work" })]);
+  await showsHeaders(["Work 1 unread", "Play"]);
 
   await expect(sectionsOf(reader)).resolves.toStrictEqual([`Work true ${work}`, `Play true ${play}`]);
 

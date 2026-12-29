@@ -1,9 +1,8 @@
 import type { DragEvent, ReactNode } from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
+import { useDropTarget } from "./use-drop-target.ts";
 
 const FILES = "Files";
-const NONE = 0;
-const ONE = 1;
 const ZONE = "relative flex min-h-0 min-w-0 flex-1 flex-col";
 const LIT = `${ZONE} bg-hover ring-2 ring-link/60 ring-inset`;
 
@@ -27,36 +26,16 @@ function lookOf(dropping: boolean): string {
 
 export function DropZone(parts: DropZoneParts): ReactNode {
   const { onFiles } = parts;
-  const inside = useRef(NONE);
-  const [dropping, setDropping] = useState(false);
-  const handleDragEnter = useCallback((event: DragEvent) => {
-    if (carriesFiles(event)) {
-      inside.current += ONE;
-      setDropping(true);
-    }
-  }, []);
-  const handleDragLeave = useCallback((event: DragEvent) => {
-    if (carriesFiles(event)) {
-      inside.current = Math.max(NONE, inside.current - ONE);
-      setDropping(inside.current > NONE);
-    }
-  }, []);
-  const handleDragOver = useCallback((event: DragEvent) => {
-    if (carriesFiles(event)) {
-      event.preventDefault();
-    }
-  }, []);
-  const handleDrop = useCallback(
+  const handleDropped = useCallback(
     (event: DragEvent) => {
-      if (carriesFiles(event)) {
-        event.preventDefault();
-        inside.current = NONE;
-        setDropping(false);
-        onFiles([...event.dataTransfer.files]);
-      }
+      onFiles([...event.dataTransfer.files]);
     },
     [onFiles],
   );
+  const { dropping, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } = useDropTarget({
+    onDropped: handleDropped,
+    takes: carriesFiles,
+  });
   return (
     <div
       className={lookOf(dropping)}
