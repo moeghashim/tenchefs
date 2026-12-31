@@ -43,7 +43,8 @@
  * session that outlives its turn, in a config folder of its own, whose turn and background job the test ends with `mark`,
  * and logs what it was given and what came in live. `wokenOnce` takes it through one turn, and `untilEvents` and
  * `whilePassingTime` move the test clock while they wait, so wait with them only once the state the runner looks for is
- * there; `untilEventsNow` waits with the clock still. `leaveSession` leaves the fake a session file its process didn't
+ * there; `untilEventsNow` waits with the clock still, as a test must while the runner waits for a process it limits by
+ * that clock, such as `claude stop`: moving it cuts off a slow one (#1354). `leaveSession` leaves the fake a session file its process didn't
  * remove, `bootedHost` is a machine whose boot the runner can date (`SINCE_BOOT` is an `HOUR` after it), with `pidDomains`
  * to name in the file, and `hostWithNoProc` one it can't.
  * `fakeSystemdRun` writes a `systemd-run` that caps a wake run's memory as a systemd user scope would, for the
