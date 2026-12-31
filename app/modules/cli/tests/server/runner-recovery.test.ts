@@ -203,31 +203,27 @@ it.effect("a mention acked before the second try gets none, with no alert", () =
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-function replaced(mark: Mark): Effect.Effect<Stuck, never, Needs> {
-  return Effect.gen(function* startedFresh() {
-    const stuck = yield* refusing([mark]);
-    yield* TestClock.adjust(A_MINUTE);
-    yield* untilEvents({ live: stuck.live, type: "recovered" });
-    return stuck;
-  });
-}
+const replacedUnresumable = refusedTwice(["unresumable"], "recovered");
+const replacedUnstoppable = Effect.tap(refusedTwice(["unstoppable"], "session-stop-failed"), ({ live }) =>
+  Effect.andThen(untilEvents({ live, type: "resume-failed" }), untilEventsNow({ live, type: "recovered" })),
+);
 
 it.effect.each([
   {
     how: "can't be resumed",
-    mark: "unresumable" as const,
     recovery: ["session-stopped", "wake-run-start", "resume-failed", "wake-run-start"],
+    replaced: replacedUnresumable,
   },
   {
     how: "can't be stopped",
-    mark: "unstoppable" as const,
     recovery: ["session-stop-failed", "resume-failed", "wake-run-start"],
+    replaced: replacedUnstoppable,
   },
 ])(
   "a stuck session that $how is replaced by a fresh one with the unread mention",
-  ({ mark, recovery }: { readonly mark: Mark; readonly recovery: readonly string[] }) =>
+  ({ recovery, replaced }: { readonly recovery: readonly string[]; readonly replaced: typeof replacedUnresumable }) =>
     Effect.gen(function* replacedByFresh() {
-      const { id, live } = yield* replaced(mark);
+      const { id, live } = yield* replaced;
       const { alerts, starts, steps } = yield* foundIn(live);
       const { isNew, prompt, sessionId } = lastStart(starts);
 
@@ -247,7 +243,7 @@ it.effect.each([
 
 it.effect("a fresh session acts as the agent", () =>
   Effect.gen(function* freshActsAsAgent() {
-    const { live } = yield* replaced("unresumable");
+    const { live } = yield* replacedUnresumable;
     const { starts } = yield* foundIn(live);
     const { sessionId } = lastStart(starts);
     const env = { ...live.brigid.env, CLAUDE_CODE_SESSION_ID: sessionId };
@@ -259,7 +255,8 @@ it.effect("a fresh session acts as the agent", () =>
 
 it.effect("later mentions go into the fresh session, on the runner's one live connection", () =>
   Effect.gen(function* laterMentions() {
-    const { id, live } = yield* replaced("unresumable");
+    const { id, live } = yield* replacedUnresumable;
+    yield* live.claude.until("turn", TWO);
     yield* Effect.andThen(ackAs({ id, live }), untilEvents({ count: TWO, live, type: "exit" }));
     yield* mention({ ada: live.on.ada, text: "@brigid still with us?" });
     const { line } = yield* live.claude.until("live");
