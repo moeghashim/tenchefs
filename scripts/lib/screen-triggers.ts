@@ -13,7 +13,9 @@ interface Presences extends Owner {
   readonly adminSession: string;
   readonly dropped: string;
   readonly droppedToken: string;
+  readonly clip: Uint8Array;
   readonly image: Uint8Array;
+  readonly tone: Uint8Array;
 }
 
 const WAKING_AGENT = "release-bot";

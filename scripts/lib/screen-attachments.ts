@@ -6,6 +6,8 @@ interface Owner {
   readonly url: string;
   readonly ownerToken: string;
   readonly image: Uint8Array;
+  readonly clip: Uint8Array;
+  readonly tone: Uint8Array;
 }
 
 const NOTES_LENGTH = 2048;
@@ -47,7 +49,7 @@ export async function attachScreenFiles({ image, page, screen, timeout }: Attach
   }
 }
 
-export async function postScreenAttachments({ image, ownerToken, url }: Owner): Promise<void> {
+export async function postScreenAttachments({ clip, image, ownerToken, tone, url }: Owner): Promise<void> {
   const owner = createCookoutClient({ env: {}, token: ownerToken, url });
   await owner.createChannel({ name: "design" });
   await owner.createMessage({
@@ -58,5 +60,13 @@ export async function postScreenAttachments({ image, ownerToken, url }: Owner): 
     ],
     channel: "design",
     text: "The view from the office, and my notes.",
+  });
+  await owner.createMessage({
+    attachments: [
+      { bytes: clip, name: "sign-in.webm" },
+      { bytes: tone, name: "chime.wav" },
+    ],
+    channel: "design",
+    text: "The new sign-in, and the chime it plays.",
   });
 }

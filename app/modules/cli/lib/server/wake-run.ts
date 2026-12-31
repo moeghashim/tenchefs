@@ -7,6 +7,7 @@ import { ChildProcessSpawner } from "effect/process";
 import type { Woken } from "./wake-run-command.ts";
 import { commandOf } from "./wake-run-command.ts";
 import { problemOf } from "./wake-run-beside.ts";
+import { recovering } from "./session-recovery.ts";
 import { stoppedByCapInTurn } from "./background-turn.ts";
 
 const SUCCESS = 0;
@@ -23,12 +24,13 @@ interface Woke {
   readonly messages: readonly number[];
 }
 
-function wakeFailed(woke: Woke, { place, settle }: Woken) {
+function wakeFailed(woke: Woke, { place, recovery, settle }: Woken) {
   return (failed: { readonly message: string }): Effect.Effect<void> =>
     Effect.gen(function* recordWakeFailed() {
       const error: CallFailure = { code: "wake_command_failed", message: failed.message };
       yield* place.log.record(woke.agent, { error, messages: woke.messages, type: "wake-failed" });
-      yield* settle(Option.none());
+      const failure = { exitCode: FAILED, memoryCap: Option.none(), problem: Option.some(failed.message) };
+      yield* settle(Option.as(recovery, failure));
       yield* printErrorLine({ ...woke, error });
     });
 }
@@ -139,12 +141,43 @@ function followed(woken: Woken, woke: Woke, background: BackgroundSessions) {
   };
 }
 
-function throughItsTurn(woken: Woken, woke: Woke): Effect.Effect<Ended, { readonly message: string }, Needs> {
-  const command = captured(woken, woke);
-  return Option.match(woken.background, {
-    onNone: () => command,
-    onSome: (background) => Effect.flatMap(command, followed(woken, woke, background)),
+interface Up {
+  readonly ended: Ended;
+  readonly woken: Woken;
+}
+
+type Starting = Effect.Effect<Up, { readonly message: string }, Needs>;
+
+function startedBy(woken: Woken, woke: Woke): Starting {
+  return Effect.map(captured(woken, woke), (ended) => ({ ended, woken }));
+}
+
+function isUp({ ended }: Up): boolean {
+  return ended.exitCode === SUCCESS && !ended.capped && Option.isNone(ended.problem);
+}
+
+function startedOrRecovered(woken: Woken, woke: Woke): Starting {
+  const resumed = startedBy(woken, woke);
+  return Option.match(woken.recovery, {
+    onNone: () => resumed,
+    onSome: (recovery) =>
+      recovering({
+        isUp,
+        recovery,
+        resumed,
+        startFresh: ({ background, preface, registration }) =>
+          startedBy({ ...woken, background: Option.some(background), preface, registration }, woke),
+      }),
   });
+}
+
+function throughItsTurn(woken: Woken, woke: Woke): Effect.Effect<Ended, { readonly message: string }, Needs> {
+  return Effect.flatMap(startedOrRecovered(woken, woke), ({ ended, woken: started }) =>
+    Option.match(started.background, {
+      onNone: () => Effect.succeed(ended),
+      onSome: (background) => followed(started, woke, background)(ended),
+    }),
+  );
 }
 
 function wakeRun(woken: Woken): Effect.Effect<void, never, Needs> {

@@ -21,6 +21,7 @@ const RegistrationSchema = Schema.Struct({
   agent: Schema.String.check(Schema.isPattern(identityNamePattern).abort()).pipe(Schema.refine(isIdentityName)),
   directory: Schema.String,
   harness: Schema.String,
+  joinedSessionId: Schema.optionalKey(Schema.String),
   path: Schema.String,
   sessionId: Schema.optionalKey(Schema.String),
   url: Schema.String,

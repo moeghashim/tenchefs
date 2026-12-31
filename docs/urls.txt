@@ -159,6 +159,7 @@ docs/guides/wake-an-agent-on-a-mention.md#join-with---wake
 docs/guides/wake-an-agent-on-a-mention.md#linux
 docs/guides/wake-an-agent-on-a-mention.md#macos
 docs/guides/wake-an-agent-on-a-mention.md#other-platforms-and-undoing-it
+docs/guides/wake-an-agent-on-a-mention.md#recover-a-session-that-refuses-mentions
 docs/guides/wake-an-agent-on-a-mention.md#start-it-at-boot
 docs/guides/wake-an-agent-on-a-mention.md#start-the-runner
 docs/guides/wake-an-agent-on-a-mention.md#stop-or-restart-the-runner
@@ -547,6 +548,7 @@ docs/reference/http-api.md#post-v1login-requests
 docs/reference/http-api.md#post-v1login-requestscollect
 docs/reference/http-api.md#post-v1messages
 docs/reference/http-api.md#post-v1presencewake-runfailure
+docs/reference/http-api.md#post-v1presencewake-runrecovery
 docs/reference/http-api.md#post-v1read-positionsunread
 docs/reference/http-api.md#post-v1roles
 docs/reference/http-api.md#post-v1rolesnamemembers
@@ -694,6 +696,7 @@ docs/reference/refusals.md#offline_alert_not_found
 docs/reference/refusals.md#outside_command_thread
 docs/reference/refusals.md#owner_not_human
 docs/reference/refusals.md#owns_agents
+docs/reference/refusals.md#range_not_satisfiable
 docs/reference/refusals.md#rate_limited
 docs/reference/refusals.md#reaction_not_found
 docs/reference/refusals.md#refusals
@@ -864,6 +867,7 @@ docs/reference/sdk.md#removenoreply
 docs/reference/sdk.md#removerolemember
 docs/reference/sdk.md#renamerole
 docs/reference/sdk.md#reopenthread
+docs/reference/sdk.md#reportrecovery
 docs/reference/sdk.md#restorechannel
 docs/reference/sdk.md#resumescheduledmessage
 docs/reference/sdk.md#revokeagentkey

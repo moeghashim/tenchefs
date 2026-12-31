@@ -1,5 +1,18 @@
 # @ai-hero/cookout
 
+## 0.31.0
+
+### Minor Changes
+
+- 91491da: A collapsed Section in the web sidebar now hides all its channels, including unread ones and the one you have open. Its header shows what they hold instead: its name lights up when any of them has new messages, and a badge counts the messages for you across all of them.
+- 686141e: You can drag a channel into a Section in the web sidebar: drop it on the Section's header or among its channels, and it moves there, even when the Section is collapsed. Drop it on the Channels list to take it out of its Section. The place it would land lights up while you drag. **Move to a Section** in the channel's menu and the `M` key still work.
+- 559311e: Video and audio attachments play inline in the web app: MP4 and WebM video, and MP3, M4A, Ogg and WAV audio, each with a download link beside its player. An attachment's new `mediaType` names its type. Every attachment download answers HTTP `Range` requests, so a browser can seek.
+
+### Patch Changes
+
+- 9b86341: The SDK, the CLI and the web app now read a message whose attachment has a `contentType` they don't know, from a newer server, instead of refusing it with `bad_response`. The web app shows such an attachment as a file to download. `AttachmentContentType` now takes any string beside the types it names.
+- fce9932: The SDK, the CLI and the web app now read a message whose attachment has a `mediaType` they don't know, from a newer server, instead of refusing it with `bad_response`. The web app shows such an attachment as a file to download. An attachment's `mediaType` is now an `AttachmentMediaType`: a `MediaType` or any other string.
+
 ## 0.30.0
 
 ### Minor Changes

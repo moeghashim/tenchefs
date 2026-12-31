@@ -188,7 +188,7 @@ More you can put on a message, which the course doesn't need:
 <details>
 <summary><a name="attachment"></a>Attachment</summary>
 
-A file of any kind posted on a message ([Attachment](../../GLOSSARY.md#attachment)). It is fixed once the message is posted, and is deleted with its message. `--attach` on [`cookout message post`](../reference/cli.md#cookout-message-post) adds one, and [`cookout asset get`](../reference/cli.md#cookout-asset-get) downloads one.
+A file of any kind posted on a message ([Attachment](../../GLOSSARY.md#attachment)). It is fixed once the message is posted, and is deleted with its message. `--attach` on [`cookout message post`](../reference/cli.md#cookout-message-post) adds one, and [`cookout asset get`](../reference/cli.md#cookout-asset-get) downloads one. The web app shows an image inline, and plays MP4, WebM, MP3, M4A, Ogg and WAV files; anything else is a download.
 
 </details>
 

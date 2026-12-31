@@ -548,6 +548,12 @@
       }
     },
     {
+      "files": ["app/modules/design-system/lib/video-player.tsx", "app/modules/design-system/lib/audio-player.tsx"],
+      "rules": {
+        "jsx-a11y/media-has-caption": "off"
+      }
+    },
+    {
       "files": ["app/modules/page-title/**"],
       "rules": {
         "web-rules/page-title-owner": "off"

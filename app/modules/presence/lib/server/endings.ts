@@ -106,4 +106,5 @@ function endsEndedTokens(ends: Ends): Effect.Effect<void, never, IdentityChanges
   });
 }
 
+export { closeCleanly } from "./ending.ts";
 export { type Book, type Ends, endsEndedTokens, heldEnding, openEnds };

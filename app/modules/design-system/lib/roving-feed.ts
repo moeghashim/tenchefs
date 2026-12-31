@@ -1,7 +1,7 @@
 const ITEM = "article";
 const FOLD = "[data-closed-fold]";
 const INNER =
-  "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable=false])";
+  "a[href], button, input, select, textarea, summary, video, audio, [tabindex], [contenteditable]:not([contenteditable=false])";
 const SAVED = "data-feed-tabindex";
 const CURRENT = "data-feed-current";
 const TAB_STOP = 0;

@@ -1,6 +1,7 @@
 import { CookoutError, isServerErrorCode } from "./errors.ts";
 import type { CookoutEvent, LiveConnectionId, PresenceResponse, WakeRunResponse } from "../../events/index.ts";
 import type { ServerSentEvent, ServerSentFrame } from "../../http/client.ts";
+import type { SessionRecovery, WakeRunFailure } from "../../presence/index.ts";
 import { allChannelsQuery, eventsPath, liveConnectionPath, refusalEvent } from "../../events/index.ts";
 import { getJson, openEvents, send } from "./request.ts";
 import {
@@ -37,10 +38,15 @@ import {
   isTriggerEvent,
   isWakeRunResponse,
 } from "./generated/validators.js";
-import { presencePath, runnerQuery, wakeRunFailurePath, wakeRunPath } from "../../presence/index.ts";
+import {
+  presencePath,
+  runnerQuery,
+  wakeRunFailurePath,
+  wakeRunPath,
+  wakeRunRecoveryPath,
+} from "../../presence/index.ts";
 import type { ClientConnection } from "./request.ts";
 import type { MessageId } from "../../messages/index.ts";
-import type { WakeRunFailure } from "../../presence/index.ts";
 
 type EventType = CookoutEvent["type"];
 
@@ -226,6 +232,15 @@ async function sayWakeRun(server: ClientConnection, method: "PUT" | "DELETE"): P
   return said;
 }
 
+async function reportToRunnerPath(
+  server: ClientConnection,
+  path: string,
+  body: WakeRunFailure | SessionRecovery,
+): Promise<WakeRunResponse> {
+  const said = await send(server, { body, isExpected: isWakeRunResponse, method: "POST", path });
+  return said;
+}
+
 function eventCalls(server: ClientConnection): EventCalls {
   return {
     endWakeRun: async () => {
@@ -233,17 +248,16 @@ function eventCalls(server: ClientConnection): EventCalls {
       return said;
     },
     failWakeRun: async (failure) => {
-      const said = await send(server, {
-        body: failure,
-        isExpected: isWakeRunResponse,
-        method: "POST",
-        path: wakeRunFailurePath,
-      });
+      const said = await reportToRunnerPath(server, wakeRunFailurePath, failure);
       return said;
     },
     presence: async () => {
       const everyone = await getJson(server, presencePath, isPresenceResponse);
       return everyone;
+    },
+    reportRecovery: async (recovery) => {
+      const said = await reportToRunnerPath(server, wakeRunRecoveryPath, recovery);
+      return said;
     },
     startWakeRun: async () => {
       const said = await sayWakeRun(server, "PUT");
@@ -275,6 +289,7 @@ interface EventCalls {
   readonly startWakeRun: () => Promise<WakeRunResponse>;
   readonly endWakeRun: () => Promise<WakeRunResponse>;
   readonly failWakeRun: (failure: WakeRunFailure) => Promise<WakeRunResponse>;
+  readonly reportRecovery: (recovery: SessionRecovery) => Promise<WakeRunResponse>;
 }
 
 export { type EventCalls, type EventStream, type WatchOptions, eventCalls, eventOf };

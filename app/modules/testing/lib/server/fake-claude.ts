@@ -9,9 +9,11 @@ const LineSchema = Schema.Struct({
   environment: Schema.optionalKey(Schema.String),
   event: Schema.String,
   flags: Schema.optionalKey(Schema.Array(Schema.String)),
+  isNew: Schema.optionalKey(Schema.Boolean),
   line: Schema.optionalKey(Schema.String),
   pid: Schema.optionalKey(Schema.Int),
   prompt: Schema.optionalKey(Schema.String),
+  sessionId: Schema.optionalKey(Schema.String),
 });
 
 type FakeClaudeLine = typeof LineSchema.Type;
@@ -22,11 +24,13 @@ type Mark =
   | "deaf"
   | "end-turn"
   | "finish-job"
+  | "hearing"
   | "helpers"
   | "interactive"
   | "prompt"
   | "slow"
   | "stop"
+  | "unresumable"
   | "unstoppable"
   | "untrusted";
 

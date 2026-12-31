@@ -10,6 +10,7 @@ import type { Token, TokenHash } from "../identities/index.ts";
 import type { AttachmentId } from "../attachments/index.ts";
 import type { AvatarId } from "../avatars/index.ts";
 import type { Effect } from "effect";
+import type { HarnessSessionId } from "../config/index.ts";
 import { liveSecrets } from "./lib/server/live.ts";
 
 /**
@@ -41,6 +42,8 @@ export interface SecretsService {
   readonly newCallId: Effect.Effect<CallId>;
   /** A new ID for a message the runner posts into a Claude Code session's inbox socket: a random UUID. */
   readonly newInboxMessageId: Effect.Effect<string>;
+  /** A new session ID for a harness session the runner starts fresh: a random UUID, as Claude Code requires. */
+  readonly newHarnessSessionId: Effect.Effect<HarnessSessionId>;
   /**
    * The signature of a webhook delivery: the HMAC-SHA256 of `body` keyed with the command secret's UTF-8 bytes,
    * as 64 lowercase hex characters.

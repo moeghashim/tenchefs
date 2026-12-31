@@ -4,14 +4,18 @@
  * serves an attachment's bytes, `GET /v1/assets/<id>`, behind the server's token gate.
  *
  * Nothing posted can run in the board's origin (chief of staff, 2026-11-24, board msg 3033): only PNG, JPEG, GIF and
- * WebP content counts as an image, whatever its name, and is served inline as that type; everything else, SVG and HTML
+ * WebP content counts as an image, and only the six types of `MediaType` as video or audio (Matt, 2026-12-30,
+ * mattpocock/cookout-decisions#124), whatever its name, and is served inline as that type; everything else, SVG and HTML
  * included, is served as `application/octet-stream` with `Content-Disposition: attachment`. Every answer carries
  * `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and `Cache-Control:
- * private`. The given name is a label only: it never decides a type, a disposition or a path.
+ * private`, and takes a `Range` of bytes, which a browser needs to play and seek. The given name is a label only: it never decides a type, a disposition or a path.
  */
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Predicate } from "effect";
 import { AssetStore, Storage } from "../storage/server.ts";
 import type { Attachment, AttachmentId, ImageContentType, NewAttachment } from "./index.ts";
+import type { ByteRange, StorageUnavailable } from "../storage/server.ts";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import { askedRange, servedAs, serving, unsatisfiable } from "./lib/server/serving.ts";
 import {
   assetPath,
   attachmentNameMaximumLength,
@@ -21,33 +25,18 @@ import {
   opaqueContentType,
   tooManyAttachmentsRefusal,
 } from "./index.ts";
-import { HttpServerResponse } from "effect/http";
+import { imageTypeOf, mediaTypeOf } from "./lib/server/content-types.ts";
 import type { Refusal } from "../http/index.ts";
 import type { Route } from "../http/server.ts";
 import { Secrets } from "../secrets/server.ts";
-import type { StorageUnavailable } from "../storage/server.ts";
+import type { Stream } from "effect";
 import { imageSize } from "./lib/server/image-size.ts";
 
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const TOO_LARGE = 413;
 const NO_BYTES = 0;
-const START = 0;
-const HEAD_LENGTH = 12;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
-
-const IMAGE_SIGNATURES: readonly (readonly [ImageContentType, string])[] = [
-  ["image/png", String.raw`^\u0089PNG\r\n\u001A\n`],
-  ["image/jpeg", String.raw`^\u00FF\u00D8\u00FF`],
-  ["image/gif", "^GIF8[79]a"],
-  ["image/webp", String.raw`^RIFF[\s\S]{4}WEBP`],
-];
-
-const serving = {
-  "cache-control": "private, max-age=31536000, immutable",
-  "content-security-policy": "sandbox; default-src 'none'",
-  "x-content-type-options": "nosniff",
-};
 
 const tooMany: Refusal = { ...tooManyAttachmentsRefusal, status: BAD_REQUEST };
 
@@ -79,20 +68,23 @@ function empty(name: string): Refusal {
   };
 }
 
-type Content = Pick<Attachment, "contentType" | "image" | "width" | "height">;
+type Content = Pick<Attachment, "contentType" | "image" | "mediaType" | "width" | "height">;
+
+function imageIn(bytes: Uint8Array): Option.Option<ImageContent> {
+  return Option.map(imageTypeOf(bytes), (contentType) => ({
+    contentType,
+    ...Option.getOrElse(imageSize({ bytes, contentType }), () => ({})),
+  }));
+}
 
 function detectContent(bytes: NewAttachment["bytes"]): Content {
-  const head = String.fromCodePoint(...bytes.subarray(START, HEAD_LENGTH));
-  const found: Option.Option<ImageContentType> = Arr.findFirst(IMAGE_SIGNATURES, ([, signature]) =>
-    new RegExp(signature, "u").test(head),
-  ).pipe(Option.map(([type]) => type));
-  return Option.match(found, {
-    onNone: (): Content => ({ contentType: opaqueContentType, image: false }),
-    onSome: (contentType): Content => ({
-      contentType,
-      image: true,
-      ...Option.getOrElse(imageSize({ bytes, contentType }), () => ({})),
+  return Option.match(imageIn(bytes), {
+    onNone: (): Content => ({
+      contentType: opaqueContentType,
+      image: false,
+      ...Option.match(mediaTypeOf(bytes), { onNone: () => ({}), onSome: (mediaType) => ({ mediaType }) }),
     }),
+    onSome: (found): Content => ({ ...found, image: true }),
   });
 }
 
@@ -109,6 +101,17 @@ function refusalOf(attachment: NewAttachment): Option.Option<Refusal> {
 interface Putting {
   readonly files: readonly NewAttachment[];
   readonly newId: Effect.Effect<AttachmentId>;
+}
+
+function bytesIn(
+  assets: Readonly<Pick<AssetStore["Service"], "read">>,
+  id: AttachmentId,
+  range: ByteRange | "whole",
+): Stream.Stream<Uint8Array, StorageUnavailable> {
+  if (range === "whole") {
+    return assets.read(id);
+  }
+  return assets.read(id, range);
 }
 
 function postRefusal(post: Post): Option.Option<Refusal> {
@@ -149,44 +152,18 @@ function putAttachments({
   });
 }
 
-const PLAIN_NAME = /[^\w .-]/gu;
-const FALLBACK_NAME = "attachment";
-const ONLY_DOTS = /^\.*$/u;
-
-function plainName(name: string): string {
-  const plain = Str.trim(Str.replaceAll(PLAIN_NAME, "_")(name));
-  if (ONLY_DOTS.test(plain)) {
-    return FALLBACK_NAME;
-  }
-  return plain;
-}
-
-function encodedName(name: string): string {
-  return pipe(
-    encodeURIComponent(name),
-    Str.replaceAll("'", "%27"),
-    Str.replaceAll("(", "%28"),
-    Str.replaceAll(")", "%29"),
-    Str.replaceAll("*", "%2A"),
-  );
-}
-
-function contentDisposition({ image, name }: Pick<Attachment, "image" | "name">): string {
-  const named = `filename="${plainName(name)}"; filename*=UTF-8''${encodedName(name)}`;
-  if (image) {
-    return `inline; ${named}`;
-  }
-  return `attachment; ${named}`;
-}
-
-function served(attachment: Attachment): Effect.Effect<HttpServerResponse.HttpServerResponse, never, AssetStore> {
+function served(
+  attachment: Attachment,
+): Effect.Effect<HttpServerResponse.HttpServerResponse, never, AssetStore | HttpServerRequest.HttpServerRequest> {
   return Effect.gen(function* serveBytes() {
+    const { headers: asking } = yield* HttpServerRequest.HttpServerRequest;
+    const range = askedRange({ header: asking["range"] ?? "", size: attachment.size });
+    if (range === "unsatisfiable") {
+      const { body, headers, status } = unsatisfiable(attachment.size);
+      return HttpServerResponse.jsonUnsafe(body, { headers, status });
+    }
     const assets = yield* AssetStore;
-    return HttpServerResponse.stream(assets.read(attachment.id), {
-      contentLength: attachment.size,
-      contentType: attachment.contentType,
-      headers: { ...serving, "content-disposition": contentDisposition(attachment) },
-    });
+    return HttpServerResponse.stream(bytesIn(assets, attachment.id, range), servedAs({ attachment, range }));
   });
 }
 
@@ -222,11 +199,7 @@ export interface ImageContent {
  * @returns The image type and, if its header reads, its size.
  */
 export function detectImage(bytes: Uint8Array): Option.Option<ImageContent> {
-  const { contentType, image, ...size } = detectContent(bytes);
-  if (!image || contentType === opaqueContentType) {
-    return Option.none();
-  }
-  return Option.some({ contentType, ...size });
+  return imageIn(bytes);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, FileSystem, Layer, Option, Path, Ref, Stream } from "effect";
+import { Array as Arr, Context, Effect, FileSystem, Layer, Option, Path, Predicate, Ref, Stream } from "effect";
 import type { AttachmentId } from "../../../attachments/index.ts";
 import type { AvatarId } from "../../../avatars/index.ts";
 import { StorageUnavailable } from "./errors.ts";
@@ -12,10 +12,15 @@ interface HeldAsset {
   readonly size: number;
 }
 
+interface ByteRange {
+  readonly first: number;
+  readonly last: number;
+}
+
 interface AssetStoreService {
   readonly list: Fails<readonly HeldAsset[]>;
   readonly put: (id: AssetKey, bytes: Uint8Array) => Fails<void>;
-  readonly read: (id: AssetKey) => Stream.Stream<Uint8Array, StorageUnavailable>;
+  readonly read: (id: AssetKey, range?: ByteRange) => Stream.Stream<Uint8Array, StorageUnavailable>;
   readonly remove: (ids: readonly AssetKey[]) => Fails<void>;
 }
 
@@ -37,6 +42,19 @@ function unavailable({ message }: { readonly message: string }): StorageUnavaila
   return StorageUnavailable.make({ message });
 }
 
+const AFTER = 1;
+
+function lengthOf({ first, last }: ByteRange): number {
+  return last - first + AFTER;
+}
+
+function within(bytes: Uint8Array, range: ByteRange | undefined): Uint8Array {
+  if (Predicate.isUndefined(range)) {
+    return bytes;
+  }
+  return bytes.subarray(range.first, range.last + AFTER);
+}
+
 function heldIn(assets: ReadonlyMap<AssetKey, Uint8Array>): readonly HeldAsset[] {
   return Arr.map([...assets.entries()], ([key, bytes]: readonly [AssetKey, Uint8Array]) => ({
     key,
@@ -49,12 +67,12 @@ const openMemoryAssets: Effect.Effect<AssetStoreService> = Effect.gen(function* 
   return {
     list: Effect.map(Ref.get(held), heldIn),
     put: (id, bytes) => Ref.update(held, (current) => new Map([...current, [id, Uint8Array.from(bytes)]])),
-    read: (id) =>
+    read: (id, range) =>
       Stream.unwrap(
         Effect.flatMap(Ref.get(held), (current) =>
           Option.match(Option.fromNullishOr(current.get(id)), {
             onNone: () => Effect.fail(missing(id)),
-            onSome: (bytes) => Effect.succeed(Stream.make(bytes)),
+            onSome: (bytes) => Effect.succeed(Stream.make(within(bytes, range))),
           }),
         ),
       ),
@@ -111,6 +129,16 @@ function diskList(folder: DiskFolder): AssetStoreService["list"] {
   );
 }
 
+function diskRead({ directory, fs, path }: DiskFolder): AssetStoreService["read"] {
+  return (id, range) => {
+    const part = Option.match(Option.fromUndefinedOr(range), {
+      onNone: () => ({}),
+      onSome: (asked) => ({ bytesToRead: lengthOf(asked), offset: asked.first }),
+    });
+    return fs.stream(path.join(directory, id), part).pipe(Stream.mapError(() => missing(id)));
+  };
+}
+
 function openDiskAssets(
   directory: string,
 ): Effect.Effect<AssetStoreService, StorageUnavailable, FileSystem.FileSystem | Path.Path> {
@@ -122,7 +150,7 @@ function openDiskAssets(
     return {
       list: diskList(folder),
       put: diskPut(folder),
-      read: (id) => fs.stream(path.join(directory, id)).pipe(Stream.mapError(() => missing(id))),
+      read: diskRead(folder),
       remove: (ids) =>
         Effect.forEach(ids, (id) => fs.remove(path.join(directory, id), { force: true }), ONE_AT_A_TIME).pipe(
           Effect.mapError(unavailable),
@@ -139,4 +167,4 @@ function diskAssetStore(
   return Layer.effect(AssetStore, openDiskAssets(directory));
 }
 
-export { type AssetKey, AssetStore, type HeldAsset, diskAssetStore, memoryAssetStore, missing };
+export { type AssetKey, AssetStore, type ByteRange, type HeldAsset, diskAssetStore, memoryAssetStore, missing };

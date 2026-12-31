@@ -163,6 +163,26 @@ it.effect("in a terminal, cookout inbox prints a line for each offline alert and
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
+it.effect("in a terminal, cookout inbox says what the runner did about an agent it couldn't reach", () =>
+  Effect.gen(function* recoveryAlertLine() {
+    const cookout = yield* TestCookout;
+    const matt = yield* cookout.createIdentity("matt", { kind: "human" });
+    const triage = yield* cookout.createIdentity("triage", { owner: "matt" });
+    yield* Effect.acquireRelease(
+      answer(() => triage.client.watch({ runner: true })),
+      (events) => answer(() => events.close()),
+    );
+    yield* answer(() => triage.client.reportRecovery({ step: "unreachable" }));
+    yield* answer(() => triage.client.reportRecovery({ step: "resumed" }));
+    const env = { COOKOUT_TOKEN: matt.token, COOKOUT_URL: cookout.url };
+    const shown = yield* runCookout({ args: ["inbox"], env, stdoutTerminal: true });
+
+    expect(shown.stdout).toMatch(
+      /^@triage was unreachable: the runner stopped its session and resumed it \(alert \d+\)$/u,
+    );
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
 it.effect("cookout inbox prints the owner's unread offline alerts beside the items", () =>
   Effect.gen(function* inboxAlerts() {
     const env = yield* triageRevoked;

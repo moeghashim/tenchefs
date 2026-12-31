@@ -42,14 +42,18 @@ function withRunResult({ identity, said, state }: At & { readonly said: WakeRunS
   const failedRuns = new Map(state.failedRuns);
   Option.match(Option.fromUndefinedOr(said.failed), {
     onNone: () => failedRuns.delete(identity),
-    onSome: (failed) => failedRuns.set(identity, failed),
+    onSome: (result) => failedRuns.set(identity, { alertDue: false, result }),
   });
   return { ...state, failedRuns };
 }
 
+function isHeldByRunner(at: At): boolean {
+  return Arr.some([...heldBy(at).connections.values()], ({ runner }) => runner !== "not a runner");
+}
+
 function withWakeRun(at: At & { readonly said: WakeRunSaid }): readonly [WakeRunHeard, BookState] {
   const held = heldBy(at);
-  if (!Arr.some([...held.connections.values()], ({ runner }) => runner !== "not a runner")) {
+  if (!isHeldByRunner(at)) {
     return [{ held: false, streakStarted: false }, at.state];
   }
   const runner = runnerWhile(at.said.running);
@@ -59,9 +63,10 @@ function withWakeRun(at: At & { readonly said: WakeRunSaid }): readonly [WakeRun
       ([id, connection]: readonly [LiveConnectionId, Connection]) => [id, { ...connection, runner }] as const,
     ),
   );
-  const wasFailing = at.state.failedRuns.has(at.identity);
+  const failedBefore = Option.fromUndefinedOr(at.state.failedRuns.get(at.identity));
+  const isAlertDue = Option.match(failedBefore, { onNone: () => true, onSome: ({ alertDue }) => alertDue });
   const state = withRunResult({ ...at, state: heldAs({ ...at, held: { ...held, connections } }) });
-  return [{ held: true, streakStarted: !wasFailing && state.failedRuns.has(at.identity) }, state];
+  return [{ held: true, streakStarted: !at.said.running && isAlertDue && state.failedRuns.has(at.identity) }, state];
 }
 
 function isPlainWatched(at: At): boolean {
@@ -75,7 +80,7 @@ function isAsleepRunner(at: At): boolean {
 function heldPresence(at: At, live: Presence): Presence {
   const failedRun = Option.fromUndefinedOr(at.state.failedRuns.get(at.identity));
   if (Option.isSome(failedRun) && !isPlainWatched(at)) {
-    return { identity: at.identity, online: false, unreachable: failedRun.value };
+    return { identity: at.identity, online: false, unreachable: failedRun.value.result };
   }
   if (isAsleepRunner(at)) {
     return { ...live, wakesOnMention: true };
@@ -106,4 +111,4 @@ function reachKey(presence: Presence): string {
   });
 }
 
-export { type WakeRunSaid, reachKey, reachablePresenceIn, withReach, withWakeRun };
+export { type WakeRunSaid, isHeldByRunner, reachKey, reachablePresenceIn, withReach, withWakeRun };

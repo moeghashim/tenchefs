@@ -20,6 +20,7 @@ const LIVE_DIRECTIVES = [
   "style-src 'self'",
   "font-src 'self'",
   "img-src 'self' data: blob:",
+  "media-src 'self'",
   "connect-src 'self' https://api.github.com",
   "base-uri 'none'",
   "form-action 'none'",

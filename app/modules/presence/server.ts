@@ -10,10 +10,10 @@
  * (ADR "one live connection per agent"): a newer one ends the one before with `watchReplacedRefusal`.
  */
 import type { Config, Option, PubSub, Scope } from "effect";
-import type { Connection, Registry, RegistryNeeds, WakeRunSaid } from "./lib/server/registry.ts";
+import type { Connection, RecoveryHeard, Registry, RegistryNeeds, WakeRunSaid } from "./lib/server/registry.ts";
 import { Context, Duration, Effect, Layer } from "effect";
 import type { Identity, IdentityName } from "../identities/index.ts";
-import type { LiveConnectionId, Presence } from "./index.ts";
+import type { LiveConnectionId, Presence, RecoveryStep } from "./index.ts";
 import {
   connectionOf,
   openRegistry,
@@ -93,6 +93,11 @@ export interface PresenceService {
    * when `identity` holds no live connection opened by `cookout runner`.
    */
   readonly wakeRun: (identity: IdentityName, said: WakeRunSaid) => Effect.Effect<boolean>;
+  /**
+   * Hears how far agent `identity`'s runner has got with recovering its unreachable session (`recoverySteps`). Answers
+   * whether `identity` holds a live connection opened by `cookout runner`, and whether a wake run is in progress.
+   */
+  readonly recovery: (identity: IdentityName, step: RecoveryStep) => Effect.Effect<RecoveryHeard>;
 }
 
 /** What presence knows of an agent's trigger URL: how its last call went, if it has been called. */
@@ -126,6 +131,7 @@ export const presenceLayer: Layer.Layer<PresenceRegistry, Config.ConfigError | S
             return { ended: Effect.raceFirst(held.ended, replaced), id: held.connection, refused: held.refused };
           }),
         liveConnections: registry.liveConnections,
+        recovery: registry.recovery,
         setReach: registry.setReach,
         wakeRun: registry.wakeRun,
       };
@@ -151,11 +157,11 @@ export const holdLiveConnection = Effect.fnUntraced(function* holdCallersLiveCon
 
 /**
  * `GET /v1/presence`, for the server's route list, behind the token gate, `PUT` and `DELETE
- * /v1/presence/wake-run`, and `POST /v1/presence/wake-run/failure`. The caller reads its own agents' warnings.
+ * /v1/presence/wake-run`, and `POST` at its `/failure` and `/recovery`. The caller reads its own agents' warnings.
  */
 export const presenceRoutes: readonly Route<PresenceRegistry | PresenceRouteNeeds>[] = [
   presenceRouteOn(Effect.flatMap(PresenceRegistry, (presence: PresenceService) => presence.everyone)),
-  ...wakeRunRoutesOn(Effect.map(PresenceRegistry, (presence: PresenceService) => presence.wakeRun)),
+  ...wakeRunRoutesOn(PresenceRegistry),
 ];
 
 /** The Schemas of one identity's presence and of `GET /v1/presence`'s answer, for the live stream and the SDK's validators. */

@@ -1,7 +1,7 @@
 export { AttachmentImage } from "./attachment-image.tsx";
 export { AttachmentItem } from "./attachment-item.tsx";
 export { AttachmentList } from "./attachment-list.tsx";
-export type { ImageBox, ImageThumbnailParts } from "./attachment-parts.ts";
+export type { ImageBox, ImageThumbnailParts, PlayerParts } from "./attachment-parts.ts";
 export { CallChip } from "./call-chip.tsx";
 export { ChannelStart } from "./channel-start.tsx";
 export { DataToggle } from "./data-toggle.tsx";
@@ -35,6 +35,8 @@ export type {
 export { ReactionChip } from "./reaction-chip.tsx";
 export { ReactionChips } from "./reaction-chips.tsx";
 export type { ActionMenuParts, MenuChoice, ReactionChoice, ThreadChoice, TitleChoice } from "./menu-parts.ts";
+export { AudioPlayer } from "./audio-player.tsx";
+export { VideoPlayer } from "./video-player.tsx";
 export { FileChip } from "./file-chip.tsx";
 export { ImageCarousel } from "./image-carousel.tsx";
 export { ImageThumbnail } from "./image-thumbnail.tsx";

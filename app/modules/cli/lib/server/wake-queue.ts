@@ -129,10 +129,11 @@ function requeued({ change, signal, waking }: Hearing, fresh: readonly InboxItem
 function intoTheRun(hearing: Hearing) {
   const { fork, provided, waking } = hearing;
   const unreadOf = stillUnread(waking.asAgent);
+  const delivered = waking.during.recovery("delivered");
   return (fresh: readonly InboxItem[]): Effect.Effect<void> =>
     Effect.gen(function* deliverIntoTheRun() {
       const registration = yield* waking.latest;
-      const left = yield* provided(intoRunning({ place: waking.place, registration, unreadOf })(fresh));
+      const left = yield* provided(intoRunning({ delivered, place: waking.place, registration, unreadOf })(fresh));
       yield* fork(Effect.flatMap(provided(left), requeued(hearing, fresh)));
     });
 }

@@ -10,6 +10,7 @@ import { capOpenBackgroundSession } from "./session-cap.ts";
 import { liveDeliveryFor } from "./live-delivery-harnesses.ts";
 
 interface Delivering {
+  readonly delivered: Effect.Effect<void>;
   readonly harness: HarnessLiveDelivery;
   readonly log: RunnerLog;
   readonly memory: SessionMemory;
@@ -18,6 +19,11 @@ interface Delivering {
 }
 
 type Given = readonly InboxItem[];
+
+interface Tried {
+  readonly left: Given;
+  readonly refused: boolean;
+}
 
 const ACK_POLL = "5 seconds";
 
@@ -60,28 +66,34 @@ function afterPosting(delivering: Delivering, given: Given): Effect.Effect<Given
     }
     const { harness } = delivering.registration;
     const delivered = { harness, messages: idsOf(given), type: "delivered-live" } as const;
-    return Effect.as(delivering.log.record(delivering.registration.agent, delivered), []);
+    const recorded = delivering.log.record(delivering.registration.agent, delivered);
+    return Effect.as(Effect.andThen(recorded, delivering.delivered), []);
   });
 }
 
 interface Asked {
+  readonly delivered: Effect.Effect<void>;
   readonly place: RunPlace;
   readonly registration: Registration;
   readonly unreadOf: Delivering["unreadOf"];
 }
 
-type Attempt = Effect.Effect<Effect.Effect<Given, never, Spawner>, never, Spawner>;
+type Attempt<Result> = Effect.Effect<Effect.Effect<Result, never, Spawner>, never, Spawner>;
 
-function now(left: Effect.Effect<Given>): Effect.Effect<Effect.Effect<Given>> {
-  return Effect.map(left, Effect.succeed);
+function now(left: Effect.Effect<Given>, refused = false): Effect.Effect<Effect.Effect<Tried>> {
+  return Effect.map(left, (items) => Effect.succeed({ left: items, refused }));
+}
+
+function notRefused(left: Given): Tried {
+  return { left, refused: false };
 }
 
 function attempted(asked: Asked, unreachable: (given: Given) => Effect.Effect<Given>) {
-  const { place, registration, unreadOf } = asked;
+  const { delivered, place, registration, unreadOf } = asked;
   const { log, memory } = place;
   const harness = liveDeliveryFor(registration);
-  const delivering = { harness, log, memory: memory.sessions, registration, unreadOf };
-  return (given: Given): Attempt =>
+  const delivering = { delivered, harness, log, memory: memory.sessions, registration, unreadOf };
+  return (given: Given): Attempt<Tried> =>
     Effect.flatMap(harness.reachOf(registration), (reach) => {
       if (reach.kind === "none") {
         return now(unreachable(given));
@@ -90,8 +102,8 @@ function attempted(asked: Asked, unreachable: (given: Given) => Effect.Effect<Gi
         return now(fellBack(delivering, given)(reach.reason));
       }
       return Effect.matchEffect(reach.post(given), {
-        onFailure: (reason) => now(fellBack(delivering, given)(reason)),
-        onSuccess: () => Effect.succeed(afterPosting(delivering, given)),
+        onFailure: (reason) => now(fellBack(delivering, given)(reason), true),
+        onSuccess: () => Effect.succeed(Effect.map(afterPosting(delivering, given), notRefused)),
       });
     });
 }
@@ -104,11 +116,16 @@ function liveFirst(asked: Asked) {
     );
   }
   const attempt = attempted(asked, woken);
-  return (given: Given): Effect.Effect<Given, never, Spawner> => Effect.flatten(attempt(given));
+  return (given: Given): Effect.Effect<Tried, never, Spawner> => Effect.flatten(attempt(given));
 }
 
-function intoRunning(asked: Asked): (given: Given) => Attempt {
-  return attempted(asked, Effect.succeed);
+function intoRunning(asked: Asked): (given: Given) => Attempt<Given> {
+  const attempt = attempted(asked, Effect.succeed);
+  return (given) =>
+    Effect.map(
+      attempt(given),
+      Effect.map(({ left }) => left),
+    );
 }
 
 function refusedAsBusy(registration: Registration): (output: string) => boolean {
@@ -119,4 +136,4 @@ function backgroundOf(registration: Registration): Option.Option<BackgroundSessi
   return liveDeliveryFor(registration).backgroundOf(registration);
 }
 
-export { backgroundOf, intoRunning, liveFirst, refusedAsBusy };
+export { type Tried, backgroundOf, intoRunning, liveFirst, refusedAsBusy };

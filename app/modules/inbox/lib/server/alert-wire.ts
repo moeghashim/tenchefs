@@ -1,4 +1,4 @@
-import { isOfflineAlertId, offlineReasons, updateFailures } from "../../../presence/index.ts";
+import { isOfflineAlertId, offlineReasons, runnerRecoveries, updateFailures } from "../../../presence/index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import { Schema } from "effect";
 import type { UpdateAlert } from "../../../presence/index.ts";
@@ -8,6 +8,8 @@ import { releaseTracks } from "../../../releases/index.ts";
 const OfflineAlertIdSchema = Schema.Int.pipe(Schema.refine(isOfflineAlertId, { identifier: "OfflineAlertId" }));
 
 const OfflineReasonSchema = Schema.Literals(offlineReasons);
+
+const RunnerRecoverySchema = Schema.optionalKey(Schema.Literals(runnerRecoveries));
 
 const UpdateAlertReleaseSchema = Schema.Struct({
   command: Schema.String,
@@ -29,4 +31,4 @@ const UpdateAlertSchema = matchesWire<UpdateAlert>()(
   }),
 );
 
-export { OfflineAlertIdSchema, OfflineReasonSchema, UpdateAlertSchema };
+export { OfflineAlertIdSchema, OfflineReasonSchema, RunnerRecoverySchema, UpdateAlertSchema };

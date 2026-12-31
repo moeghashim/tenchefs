@@ -4,6 +4,7 @@
  * word the wire uses for it (the path, the event's `type`, the CLI's field) is named here once, so renaming the term
  * is one change.
  */
+import type { OfflineReason, RunnerRecovery } from "./alerts.ts";
 import type { TriggerFailure, TriggerResult } from "../triggers/index.ts";
 import type { IdentityName } from "../identities/index.ts";
 import type { IsoTime } from "../time/index.ts";
@@ -41,19 +42,7 @@ export type LiveConnectionDetail = { readonly via: "watch"; readonly host?: stri
  * its token was refused (an agent session revoked or expired, an Identity token rotated, the identity deactivated), or
  * its connection dropped and nothing reconnected within the grace (ADR "how a live connection ends").
  */
-export const offlineReasons = [
-  "left",
-  "session revoked",
-  "session expired",
-  "token rotated",
-  "deactivated",
-  "connection lost",
-  "trigger failed",
-  "wake run failed",
-] as const;
-
-/** One of `offlineReasons`. */
-export type OfflineReason = (typeof offlineReasons)[number];
+export { type OfflineReason, offlineReasons } from "./alerts.ts";
 
 /**
  * One identity's presence. An online identity carries the detail of its most recent live connection, unless it shows
@@ -71,7 +60,8 @@ export type OfflineReason = (typeof offlineReasons)[number];
  * `connection`) while the runner is asleep; while one of its wake runs is in progress it is plain online (Matt,
  * 2026-11-26, board msg 6036, mattpocock/cookout#763). Its runner opens the stream with `runnerQuery` and says when a
  * wake run starts and ends at `wakeRunPath`. Once a wake run fails (`wakeRunFailurePath`), the runner-held agent is
- * Unreachable, carrying how it failed in `unreachable`, until a wake run of its ends with exit 0 (#763, "Failure").
+ * Unreachable, carrying how it failed in `unreachable`, until a wake run of its ends with exit 0 (#763, "Failure"). So
+ * is one whose session refuses live delivery (`wakeRunRecoveryPath`), until a delivery or wake succeeds.
  */
 export interface Presence {
   readonly identity: IdentityName;
@@ -113,6 +103,9 @@ export const wakeRunPath = `${presencePath}/wake-run`;
  */
 export const wakeRunFailurePath = `${wakeRunPath}/failure`;
 
+/** `POST /v1/presence/wake-run/recovery`, with a `SessionRecovery` (`alerts.ts`); answers as `wakeRunPath` does. */
+export const wakeRunRecoveryPath = `${wakeRunPath}/recovery`;
+
 /** How a wake run failed: the non-zero exit code it ended with. Never any of its output. */
 export interface WakeRunFailure {
   readonly exitCode: number;
@@ -151,7 +144,8 @@ export function isOfflineAlertId(value: number): value is OfflineAlertId {
  *
  * A failed call to an agent's trigger URL raises one, `trigger failed`, once per failure streak (Matt, 2026-11-24,
  * mattpocock/cookout#378). It carries `trigger`: the message that didn't get through and the status or error the
- * call ended with. The next successful call sets its `backOnlineAt`; a live connection doesn't.
+ * call ended with. The next successful call sets its `backOnlineAt`; a live connection doesn't. `recovery` is
+ * what the runner did about an agent it couldn't reach, on a `wake run failed` one.
  */
 export interface OfflineAlert {
   readonly id: OfflineAlertId;
@@ -161,6 +155,7 @@ export interface OfflineAlert {
   readonly read: boolean;
   readonly backOnlineAt?: IsoTime;
   readonly trigger?: TriggerFailure;
+  readonly recovery?: RunnerRecovery;
 }
 
 /** The code of a mark read naming an offline alert the caller has none of. */
@@ -296,3 +291,7 @@ export function isUpdateAlert<Alert extends object>(
 ): alert is Extract<Alert, { readonly update: unknown }> {
   return "update" in alert;
 }
+
+/** How far a runner has got with recovering an agent it can't reach, and what it did. */
+export { type RecoveryStep, type RunnerRecovery, type SessionRecovery } from "./alerts.ts";
+export { recoverySteps, recoveryText, runnerRecoveries } from "./alerts.ts";

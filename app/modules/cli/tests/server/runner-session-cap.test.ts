@@ -220,8 +220,10 @@ it.effect("a session whose process was replaced as it started is capped as its n
     yield* Effect.andThen(live.claude.kill(pid), untilEvents({ live, type: "exit" }));
     const starts = yield* Effect.map(systemd.calls, Arr.filter(isStart));
 
-    expect(starts[FIRST]).toContain(` PIDs au 1 ${String(pid)} `);
-    expect(starts[starts.length - ONE]).toContain(` PIDs au 1 ${String(process.pid)} `);
+    expect(starts).toStrictEqual([
+      expect.stringContaining(` PIDs au 1 ${String(pid)} `),
+      expect.stringContaining(` PIDs au 1 ${String(process.pid)} `),
+    ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 

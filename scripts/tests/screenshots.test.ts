@@ -73,6 +73,7 @@ const STANDARD_SCREENS = [
   "channel-hover",
   "attachments",
   "attachment-full",
+  "attachment-media",
   "composer-files",
   "composer-refusal",
   "message-menu",

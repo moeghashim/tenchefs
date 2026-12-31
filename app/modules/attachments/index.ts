@@ -36,11 +36,34 @@ export type ImageContentType = "image/png" | "image/jpeg" | "image/gif" | "image
 /** Every image type an attachment can be detected as. */
 export const imageContentTypes: readonly ImageContentType[] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
-/** What every attachment that isn't one of the four image types is served as. */
+/** What every attachment that isn't a detected image, video or audio type is served as. */
 export const opaqueContentType = "application/octet-stream";
 
-/** An attachment's content type: a detected image type, or `application/octet-stream` for anything else. */
-export type AttachmentContentType = ImageContentType | typeof opaqueContentType;
+/**
+ * An attachment's content type: a detected image type, or `application/octet-stream` for anything else, whose
+ * `mediaType` says when it is video or audio, or any other string, for a type only a newer server knows: treat that as a
+ * file to download.
+ */
+export type AttachmentContentType = ImageContentType | typeof opaqueContentType | (string & Record<never, never>);
+
+/** The video and audio types an attachment is detected as, from its first bytes. */
+export type MediaType = "video/mp4" | "video/webm" | "audio/mpeg" | "audio/mp4" | "audio/ogg" | "audio/wav";
+
+/**
+ * An attachment's media type: a detected video or audio type, or any other string, for a type only a newer server knows:
+ * treat that as a file to download.
+ */
+export type AttachmentMediaType = MediaType | (string & Record<never, never>);
+
+/** Every video and audio type an attachment can be detected as. */
+export const mediaTypes: readonly MediaType[] = [
+  "video/mp4",
+  "video/webm",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/ogg",
+  "audio/wav",
+];
 
 /** One attachment, as every message that has some lists it, in posting order. */
 export interface Attachment {
@@ -52,6 +75,12 @@ export interface Attachment {
   readonly contentType: AttachmentContentType;
   /** Whether its content is a PNG, JPEG, GIF or WebP image, whatever its name says. */
   readonly image: boolean;
+  /**
+   * The video or audio type its content is, whatever its name says, and the type its bytes are served as (#1340).
+   * Absent on anything else, and on one posted before the cookout detected video and audio. Its `contentType` stays
+   * `application/octet-stream`, since clients up to 0.30.0 refuse a message with a `contentType` they don't know.
+   */
+  readonly mediaType?: AttachmentMediaType;
   /**
    * An image's width in pixels, read from its header when it was posted (#376). Absent on anything that isn't an
    * image, on an image whose header couldn't be read, and on one posted before the cookout read sizes.

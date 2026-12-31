@@ -374,6 +374,26 @@ interface InboxAgentJoinRequest {
   readonly expiresAt: IsoTime;
   readonly liveSessionExpiresAt?: IsoTime;
 }
+/** Every reason an offline identity went offline, in the order the wire lists them. */
+declare const offlineReasons: readonly ["left", "session revoked", "session expired", "token rotated", "deactivated", "connection lost", "trigger failed", "wake run failed"];
+/** One of `offlineReasons`. */
+type OfflineReason = (typeof offlineReasons)[number];
+/** What a runner did about an agent whose background session refuses live delivery. */
+declare const runnerRecoveries: readonly ["resumed", "started fresh", "not recovered"];
+/** One of `runnerRecoveries`. */
+type RunnerRecovery = (typeof runnerRecoveries)[number];
+/**
+ * The steps of recovering such an agent (Matt, 2026-12-30, mattpocock/cookout-decisions#125). `unreachable` makes it
+ * Unreachable. Each of `runnerRecoveries` says what the runner did, and the first in a failure streak raises one offline
+ * alert. `resumed`, `started fresh` and `delivered` (a live delivery the session acked) end the streak.
+ */
+declare const recoverySteps: readonly ["unreachable", "resumed", "started fresh", "not recovered", "delivered"];
+/** One of `recoverySteps`. */
+type RecoveryStep = (typeof recoverySteps)[number];
+/** The step a runner's recovery of its agent has reached. */
+interface SessionRecovery {
+  readonly step: RecoveryStep;
+}
 /**
  * Attachments on the wire, shared by the server, the SDK and the CLI: the `AttachmentId` brand and its check, an
  * attachment as a message lists it, the limits a post is held to, and the path that serves an attachment's bytes. An
@@ -387,10 +407,21 @@ type AttachmentId = string & {
 };
 /** The image types an attachment is detected as, from its first bytes. */
 type ImageContentType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
-/** What every attachment that isn't one of the four image types is served as. */
+/** What every attachment that isn't a detected image, video or audio type is served as. */
 declare const opaqueContentType = "application/octet-stream";
-/** An attachment's content type: a detected image type, or `application/octet-stream` for anything else. */
-type AttachmentContentType = ImageContentType | typeof opaqueContentType;
+/**
+ * An attachment's content type: a detected image type, or `application/octet-stream` for anything else, whose
+ * `mediaType` says when it is video or audio, or any other string, for a type only a newer server knows: treat that as a
+ * file to download.
+ */
+type AttachmentContentType = ImageContentType | typeof opaqueContentType | (string & Record<never, never>);
+/** The video and audio types an attachment is detected as, from its first bytes. */
+type MediaType = "video/mp4" | "video/webm" | "audio/mpeg" | "audio/mp4" | "audio/ogg" | "audio/wav";
+/**
+ * An attachment's media type: a detected video or audio type, or any other string, for a type only a newer server knows:
+ * treat that as a file to download.
+ */
+type AttachmentMediaType = MediaType | (string & Record<never, never>);
 /** One attachment, as every message that has some lists it, in posting order. */
 interface Attachment {
   readonly id: AttachmentId;
@@ -401,6 +432,12 @@ interface Attachment {
   readonly contentType: AttachmentContentType;
   /** Whether its content is a PNG, JPEG, GIF or WebP image, whatever its name says. */
   readonly image: boolean;
+  /**
+   * The video or audio type its content is, whatever its name says, and the type its bytes are served as (#1340).
+   * Absent on anything else, and on one posted before the cookout detected video and audio. Its `contentType` stays
+   * `application/octet-stream`, since clients up to 0.30.0 refuse a message with a `contentType` they don't know.
+   */
+  readonly mediaType?: AttachmentMediaType;
   /**
    * An image's width in pixels, read from its header when it was posted (#376). Absent on anything that isn't an
    * image, on an image whose header couldn't be read, and on one posted before the cookout read sizes.
@@ -844,14 +881,6 @@ type LiveConnectionDetail = {
   readonly via: "web";
 };
 /**
- * Why an offline identity went offline, as its profile shows it ("offline: session revoked"): it ran `cookout leave`,
- * its token was refused (an agent session revoked or expired, an Identity token rotated, the identity deactivated), or
- * its connection dropped and nothing reconnected within the grace (ADR "how a live connection ends").
- */
-declare const offlineReasons: readonly ["left", "session revoked", "session expired", "token rotated", "deactivated", "connection lost", "trigger failed", "wake run failed"];
-/** One of `offlineReasons`. */
-type OfflineReason = (typeof offlineReasons)[number];
-/**
  * One identity's presence. An online identity carries the detail of its most recent live connection, unless it shows
  * online only because the server just restarted (the boot grace). An offline one carries when it was last seen, unless
  * it never was, and why it went offline when the server knows. A Deactivated identity is always offline. `warning` is
@@ -867,7 +896,8 @@ type OfflineReason = (typeof offlineReasons)[number];
  * `connection`) while the runner is asleep; while one of its wake runs is in progress it is plain online (Matt,
  * 2026-11-26, board msg 6036, mattpocock/cookout#763). Its runner opens the stream with `runnerQuery` and says when a
  * wake run starts and ends at `wakeRunPath`. Once a wake run fails (`wakeRunFailurePath`), the runner-held agent is
- * Unreachable, carrying how it failed in `unreachable`, until a wake run of its ends with exit 0 (#763, "Failure").
+ * Unreachable, carrying how it failed in `unreachable`, until a wake run of its ends with exit 0 (#763, "Failure"). So
+ * is one whose session refuses live delivery (`wakeRunRecoveryPath`), until a delivery or wake succeeds.
  */
 interface Presence {
   readonly identity: IdentityName;
@@ -905,7 +935,8 @@ type OfflineAlertId = number & {
  *
  * A failed call to an agent's trigger URL raises one, `trigger failed`, once per failure streak (Matt, 2026-11-24,
  * mattpocock/cookout#378). It carries `trigger`: the message that didn't get through and the status or error the
- * call ended with. The next successful call sets its `backOnlineAt`; a live connection doesn't.
+ * call ended with. The next successful call sets its `backOnlineAt`; a live connection doesn't. `recovery` is
+ * what the runner did about an agent it couldn't reach, on a `wake run failed` one.
  */
 interface OfflineAlert {
   readonly id: OfflineAlertId;
@@ -915,6 +946,7 @@ interface OfflineAlert {
   readonly read: boolean;
   readonly backOnlineAt?: IsoTime;
   readonly trigger?: TriggerFailure;
+  readonly recovery?: RunnerRecovery;
 }
 /** What an admin did to someone's credentials, as a Login alert tells them. */
 type AdminAct = "revoked a session" | "revoked an agent key" | "revoked an agent session" | "sent a login link" | "deactivated";
@@ -1598,7 +1630,7 @@ interface HealthResponse {
   readonly version: string;
 }
 /** Every code a cookout server refuses with. */
-declare const errorCodes: readonly ["token_missing", "token_unknown", "token_revoked", "token_expired", "outside_command_thread", "agent_as_human", "admin_only", "human_only", "identity_exists", "identity_not_found", "last_admin", "not_owner", "owner_not_human", "name_not_owned", "not_deactivated", "has_messages", "owns_agents", "avatar_too_large", "avatar_not_png", "avatar_wrong_size", "avatar_not_found", "login_request_not_found", "login_link_not_found", "setup_link_not_found", "channel_exists", "channel_not_found", "channel_creator_only", "section_not_found", "role_exists", "role_not_found", "message_not_found", "reply_in_other_channel", "reaction_not_found", "nudge_not_found", "deactivation_offer_not_found", "deactivated_quiet_agent_not_found", "not_your_identity", "identity_kind", "agent_session_live", "identity_deactivated", "idle_expiry_too_long", "agent_session_required", "display_name_required", "display_name_on_existing_agent", "agent_join_request_not_found", "join_code_not_found", "not_brought_in", "agent_not_found", "agent_join_request_denied", "agent_session_revoked", "agent_session_expired", "command_exists", "handler_not_agent", "command_not_found", "rate_limited", "too_many_streams", "watch_replaced", "offline_alert_not_found", "trigger_url_invalid", "trigger_token_missing", "trigger_header_invalid", "board_not_installed", "up_to_date", "update_not_started", "empty_query", "unknown_identity", "unknown_channel", "invalid_date", "attachment_too_large", "too_many_attachments", "attachment_empty", "attachment_unnamed", "message_empty", "thread_moved", "thread_deleted", "attachment_not_found", "login_expired", "session_not_found", "agent_key_name_invalid", "agent_key_expiry_invalid", "agent_key_name_taken", "agent_key_not_found", "agent_key_expired", "agent_keys_instead", "log_out_everywhere_instead", "cron_invalid", "cron_too_frequent", "cron_never_runs", "time_zone_invalid", "at_in_past", "cron_or_at", "scheduled_message_not_found", "creator_deactivated", "not_found", "method_not_allowed", "invalid_path", "invalid_json", "invalid_request", "body_too_large", "foreign_host", "foreign_origin", "storage_unavailable", "internal_error"];
+declare const errorCodes: readonly ["token_missing", "token_unknown", "token_revoked", "token_expired", "outside_command_thread", "agent_as_human", "admin_only", "human_only", "identity_exists", "identity_not_found", "last_admin", "not_owner", "owner_not_human", "name_not_owned", "not_deactivated", "has_messages", "owns_agents", "avatar_too_large", "avatar_not_png", "avatar_wrong_size", "avatar_not_found", "login_request_not_found", "login_link_not_found", "setup_link_not_found", "channel_exists", "channel_not_found", "channel_creator_only", "section_not_found", "role_exists", "role_not_found", "message_not_found", "reply_in_other_channel", "reaction_not_found", "nudge_not_found", "deactivation_offer_not_found", "deactivated_quiet_agent_not_found", "not_your_identity", "identity_kind", "agent_session_live", "identity_deactivated", "idle_expiry_too_long", "agent_session_required", "display_name_required", "display_name_on_existing_agent", "agent_join_request_not_found", "join_code_not_found", "not_brought_in", "agent_not_found", "agent_join_request_denied", "agent_session_revoked", "agent_session_expired", "command_exists", "handler_not_agent", "command_not_found", "rate_limited", "too_many_streams", "watch_replaced", "offline_alert_not_found", "trigger_url_invalid", "trigger_token_missing", "trigger_header_invalid", "board_not_installed", "up_to_date", "update_not_started", "empty_query", "unknown_identity", "unknown_channel", "invalid_date", "attachment_too_large", "too_many_attachments", "attachment_empty", "attachment_unnamed", "message_empty", "thread_moved", "thread_deleted", "attachment_not_found", "range_not_satisfiable", "login_expired", "session_not_found", "agent_key_name_invalid", "agent_key_expiry_invalid", "agent_key_name_taken", "agent_key_not_found", "agent_key_expired", "agent_keys_instead", "log_out_everywhere_instead", "cron_invalid", "cron_too_frequent", "cron_never_runs", "time_zone_invalid", "at_in_past", "cron_or_at", "scheduled_message_not_found", "creator_deactivated", "not_found", "method_not_allowed", "invalid_path", "invalid_json", "invalid_request", "body_too_large", "foreign_host", "foreign_origin", "storage_unavailable", "internal_error"];
 /** A code a cookout server refuses with. */
 type ErrorCode = (typeof errorCodes)[number];
 /**
@@ -1870,7 +1902,7 @@ interface ScheduledMessageCalls {
 /** An attachment's bytes, as `GET /v1/assets/:id` serves them. */
 interface AttachmentBytes {
   readonly bytes: Uint8Array;
-  /** The type it is served as: a detected image type, or `application/octet-stream`. */
+  /** The type it is served as: a detected image, video or audio type, or `application/octet-stream`. */
   readonly contentType: string;
   /** The name it was posted with, for display only: reduce it to a safe base name before writing a file by it. */
   readonly name: string;
@@ -2314,6 +2346,7 @@ interface EventCalls {
   readonly startWakeRun: () => Promise<WakeRunResponse>;
   readonly endWakeRun: () => Promise<WakeRunResponse>;
   readonly failWakeRun: (failure: WakeRunFailure) => Promise<WakeRunResponse>;
+  readonly reportRecovery: (recovery: SessionRecovery) => Promise<WakeRunResponse>;
 }
 /** What redeeming a setup link sends: its secret, and the first admin's name and optional display name. */
 interface RedeemSetupLinkRequest {
@@ -2336,7 +2369,7 @@ interface IdentityDeletionCalls {
   readonly deleteIdentity: (name: string) => Promise<IdentityResponse>;
   readonly countMessagesBy: (name: string) => Promise<IdentityMessageCountResponse>;
 }
-type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AssetStoreCalls & AttachmentCalls & ChannelCalls & RoleCalls & SectionCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & ThreadSummaryCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
+type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AssetStoreCalls & AttachmentCalls & ChannelCalls & RoleCalls & SectionCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & NoReplyCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & ThreadSummaryCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun" | "reportRecovery">;
 type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent" ? IdentityResponse : IdentityWithLoginLinkResponse;
 type CreateIdentityCall = <Kind extends IdentityKind>(request: CreateIdentityRequest & {
   readonly kind: Kind;
@@ -2562,5 +2595,5 @@ export type CookoutClient = CallGroups & InboxNoticeCalls & {
 export declare const parseEvent: typeof eventOf;
 /** A client for the server at `url` with `token`, each defaulting to `COOKOUT_URL` and `COOKOUT_TOKEN`. Throws `CookoutError` code `url_missing` (status 0) when there is no URL. */
 export declare function createCookoutClient(options?: CookoutClientOptions): CookoutClient;
-export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AddRoleMemberRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type AssetStoreAttachment, type AssetStoreAvatar, type AssetStoreChannelUsage, type AssetStoreCheckResponse, type AssetStoreObject, type AssetStoreTotal, type AssetStoreUsageResponse, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type Author, type BoardUpdateResponse, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type ChangeSectionRequest, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateRoleRequest, type CreateScheduledMessageRequest, type CreateSectionRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemCounts, type InboxItemEvent, type InboxReason, type InboxResponse, type InboxSummaryResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListRolesResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type RenameRoleRequest, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type Role, type RoleDeletedEvent, type RoleEvent, type RoleName, type RoleResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type Section, type SectionId, type SectionsEvent, type SectionsResponse, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type ThreadSummary, type ThreadSummaryResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateAlert, type UpdateAlertRelease, type UpdateChannelRequest, type UpdateFailure, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
+export { type AckAllRequest, type AckAllResponse, type AckRequest, type AckResponse, type AddCommandRequest, type AddRoleMemberRequest, type AdminAct, type AgentCreationCalls, type AgentIdentity, type AgentJoinCalls, type AgentJoinCollectedResponse, type AgentJoinRequestResponse, type AgentJoinRequestStartedResponse, type AgentJoinRequestView, type AgentJoinRequestsEvent, type AgentKeyView, type AgentSessionEvent, type AgentSessionLiveDetails, type AgentSessionResponse, type ApproveAgentJoinRequest, type AssetStoreAttachment, type AssetStoreAvatar, type AssetStoreChannelUsage, type AssetStoreCheckResponse, type AssetStoreObject, type AssetStoreTotal, type AssetStoreUsageResponse, type Attachment, type AttachmentBytes, type AttachmentContentType, type AttachmentId, type AttachmentMediaType, type Author, type BoardUpdateResponse, type BuiltInCommand, type CallCommandRequest, type CallCommandResponse, type ChangeSectionRequest, type Channel, type ChannelDeletedEvent, type ChannelEvent, type ChannelName, type ChannelResponse, type CleanCloseResponse, type WebhookCommand as Command, type CommandEvent, type WebhookCommandName as CommandName, type WebhookCommandSecret as CommandSecret, type CommandWithSecretResponse, type ConnectedEvent, CookoutError, type CookoutErrorCode, type CookoutEvent, type CreateAgentForOwnerRequest, type CreateAgentKeyRequest, type CreateAgentKeyResponse, type CreateChannelRequest, type CreateIdentityRequest, type CreateJoinCodeRequest, type CreateMessageRequest, type CreateRoleRequest, type CreateScheduledMessageRequest, type CreateSectionRequest, type DeactivateIdentityResponse, type DeactivatedQuietAgent, type DeactivatedQuietAgentEvent, type DeactivatedQuietAgentId, type DeactivatedQuietAgentResponse, type DeactivationOffer, type DeactivationOfferEvent, type DeactivationOfferId, type DeactivationOfferResponse, type DenyAgentJoinResponse, type Description, type DescriptionCalls, type DisplayName, type EditScheduledMessageRequest, type EventStream, type FollowResponse, type Harness, type HealthResponse, type HumanIdentity, type Identity, type IdentityDeletedEvent, type IdentityEvent, type IdentityKind, type IdentityMessageCountResponse, type IdentityName, type IdentityResponse, type IdentityWithLoginLinkResponse, type IdleExpiryTooLongDetails, type ImageContentType, type InboxAgentJoinRequest, type InboxAlert, type InboxHistoryItem, type InboxHistoryNudge, type InboxHistoryQuery, type InboxHistoryResponse, type InboxItem, type InboxItemCounts, type InboxItemEvent, type InboxReason, type InboxResponse, type InboxSummaryResponse, type IsoTime, type JoinCodeCalls, type JoinCodeResponse, type JoinRequest, type JsonSchema, type JsonValue, type LeaveResponse, type ListAgentKeysResponse, type ListAgentSessionsResponse, type ListChannelsResponse, type ListCommandsResponse, type ListIdentitiesQuery, type ListIdentitiesResponse, type ListMessagesQuery, type ListMessagesResponse, type ListOpenThreadsQuery, type ListOpenThreadsResponse, type ListRolesResponse, type ListScheduledMessagesQuery, type ListScheduledMessagesResponse, type ListedAgentSession, type ListedChannel, type LiveConnectionDetail, type LiveConnectionId, type LoginAlert, type LoginAlertEvent, type MarkUnreadRequest, type MarkUnreadResponse, type MediaType, type Message, type MessageDeletedEvent, type MessageEvent, type MessageFields, type MessageId, type MessageResponse, type MovedBackReadPosition, type NewAttachment, type Nudge, type NudgeEvent, type NudgeId, type NudgeKind, type NudgeReadEvent, type NudgeResponse, type OfflineAlert, type OfflineAlertEvent, type OfflineAlertId, type OfflineAlertResponse, type OfflineReason, type OpenThread, type Owner, type PostMessageRequest, type Presence, type PresenceEvent, type PresenceResponse, type PreviewScheduledMessageQuery, type PublicId, type Reaction, type ReactionCount, type ReactionEvent, type ReactionName, type ReactionsResponse, type ReadPosition, type ReadPositionEvent, type ReadPositionMovedBackEvent, type ReadPositionsResponse, type ReadReceipt, type ReadReceiptEvent, type RedeemJoinCodeRequest, type RedeemJoinCodeResponse, type Refusal, type RegisteredWebhookCommand as RegisteredCommand, type RenameRoleRequest, type Reply, type RevokeAgentKeyResponse, type RevokeAgentSessionResponse, type Role, type RoleDeletedEvent, type RoleEvent, type RoleName, type RoleResponse, type ScheduledMessage, type ScheduledMessageEvent, type ScheduledMessageId, type ScheduledMessagePreviewResponse, type ScheduledMessageResponse, type ScheduledMessageRun, type SchemaProblem, type SearchRequest, type SearchResponse, type SearchResult, type SearchSort, type Section, type SectionId, type SectionsEvent, type SectionsResponse, type ServerSentEvent, type SetDisplayNameRequest, type SetTriggerRequest, type StartAgentJoinRequest, type SubscriptionEvent, type SubscriptionResponse, type ThreadEvent, type ThreadMovedDetails, type ThreadResponse, type ThreadSummary, type ThreadSummaryResponse, type Token, type TopLevelMessage, type TopLevelMessageResponse, type Trigger, type TriggerEvent, type TriggerFailure, type TriggerHeader, type TriggerResponse, type TriggerResult, type UnknownErrorCode, type UpdateAlert, type UpdateAlertRelease, type UpdateChannelRequest, type UpdateFailure, type UpdateIdentityRequest, type WakeRunResponse, type WatchOptions, type approvalPath as agentJoinApprovalPath, type agentJoinRequestApprovalPath, type agentJoinRequestDenialPath, type agentJoinRequestPath, type agentJoinRequestsPath, type agentSessionErrorCodes, type agentSessionExpired, type agentSessionPath, type agentSessionRevoked, type allChannelsQuery, type collectAgentJoinRequestPath, type defaultIdleExpiry, type eventsPath, type identityAgentSessionPath, type idleExpiryPattern, type joinCodeLifetimeMinutes, type joinCodesPath, type liveConnectionPath, type redeemJoinCodePath, type refusalEvent, refusalOf, type scheduledMessageCalls };
 ```

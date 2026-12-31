@@ -1,8 +1,8 @@
-import { Array as Arr, Effect, Function, Option } from "effect";
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
 import type { During, Spawner, Waiting } from "./wake-waiting.ts";
+import { Effect, Function, Option } from "effect";
+import type { RegisteredSession, Registration } from "./registrations.ts";
 import { SESSION_BUSY, wakeRun } from "./wake-run.ts";
-import { backgroundOf, liveFirst, refusedAsBusy } from "./live-delivery.ts";
 import {
   doneRunning,
   idsOf,
@@ -12,16 +12,18 @@ import {
   withRetried,
   withSpent,
 } from "./wake-waiting.ts";
-import type { BackgroundSessions } from "./live-delivery-seam.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
-import type { Registration } from "./registrations.ts";
 import type { RunFailure } from "./wake-run-failure.ts";
 import type { RunPlace } from "./run-place.ts";
+import type { Unreached } from "./reach-session.ts";
 import { callClient } from "./adapters/sdk.ts";
+import { reachSession } from "./reach-session.ts";
+import { refusedAsBusy } from "./live-delivery.ts";
 
 interface Waking {
   readonly asAgent: ClientWithAgentSessionState;
   readonly during: During;
+  readonly file: RegisteredSession["file"];
   readonly latest: Effect.Effect<Registration>;
   readonly place: RunPlace;
   readonly registration: Registration;
@@ -47,12 +49,6 @@ interface Queued extends Waking {
   readonly take: Effect.Effect<readonly InboxItem[]>;
 }
 
-interface Given {
-  readonly background: Option.Option<BackgroundSessions>;
-  readonly items: Arr.NonEmptyReadonlyArray<InboxItem>;
-  readonly registration: Registration;
-}
-
 function spentBy({ memoryCap }: RunFailure, items: readonly InboxItem[]): (waiting: Waiting) => Waiting {
   return Option.match(memoryCap, { onNone: () => Function.identity, onSome: () => withSpent(items) });
 }
@@ -66,12 +62,24 @@ function settledBy({ change, during }: Queued, items: readonly InboxItem[]) {
     Option.match(failure, { onNone: () => during.ended, onSome: failedBy });
 }
 
-function runAndRetry(queued: Queued, { background, items, registration }: Given): Effect.Effect<void, never, Spawner> {
+function runAndRetry(
+  queued: Queued,
+  { background, items, recovery, registration }: Unreached,
+): Effect.Effect<void, never, Spawner> {
   const { asAgent, change, during, place } = queued;
   const settle = settledBy(queued, items);
   return Effect.gen(function* runThenRequeue() {
     const run = Effect.ensuring(
-      wakeRun({ background, items, place, refusedAsBusy: refusedAsBusy(registration), registration, settle }),
+      wakeRun({
+        background,
+        items,
+        place,
+        preface: "",
+        recovery,
+        refusedAsBusy: refusedAsBusy(registration),
+        registration,
+        settle,
+      }),
       change(doneRunning),
     );
     yield* Effect.andThen(change(withInRun(items)), during.started);
@@ -81,13 +89,13 @@ function runAndRetry(queued: Queued, { background, items, registration }: Given)
   });
 }
 
-function leftToOpenSession({ change, place }: Queued, { items, registration }: Given): Effect.Effect<void> {
+function leftToOpenSession({ change, place }: Queued, { items, registration }: Unreached): Effect.Effect<void> {
   const skipped = { messages: idsOf(items), reason: SESSION_BUSY, type: "skip" } as const;
   const requeued = Effect.asVoid(change(withRetried(items)));
   return Effect.andThen(place.log.record(registration.agent, skipped), requeued);
 }
 
-function isOpen({ background }: Given): Effect.Effect<boolean, never, Spawner> {
+function isOpen({ background }: Unreached): Effect.Effect<boolean, never, Spawner> {
   return Option.match(background, {
     onNone: () => Effect.succeed(false),
     onSome: ({ open }) => Effect.map(open, Option.isSome),
@@ -96,7 +104,7 @@ function isOpen({ background }: Given): Effect.Effect<boolean, never, Spawner> {
 
 function clearLeftovers(
   { place }: Queued,
-  { background, items, registration }: Given,
+  { background, items, registration }: Unreached,
 ): Effect.Effect<void, never, Spawner> {
   const cleared = Option.match(background, {
     onNone: () => Effect.succeed([]),
@@ -111,26 +119,26 @@ function clearLeftovers(
   );
 }
 
+function runUnreached(queued: Queued) {
+  return (unreached: Unreached): Effect.Effect<void, never, Spawner> =>
+    Effect.gen(function* runUnlessOpen() {
+      const open = yield* isOpen(unreached);
+      if (open && Option.isNone(unreached.recovery)) {
+        yield* leftToOpenSession(queued, unreached);
+        return;
+      }
+      yield* Effect.andThen(clearLeftovers(queued, unreached), runAndRetry(queued, unreached));
+    });
+}
+
 function runGiven(queued: Queued) {
-  const { asAgent, latest, place } = queued;
+  const { asAgent, during, file, latest, place } = queued;
   return (offered: readonly InboxItem[]): Effect.Effect<void, never, Spawner> =>
     Effect.gen(function* liveOrRun() {
       const registration = yield* latest;
-      const items = yield* liveFirst({
-        place,
-        registration,
-        unreadOf: stillUnread(asAgent),
-      })(offered);
-      if (!Arr.isReadonlyArrayNonEmpty(items)) {
-        return;
-      }
-      const given = { background: backgroundOf(registration), items, registration };
-      const open = yield* isOpen(given);
-      if (open) {
-        yield* leftToOpenSession(queued, given);
-        return;
-      }
-      yield* Effect.andThen(clearLeftovers(queued, given), runAndRetry(queued, given));
+      const reach = reachSession({ during, file, place, registration, unreadOf: stillUnread(asAgent) });
+      const unreached = yield* reach(offered);
+      yield* Effect.forEach(Option.toArray(unreached), runUnreached(queued), { concurrency: 1, discard: true });
     });
 }
 

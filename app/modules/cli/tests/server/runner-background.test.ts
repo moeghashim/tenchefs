@@ -35,10 +35,6 @@ function pidsIn(lines: readonly FakeClaudeLine[]): ReadonlySet<number> {
   return new Set(Arr.getSomes(Arr.map(lines, ({ pid }) => Option.fromUndefinedOr(pid))));
 }
 
-function isStart({ event }: FakeClaudeLine): boolean {
-  return event === "start";
-}
-
 function flagsOf({ claude }: BackgroundAgent, count = ONE): Effect.Effect<readonly string[]> {
   return Effect.map(claude.until("start", count), ({ flags = [] }) => flags);
 }
@@ -241,23 +237,5 @@ it.effect("a started session the runner can't find ends its wake run after a min
     const exits = yield* untilEvents({ live, type: "exit" });
 
     expect(exits).toMatchObject([{ exitCode: SUCCESS, messages: [id] }]);
-  }).pipe(Effect.provide([testCookout(), commandLineServices])),
-);
-
-it.effect("a session that is up but can't take a mention gets no second start, which would only make a copy", () =>
-  Effect.gen(function* leftToTheOpenSession() {
-    const live = yield* backgroundAgent({});
-    yield* wokenOnce(live);
-    yield* live.claude.mark("deaf");
-    yield* live.claude.until("deaf");
-    const id = yield* mention({ ada: live.on.ada, text: "@brigid hello" });
-    const skips = yield* untilEventsNow({ count: TWO, live, type: "skip" });
-    const starts = yield* Effect.map(live.claude.lines, Arr.filter(isStart));
-
-    expect(skips).toMatchObject([
-      { messages: [id], reason: "session-busy" },
-      { messages: [id], reason: "session-busy" },
-    ]);
-    expect(starts).toHaveLength(ONE);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );

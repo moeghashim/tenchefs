@@ -18,7 +18,8 @@
  * - `ImageCarousel` holds a message's `images`, in the order the message lists them (its other files left out), for the `ImageThumbnail`s inside it to open: one modal dialog, named by the image it shows, with its `detail` (such as its size) beside the name. With more than one image it shows an "n / total" counter (a `status`) and, on the image's sides, a Previous image and a Next image button, each naming its `MessageKeys` shortcut (Left and Right) in `aria-keyshortcuts`; it stops at the first and last image, with no button on that side there, and never wraps. Escape or a click outside closes it, and focus returns to the thumbnail of the image it showed last.
  * - `ImageThumbnail` is an image attachment, the image `at` its position in its `ImageCarousel`: a button holding its `AttachmentImage`, scaled to fit 300 by 200 pixels and sized from the image's `size` so it keeps its space while loading (a 300 by 200 box when the size is unknown). Clicking it, or Enter or Space on it, opens its carousel on it.
  * - `AttachmentImage` is an image attachment's picture alone, named by its name: the thumbnail's, or a `small` one (72 by 48 pixels at most) where a button can't go, such as a search result. While it loads, or when it can't be shown, its name stays unseen inside its box.
- * - `FileChip` is any other attachment: its name and `detail` (such as its size) after a file icon, a download link to `href`, or plain text where `href` is `null`. Nothing but an image is ever drawn as one.
+ * - `VideoPlayer` and `AudioPlayer` are a video and an audio attachment: the browser's own player, named by its name, never autoplaying and loading only the metadata until played, the video's in the box of an image of unknown size (300 by 200 pixels), each with a `FileChip` beside it to download the file. The player's own keys stay with it while it has focus.
+ * - `FileChip` is any other attachment: its name and `detail` (such as its size) after a file icon, a download link to `href`, or plain text where `href` is `null`. Nothing but an image is ever drawn as an image.
  * - `DataToggle` is a message's data folded away.
  * - `ThreadChip` is a Shortlink in a message's text: a rounded link to a Thread, holding a speech-bubble icon and the Thread's title (`children`), cut off with an ellipsis past 320 pixels and struck through and muted when `closed`, with the `shortlink` as written as its tooltip.
  * - `ThreadSummary` is a link to a message's thread: its repliers' avatars, its reply count, how many replies are new (bold, after an accent dot and with how many are to the reader when any is) and when it was last replied to.
@@ -34,6 +35,7 @@ export {
   AttachmentImage,
   AttachmentItem,
   AttachmentList,
+  AudioPlayer,
   CallChip,
   ChannelStart,
   DataToggle,
@@ -50,6 +52,7 @@ export {
   ThreadChip,
   ThreadSummary,
   StandaloneMessage,
+  VideoPlayer,
   Mention,
   IdentityCard,
   PersonMenu,
@@ -65,6 +68,7 @@ export {
 export type {
   ImageBox,
   ImageThumbnailParts,
+  PlayerParts,
   PersonKeysSource,
   MessageShortcuts,
   MessageActionRegistry,

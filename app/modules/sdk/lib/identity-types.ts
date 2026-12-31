@@ -1,3 +1,4 @@
+export type * from "./agent-session-types.ts";
 export type {
   AgentIdentity,
   Harness,

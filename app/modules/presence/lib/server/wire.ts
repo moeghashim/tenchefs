@@ -1,10 +1,10 @@
-import type { Presence, PresenceResponse, WakeRunFailure, WakeRunResponse } from "../../index.ts";
+import type { Presence, PresenceResponse, SessionRecovery, WakeRunFailure, WakeRunResponse } from "../../index.ts";
+import { offlineReasons, recoverySteps } from "../../index.ts";
 import { IdentityNameSchema } from "../../../identities/server.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import { Schema } from "effect";
 import type { TriggerResult } from "../../../triggers/index.ts";
 import { matchesWire } from "../../../http/index.ts";
-import { offlineReasons } from "../../index.ts";
 import { triggerSkips } from "../../../triggers/index.ts";
 
 const LiveConnectionDetailSchema = Schema.Union([
@@ -52,4 +52,13 @@ const AtLeastOne = Schema.Int.check(Schema.isGreaterThanOrEqualTo(AT_LEAST_ONE))
 
 const WakeRunFailureSchema = matchesWire<WakeRunFailure>()(Schema.Struct({ exitCode: AtLeastOne }));
 
-export { PresenceResponseSchema, PresenceSchema, TriggerResultSchema, WakeRunFailureSchema, WakeRunResponseSchema };
+const SessionRecoverySchema = matchesWire<SessionRecovery>()(Schema.Struct({ step: Schema.Literals(recoverySteps) }));
+
+export {
+  PresenceResponseSchema,
+  PresenceSchema,
+  SessionRecoverySchema,
+  TriggerResultSchema,
+  WakeRunFailureSchema,
+  WakeRunResponseSchema,
+};

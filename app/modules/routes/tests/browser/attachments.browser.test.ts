@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { adminClient, newIdentity } from "./people.ts";
 import { bannerPng, hillsPng } from "../../../testing/index.ts";
 import { expect, test } from "@playwright/test";
+import { violationsOf, violationsRecorded } from "./csp.ts";
 import { inPane } from "./regions.ts";
 import { logInToChannels } from "./login.ts";
 import { unique } from "./names.ts";
@@ -72,23 +73,6 @@ async function openComposer(page: Page, channel: string): Promise<Locator> {
   await logInToChannels({ page, token: poster.token });
   await page.goto(`/#/channels/${channel}`);
   return inPane(page).getByRole("form", { exact: true, name: "Post to the channel" });
-}
-
-async function violationsRecorded(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    globalThis.document.addEventListener(
-      "securitypolicyviolation",
-      ({ blockedURI, effectiveDirective }: Pick<SecurityPolicyViolationEvent, "blockedURI" | "effectiveDirective">) => {
-        const { dataset } = globalThis.document.documentElement;
-        dataset["violations"] = `${dataset["violations"] ?? ""}${effectiveDirective} ${blockedURI}; `;
-      },
-    );
-  });
-}
-
-async function violationsOf(page: Page): Promise<string> {
-  const violations = await page.locator("html").getAttribute("data-violations");
-  return violations ?? "";
 }
 
 interface Pasting {

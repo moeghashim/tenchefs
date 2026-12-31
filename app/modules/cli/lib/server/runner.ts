@@ -74,7 +74,8 @@ const startCommand = Command.make("start", { memory: wakeRunMemoryFlag }, ({ mem
       "memory-cap and its mentions are undelivered at once, until cookout runner redeliver. Without systemd-run, " +
       "runs go uncapped, with one wake-run-memory-uncapped event in the runner log as it starts. A wake command with " +
       "claude --bg starts a background session that stays up after its turn and through a runner restart: its run " +
-      "ends with the turn, the cap stays on the session, and the runner never stops it. " +
+      "ends with the turn, the cap stays on the session, and the runner stops it only when it refuses mentions twice, " +
+      "60 seconds apart: then it resumes the session, or starts a new one if it can't. " +
       "`cookout runner stop` ends it with exit code 0, and `cookout runner restart` starts it again in this process.",
   ),
 );

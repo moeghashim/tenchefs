@@ -8,6 +8,7 @@ const adapters: Readonly<Record<string, HarnessLiveDelivery>> = { "claude-code":
 const noLiveDelivery: HarnessLiveDelivery = {
   ackWithinMinutes: 0,
   backgroundOf: Option.none,
+  freshOf: Option.none,
   inboundWarning: () => Effect.succeedNone,
   reachOf: () => Effect.succeed({ kind: "none" }),
   refusedAsBusy: Function.constFalse,

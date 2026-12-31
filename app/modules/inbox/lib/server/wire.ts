@@ -34,7 +34,7 @@ import {
   ReactionSchema,
   TopLevelMessageSchema,
 } from "../../../messages/server.ts";
-import { OfflineAlertIdSchema, OfflineReasonSchema, UpdateAlertSchema } from "./alert-wire.ts";
+import { OfflineAlertIdSchema, OfflineReasonSchema, RunnerRecoverySchema, UpdateAlertSchema } from "./alert-wire.ts";
 import {
   adminActs,
   inboxReasons,
@@ -148,6 +148,7 @@ const OfflineAlertSchema = matchesWire<OfflineAlert>()(
     offlineReason: OfflineReasonSchema,
     raisedAt: IsoTimeSchema,
     read: Schema.Boolean,
+    recovery: RunnerRecoverySchema,
     trigger: Schema.optionalKey(TriggerFailureSchema),
   }),
 );
