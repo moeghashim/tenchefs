@@ -33,6 +33,11 @@ interface MovedFile {
 
 type RunBeside = (command: WakeCommand) => Effect.Effect<boolean>;
 
+interface StoppedSession {
+  readonly session: string;
+  readonly stopped: boolean;
+}
+
 interface BackgroundSessions {
   readonly clearLeftovers: Effect.Effect<readonly MovedFile[], never, LiveDeliveryNeeds>;
   readonly command: (
@@ -40,11 +45,13 @@ interface BackgroundSessions {
   ) => Effect.Effect<WakeCommand, never, LiveDeliveryNeeds>;
   readonly open: Effect.Effect<Option.Option<OpenSession>, never, LiveDeliveryNeeds>;
   readonly problemIn: (output: string) => (run: RunBeside) => Effect.Effect<Option.Option<string>>;
+  readonly stop: (run: RunBeside) => Effect.Effect<StoppedSession, never, LiveDeliveryNeeds>;
 }
 
 interface HarnessLiveDelivery {
   readonly ackWithinMinutes: number;
   readonly backgroundOf: (registration: Registration) => Option.Option<BackgroundSessions>;
+  readonly freshOf: (registration: Registration) => Option.Option<BackgroundSessions>;
   readonly inboundWarning: (
     registration: Registration,
   ) => Effect.Effect<Option.Option<LiveDeliveryWarning>, never, LiveDeliveryNeeds>;
@@ -61,5 +68,6 @@ export type {
   OpenSession,
   Reach,
   RunBeside,
+  StoppedSession,
   WakeCommand,
 };

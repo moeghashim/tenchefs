@@ -54,6 +54,12 @@ interface FileChipParts {
   readonly href: string | null;
 }
 
+interface PlayerParts {
+  readonly name: string;
+  readonly detail: string;
+  readonly src: string;
+}
+
 export type {
   AttachmentImageParts,
   AttachmentListParts,
@@ -64,6 +70,7 @@ export type {
   ImageStageParts,
   ImageSteps,
   ImageThumbnailParts,
+  PlayerParts,
   ShownImageParts,
   ThumbnailParts,
 };

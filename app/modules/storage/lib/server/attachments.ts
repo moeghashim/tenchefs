@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Predicate, Schema } from "effect";
-import type { Attachment, AttachmentId } from "../../../attachments/index.ts";
+import type { Attachment, AttachmentId, MediaType } from "../../../attachments/index.ts";
 import type { DialectForms, SqlDatabase } from "./adapters/sql-database.ts";
-import { isAttachmentId, opaqueContentType } from "../../../attachments/index.ts";
+import { isAttachmentId, mediaTypes, opaqueContentType } from "../../../attachments/index.ts";
 import type { Message } from "../../../messages/index.ts";
 import type { StorageUnavailable } from "./errors.ts";
 import type { StoredAttachmentsSection } from "./stored-attachments.ts";
@@ -51,14 +51,17 @@ const POSTGRES_ATTACHMENT_SIZES_MIGRATION: readonly string[] = [
   "ALTER TABLE attachments ADD COLUMN height integer CHECK (height > 0)",
 ];
 
+const ATTACHMENT_MEDIA_TYPES_MIGRATION = "ALTER TABLE attachments ADD COLUMN media_type TEXT;";
+
 const SQLITE_ATTACHMENTS = `(SELECT json_group_array(json_patch(json_object('id', id, 'name', name, 'size', size,
     'contentType', content_type, 'image', json(CASE WHEN image = 1 THEN 'true' ELSE 'false' END)),
-    json_object('width', width, 'height', height)))
-  FROM (SELECT id, name, size, content_type, image, width, height FROM attachments
+    json_object('width', width, 'height', height, 'mediaType', media_type)))
+  FROM (SELECT id, name, size, content_type, image, width, height, media_type FROM attachments
     WHERE attachments.message_id = messages.id ORDER BY position))`;
 
 const POSTGRES_ATTACHMENTS = `(SELECT coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', a.id, 'name', a.name,
-    'size', a.size, 'contentType', a.content_type, 'image', a.image, 'width', a.width, 'height', a.height))
+    'size', a.size, 'contentType', a.content_type, 'image', a.image, 'width', a.width, 'height', a.height,
+    'mediaType', a.media_type))
     ORDER BY a.position), '[]')
   FROM attachments AS a WHERE a.message_id = messages.id)`;
 
@@ -66,11 +69,14 @@ const ATTACHMENTS_COLUMN: DialectForms<string> = { postgres: POSTGRES_ATTACHMENT
 
 const ContentTypeSchema = Schema.Literals(["image/png", "image/jpeg", "image/gif", "image/webp", opaqueContentType]);
 
+const MediaTypeSchema = Schema.Literals(mediaTypes);
+
 const AttachmentCell = Schema.Struct({
   contentType: ContentTypeSchema,
   height: Schema.optionalKey(Schema.Int),
   id: Schema.String.pipe(Schema.refine(isAttachmentId)),
   image: Schema.Boolean,
+  mediaType: Schema.optionalKey(MediaTypeSchema),
   name: Schema.String,
   size: Schema.Int,
   width: Schema.optionalKey(Schema.Int),
@@ -83,6 +89,7 @@ const AttachmentRow = Schema.Struct({
   height: Schema.NullOr(Schema.Int),
   id: Schema.String.pipe(Schema.refine(isAttachmentId)),
   image: Schema.Literals([NOT_IMAGE, IMAGE]),
+  media_type: Schema.NullOr(MediaTypeSchema),
   name: Schema.String,
   size: Schema.Int,
   width: Schema.NullOr(Schema.Int),
@@ -107,8 +114,8 @@ function insertAttachments(db: SqlDatabase): (message: Message) => Fails<void> {
       message.attachments ?? [],
       (attachment, position) =>
         db.run(
-          `INSERT INTO attachments (id, message_id, name, size, content_type, image, width, height, position, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO attachments (id, message_id, name, size, content_type, image, width, height, media_type, position, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           attachment.id,
           message.id,
           attachment.name,
@@ -117,6 +124,7 @@ function insertAttachments(db: SqlDatabase): (message: Message) => Fails<void> {
           Number(attachment.image),
           attachment.width ?? null,
           attachment.height ?? null,
+          attachment.mediaType ?? null,
           position,
           message.createdAt,
         ),
@@ -131,23 +139,31 @@ function sizeFields(width: number | null, height: number | null): Pick<Attachmen
   return { height, width };
 }
 
+function mediaTypeField(mediaType: MediaType | null): Pick<Attachment, "mediaType"> {
+  if (mediaType === null) {
+    return {};
+  }
+  return { mediaType };
+}
+
 function rowToAttachment(row: unknown): Fails<Attachment> {
   return Schema.decodeUnknownEffect(AttachmentRow)(row).pipe(
     Effect.mapBoth({
       onFailure: unreadable,
-      onSuccess: ({ content_type: contentType, height, id, image, name, size, width }) => ({
+      onSuccess: ({ content_type: contentType, height, id, image, media_type: mediaType, name, size, width }) => ({
         contentType,
         id,
         image: image === IMAGE,
         name,
         size,
         ...sizeFields(width, height),
+        ...mediaTypeField(mediaType),
       }),
     }),
   );
 }
 
-const FIND_ATTACHMENT = `SELECT a.id, a.name, a.size, a.content_type, a.image, a.width, a.height
+const FIND_ATTACHMENT = `SELECT a.id, a.name, a.size, a.content_type, a.image, a.width, a.height, a.media_type
   FROM attachments AS a JOIN messages AS m ON m.id = a.message_id WHERE a.id = ? AND m.deleted_at IS NULL`;
 
 function sqlAttachments(db: SqlDatabase): AttachmentsSection {
@@ -173,6 +189,7 @@ function attachmentIn(id: AttachmentId): (messages: readonly Message[]) => Attac
 }
 
 export {
+  ATTACHMENT_MEDIA_TYPES_MIGRATION,
   ATTACHMENT_SIZES_MIGRATION,
   ATTACHMENTS_MIGRATION,
   type AttachmentsSection,

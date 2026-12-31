@@ -56,6 +56,7 @@ function startContainer(): string {
     IMAGE,
     "mini",
     "-dir=/data",
+    "-s3.autoCreateBucket=false",
   ]);
 }
 

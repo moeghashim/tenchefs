@@ -38,6 +38,7 @@ function presenceDuring(asAgent: ClientWithAgentSessionState, keeper: Keeper): D
     ended: Effect.andThen(Effect.ignore(callClient((client) => client.endWakeRun())(asAgent)), connected),
     failed: (failure, given, undelivered) =>
       Effect.andThen(saidFailed({ asAgent, failure, given, undelivered }), connected),
+    recovery: (step) => Effect.ignore(callClient((client) => client.reportRecovery({ step }))(asAgent)),
     started: Effect.andThen(
       keeper.set("running"),
       Effect.ignore(callClient((client) => client.startWakeRun())(asAgent)),
@@ -73,6 +74,7 @@ function redeliveringQueue({
     wakeQueue({
       asAgent,
       during: presenceDuring(asAgent, keeper),
+      file: listening.registered.file,
       latest: latestRegistration(listening.registered),
       place: listening.place,
       registration,

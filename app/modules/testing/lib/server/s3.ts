@@ -2,6 +2,7 @@ import type { AssetStore, S3Bucket } from "../../../storage/server.ts";
 import { Effect, Function as Fn, Layer, Option, Predicate, Redacted, String as Str } from "effect";
 import { Secrets, secretsLive } from "../../../secrets/server.ts";
 import { StorageUnavailable, diskAssetStore, memoryAssetStore, s3AssetStore } from "../../../storage/server.ts";
+import { AwsClient } from "aws4fetch";
 import { freshDatabasePath } from "./storage.ts";
 import { inject } from "vitest";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
@@ -24,11 +25,41 @@ const freshBucketName: Effect.Effect<string, never, Secrets> = Effect.flatMap(Se
   Effect.map(secrets.newAttachmentId, (id) => `cookout-test-${id}`),
 );
 
+const CREATED = 200;
+
+function notCreated(why: string): StorageUnavailable {
+  return StorageUnavailable.make({ message: `The S3 container could not create a test's bucket: ${why}` });
+}
+
+function createS3Bucket({
+  accessKey,
+  bucket,
+  endpoint,
+  region,
+  secret,
+}: S3Bucket): Effect.Effect<void, StorageUnavailable> {
+  const secretAccessKey = Redacted.value(secret);
+  const client = new AwsClient({ accessKeyId: accessKey, region, retries: 0, secretAccessKey, service: "s3" });
+  return Effect.tryPromise({
+    catch: (error) => notCreated(String(error)),
+    try: () => client.fetch(`${endpoint}/${bucket}`, { method: "PUT" }),
+  }).pipe(
+    Effect.map(({ status }) => status),
+    Effect.filterOrFail(
+      (status) => status === CREATED,
+      (status) => notCreated(`it answered ${String(status)}`),
+    ),
+    Effect.asVoid,
+  );
+}
+
 const freshS3Bucket: Effect.Effect<S3Bucket, StorageUnavailable, Secrets> = Effect.gen(function* makeBucket() {
   const endpoint = yield* containerEndpoint;
   const bucket = yield* freshBucketName;
   const { accessKey, region, secret } = inject("s3");
-  return { accessKey, bucket, endpoint, region, secret: Redacted.make(secret) };
+  const settings = { accessKey, bucket, endpoint, region, secret: Redacted.make(secret) };
+  yield* createS3Bucket(settings);
+  return settings;
 });
 
 function s3ServeSettings(bucket: S3Bucket): Readonly<Record<string, string>> {
@@ -63,4 +94,4 @@ const assetStoreLayers: readonly AssetStoreLayer[] = [
   ...s3Layers(),
 ];
 
-export { assetStoreLayers, freshS3Bucket, s3ServeSettings };
+export { assetStoreLayers, createS3Bucket, freshS3Bucket, s3ServeSettings };

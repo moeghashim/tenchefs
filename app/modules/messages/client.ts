@@ -18,7 +18,7 @@ import type { AttachmentId } from "../attachments/index.ts";
 /** An attachment's bytes, as `GET /v1/assets/:id` serves them. */
 export interface AttachmentBytes {
   readonly bytes: Uint8Array;
-  /** The type it is served as: a detected image type, or `application/octet-stream`. */
+  /** The type it is served as: a detected image, video or audio type, or `application/octet-stream`. */
   readonly contentType: string;
   /** The name it was posted with, for display only: reduce it to a safe base name before writing a file by it. */
   readonly name: string;

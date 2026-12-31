@@ -41,26 +41,30 @@ const notes: Attachment = {
   size: NOTES_SIZE,
 };
 
+const clip: Attachment = { ...notes, id: attachmentId("clip-id"), mediaType: "video/mp4", name: "clip.mp4" };
+
 const kept: Attachment = { ...notes, id: attachmentId("kept-id"), name: "kept.txt" };
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): a message keeps its attachments, and an image its size, in order wherever it is read, and each is found by ID",
+  "storage contract ($adapter): a message keeps its attachments, an image its size and a video its type, in order wherever it is read, and each is found by ID",
   ({ layer }) =>
     Effect.gen(function* attachmentsKept() {
       const { storage } = yield* openStore(layer);
       yield* storage.createChannel(channel("grill"));
-      const message = yield* appendTo(storage)({ ...newMessage("grill", ""), attachments: [photo, notes] });
+      const message = yield* appendTo(storage)({ ...newMessage("grill", ""), attachments: [photo, notes, clip] });
       const plain = yield* appendTo(storage)(newMessage("grill", "no files"));
       const thread = yield* storage.getThread(message.id);
-      const found = yield* Effect.forEach([photo.id, notes.id, MISSING], storage.findAttachment, { concurrency: 1 });
+      const found = yield* Effect.forEach([photo.id, notes.id, clip.id, MISSING], storage.findAttachment, {
+        concurrency: 1,
+      });
 
-      expect(message).toMatchObject({ attachments: [photo, notes], text: "" });
+      expect(message).toMatchObject({ attachments: [photo, notes, clip], text: "" });
       expect([thread, Arr.filter(found, Predicate.isNotUndefined)]).toStrictEqual([
         { parent: message, replies: [] },
-        [photo, notes],
+        [photo, notes, clip],
       ]);
       expect([Arr.map(found, Predicate.isUndefined), Predicate.hasProperty(plain, "attachments")]).toStrictEqual([
-        [false, false, true],
+        [false, false, false, true],
         false,
       ]);
     }),

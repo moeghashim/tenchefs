@@ -3,7 +3,7 @@ import { Array as Arr, Context, DateTime, Effect, Layer, Option, Predicate, PubS
 import type { Identity, IdentityName, TokenHash } from "../../../identities/index.ts";
 import { IdentityChanges, offlineAlertsOn } from "../../../identities/server.ts";
 import type { InboxAlert, LoginAlert } from "../../index.ts";
-import type { OfflineAlertId, OfflineReason, Presence } from "../../../presence/index.ts";
+import type { OfflineAlertId, Presence } from "../../../presence/index.ts";
 import type { StorageUnavailable, StoredInboxAlert, StoredLoginAlert, StoredUpdate } from "../../../storage/server.ts";
 import { boardOf, isReachedUpdate, shownWith } from "./alerts-shown.ts";
 import { isOfflineAlertId, offlineAlertNotFound } from "../../../presence/index.ts";
@@ -23,7 +23,7 @@ interface OwnedAlert {
 }
 
 interface OfflineAlertsService {
-  readonly raise: (agent: IdentityName, offlineReason: OfflineReason) => Effect.Effect<void>;
+  readonly raise: (raising: Raising) => Effect.Effect<void>;
   readonly backOnline: (agent: IdentityName) => Effect.Effect<void>;
   readonly raiseTriggerFailure: (agent: IdentityName, trigger: TriggerFailure) => Effect.Effect<void>;
   readonly triggerCleared: (agent: IdentityName) => Effect.Effect<void>;
@@ -90,7 +90,7 @@ function ownerToAlert(storage: Storage["Service"], agent: IdentityName): Effect.
   );
 }
 
-type Raising = Pick<NewOfflineAlert, "agent" | "offlineReason" | "trigger">;
+type Raising = Pick<NewOfflineAlert, "agent" | "offlineReason" | "recovery" | "trigger">;
 
 type NewOfflineAlert = Parameters<Storage["Service"]["recordOfflineAlert"]>[typeof FIRST_PARAMETER];
 
@@ -284,7 +284,7 @@ const offlineAlertsLayer: Layer.Layer<OfflineAlerts, never, Storage | IdentityCh
       markAllRead: (caller, upTo) =>
         Effect.flatMap(storage.markAlertsRead(caller.name, upTo), (read) => shownThenPublished(on, caller.name, read)),
       markRead: (caller, asked) => markedRead(on, caller, asked),
-      raise: (agent, offlineReason) => raised(on, { agent, offlineReason }),
+      raise: (raising) => raised(on, raising),
       raiseTriggerFailure: (agent, trigger) => raised(on, { agent, offlineReason: "trigger failed", trigger }),
       raiseUpdate: (admins, update) => Effect.forEach(admins, raisedUpdateFor(on, update), ONE_AT_A_TIME),
       triggerCleared: (agent) => wasBack(on, agent, storage.markTriggerAlertsCleared),

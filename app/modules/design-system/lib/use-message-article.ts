@@ -3,7 +3,7 @@ import type { MessageMenuParts } from "./menu-parts.ts";
 import type { RefObject } from "react";
 
 const INTERACTIVE =
-  "a, button, input, select, textarea, summary, label, [role=button], [role=link], [role=menuitem], [tabindex], [contenteditable]";
+  "a, button, input, select, textarea, summary, label, video, audio, [role=button], [role=link], [role=menuitem], [tabindex], [contenteditable]";
 
 function onItself(event: MouseEvent): boolean {
   const inside: EventTarget[] = [];

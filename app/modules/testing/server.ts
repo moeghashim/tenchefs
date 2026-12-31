@@ -187,7 +187,7 @@ export { type IdentityFixtureOptions, identityFixture, identityName } from "./li
 export { type CuttableLink, cuttableLink } from "./lib/server/cuttable-link.ts";
 export { cuttableRelay } from "../http/server.ts";
 export { type SilentConnection, silentConnection } from "./lib/server/silent-connection.ts";
-export { type FixedAnswer, serverAnswering } from "./lib/server/fixed-answer.ts";
+export { type FixedAnswer, serverAnswering, serverAnsweringPaths } from "./lib/server/fixed-answer.ts";
 export { type SilentServer, silentServer } from "./lib/server/silent-server.ts";
 export { type ForwardingProxy, type ForwardingProxyOptions, forwardingProxy } from "./lib/server/forwarding-proxy.ts";
 export {
@@ -219,7 +219,7 @@ export {
   onPostgresDatabase,
   postgresRows,
 } from "./lib/server/postgres.ts";
-export { assetStoreLayers, freshS3Bucket, s3ServeSettings } from "./lib/server/s3.ts";
+export { assetStoreLayers, createS3Bucket, freshS3Bucket, s3ServeSettings } from "./lib/server/s3.ts";
 
 export {
   type BootedServer,

@@ -8,18 +8,26 @@ import type {
 } from "../../../inbox/index.ts";
 import { Array as Arr, Option } from "effect";
 import type { ChannelResponse, ListChannelsResponse } from "../../../channels/index.ts";
+import type { InboxAlert, OfflineAlert } from "../../../presence/index.ts";
 import { fields, shown, table, timeText } from "./text-shapes.ts";
-import type { InboxAlert } from "../../../presence/index.ts";
 import type { InboxSummaryResponse } from "../../../inbox/client.ts";
+import { recoveryText } from "../../../presence/index.ts";
 import { textLine } from "./watch-lines.ts";
 import { updateAvailableText } from "../../../releases/index.ts";
 
 type Inbox = Pick<InboxResponse, "alerts" | "deactivatedQuietAgents" | "deactivationOffers" | "items" | "nudges"> &
   Partial<Pick<InboxResponse, "agentJoinRequests">>;
 
+function offlineText({ agent, offlineReason, recovery }: OfflineAlert): string {
+  return Option.match(Option.fromUndefinedOr(recovery), {
+    onNone: () => `@${agent} went offline: ${offlineReason}`,
+    onSome: (did) => recoveryText({ agent, recovery: did }),
+  });
+}
+
 function alertLine(alert: InboxAlert): string {
   if ("agent" in alert) {
-    return `@${alert.agent} went offline: ${alert.offlineReason} (alert ${String(alert.id)})`;
+    return `${offlineText(alert)} (alert ${String(alert.id)})`;
   }
   if ("update" in alert) {
     return `${updateAvailableText(alert.update)}: ${alert.update.command} (alert ${String(alert.id)})`;

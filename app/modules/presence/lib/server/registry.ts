@@ -2,10 +2,11 @@ import type { Announce, AnnounceNeeds } from "./announce.ts";
 import { Array as Arr, Effect, PubSub, Stream, SynchronizedRef } from "effect";
 import type { Book, Ends } from "./endings.ts";
 import type { BookState, Connection, Reach } from "./book.ts";
-import type { LiveConnectionId, Presence } from "../../index.ts";
+import type { LiveConnectionId, Presence, RecoveryStep } from "../../index.ts";
 import type { Option, Scope } from "effect";
 import type { StorageUnavailable, StoredPresence } from "../../../storage/server.ts";
 import { announced, now, openAnnounce } from "./announce.ts";
+import { closeCleanly, endsEndedTokens, heldEnding, openEnds } from "./endings.ts";
 import {
   connect,
   endBootGrace,
@@ -17,13 +18,13 @@ import {
   presenceIn,
   release,
 } from "./book.ts";
-import { endsEndedTokens, heldEnding, openEnds } from "./endings.ts";
 import { reachablePresenceIn, withReach, withWakeRun } from "./reach.ts";
 import { IdentityChanges } from "../../../identities/server.ts";
+import type { RecoveryHeard } from "./recovery.ts";
 import type { Refusal } from "../../../http/index.ts";
 import { Storage } from "../../../storage/server.ts";
 import type { WakeRunSaid } from "./reach.ts";
-import { closeCleanly } from "./ending.ts";
+import { recoveryStep } from "./recovery.ts";
 
 type IdentityName = Presence["identity"];
 
@@ -42,6 +43,7 @@ interface Registry {
   readonly liveConnections: (identity: IdentityName) => Effect.Effect<number>;
   readonly setReach: (identity: IdentityName, reach: Option.Option<Reach>) => Effect.Effect<void>;
   readonly wakeRun: (identity: IdentityName, said: WakeRunSaid) => Effect.Effect<boolean>;
+  readonly recovery: (identity: IdentityName, step: RecoveryStep) => Effect.Effect<RecoveryHeard>;
 }
 
 const ONE_AT_A_TIME = { concurrency: 1, discard: true } as const;
@@ -148,13 +150,17 @@ function openRegistry(graces: Graces): Effect.Effect<Registry, StorageUnavailabl
       liveConnections: (identity) => Effect.map(book.read, (state) => heldBy({ identity, state }).connections.size),
       livePresenceOf: (identity) => Effect.map(book.read, (state) => presenceIn({ identity, state })),
       presenceOf: (identity) => Effect.map(book.read, (state) => reachablePresenceIn({ identity, state })),
+      recovery: (identity, step) => recoveryStep({ announce, book, identity, step }),
       setReach: (identity, reach) => changed(book, identity, (state) => withReach({ identity, reach, state })),
       wakeRun: (identity, said) =>
         Effect.flatMap(
           book.modify(identity, (state) => withWakeRun({ identity, said, state })),
           ({ held: isHeld, streakStarted }) =>
             Effect.as(
-              Effect.when(announce.alerts.raise(identity, WAKE_RUN_FAILED), Effect.succeed(streakStarted)),
+              Effect.when(
+                announce.alerts.raise({ agent: identity, offlineReason: WAKE_RUN_FAILED }),
+                Effect.succeed(streakStarted),
+              ),
               isHeld,
             ),
         ),
@@ -168,3 +174,4 @@ export { connectionOf } from "./connection.ts";
 export { wakeRunRoutesOn } from "./wake-run.ts";
 export type { Connection } from "./book.ts";
 export type { WakeRunSaid } from "./reach.ts";
+export type { RecoveryHeard } from "./recovery.ts";

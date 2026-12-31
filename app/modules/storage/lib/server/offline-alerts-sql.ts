@@ -23,7 +23,7 @@ import {
   offlineOnly,
   sortedById,
 } from "./offline-alerts.ts";
-import { isOfflineAlertId, offlineReasons, updateFailures } from "../../../presence/index.ts";
+import { isOfflineAlertId, offlineReasons, runnerRecoveries, updateFailures } from "../../../presence/index.ts";
 import type { Fails } from "./errors.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import type { OfflineAlert } from "../../../presence/index.ts";
@@ -49,6 +49,7 @@ const AlertRow = Schema.Struct({
   offline_reason: Schema.NullOr(Schema.Literals(offlineReasons)),
   raised_at: IsoTimeSchema,
   read: Schema.Literals([UNREAD, READ]),
+  recovery: Schema.NullOr(Schema.Literals(runnerRecoveries)),
   trigger_error: Schema.NullOr(Schema.String),
   trigger_message: Schema.NullOr(MessageIdColumn),
   trigger_status: Schema.NullOr(Schema.Int),
@@ -86,11 +87,20 @@ function backOnlineOf(row: Row): Pick<OfflineAlert, "backOnlineAt"> {
   return { backOnlineAt: row.back_online_at };
 }
 
+function recoveryOf({ recovery }: Row): Pick<OfflineAlert, "recovery"> {
+  if (Predicate.isNull(recovery)) {
+    return {};
+  }
+  return { recovery };
+}
+
 function offlineAlertOf(row: Row, fields: Pick<OfflineAlert, "id" | "raisedAt" | "read">): Option.Option<OfflineAlert> {
   return Option.all({
     agent: Option.fromNullOr(row.agent_name),
     offlineReason: Option.fromNullOr(row.offline_reason),
-  }).pipe(Option.map((offline) => ({ ...offline, ...fields, ...triggerOf(row), ...backOnlineOf(row) })));
+  }).pipe(
+    Option.map((offline) => ({ ...offline, ...fields, ...triggerOf(row), ...recoveryOf(row), ...backOnlineOf(row) })),
+  );
 }
 
 function failedOf(row: Row): Pick<StoredUpdate, "failed"> {
@@ -148,7 +158,7 @@ function isStoredLoginAlert(alert: StoredInboxAlert): alert is StoredLoginAlert 
 }
 
 const COLUMNS = `id, agent_name, offline_reason, raised_at, read, back_online_at, trigger_message, trigger_status,
-  trigger_error, ${LOGIN_COLUMNS}, update_version, update_running, update_track, update_failed`;
+  trigger_error, ${LOGIN_COLUMNS}, update_version, update_running, update_track, update_failed, recovery`;
 
 type TriggerColumns = readonly [SqlValue, SqlValue, SqlValue];
 
@@ -176,16 +186,17 @@ function markedBack(db: SqlDatabase, reasonTest: string) {
 }
 
 function recordedOffline(db: SqlDatabase): OfflineAlertsSection["recordOfflineAlert"] {
-  return ({ agent, offlineReason, owner, raisedAt, trigger }) =>
+  return ({ agent, offlineReason, owner, raisedAt, recovery = null, trigger }) =>
     Effect.flatMap(
       db.all(
         `INSERT INTO offline_alerts
-           (agent_name, owner_name, offline_reason, raised_at, read, trigger_message, trigger_status, trigger_error)
-         VALUES (?, ?, ?, ?, ${FALSE[db.dialect]}, ?, ?, ?) RETURNING ${COLUMNS}`,
+           (agent_name, owner_name, offline_reason, raised_at, read, recovery, trigger_message, trigger_status, trigger_error)
+         VALUES (?, ?, ?, ?, ${FALSE[db.dialect]}, ?, ?, ?, ?) RETURNING ${COLUMNS}`,
         agent,
         owner,
         offlineReason,
         raisedAt,
+        recovery,
         ...triggerColumns(trigger),
       ),
       alertsOf,

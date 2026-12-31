@@ -73,6 +73,7 @@ export const errorCodes = [
   "thread_moved",
   "thread_deleted",
   "attachment_not_found",
+  "range_not_satisfiable",
   "login_expired",
   "session_not_found",
   "agent_key_name_invalid",

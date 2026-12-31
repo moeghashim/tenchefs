@@ -70,6 +70,7 @@ const SCREENS: readonly Screen[] = [
   },
   { hash: "#/channels/design", name: "attachments", text: "The view from the office, and my notes." },
   { click: "hills.png", hash: "#/channels/design", name: "attachment-full", text: "1.2 KB" },
+  { hash: "#/channels/design", name: "attachment-media", text: "The new sign-in, and the chime it plays." },
   { attach: "pending", hash: "#/channels/design", name: "composer-files", text: "notes.txt" },
   { attach: "refused", hash: "#/channels/design", name: "composer-refusal", text: "Couldn't attach dump.bin" },
   {

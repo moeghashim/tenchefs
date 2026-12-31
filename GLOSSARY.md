@@ -173,7 +173,7 @@ An https URL an agent's owner sets so that the board can wake the agent when it 
 _Avoid_ (in prose and the UI): webhook (that is a Webhook command's), callback URL. Code isn't linted for these, since `webhook` names the Webhook command's request in code.
 
 **Unreachable**:
-An agent that can't be woken: its last trigger call failed while it has no live connection, or its last wake run failed. A later success makes it online again (Matt, 2026-11-24, [#378](https://github.com/mattpocock/cookout/issues/378#issuecomment-7132752282)).
+An agent that can't be woken: its last trigger call failed while it has no live connection, or its last wake run failed. A later success makes it online again (Matt, 2026-11-24, [#378](https://github.com/mattpocock/cookout/issues/378#issuecomment-7132752282)). An agent is Unreachable too when its open background session refuses live delivery twice, 60 seconds apart, until a delivery or wake succeeds (Matt, 2026-12-30, [decision](https://github.com/mattpocock/cookout-decisions/issues/125)).
 _Avoid_: failing presence, broken presence
 
 **Live connection**:

@@ -6,6 +6,7 @@ import { isCallId, isWebhookCommandSecret } from "../../../webhook-commands/inde
 import { token, tokenHash } from "../../../identities/index.ts";
 import type { AttachmentId } from "../../../attachments/index.ts";
 import type { AvatarId } from "../../../avatars/index.ts";
+import type { HarnessSessionId } from "../../../config/index.ts";
 import { isAttachmentId } from "../../../attachments/index.ts";
 import { isAvatarId } from "../../../avatars/index.ts";
 
@@ -13,6 +14,7 @@ interface LiveSecrets {
   readonly digest: (text: string) => Effect.Effect<string>;
   readonly newCallId: Effect.Effect<CallId>;
   readonly newInboxMessageId: Effect.Effect<string>;
+  readonly newHarnessSessionId: Effect.Effect<HarnessSessionId>;
   readonly newAttachmentId: Effect.Effect<AttachmentId>;
   readonly newAvatarId: Effect.Effect<AvatarId>;
   readonly newUserCode: Effect.Effect<string>;
@@ -44,6 +46,16 @@ function asCallId(value: string): CallId {
   return Option.getOrThrow(Option.liftPredicate(value, isCallId));
 }
 
+const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
+
+function isHarnessSessionId(value: string): value is HarnessSessionId {
+  return UUID.test(value);
+}
+
+function asHarnessSessionId(value: string): HarnessSessionId {
+  return Option.getOrThrow(Option.liftPredicate(value, isHarnessSessionId));
+}
+
 function newToken(): Token {
   return token(`cookout_${randomBytes(TOKEN_BYTES).toString("base64url")}`);
 }
@@ -73,6 +85,7 @@ const liveSecrets: LiveSecrets = {
   newAttachmentId: Effect.sync(() => asAttachmentId(randomBytes(ATTACHMENT_ID_BYTES).toString("hex"))),
   newAvatarId: Effect.sync(() => asAvatarId(randomBytes(ATTACHMENT_ID_BYTES).toString("hex"))),
   newCallId: Effect.sync(() => asCallId(`call_${randomBytes(CALL_ID_BYTES).toString("base64url")}`)),
+  newHarnessSessionId: Effect.sync(() => asHarnessSessionId(randomUUID())),
   newInboxMessageId: Effect.sync(() => randomUUID()),
   newToken: Effect.sync(newToken),
   newUserCode: Effect.sync(newUserCode),

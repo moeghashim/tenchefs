@@ -23,6 +23,7 @@ const STDIN = 0;
 const NOTHING = 0;
 const NEXT = 1;
 const FAILED = 1;
+const LAST = -1;
 const JOB_ID_LENGTH = 8;
 const POLL_MILLIS = 10;
 const START_MILLIS = 50;
@@ -30,7 +31,8 @@ const HELPER_SECONDS = ["301", "302", "303"] as const;
 const COPY = "0aad7dd5";
 
 const [folder = "", ...words] = process.argv.slice(FIRST_ARGUMENT);
-const resumed = words.indexOf("--resume") + NEXT;
+const isNew = words.includes("--session-id");
+const resumed = Math.max(...["--resume", "-r", "--session-id"].map((flag) => words.indexOf(flag))) + NEXT;
 const sessionId = words[resumed] ?? "";
 const flags = words.slice(resumed + NEXT);
 const job = path.join(folder, "jobs", sessionId.slice(NOTHING, JOB_ID_LENGTH));
@@ -47,7 +49,8 @@ function isMarked(name: string): boolean {
 
 function isAlive(sessionFile: string): boolean {
   try {
-    return process.kill(Number(path.basename(sessionFile, ".json")), NOTHING);
+    const names = readFileSync(path.join(sessions, sessionFile), "utf8").includes(`"sessionId":"${sessionId}"`);
+    return names && process.kill(Number(path.basename(sessionFile, ".json")), NOTHING);
   } catch {
     return false;
   }
@@ -82,7 +85,7 @@ async function untilMarked(name: string): Promise<void> {
   }
 }
 
-function listen(): void {
+function listen(): ReturnType<typeof createServer> {
   const server = createServer((connection: Connection) => {
     connection.setEncoding("utf8");
     connection.on("data", (line) => {
@@ -91,6 +94,7 @@ function listen(): void {
   });
   server.listen(socket);
   server.unref();
+  return server;
 }
 
 async function takeTurn(): Promise<void> {
@@ -116,7 +120,12 @@ async function finishJob(): Promise<void> {
 async function goDeaf(): Promise<void> {
   await untilMarked("deaf");
   rmSync(socket);
+  rmSync(path.join(folder, "deaf"));
   log({ event: "deaf" });
+  await untilMarked("hearing");
+  listen().once("listening", () => {
+    log({ event: "hearing" });
+  });
 }
 
 function startHelpers(): void {
@@ -183,7 +192,7 @@ function whyCopied(): readonly string[] {
 
 function startSession(): void {
   const prompt = readFileSync(STDIN, "utf8");
-  log({ environment: execFileSync("env", { encoding: "utf8" }), event: "start", flags, prompt });
+  log({ environment: execFileSync("env", { encoding: "utf8" }), event: "start", flags, isNew, prompt, sessionId });
   const [why = ""] = whyCopied();
   if (why !== "") {
     process.stdout.write(
@@ -198,6 +207,15 @@ function stopSession(): void {
   log({ event: "stop", flags: words });
   if (isMarked("unstoppable")) {
     process.exitCode = FAILED;
+    return;
+  }
+  const stopping = words.at(LAST) ?? "";
+  for (const name of readdirSync(sessions)) {
+    const file = path.join(sessions, name);
+    if (readFileSync(file, "utf8").includes(`"sessionId":"${stopping}`)) {
+      process.kill(Number(path.basename(name, ".json")), "SIGKILL");
+      rmSync(file, { force: true });
+    }
   }
 }
 
@@ -205,7 +223,7 @@ if (words.includes("--session")) {
   await runSession();
 } else if (words.includes("stop")) {
   stopSession();
-} else if (isMarked("broken")) {
+} else if (isMarked("broken") || (isMarked("unresumable") && !isNew)) {
   process.exitCode = FAILED;
 } else if (isMarked("untrusted")) {
   refuseFolder();

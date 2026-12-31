@@ -1,11 +1,20 @@
 import { Array as Arr, Effect, FileSystem, Function, Option, Path, Predicate, Schema, String as Str } from "effect";
-import type { BackgroundSessions, MovedFile, OpenSession, WakeCommand } from "./live-delivery-seam.ts";
+import type {
+  BackgroundSessions,
+  MovedFile,
+  OpenSession,
+  RunBeside,
+  StoppedSession,
+  WakeCommand,
+} from "./live-delivery-seam.ts";
 import { claudeHome, lookUp } from "./claude-code-sessions.ts";
 import type { Registration } from "./registrations.ts";
 import { stateJson } from "./agent-session-state.ts";
 
 const PROGRAM = "claude";
 const SETTINGS_FLAG = "--settings";
+const RESUME_FLAG = "--resume";
+const NEW_SESSION_FLAG = "--session-id";
 const NEXT = 1;
 const PRIVATE_FOLDER = 0o700;
 const JOB_ID_LENGTH = 8;
@@ -161,12 +170,24 @@ function problemFor({ directory, wakeCommand }: Registration): BackgroundSession
   };
 }
 
+function stopOf(registration: Registration): BackgroundSessions["stop"] {
+  const { sessionId = "", wakeCommand } = registration;
+  return (run: RunBeside): Effect.Effect<StoppedSession, never, FileSystem.FileSystem | Path.Path> =>
+    Effect.gen(function* stopOpenSession() {
+      const { open } = yield* lookUp(registration);
+      const job = Option.flatMap(open, ({ jobId }) => Option.fromUndefinedOr(jobId));
+      const session = Str.takeLeft(Option.getOrElse(job, Function.constant(sessionId)), JOB_ID_LENGTH);
+      const stopped = yield* run(Arr.appendAll(launcherOf(wakeCommand), ["stop", session] as const));
+      return { session, stopped };
+    });
+}
+
 function backgroundOf(registration: Registration): Option.Option<BackgroundSessions> {
   const { sessionId, wakeCommand } = registration;
   if (Predicate.isUndefined(sessionId) || !Arr.some(wakeCommand, isBackgroundFlag)) {
     return Option.none();
   }
-  const resumed = Arr.appendAll(launcherOf(wakeCommand), ["--bg", "--resume", sessionId] as const);
+  const resumed = Arr.appendAll(launcherOf(wakeCommand), ["--bg", RESUME_FLAG, sessionId] as const);
   return Option.some({
     clearLeftovers: clearLeftovers(registration),
     command: (environment) =>
@@ -178,7 +199,35 @@ function backgroundOf(registration: Registration): Option.Option<BackgroundSessi
       }),
     open: Effect.map(lookUp(registration), ({ open }) => Option.map(open, openSession)),
     problemIn: problemFor(registration),
+    stop: stopOf(registration),
   });
 }
 
-export { backgroundOf };
+function startingNew(wakeCommand: WakeCommand, resumed: string): Option.Option<WakeCommand> {
+  const resumes = Option.filter(
+    Arr.findFirstIndex(wakeCommand, (word) => word === RESUME_FLAG),
+    (at) => wakeCommand[at + NEXT] === resumed,
+  );
+  return Option.map(resumes, (at) =>
+    Arr.map(wakeCommand, (word, index) => {
+      if (index === at) {
+        return NEW_SESSION_FLAG;
+      }
+      return word;
+    }),
+  );
+}
+
+function freshOf(registration: Registration): Option.Option<BackgroundSessions> {
+  const { sessionId = "", wakeCommand } = registration;
+  return Option.zipWith(
+    backgroundOf(registration),
+    startingNew(wakeCommand, sessionId),
+    (background, command): BackgroundSessions => ({
+      ...background,
+      command: (environment) => withSettings(command, environment),
+    }),
+  );
+}
+
+export { backgroundOf, freshOf };

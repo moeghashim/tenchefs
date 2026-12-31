@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect";
 import type { HarnessLiveDelivery, LiveDeliveryNeeds, LiveDeliveryWarning } from "./live-delivery-seam.ts";
+import { backgroundOf, freshOf } from "./claude-code-background.ts";
 import type { Registration } from "./registrations.ts";
-import { backgroundOf } from "./claude-code-background.ts";
 import { inboundWarning } from "./claude-code-inbound.ts";
 import { reachOf } from "./claude-code-inbox.ts";
 
@@ -26,6 +26,7 @@ function warningFor(
 const claudeCodeLiveDelivery: HarnessLiveDelivery = {
   ackWithinMinutes: ACK_WITHIN_MINUTES,
   backgroundOf,
+  freshOf,
   inboundWarning: warningFor,
   reachOf,
   refusedAsBusy: (output) => RUNNING_IN_BACKGROUND.test(output),

@@ -57,7 +57,7 @@ const capturedLogs: Effect.Effect<CapturedLogs> = Effect.sync(() => {
   };
 });
 
-type AssetKey = Parameters<AssetStore["Service"]["read"]> extends readonly [infer Key] ? Key : never;
+type AssetKey = Parameters<AssetStore["Service"]["read"]> extends readonly [infer Key, ...unknown[]] ? Key : never;
 
 type HeldAssets = <Key extends AssetKey>(ids: readonly Key[]) => Effect.Effect<readonly Key[]>;
 

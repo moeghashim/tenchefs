@@ -36,8 +36,8 @@ interface Holding {
   readonly skipped: UnreadableReport;
 }
 
-function keyOf({ harness, sessionId, url }: Registration): string {
-  return Arr.join([harness, String(sessionId), url], "\n");
+function keyOf({ harness, joinedSessionId, sessionId, url }: Registration): string {
+  return Arr.join([harness, String(joinedSessionId ?? sessionId), url], "\n");
 }
 
 function withHeld(key: string, held: readonly Held[]): (holding: HeldByKey) => HeldByKey {

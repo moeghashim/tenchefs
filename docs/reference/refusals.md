@@ -768,6 +768,16 @@ Check the ID against the `attachments` its message lists, as [`cookout asset get
 
 Concept: [Attachment](../learn/2-post-mention-reply-close.md#attachment).
 
+### `range_not_satisfiable`
+
+Status 416.
+
+`GET /v1/assets/:id` was asked for a `Range` of bytes the attachment doesn't have: one that starts at or past its end, or its last 0 bytes. The answer's `Content-Range: bytes */<size>` gives its size.
+
+Ask for a range that starts before that size, or send no `Range` to get the whole file.
+
+Concept: [Attachment](../learn/2-post-mention-reply-close.md#attachment).
+
 ### `login_expired`
 
 Status 401.

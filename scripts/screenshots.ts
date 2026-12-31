@@ -10,7 +10,7 @@ import {
   titleScreenThread,
   withSections,
 } from "./lib/screen-triggers.ts";
-import { hillsPng, moveClockForward } from "../app/modules/testing/index.ts";
+import { clipWebm, hillsPng, moveClockForward, toneWav } from "../app/modules/testing/index.ts";
 import { lessonPages, loggedIn } from "./lib/screen-logins.ts";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { screenshotOptions, shotFile, takeScreenshots, withOlderHistory } from "./lib/screenshots.ts";
@@ -167,10 +167,12 @@ async function prepared(server: DevCookout): Promise<Board> {
   await titleScreenThread({ thread: board.titled, token: board.token, url });
   await setScreenPresences({
     adminSession,
+    clip: clipWebm(),
     dropped: DROPPED_AGENT,
     droppedToken: board.dropped,
     image: hillsPng(),
     ownerToken: board.owner,
+    tone: toneWav(),
     url,
   });
   return board;

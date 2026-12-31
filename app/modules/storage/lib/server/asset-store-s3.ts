@@ -1,7 +1,7 @@
-import { Array as Arr, Effect, Layer, Option, Record as Rec, Redacted, String as Str, Stream } from "effect";
+import { Array as Arr, Effect, Layer, Option, Predicate, Record as Rec, Redacted, String as Str, Stream } from "effect";
+import type { AssetKey, ByteRange } from "./asset-store.ts";
 import { AssetStore, missing } from "./asset-store.ts";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import type { AssetKey } from "./asset-store.ts";
 import { AwsV4Signer } from "aws4fetch";
 import type { HttpClientResponse } from "effect/http";
 import { StorageUnavailable } from "./errors.ts";
@@ -23,9 +23,11 @@ interface Sending {
   readonly method: Method;
   readonly url: string;
   readonly body: Option.Option<Uint8Array>;
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 const OK = 200;
+const PARTIAL_CONTENT = 206;
 const NOT_FOUND = 404;
 const LAST_SUCCESS = 299;
 const ONE_AT_A_TIME = { concurrency: 1, discard: true } as const;
@@ -63,10 +65,11 @@ function listUrl(settings: S3Bucket, query: Readonly<Record<string, string>>): s
 
 function signed(
   settings: S3Bucket,
-  { method, url: sentTo }: Sending,
+  { headers: sent = {}, method, url: sentTo }: Sending,
 ): Effect.Effect<HttpClientRequest.HttpClientRequest> {
   const signer = new AwsV4Signer({
     accessKeyId: settings.accessKey,
+    headers: sent,
     method,
     region: settings.region,
     secretAccessKey: Redacted.value(settings.secret),
@@ -96,12 +99,23 @@ function expectSuccess(method: Method, id: AssetKey) {
   };
 }
 
-function bodyOf(id: AssetKey) {
+function rangeHeader(range: ByteRange | undefined): Readonly<Record<string, string>> {
+  return Option.match(Option.fromUndefinedOr(range), {
+    onNone: () => ({}),
+    onSome: ({ first, last }) => ({ range: `bytes=${String(first)}-${String(last)}` }),
+  });
+}
+
+function answersRange(response: Response, range: ByteRange | undefined): boolean {
+  return Predicate.isUndefined(range) || response.status === PARTIAL_CONTENT;
+}
+
+function bodyOf(id: AssetKey, range: ByteRange | undefined) {
   return (response: Response): Stream.Stream<Uint8Array, StorageUnavailable> => {
     if (response.status === NOT_FOUND) {
       return Stream.fail(missing(id));
     }
-    if (!succeeded(response)) {
+    if (!succeeded(response) || !answersRange(response, range)) {
       return Stream.fail(refusedBy(`GET for asset ${id}`, response.status));
     }
     return Stream.mapError(response.stream, unreachable);
@@ -138,7 +152,10 @@ function openS3Assets(settings: S3Bucket): Effect.Effect<AssetStore["Service"], 
     return AssetStore.of({
       list: everyObject(listed),
       put: (id, bytes) => Effect.flatMap(sendAsset("PUT", id, Option.some(bytes)), expectSuccess("PUT", id)),
-      read: (id) => Stream.unwrap(Effect.map(sendAsset("GET", id), bodyOf(id))),
+      read: (id, range) => {
+        const asked = { body: none, headers: rangeHeader(range), method: "GET", url: objectUrl(settings, id) } as const;
+        return Stream.unwrap(Effect.map(send(asked), bodyOf(id, range)));
+      },
       remove: (ids) =>
         Effect.forEach(
           ids,

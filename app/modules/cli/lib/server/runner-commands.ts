@@ -90,7 +90,7 @@ const logsCommand = Command.make("logs", { agent: logsAgentArgument }, ({ agent 
     "Print the runner's event log, one JSON line per event, oldest first: runner-start, connect, mention, " +
       "delivered-live and fell-back (with its reason, each naming the harness it came from), woken, wake-run-start (naming the run's output file), exit (with " +
       "reason memory-cap when the run's memory cap stopped it), wake-failed, wake-run-memory-uncapped (with why runs " +
-      "go uncapped), wake-command-switched (naming the folder Claude Code must trust), session-file-moved (with the Claude Code session file from an earlier boot and where it was moved to), skip, stand-down, unregister, refusal and runner-stop (with its stage: requested, drained or " +
+      "go uncapped), wake-command-switched (naming the folder Claude Code must trust), session-file-moved (with the Claude Code session file from an earlier boot and where it was moved to), live-retry, session-unreachable, session-stopped, session-stop-failed, resume-failed, session-started-fresh, recovered and not-recovered (the steps of recovering a session that refuses mentions), skip, stand-down, unregister, refusal and runner-stop (with its stage: requested, drained or " +
       "stopped), each with the agent and the time. Give an agent to print only its events. It holds message " +
       "IDs, never a mention's text or a token. Each wake run's stdout and stderr are in its own file under runs/ " +
       "in the state folder; an agent's oldest files are deleted once its files pass 1 MiB.",

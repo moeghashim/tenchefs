@@ -34,7 +34,7 @@ function alerting(turn: Turn): Effect.Effect<void> {
   }
   return Option.match(unexpectedReason(turn), {
     onNone: () => Effect.void,
-    onSome: (reason) => turn.alerts.raise(turn.is.identity, reason),
+    onSome: (offlineReason) => turn.alerts.raise({ agent: turn.is.identity, offlineReason }),
   });
 }
 

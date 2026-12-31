@@ -47,5 +47,5 @@ export type CallGroups = LoginCalls &
   ScheduledMessageCalls &
   ThreadSummaryCalls &
   TriggerCalls &
-  Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
+  Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun" | "reportRecovery">;
 export type { IdentityDeletionCalls };

@@ -1,31 +1,12 @@
-import { AttachmentImage, FileChip, ImageThumbnail } from "../../design-system/messages.tsx";
-import { assetUrl, imageBoxOf, readableSize } from "./attachment-text.ts";
-import type { Attachment } from "../../sdk/index.ts";
+import { AttachedFile } from "./attached-file.tsx";
+import { AttachedImage } from "./attached-image.tsx";
+import type { AttachmentViewProps } from "./attachment-view-props.ts";
 import type { ReactNode } from "react";
+import { isShownAsImage } from "./attachment-text.ts";
 
-interface AttachmentViewProps {
-  readonly at: number;
-  readonly attachment: Attachment;
-  readonly linked: boolean;
-}
-
-function hrefOf({ attachment, linked }: AttachmentViewProps): string | null {
-  if (!linked) {
-    return null;
+export function AttachmentView({ at, attachment, linked }: AttachmentViewProps): ReactNode {
+  if (isShownAsImage(attachment)) {
+    return <AttachedImage at={at} attachment={attachment} linked={linked} />;
   }
-  return assetUrl(attachment);
-}
-
-export function AttachmentView(props: AttachmentViewProps): ReactNode {
-  const { attachment } = props;
-  const detail = readableSize(attachment.size);
-  if (!attachment.image) {
-    return <FileChip detail={detail} href={hrefOf(props)} name={attachment.name} />;
-  }
-  if (!props.linked) {
-    return <AttachmentImage name={attachment.name} size={imageBoxOf(attachment)} small src={assetUrl(attachment)} />;
-  }
-  return (
-    <ImageThumbnail at={props.at} name={attachment.name} size={imageBoxOf(attachment)} src={assetUrl(attachment)} />
-  );
+  return <AttachedFile attachment={attachment} linked={linked} />;
 }

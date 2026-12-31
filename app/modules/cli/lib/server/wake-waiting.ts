@@ -3,6 +3,7 @@ import type { InboxItem, MessageId } from "../../../sdk/index.ts";
 import type { ChildProcessSpawner } from "effect/process";
 import type { Effect } from "effect";
 import type { LiveDeliveryNeeds } from "./live-delivery-seam.ts";
+import type { RecoveryStep } from "../../../presence/index.ts";
 import type { RunFailure } from "./wake-run-failure.ts";
 
 const RUNS_PER_MENTION = 2;
@@ -12,6 +13,7 @@ const ONE = 1;
 type Spawner = ChildProcessSpawner.ChildProcessSpawner | LiveDeliveryNeeds;
 
 interface During {
+  readonly recovery: (step: RecoveryStep) => Effect.Effect<void>;
   readonly started: Effect.Effect<void>;
   readonly ended: Effect.Effect<void>;
   readonly failed: (

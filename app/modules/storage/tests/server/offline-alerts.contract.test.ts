@@ -9,7 +9,7 @@ import {
   openStore,
   storageLayers,
 } from "../../../testing/server.ts";
-import { isOfflineAlertId } from "../../../presence/index.ts";
+import { isOfflineAlertId, runnerRecoveries } from "../../../presence/index.ts";
 import { tokenHash } from "../../../identities/index.ts";
 
 type NewOfflineAlert = Parameters<Storage["Service"]["recordOfflineAlert"]>["0"];
@@ -177,4 +177,18 @@ it.effect.each(storageLayers)("storage contract ($adapter): deleting an agent dr
 
     expect(ada).toStrictEqual([]);
   }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): an offline alert keeps what the runner did to recover its agent",
+  ({ layer }) =>
+    Effect.gen(function* recoveriesKept() {
+      const { storage } = yield* openStore(layer);
+      yield* boardOf(storage);
+      const raising = Arr.map(runnerRecoveries, (recovery): NewOfflineAlert => ({ ...adasDrop, recovery }));
+      yield* Effect.forEach(raising, storage.recordOfflineAlert, ONE_AT_A_TIME);
+      const alerts = yield* storage.listAlerts(nameOf("ada"));
+
+      expect(alerts).toMatchObject(Arr.map(runnerRecoveries, (recovery) => ({ recovery })));
+    }).pipe(Effect.provide(layer)),
 );

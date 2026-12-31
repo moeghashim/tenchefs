@@ -7,7 +7,7 @@ import type {
   StoredUpdateAlert,
   UpdateAlertRaised,
 } from "./inbox-alerts.ts";
-import type { OfflineAlert, OfflineAlertId, OfflineReason } from "../../../presence/index.ts";
+import type { OfflineAlert, OfflineAlertId, OfflineReason, RunnerRecovery } from "../../../presence/index.ts";
 import type { Fails } from "./errors.ts";
 import type { IdentityName } from "../../../identities/index.ts";
 import type { IsoTime } from "../../../time/index.ts";
@@ -21,6 +21,7 @@ interface NewOfflineAlert {
   readonly offlineReason: OfflineReason;
   readonly raisedAt: IsoTime;
   readonly trigger?: TriggerFailure;
+  readonly recovery?: RunnerRecovery;
 }
 
 interface OfflineAlertsSection {

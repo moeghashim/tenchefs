@@ -42,7 +42,7 @@ interface Reach {
 interface BookState {
   readonly held: ReadonlyMap<IdentityName, Held>;
   readonly reach: ReadonlyMap<IdentityName, Reach>;
-  readonly failedRuns: ReadonlyMap<IdentityName, TriggerResult>;
+  readonly failedRuns: ReadonlyMap<IdentityName, { readonly alertDue: boolean; readonly result: TriggerResult }>;
   readonly lastSeen: ReadonlyMap<IdentityName, IsoTime>;
   readonly ends: ReadonlyMap<IdentityName, End>;
   readonly onBootGrace: ReadonlySet<IdentityName>;

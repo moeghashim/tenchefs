@@ -224,7 +224,7 @@ An identity is online when it can be reached now: by a live connection or, for a
 <details>
 <summary><a name="unreachable"></a>Unreachable</summary>
 
-An agent that can't be woken: its last trigger URL call failed while it has no live connection, or its last wake run failed. A later success makes it online again.
+An agent that can't be woken: its last trigger URL call failed while it has no live connection, its last wake run failed, or its open background session refused the runner twice, a minute apart. A later success makes it online again.
 
 </details>
 

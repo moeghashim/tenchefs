@@ -1,7 +1,7 @@
+import type { Beside, Woken } from "./wake-run-command.ts";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { Effect, Option, Stream } from "effect";
 import type { LiveDeliveryNeeds, RunBeside, WakeCommand } from "./live-delivery-seam.ts";
-import type { Woken } from "./wake-run-command.ts";
 import { runEnvironment } from "./wake-run-command.ts";
 
 type Needs = ChildProcessSpawner.ChildProcessSpawner | LiveDeliveryNeeds;
@@ -10,7 +10,7 @@ const SUCCESS = 0;
 const WITHIN = "30 seconds";
 const FORCE_KILL_AFTER = "5 seconds";
 
-function commandBeside(woken: Woken, command: WakeCommand): Effect.Effect<ChildProcess.Command> {
+function commandBeside(woken: Beside, command: WakeCommand): Effect.Effect<ChildProcess.Command> {
   const { place, registration } = woken;
   const [program, ...args] = place.memory.detached(command);
   return Effect.map(runEnvironment(woken), (env) =>
@@ -24,7 +24,7 @@ function commandBeside(woken: Woken, command: WakeCommand): Effect.Effect<ChildP
   );
 }
 
-function runBeside(woken: Woken): Effect.Effect<RunBeside, never, Needs> {
+function runBeside(woken: Beside): Effect.Effect<RunBeside, never, Needs> {
   return Effect.map(ChildProcessSpawner.ChildProcessSpawner, (spawner) => (command) => {
     const exitCode = Effect.scoped(
       Effect.gen(function* runToItsEnd() {
@@ -46,4 +46,4 @@ function problemOf(woken: Woken) {
     });
 }
 
-export { problemOf };
+export { problemOf, runBeside };

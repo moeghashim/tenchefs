@@ -1,5 +1,6 @@
 import type { InboxAlert, LoginAlert, OfflineAlert, PublicId, TriggerFailure, UpdateAlert } from "../../sdk/index.ts";
 import { answerTextOf } from "./trigger-answer.ts";
+import { recoveryText } from "../../presence/index.ts";
 import { timeOf } from "../../format/index.ts";
 
 const TEXT = {
@@ -21,7 +22,10 @@ function outcomeOf(failure: TriggerFailure): string {
 }
 
 function alertTextOf(alert: OfflineAlert): string {
-  const trigger = alert.trigger ?? null;
+  const { agent, recovery, trigger = null } = alert;
+  if (typeof recovery === "string") {
+    return recoveryText({ agent, recovery });
+  }
   if (trigger === null) {
     return `@${alert.agent} went offline: ${alert.offlineReason}`;
   }

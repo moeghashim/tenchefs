@@ -21,6 +21,8 @@
  * letter typed or dictated is always typed. `Mod` is Cmd on a Mac (⌘, `Meta`)
  * and Ctrl elsewhere (`Control`), and only that key matches it, so on a Mac
  * Ctrl+K stays the text box's own delete-to-end-of-line.
+ * Space, Enter, Home, End and the arrows pressed on a video or audio player are left to it, so they play, seek and
+ * set the volume rather than move between messages (#1340).
  * `shortcutOf` names an action's chords, for `aria-keyshortcuts` and for
  * people (⌘K and ⌥ on a Mac, Ctrl+K and Alt elsewhere), so no view writes a
  * key by hand. The browser's own keys (F6, and Ctrl or Cmd with T, W, N, L, D
@@ -102,6 +104,16 @@ interface Listening {
 
 const MAC = /^(?:Mac|iPhone|iPad|iPod)/u;
 const TEXT_FIELDS: ReadonlySet<string> = new Set(["INPUT", "SELECT", "TEXTAREA"]);
+const PLAYER_KEYS: ReadonlySet<string> = new Set([
+  " ",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "End",
+  "Enter",
+  "Home",
+]);
 const KEY_SEPARATOR = " ";
 const NEVER_TYPED = "Escape";
 const LABEL_SEPARATOR = " or ";
@@ -155,8 +167,15 @@ function boundInOrder(bindings: readonly Bound[], target: EventTarget | null): r
   return SCOPES.flatMap((scope) => newestFirst.filter((bound) => bound.scope === scope && covers(bound, target)));
 }
 
+function isPlayers(event: KeyboardEvent): boolean {
+  const held = event.altKey || event.ctrlKey || event.metaKey;
+  return event.target instanceof HTMLMediaElement && PLAYER_KEYS.has(event.key) && !held;
+}
+
 function isLeft(event: KeyboardEvent): boolean {
-  return event.defaultPrevented || event.isComposing || typeof Reflect.get(event, "key") !== "string";
+  return (
+    event.defaultPrevented || event.isComposing || typeof Reflect.get(event, "key") !== "string" || isPlayers(event)
+  );
 }
 
 function pressedOn({ bindings, keeper, platform, store }: Listening): (event: KeyboardEvent) => void {
