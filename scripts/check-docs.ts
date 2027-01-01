@@ -47,8 +47,7 @@ function codeFailures(doc: string): readonly (string | undefined)[] {
   return [...readFileSync(doc, "utf8").matchAll(/`([^`\s]+)`/gu)].map((match) => codeFailure(doc, match[1] ?? ""));
 }
 
-const CROSS_LINKED =
-  /^(?:docs\/quick-starts\/|docs\/guides\/|docs\/learn\.md$|docs\/learn\/|skills\/cookout\/SKILL\.md$)/u;
+const CROSS_LINKED = /^(?:docs\/quick-starts\/|docs\/guides\/|docs\/learn\.md$|docs\/learn\/)/u;
 
 const withExamples = docs.filter((doc) => doc === "README.md" || doc.startsWith("docs/"));
 

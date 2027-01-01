@@ -18,6 +18,7 @@ import type { NewPage } from "./lib/screen-logins.ts";
 import { chromium } from "@playwright/test";
 import path from "node:path";
 import { tmpdir } from "node:os";
+import { withLinkFor } from "./lib/screen-link.ts";
 
 type Login = "admin" | "member";
 
@@ -71,6 +72,7 @@ async function interact(page: Page, shot: Shot): Promise<void> {
 }
 
 async function sized(page: Page, shot: Shot): Promise<void> {
+  await withLinkFor({ page, person: shot.screen.linkFor ?? null });
   await page.setViewportSize(viewportOf(shot));
   await withSections({ page, sections: shot.screen.sections ?? null });
 }

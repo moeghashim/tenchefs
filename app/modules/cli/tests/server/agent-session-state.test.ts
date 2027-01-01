@@ -18,7 +18,7 @@ const SHARED_FILE = 0o644;
 const OPEN_FOLDER = 0o755;
 const WINDOWS_FOLDER = 0o777;
 const WINDOWS_HOST = {
-  boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
+  boot: { deviceFile: "", kernelStat: "", machine: "" },
   cookout: [],
   osRelease: "",
   platform: "win32",

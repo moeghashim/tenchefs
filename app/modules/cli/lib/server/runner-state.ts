@@ -126,7 +126,9 @@ function dropRegistration({ failure, registered }: Dropping): Effect.Effect<void
 
 const notRunning: KnownState = { state: "not-running" };
 
-function stateOf(file: AgentSessionStateFile): Effect.Effect<KnownState, AgentSessionStateFailure> {
+function stateOf(
+  file: AgentSessionStateFile,
+): Effect.Effect<KnownState, AgentSessionStateFailure, AgentSessionStateNeeds> {
   return Effect.gen(function* readRunnerState() {
     const decoded = yield* Effect.orElseSucceed(file.beside(RUNNER_SUFFIX).read(RunnerStateSchema), Option.none);
     if (Option.isNone(decoded)) {

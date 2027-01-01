@@ -1,3 +1,4 @@
+import { AddPersonButton } from "./add-person-button.tsx";
 import { MembersHeader } from "./members-header.tsx";
 import { Pane } from "../../design-system/layout.tsx";
 import { PeopleRows } from "./people-rows.tsx";
@@ -18,7 +19,9 @@ export function IdentitiesPane(props: PeopleViewing): ReactNode {
         creation={identities.creation}
         description={counted({ count: view.listed, ...COUNTED[tab] })}
         tab={tab}
-      />
+      >
+        {tab === "people" && <AddPersonButton creation={identities.personCreation} />}
+      </MembersHeader>
       <PeopleToolbar
         agents={tab === "agents"}
         agentsShown={view.agentsShown}

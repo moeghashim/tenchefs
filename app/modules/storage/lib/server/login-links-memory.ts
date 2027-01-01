@@ -1,6 +1,12 @@
 import { Effect, Option, pipe } from "effect";
+import type {
+  FindLoginLink,
+  LoginLinkRedemption,
+  LoginLinksSection,
+  NewLoginLink,
+  RedeemLoginLink,
+} from "./login-links.ts";
 import type { Identity, IdentityName, TokenHash } from "../../../identities/index.ts";
-import type { LoginLinkRedemption, LoginLinksSection, NewLoginLink, RedeemLoginLink } from "./login-links.ts";
 import { linkGone, linkRedeemed } from "./login-links.ts";
 import type { EndedCredential } from "./credential-lineage.ts";
 import type { Ender } from "./credential-lineage-memory.ts";
@@ -51,7 +57,7 @@ interface Redeemable {
 function redeemableIn(
   options: MemoryLoginLinksOptions,
   links: Links,
-  { linkHash, now }: RedeemLoginLink,
+  { linkHash, now }: FindLoginLink,
 ): Option.Option<Redeemable> {
   const live = Option.filter(Option.fromUndefinedOr(links.get(linkHash)), (link) => now < link.expiresAt);
   return Option.flatMap(live, (link) =>
@@ -104,6 +110,13 @@ function memoryLoginLinks(options: MemoryLoginLinksOptions): MemoryLoginLinks {
           }
         }
       }),
+    findLoginLinkPerson: (link) =>
+      Effect.andThen(
+        state.ensureOpen,
+        Effect.sync(() =>
+          Option.getOrUndefined(Option.map(redeemableIn(options, links, link), ({ person }): Identity => person)),
+        ),
+      ),
     redeemLoginLink: (given) =>
       Effect.andThen(
         state.ensureOpen,

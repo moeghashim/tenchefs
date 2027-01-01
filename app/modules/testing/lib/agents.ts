@@ -9,6 +9,7 @@ interface TestAgentRequest {
   readonly by: CookoutClient;
   readonly keyBy?: CookoutClient;
   readonly name: string;
+  readonly admin?: boolean;
   readonly owner?: string;
   readonly displayName?: string | null;
   readonly description?: string;

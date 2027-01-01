@@ -95,7 +95,9 @@ function namingSession(files: readonly FoundFile[], registered: string): readonl
   return [...naming, ...jobs];
 }
 
-function openAmong(files: readonly FoundFile[]): Effect.Effect<Option.Option<SessionFile>> {
+function openAmong(
+  files: readonly FoundFile[],
+): Effect.Effect<Option.Option<SessionFile>, never, FileSystem.FileSystem | Path.Path> {
   const sessions = Arr.map(files, ({ session }) => session);
   const unparked = Arr.filter(sessions, (session) => !isParked(session));
   return Effect.map(

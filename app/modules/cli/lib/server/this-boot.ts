@@ -6,11 +6,6 @@ interface Written {
   readonly pidDomain: Option.Option<string>;
 }
 
-interface PidDomains {
-  readonly machine: string;
-  readonly own: string;
-}
-
 const MILLIS = 1000;
 const SECONDS = 1;
 const BOOT_TIME = /^btime (?<seconds>\d+)$/mu;
@@ -45,27 +40,19 @@ const bootedAt: Effect.Effect<Option.Option<number>, never, FileSystem.FileSyste
   },
 );
 
-const pidDomains: Effect.Effect<Option.Option<PidDomains>, never, FileSystem.FileSystem> = Effect.gen(
-  function* findPidDomains() {
+const pidDomainsHere: Effect.Effect<Option.Option<string>, never, FileSystem.FileSystem> = Effect.gen(
+  function* findPidDomainsHere() {
     const fs = yield* FileSystem.FileSystem;
     const { boot } = yield* RunnerHost;
     const id = yield* Effect.option(Effect.map(fs.readFileString(boot.machine), Str.trim));
-    const namespace = yield* Effect.option(fs.readLink(boot.pidNamespace));
-    return Option.zipWith(Option.filter(id, Str.isNonEmpty), namespace, (known, inode) => {
-      const machine = `linux:${known}:`;
-      return { machine, own: `${machine}${inode}` };
-    });
+    return Option.map(Option.filter(id, Str.isNonEmpty), (known) => `linux:${known}:`);
   },
 );
 
-function isFromAnotherNamespaceHere(domain: string) {
-  return ({ machine, own }: PidDomains): boolean => Str.startsWith(machine)(domain) && domain !== own;
-}
-
 function isFromEarlierBoot({ file, pidDomain }: Written): Effect.Effect<boolean, never, FileSystem.FileSystem> {
   return Effect.gen(function* judgeFile() {
-    const domains = yield* pidDomains;
-    if (!Option.exists(pidDomain, (domain) => Option.exists(domains, isFromAnotherNamespaceHere(domain)))) {
+    const here = yield* pidDomainsHere;
+    if (!Option.exists(pidDomain, (domain) => Option.exists(here, (prefix) => Str.startsWith(prefix)(domain)))) {
       return false;
     }
     const written = yield* updatedAt(file);

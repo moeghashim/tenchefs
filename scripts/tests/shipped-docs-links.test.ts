@@ -75,11 +75,10 @@ it("the package ships the cookout skill and no other doc", { timeout: 1000 }, ()
   expect(isShipped(SKILL)).toBe(true);
 });
 
-it.each(SHIPPED_DOCS)("the npm-shipped %s links to the docs only by GitHub URL", { timeout: 1000 }, (doc) => {
+it.each(SHIPPED_DOCS)("the npm-shipped %s never links to the docs by a relative path", { timeout: 1000 }, (doc) => {
   expect.hasAssertions();
 
   expect(relativeTargets(doc)).toStrictEqual([]);
-  expect(sourceTargets(doc)).not.toStrictEqual([]);
 });
 
 it.each(SHIPPED_DOCS)(

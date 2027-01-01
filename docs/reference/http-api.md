@@ -69,7 +69,7 @@ Creates a Human or an Agent.
 
 Who may: an Admin creates either kind for anyone. A Human who isn't an Admin creates only an Agent it owns. An Agent creates only an Agent owned by its own Owner, recorded as `broughtInBy` it.
 
-Body: `{ kind, name, displayName?, description?, owner? }`. `kind` is `human` or `agent`. `name` is 1-64 lowercase letters, digits or `-`, or two such parts joined by one `/`; a Human's has no `/`, and a namespaced name belongs only to an Agent owned by the Human named before its `/`. `displayName` is 1-80 characters and a new Agent needs one. `description` is 1-500 characters, for an Agent only. `owner` names a Human, for an Agent only, and defaults to the caller (or, for an Agent caller, its Owner).
+Body: `{ kind, name, admin?, displayName?, description?, owner? }`. `kind` is `human` or `agent`. `admin: true` creates a Human as an Admin, in this one request; left out, it is `false`, and for an Agent `true` is refused with 400 `invalid_request`. `name` is 1-64 lowercase letters, digits or `-`, or two such parts joined by one `/`; a Human's has no `/`, and a namespaced name belongs only to an Agent owned by the Human named before its `/`. `displayName` is 1-80 characters and a new Agent needs one. `description` is 1-500 characters, for an Agent only. `owner` names a Human, for an Agent only, and defaults to the caller (or, for an Agent caller, its Owner).
 
 Answer: 201. `{ identity }` for an Agent, with no secret. For a Human, `{ identity, loginLink: { link, expiresAt } }`, a one-time login link for that person.
 
@@ -508,6 +508,18 @@ Who may: no token; the link's secret is the credential.
 Body: `{ secret }`, the part of the link after `#/login-link/`.
 
 Answer: `{ identity }`, with the `cookout_session` cookie set.
+
+Refusals: 404 [`login_link_not_found`](refusals.md#login_link_not_found) when the link was used, expired or never existed.
+
+### `POST /v1/login-links/show`
+
+Shows the person a one-time login link would log in, without using the link up. The web UI asks it before a link opened in a logged-in browser switches people. It is limited per client address.
+
+Who may: no token; the link's secret is the credential.
+
+Body: `{ secret }`, the part of the link after `#/login-link/`. It is a `POST` so the secret stays out of the URL.
+
+Answer: `{ identity }`, with no cookie set.
 
 Refusals: 404 [`login_link_not_found`](refusals.md#login_link_not_found) when the link was used, expired or never existed.
 

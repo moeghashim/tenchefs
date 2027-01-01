@@ -19,7 +19,8 @@
  * Approve. `#/approve/<anything>` and `#/approve-join/<anything>` open the same
  * empty field, so a link can't choose the request. `#/login-link/<secret>`,
  * the page a login link opens, is a page of its own too, logged in or not: it
- * logs in as the link's person and opens the inbox. Any
+ * logs in as the link's person and opens the inbox, asking first (Stay or Switch) while someone else is logged in, and
+ * leaving your own link unused. Any
  * workspace route's hash can end in `?profile=<name>`, which opens that
  * identity's profile panel beside it (replacing a thread's panel); Escape or
  * its close link closes it. Clicking a name, a message's author or an

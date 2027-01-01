@@ -277,7 +277,7 @@ it("a login link redeemed while the first session check is out stays logged in w
   const held = whoamiHeldBack(createCookoutClient({ env: {}, url: webTestCookout().url }));
   const { store } = opened(held.client);
   await held.asked;
-  store.session.loginLink.redeem(await secretFor(ada.identity.name));
+  store.session.loginLink.open(await secretFor(ada.identity.name), null);
   await loggedInAs(store, ada.identity.name);
   await held.answered();
 

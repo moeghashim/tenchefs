@@ -4,7 +4,6 @@ interface BootFiles {
   readonly deviceFile: string;
   readonly kernelStat: string;
   readonly machine: string;
-  readonly pidNamespace: string;
 }
 
 interface RunnerHost {
@@ -34,7 +33,6 @@ const RunnerHost = Context.Reference<RunnerHost>("cookout/cli/RunnerHost", {
       deviceFile: "/dev/null",
       kernelStat: "/proc/stat",
       machine: "/etc/machine-id",
-      pidNamespace: "/proc/self/ns/pid",
     },
     cookout: [process.execPath, ...process.argv.slice(SCRIPT_START, SCRIPT_END)],
     osRelease: "/proc/sys/kernel/osrelease",

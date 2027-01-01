@@ -25,6 +25,26 @@ it.effect("cookout identity admin makes an admin, and --remove takes it away", (
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
+const createVerbs: readonly (readonly string[])[] = [
+  ["identity", "create", "ada", "--kind", "human", "--admin"],
+  ["identity", "create", "linus", "--kind", "human"],
+  ["identity", "create", "helper", "--kind", "agent", "--display-name", "Helper", "--admin"],
+];
+
+it.effect("cookout identity create --admin creates a person as an admin, and refuses an agent", () =>
+  Effect.gen(function* createAdminVerb() {
+    const cookout = yield* TestCookout;
+    const env = { COOKOUT_TOKEN: cookout.adminSession, COOKOUT_URL: cookout.url };
+    const results = yield* Effect.forEach(createVerbs, (args) => runCookout({ args, env }), ONE_AT_A_TIME);
+
+    expect(results).toMatchObject([
+      { ...succeeded, stdoutJson: { identity: { admin: true, name: "ada" } } },
+      { ...succeeded, stdoutJson: { identity: { admin: false, name: "linus" } } },
+      { exitCode: 1, stderrJson: { error: { code: "invalid_request" } } },
+    ]);
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
 const ownerVerbs: readonly (readonly string[])[] = [
   ["identity", "sessions", "release-bot"],
   ["identity", "sessions", "release-bot", "--revoke"],

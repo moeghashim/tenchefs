@@ -17,11 +17,13 @@ const HOME = hrefOf({ name: "inbox", selected: null });
 interface SidebarProps extends Pick<SidebarLinksProps, "creation" | "keymap" | "route" | "sectionEditing" | "unread"> {
   readonly identity: Identity;
   readonly layout: Layout;
+  readonly onLogOut: () => void;
 }
 
 export function SidebarView(props: SidebarProps): ReactNode {
   const { layout } = props;
   const { edge, handleFollow, state } = useSidebarState(layout);
+  const handleLogOut = props.onLogOut;
   const handleToggleCollapsed = layout.toggleCollapsed;
   return (
     <Sidebar
@@ -45,7 +47,7 @@ export function SidebarView(props: SidebarProps): ReactNode {
         />
       </SidebarBody>
       <SidebarFooter>
-        <SidebarSettings identity={props.identity} route={props.route} />
+        <SidebarSettings identity={props.identity} onLogOut={handleLogOut} route={props.route} />
       </SidebarFooter>
     </Sidebar>
   );

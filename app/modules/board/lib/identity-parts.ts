@@ -50,7 +50,7 @@ function identityPartsOf({ changed, client, url }: IdentityPartsOptions): Identi
     ...listPartsOf({ changed, client }),
     identities,
     identityCalls: createIdentityCalls({ client, identities, sessions }),
-    loginLink: createLoginLink({ client, loggedIn: session.loggedIn }),
+    loginLink: createLoginLink({ client, loggedIn: session.loggedIn, loggedOut: session.loggedOut }),
     session,
     sessions,
     setupLink: createSetupLink({ client, loggedIn: session.loggedIn }),

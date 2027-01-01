@@ -1,5 +1,16 @@
 # @ai-hero/cookout
 
+## 0.32.0
+
+### Minor Changes
+
+- 043fc42: The web app covers onboarding a second person. An admin gets **Add person** in Members, which shows the new person's one-time login link. A login link opened in a browser where someone is already logged in asks before it switches people, and your own link isn't used up. The menu on your own name in the sidebar has **Log out**. The SDK gains `showLoginLink`, and the API `POST /v1/login-links/show`.
+- 8213e8d: An admin creates a person as an admin in one request: **Add person** with **Admin** ticked, `cookout identity create <name> --kind human --admin`, and `admin: true` in the SDK's `createIdentity` and `POST /v1/identities`. Delete on your own name in the sidebar no longer logs you out; use **Log out** in that name's menu.
+
+### Patch Changes
+
+- 2b7a2ed: After a restart, the runner no longer takes a Claude Code session file from before it for an open session when the PID namespace is reused or the file's pid now belongs to another process's thread. The agent's mentions wake it again instead of being skipped as `session-busy`.
+
 ## 0.31.0
 
 ### Minor Changes

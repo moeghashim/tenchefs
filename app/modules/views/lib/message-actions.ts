@@ -8,7 +8,12 @@ interface MessageActions extends MessageActionRegistry {
 const NO_CHOICES: readonly MenuChoice[] = [];
 
 function keyed(keys: string): (choice: MenuChoice) => boolean {
-  return ({ keys: shortcut }) => shortcut.keys === keys;
+  return ({ keys: shortcut }) => {
+    if (shortcut === null) {
+      return false;
+    }
+    return shortcut.keys === keys;
+  };
 }
 
 function createMessageActions(): MessageActions {

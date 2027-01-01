@@ -1,4 +1,6 @@
 import type { IdentityName, ListedAgentSession, Refusal } from "../../sdk/index.ts";
+import type { LoginLinkCalls, LoginLinkState } from "./login-link-calls.ts";
+import { NO_LINK, loginLinkCalls } from "./login-link-calls.ts";
 import { agentSessions, sameSnapshot, selectedStore } from "../../board/index.ts";
 import type { IdentityList } from "./identity-list.ts";
 import { listenersOf } from "./listeners.ts";
@@ -15,11 +17,6 @@ type MessageCount = number | "loading" | "unknown";
 
 type AlertsChange = { readonly status: "idle" | "sending" } | (Refusal & { readonly status: "failed" });
 
-type LoginLinkState =
-  | { readonly status: "none" | "sending" }
-  | { readonly status: "shown"; readonly link: string; readonly expiresAt: string }
-  | (Refusal & { readonly status: "failed" });
-
 interface IdentityActionsSnapshot {
   readonly action: ActionState;
   readonly alertsChange: AlertsChange;
@@ -30,7 +27,7 @@ interface IdentityActionsSnapshot {
   readonly transferTo: string;
 }
 
-interface IdentityActions {
+interface IdentityActions extends LoginLinkCalls {
   readonly subscribe: (listener: () => void) => () => void;
   readonly snapshot: () => IdentityActionsSnapshot;
   readonly subscribeToSessions: (listener: () => void) => () => void;
@@ -40,9 +37,6 @@ interface IdentityActions {
   readonly cancel: () => void;
   readonly confirm: () => void;
   readonly editTransfer: (text: string) => void;
-  readonly sendLoginLink: () => void;
-  readonly copyLoginLink: () => void;
-  readonly forgetLoginLink: () => void;
 }
 
 interface IdentityActionsOptions {
@@ -57,8 +51,6 @@ type Sent = Partial<Omit<Held, "action">>;
 type Sends = Readonly<Record<IdentityAction, () => Promise<Sent>>>;
 
 const IDLE = { status: "idle" } as const;
-
-const NO_LINK: LoginLinkState = { status: "none" };
 
 const START: Held = {
   action: IDLE,
@@ -126,52 +118,6 @@ function cancelOf(publish: Publish, snapshot: () => Held): () => void {
     if (snapshot().action.status !== "sending") {
       publish({ confirming: null });
     }
-  };
-}
-
-async function copyAfter(previous: Promise<void>, text: string | null): Promise<void> {
-  await previous;
-  if (text !== null) {
-    await globalThis.navigator.clipboard.writeText(text);
-  }
-}
-
-function linkOf(state: LoginLinkState): string | null {
-  return (state.status === "shown" && state.link) || null;
-}
-
-async function linkSent(options: IdentityActionsOptions, publish: Publish): Promise<void> {
-  publish({ loginLink: { status: "sending" } });
-  try {
-    const { expiresAt, link } = await options.list.calls.sendLoginLink(options.name);
-    publish({ loginLink: { expiresAt, link, status: "shown" } });
-  } catch (error: unknown) {
-    publish({ loginLink: { ...refusalOf(error), status: "failed" } });
-  }
-}
-
-async function sentAfter(previous: Promise<void>, options: IdentityActionsOptions, publish: Publish): Promise<void> {
-  await previous;
-  await linkSent(options, publish);
-}
-
-type LinkCalls = Pick<IdentityActions, "copyLoginLink" | "forgetLoginLink" | "sendLoginLink">;
-
-function linkCallsOf(options: IdentityActionsOptions, publish: Publish, held: () => Held): LinkCalls {
-  let copying = Promise.resolve();
-  let sending = Promise.resolve();
-  return {
-    copyLoginLink: () => {
-      copying = copyAfter(copying, linkOf(held().loginLink));
-    },
-    forgetLoginLink: () => {
-      publish({ loginLink: NO_LINK });
-    },
-    sendLoginLink: () => {
-      if (held().loginLink.status !== "sending") {
-        sending = sentAfter(sending, options, publish);
-      }
-    },
   };
 }
 
@@ -245,6 +191,19 @@ function joined(first: Subscribe, second: Subscribe): Subscribe {
 
 function sessionsOf({ list, name }: IdentityActionsOptions, add: Subscribe): Subscribe {
   return joined(list.store.subscribeShowingSessions(name), add);
+}
+
+function linkCallsOf(options: IdentityActionsOptions, publish: Publish, held: () => Held): LoginLinkCalls {
+  return loginLinkCalls({
+    held: () => held().loginLink,
+    put: (loginLink) => {
+      publish({ loginLink });
+    },
+    send: async () => {
+      const made = await options.list.calls.sendLoginLink(options.name);
+      return made;
+    },
+  });
 }
 
 function createIdentityActions(options: IdentityActionsOptions): IdentityActions {

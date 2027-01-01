@@ -17,7 +17,7 @@ const PERMISSIONS = 0o1000;
 const PRIVATE_FILE = 0o600;
 const SHARED_FILE = 0o644;
 const WINDOWS_HOST = {
-  boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
+  boot: { deviceFile: "", kernelStat: "", machine: "" },
   cookout: [],
   osRelease: "",
   platform: "win32",

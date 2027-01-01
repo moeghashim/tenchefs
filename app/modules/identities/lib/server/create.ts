@@ -34,13 +34,19 @@ const humanHasNoDescription = Schema.makeFilter(
     Predicate.isUndefined(body.description) || { issue: "Only an agent has a description.", path: ["description"] },
 );
 
+const onlyHumanIsAdmin = Schema.makeFilter(
+  (body: { readonly kind: IdentityKind; readonly admin?: boolean }) =>
+    body.kind === "human" || body.admin !== true || { issue: "Only a human can be an admin.", path: ["admin"] },
+);
+
 const CreateIdentityRequestSchema = Schema.Struct({
+  admin: Schema.optionalKey(Schema.Boolean),
   description: Schema.optionalKey(SentDescriptionSchema),
   displayName: Schema.optionalKey(SentDisplayNameSchema),
   kind: Schema.Literals(identityKinds),
   name: IdentityNameSchema,
   owner: Schema.optionalKey(OwnerSchema),
-}).check(humanHasNoOwner, humanNameIsPlain, humanHasNoDescription);
+}).check(humanHasNoOwner, humanNameIsPlain, humanHasNoDescription, onlyHumanIsAdmin);
 
 type CreateIdentityBody = typeof CreateIdentityRequestSchema.Type;
 
@@ -108,8 +114,8 @@ function createRefusal(result: Refused, identity: Identity): Refusal {
 }
 
 function newIdentity(caller: HumanIdentity, body: CreateIdentityBody, createdAt: Identity["createdAt"]): Identity {
-  const { kind, name, owner = caller.name } = body;
-  const fields = { admin: false, createdAt, name };
+  const { admin = false, kind, name, owner = caller.name } = body;
+  const fields = { admin, createdAt, name };
   if (kind === "human") {
     return { ...fields, kind };
   }

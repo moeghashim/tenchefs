@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Path, Record, Schema } from "effect";
 import type { FakeClaude } from "./fake-claude.ts";
 import type { RunnerHost } from "./service-host.ts";
 import type { Scope } from "effect";
@@ -23,6 +23,7 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 interface Booting {
   readonly clockMovedOn?: number;
+  readonly processOf?: Readonly<Record<string, number>>;
 }
 
 interface LeftSession {
@@ -38,7 +39,6 @@ function hostIn(folder: string): Effect.Effect<RunnerHost, never, Path.Path> {
       deviceFile: path.join(folder, "null"),
       kernelStat: path.join(folder, "stat"),
       machine: path.join(folder, "machine-id"),
-      pidNamespace: path.join(folder, "pid"),
     },
     cookout: [],
     osRelease: "",
@@ -49,16 +49,35 @@ function hostIn(folder: string): Effect.Effect<RunnerHost, never, Path.Path> {
   }));
 }
 
-function bootedHost({ clockMovedOn = NO_TIME }: Booting): Effect.Effect<RunnerHost, never, Files | Scope.Scope> {
+function writeProcesses(
+  folder: string,
+  processOf: Readonly<Record<string, number>>,
+): Effect.Effect<void, never, Files> {
+  function writeStatus([pid, owner]: readonly [string, number]): Effect.Effect<void, never, Files> {
+    return Effect.gen(function* writeStatusFile() {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      yield* fs.makeDirectory(path.join(folder, pid), { recursive: true });
+      const text = `Name:\tclaude\nTgid:\t${String(owner)}\nPid:\t${pid}\n`;
+      yield* fs.writeFileString(path.join(folder, pid, "status"), text);
+    }).pipe(Effect.orDie);
+  }
+  return Effect.forEach(Record.toEntries(processOf), writeStatus, { concurrency: 1, discard: true });
+}
+
+function bootedHost({
+  clockMovedOn = NO_TIME,
+  processOf = {},
+}: Booting): Effect.Effect<RunnerHost, never, Files | Scope.Scope> {
   return Effect.gen(function* writeBootFiles() {
     const fs = yield* FileSystem.FileSystem;
     const folder = yield* fs.makeTempDirectoryScoped({ prefix: "boot-" });
     const host = yield* hostIn(folder);
-    const { deviceFile, kernelStat, machine, pidNamespace } = host.boot;
+    const { deviceFile, kernelStat, machine } = host.boot;
     yield* Effect.andThen(fs.writeFileString(deviceFile, ""), fs.utimes(deviceFile, BOOTED_AT, BOOTED_AT));
     yield* fs.writeFileString(machine, `${MACHINE}\n`);
-    yield* fs.symlink(NOW_NAMESPACE, pidNamespace);
     yield* fs.writeFileString(kernelStat, `cpu 1 2 3\nbtime ${String(BOOTED_AT + clockMovedOn)}\nprocesses 9\n`);
+    yield* writeProcesses(host.processes, processOf);
     return host;
   }).pipe(Effect.orDie);
 }

@@ -78,6 +78,8 @@ const STANDARD_SCREENS = [
   "composer-refusal",
   "message-menu",
   "channel-menu",
+  "add-person",
+  "login-link-question",
   "sections-collapsed",
   "sections",
   "section-menu",

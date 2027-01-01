@@ -211,7 +211,7 @@ function hostOn(made: Folders, options: ServiceHostOptions): Effect.Effect<Runne
     });
     const nowhere = path.join(made.root, "no-proc");
     const host = {
-      boot: { deviceFile: nowhere, kernelStat: nowhere, machine: nowhere, pidNamespace: nowhere },
+      boot: { deviceFile: nowhere, kernelStat: nowhere, machine: nowhere },
       cookout,
       osRelease: path.join(made.root, "osrelease"),
       platform: options.platform,

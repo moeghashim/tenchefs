@@ -1,12 +1,10 @@
 import { AddressLimit, now, webSessionWhere } from "./login-support.ts";
-import { Effect, Schema } from "effect";
-import type { IdentityChanges, Secrets } from "./auth.ts";
+import { Effect, Predicate, Schema } from "effect";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import type { IdentityChanges, Secrets, SessionMade } from "./auth.ts";
 import { hashOf, issueToken, sessionMade } from "./auth.ts";
-import { loginLinkNotFound, redeemLoginLinkPath } from "../../../logins/index.ts";
-import { HttpServerRequest } from "effect/http";
-import type { IdentityName } from "../../index.ts";
-import type { PublicId } from "../../../logins/index.ts";
-import type { Refusal } from "../../../http/index.ts";
+import { loginLinkNotFound, redeemLoginLinkPath, showLoginLinkPath } from "../../../logins/index.ts";
+import { IdentityResponseSchema } from "./wire.ts";
 import type { Route } from "../../../http/server.ts";
 import { Storage } from "../../../storage/server.ts";
 import { clientAddress } from "../../../http/server.ts";
@@ -15,15 +13,15 @@ import { token } from "../../index.ts";
 
 const NOT_FOUND = 404;
 
-const linkNotFound: Refusal = {
+const linkNotFound = {
   code: loginLinkNotFound,
   message: "There is no such login link: it was used, it expired, or it never existed. Ask an admin for a new one.",
   status: NOT_FOUND,
 };
 
-const RedeemLoginLinkRequestSchema = Schema.Struct({ secret: Schema.String });
+const SentLoginLinkSchema = Schema.Struct({ secret: Schema.String });
 
-const sentLinkHash = Effect.flatMap(HttpServerRequest.schemaBodyJson(RedeemLoginLinkRequestSchema), ({ secret }) =>
+const sentLinkHash = Effect.flatMap(HttpServerRequest.schemaBodyJson(SentLoginLinkSchema), ({ secret }) =>
   hashOf(token(secret)),
 );
 
@@ -37,11 +35,7 @@ const admittedLinkHash = Effect.andThen(admitted, sentLinkHash);
 
 type LinkNeeds = HttpServerRequest.HttpServerRequest | IdentityChanges;
 
-interface LinkSession {
-  readonly identity: IdentityName;
-  readonly session: PublicId;
-  readonly where: string;
-}
+type LinkSession = Pick<SessionMade, "identity" | "session" | "where">;
 
 function announcedLinkSession({ identity, session, where }: LinkSession): Effect.Effect<void, never, LinkNeeds> {
   return Effect.flatMap(clientAddress, (clientIp) =>
@@ -72,4 +66,23 @@ const redeemRoute: Route<Storage | Secrets | AddressLimit | IdentityChanges> = s
   signIn: redeemed,
 });
 
-export const openLoginLinkRoutes: readonly Route<Storage | Secrets | AddressLimit | IdentityChanges>[] = [redeemRoute];
+const showRoute: Route<Storage | Secrets | AddressLimit> = {
+  handle: () =>
+    Effect.gen(function* showLoginLink() {
+      const linkHash = yield* admittedLinkHash;
+      const storage = yield* Storage;
+      const at = yield* now;
+      const identity = yield* storage.findLoginLinkPerson({ linkHash, now: at });
+      if (Predicate.isUndefined(identity)) {
+        return yield* Effect.fail(linkNotFound);
+      }
+      return yield* HttpServerResponse.schemaJson(IdentityResponseSchema)({ identity });
+    }),
+  method: "POST",
+  path: showLoginLinkPath,
+};
+
+export const openLoginLinkRoutes: readonly Route<Storage | Secrets | AddressLimit | IdentityChanges>[] = [
+  redeemRoute,
+  showRoute,
+];

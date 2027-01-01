@@ -2,7 +2,7 @@ import { Array as Arr, Duration, Effect, Option, Order, String as Str } from "ef
 import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
 import type { TestCookoutService, TestIdentity } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
-import { loginLinkPath, loginLinkWebPath, redeemLoginLinkPath } from "../../../logins/index.ts";
+import { loginLinkPath, loginLinkWebPath, redeemLoginLinkPath, showLoginLinkPath } from "../../../logins/index.ts";
 import { token, whoamiPath } from "../../../identities/index.ts";
 import type { HttpResponse } from "../../../http/client.ts";
 import { TestClock } from "effect/testing";
@@ -104,6 +104,49 @@ it.effect("an admin's login link logs its person in once, for 15 minutes, and a 
     expect(sessions).toStrictEqual([
       { kind: "web", where: "Firefox on macOS" },
       { kind: "web", where: "web browser" },
+    ]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("showing a login link answers its person and leaves it to redeem", () =>
+  Effect.gen(function* showThenRedeem() {
+    const cookout = yield* TestCookout;
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
+    const made = yield* answer(() => cookout.client.createLoginLink("ada"));
+    const secret = token(secretOf(made.link));
+    const shown = yield* answer(() => cookout.clientFor().showLoginLink(secret));
+    const first = yield* redeemed(cookout.url, made.link);
+    const used = yield* refusal(() => cookout.clientFor().showLoginLink(secret));
+
+    expect([shown, first.status]).toStrictEqual([{ identity: ada.identity }, OK]);
+    expect(used).toMatchObject({ code: "login_link_not_found", status: NOT_FOUND });
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("showing a login link sets no cookie", () =>
+  Effect.gen(function* showWithoutCookie() {
+    const cookout = yield* TestCookout;
+    yield* cookout.createIdentity("ada", { kind: "human" });
+    const made = yield* answer(() => cookout.client.createLoginLink("ada"));
+    const body = { secret: secretOf(made.link) };
+    const shown = yield* answer(() => request({ baseUrl: cookout.url, body, method: "POST", path: showLoginLinkPath }));
+
+    expect([shown.status, shown.headers.getSetCookie()]).toStrictEqual([OK, []]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("a login link shown at 15 minutes, or never made, finds nothing", () =>
+  Effect.gen(function* shownLate() {
+    const cookout = yield* TestCookout;
+    yield* cookout.createIdentity("ada", { kind: "human" });
+    const made = yield* answer(() => cookout.client.createLoginLink("ada"));
+    const unknown = yield* refusal(() => cookout.clientFor().showLoginLink(token("cookout_not-a-link")));
+    yield* TestClock.adjust(Duration.minutes(LINK_MINUTES));
+    const late = yield* refusal(() => cookout.clientFor().showLoginLink(token(secretOf(made.link))));
+
+    expect([unknown, late]).toMatchObject([
+      { code: "login_link_not_found", status: NOT_FOUND },
+      { code: "login_link_not_found", status: NOT_FOUND },
     ]);
   }).pipe(Effect.provide(testCookout())),
 );
