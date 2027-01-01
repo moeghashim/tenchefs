@@ -244,7 +244,7 @@ Concept: [Login request](../learn.md#login-request).
 
 Status 404.
 
-`POST /v1/login-links/redeem` sent a login link that was used, expired (after 15 minutes) or never existed.
+`POST /v1/login-links/redeem` or `POST /v1/login-links/show` sent a login link that was used, expired (after 15 minutes) or never existed.
 
 Ask an admin for a new login link; on the server, [`cookout board login-link`](cli.md#cookout-board-login-link) makes one.
 

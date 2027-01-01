@@ -91,6 +91,49 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
+  "storage contract ($adapter): finding a login link's person leaves it to redeem, once",
+  ({ layer }) =>
+    Effect.gen(function* findPerson() {
+      const { storage } = yield* openStore(layer);
+      yield* withLink(storage);
+      const found = yield* storage.findLoginLinkPerson({ linkHash, now: before });
+      const first = yield* storage.redeemLoginLink(redeemOf(redeemed));
+      const used = yield* storage.findLoginLinkPerson({ linkHash, now: before });
+
+      expect(found).toMatchObject({ kind: "human", name: ada.name });
+      expect(first).toMatchObject({ identity: found, status: "redeemed" });
+      expect(used).toBeUndefined();
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a login link at its 15 minutes, or never made, finds no person",
+  ({ layer }) =>
+    Effect.gen(function* findNobody() {
+      const { storage } = yield* openStore(layer);
+      yield* withLink(storage);
+      const expired = yield* storage.findLoginLinkPerson({ linkHash, now: expiresAt });
+      const unknown = yield* storage.findLoginLinkPerson({ linkHash: tokenHash("hash:unknown"), now: before });
+
+      expect(expired).toBeUndefined();
+      expect(unknown).toBeUndefined();
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a login link for a person deactivated since finds no person",
+  ({ layer }) =>
+    Effect.gen(function* findDeactivated() {
+      const { storage } = yield* openStore(layer);
+      yield* withLink(storage);
+      yield* storage.deactivateIdentity(ada.name);
+      const found = yield* storage.findLoginLinkPerson({ linkHash, now: before });
+
+      expect(found).toBeUndefined();
+    }),
+);
+
+it.effect.each(storageLayers)(
   "storage contract ($adapter): a login link at its 15 minutes, or never made, finds nothing",
   ({ layer }) =>
     Effect.gen(function* goneLinks() {

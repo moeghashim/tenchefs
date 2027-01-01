@@ -1,6 +1,7 @@
-import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
+import { Array as Arr, Effect } from "effect";
+import { TestCookout, answer, loginLinkSession, refusal, testCookout } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { createTestAgent } from "../../../testing/index.ts";
 
 const BOOT = "2026-01-01T00:00:00.000Z";
 const HUMAN = { kind: "human" } as const;
@@ -107,5 +108,58 @@ it.effect("an admin removes its own admin while another remains, and its next ad
 
     expect(removed.identity).toMatchObject({ admin: false, name: "grace" });
     expect(refused).toMatchObject({ code: "admin_only", status: 403 });
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("an admin creates a human as an admin in one request, who can then create another", () =>
+  Effect.gen(function* createAdmin() {
+    const cookout = yield* TestCookout;
+    const created = yield* answer(() => cookout.client.createIdentity({ admin: true, kind: "human", name: "ada" }));
+    const session = yield* loginLinkSession({ link: created.loginLink.link, url: cookout.url });
+    const ada = cookout.clientFor(session);
+    const next = yield* answer(() => ada.createIdentity({ admin: true, kind: "human", name: "linus" }));
+    const plain = yield* answer(() => ada.createIdentity({ admin: false, kind: "human", name: "eve" }));
+
+    expect([created.identity, next.identity, plain.identity]).toStrictEqual([
+      { admin: true, createdAt: BOOT, kind: "human", name: "ada" },
+      { admin: true, createdAt: BOOT, kind: "human", name: "linus" },
+      { admin: false, createdAt: BOOT, kind: "human", name: "eve" },
+    ]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("a non-admin or an agent can't create an admin, and the refused create leaves no person", () =>
+  Effect.gen(function* createAdminRefused() {
+    const cookout = yield* TestCookout;
+    const grace = yield* cookout.createIdentity("grace", HUMAN);
+    const agent = yield* cookout.createIdentity("release-bot");
+    const byHuman = yield* refusal(() => grace.client.createIdentity({ admin: true, kind: "human", name: "ada" }));
+    const byAgent = yield* refusal(() => agent.client.createIdentity({ admin: true, kind: "human", name: "ada" }));
+    const { identities } = yield* answer(cookout.client.listIdentities);
+
+    expect(byHuman).toMatchObject({ code: "admin_only", status: 403 });
+    expect(byAgent).toMatchObject({ code: "human_only", status: 403 });
+    expect(Arr.map(identities, ({ name }) => name)).toStrictEqual(["admin", "grace", "release-bot"]);
+  }).pipe(Effect.provide(testCookout())),
+);
+
+it.effect("creating an admin with a taken name, or an agent as an admin, is refused and changes nobody", () =>
+  Effect.gen(function* createAdminInvalid() {
+    const cookout = yield* TestCookout;
+    yield* cookout.createIdentity("grace", HUMAN);
+    const taken = yield* refusal(() => cookout.client.createIdentity({ admin: true, kind: "human", name: "grace" }));
+    const agent = yield* refusal(() => createTestAgent({ admin: true, by: cookout.client, name: "release-bot" }));
+    const { identities } = yield* answer(cookout.client.listIdentities);
+
+    expect(taken).toMatchObject({ code: "identity_exists", status: 409 });
+    expect(agent).toMatchObject({
+      code: "invalid_request",
+      details: [{ message: "Only a human can be an admin.", path: ["admin"] }],
+      status: 400,
+    });
+    expect(Arr.map(identities, ({ admin, name }) => [name, admin])).toStrictEqual([
+      ["admin", true],
+      ["grace", false],
+    ]);
   }).pipe(Effect.provide(testCookout())),
 );

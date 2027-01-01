@@ -3,16 +3,19 @@ import type { AgentKeys } from "./agent-keys.ts";
 import type { IdentityActions } from "./identity-actions.ts";
 import type { IdentityList } from "./identity-list.ts";
 import type { IdentityName } from "../../sdk/index.ts";
+import type { PersonCreation } from "./person-creation.ts";
 import type { SessionList } from "../../board/index.ts";
 import { createAgentCreation } from "./agent-creation.ts";
 import { createAgentKeys } from "./agent-keys.ts";
 import { createIdentityActions } from "./identity-actions.ts";
+import { createPersonCreation } from "./person-creation.ts";
 import { createSessionList } from "../../board/index.ts";
 
 interface OwnerPowers {
   readonly actions: (name: IdentityName) => IdentityActions;
   readonly creation: AgentCreation;
   readonly keys: (name: IdentityName) => AgentKeys;
+  readonly personCreation: PersonCreation;
   readonly sessionList: (name: IdentityName) => SessionList;
 }
 
@@ -67,10 +70,17 @@ function ownerPowersOf(list: IdentityList): OwnerPowers {
     keyStores.set(name, store);
     return store;
   }
-  return { actions, creation: createAgentCreation({ list }), keys, sessionList };
+  return {
+    actions,
+    creation: createAgentCreation({ list }),
+    keys,
+    personCreation: createPersonCreation({ actions, list }),
+    sessionList,
+  };
 }
 
 export type { AgentCreation } from "./agent-creation.ts";
 export type { AgentKeys, AgentKeysSnapshot } from "./agent-keys.ts";
 export type { IdentityActions } from "./identity-actions.ts";
+export type { PersonCreation } from "./person-creation.ts";
 export { ownerPowersOf };

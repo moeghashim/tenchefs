@@ -268,6 +268,10 @@ Concepts: [Session](../learn.md#session), [Login request](../learn.md#login-requ
 
 `redeemLoginLink(secret)`, `POST /v1/login-links/redeem`, no token: redeems a login link's secret into a web session for its person, set as the session cookie. A used, expired or unknown link is 404 `login_link_not_found`.
 
+#### `showLoginLink`
+
+`showLoginLink(secret)`, `POST /v1/login-links/show`, no token: the person a login link's secret would log in, without using the link up. A used, expired or unknown link is 404 `login_link_not_found`.
+
 #### `redeemSetupLink`
 
 `redeemSetupLink(request)`, `POST /v1/setup-links/redeem`, no token: redeems the [Setup link](../../GLOSSARY.md#setup-link) `cookout board start` printed into the first admin, named as sent, with a web session set as the session cookie. A used, expired, replaced or unknown link, or one sent once an admin exists, is 404 `setup_link_not_found`; a taken name is 409 `identity_exists`.
@@ -727,7 +731,7 @@ Concepts: [Identity](../learn/1-start-a-board.md#identity), [Human](../learn/1-s
 - `IdentityWithLoginLinkResponse`: the answer of `createIdentity` for a person, with a one-time login link shown this once.
 - `ListIdentitiesQuery`: the query of `listIdentities`.
 - `ListIdentitiesResponse`: the answer of `listIdentities`.
-- `CreateIdentityRequest`: the body of `createIdentity`: `name`, `kind`, and optionally `owner`, `displayName` and `description`.
+- `CreateIdentityRequest`: the body of `createIdentity`: `name`, `kind`, and optionally `admin` (a human created as an admin), `owner`, `displayName` and `description`.
 - `CreateAgentForOwnerRequest`: the body of `createAgentForOwner`, which names no kind.
 - `UpdateIdentityRequest`: the body of `PATCH /v1/identities/:name`, which `setDescription` sends.
 - `SetDisplayNameRequest`: the body `setDisplayName` sends.

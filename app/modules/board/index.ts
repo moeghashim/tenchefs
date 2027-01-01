@@ -133,10 +133,10 @@
  * (`collectWebLogin`), passing over a rate limit or an unreachable server. An approved collect has set the session
  * cookie, so the session is logged in as the approver at once, without a reload; a request the server no longer has
  * has expired. The request ID lives only in memory: `back`, or the last reader leaving, drops it.
- * `session.loginLink` logs in by a one-time login link (#969): `redeem(secret)` redeems it once (`redeemLoginLink`,
- * which sets the session cookie), so the session is logged in as its person at once; a link the server doesn't have
- * (used, expired or never made) is `gone`, and any other refusal is kept to show. Asking again for the same secret
- * does nothing. `session.setupLink` makes the first admin from the setup link the server prints (#913): it holds
+ * `session.loginLink` logs in by a one-time login link (#969): `open(secret, me)` redeems it once with nobody logged in
+ * (`redeemLoginLink`); while `me` is, it reads whose link it is (`showLoginLink`) and is `asking`, or `own` for their
+ * own (#1358). `switchPerson` logs out, then redeems. A link the server doesn't have is `gone`; any other refusal is
+ * kept. `session.setupLink` makes the first admin from the setup link the server prints (#913): it holds
  * the name and optional display name typed, and `redeem(secret)` sends them (`redeemSetupLink`, which sets the session
  * cookie), so the session is logged in as the new admin; a link the server doesn't have is `gone`, and any other
  * refusal, such as a taken name, is kept to show beside the form.

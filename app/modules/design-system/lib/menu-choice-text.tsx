@@ -12,9 +12,11 @@ export function MenuChoiceText(parts: MenuChoiceTextParts): ReactNode {
     <>
       {menuIcon(choice.icon)}
       {choice.label}
-      <kbd aria-hidden className="ml-auto pl-4 font-sans text-muted-foreground">
-        {choice.keys.label}
-      </kbd>
+      {choice.keys !== null && (
+        <kbd aria-hidden className="ml-auto pl-4 font-sans text-muted-foreground">
+          {choice.keys.label}
+        </kbd>
+      )}
     </>
   );
 }

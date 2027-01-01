@@ -21,6 +21,7 @@ import {
   redeemLoginLinkPath,
   sessionByIdPath,
   sessionsPath,
+  showLoginLinkPath,
 } from "../../logins/index.ts";
 import {
   isCreateAgentKeyResponse,
@@ -149,7 +150,9 @@ function personSessionCalls(server: ClientConnection): PersonSessionCalls {
   };
 }
 
-function loginLinkCalls(server: ClientConnection): Pick<LoginCalls, "createLoginLink" | "redeemLoginLink"> {
+function loginLinkCalls(
+  server: ClientConnection,
+): Pick<LoginCalls, "createLoginLink" | "redeemLoginLink" | "showLoginLink"> {
   return {
     createLoginLink: async (name) => {
       const params = { name };
@@ -165,6 +168,16 @@ function loginLinkCalls(server: ClientConnection): Pick<LoginCalls, "createLogin
         path: redeemLoginLinkPath,
       });
       return redeemed;
+    },
+    showLoginLink: async (secret) => {
+      const body = { secret };
+      const shown = await send(server, {
+        body,
+        isExpected: isIdentityResponse,
+        method: "POST",
+        path: showLoginLinkPath,
+      });
+      return shown;
     },
   };
 }

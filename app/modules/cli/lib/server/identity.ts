@@ -35,11 +35,22 @@ function created(
   });
 }
 
+function adminSent(admin: boolean): Pick<CreateIdentityRequest, "admin"> {
+  if (admin) {
+    return { admin };
+  }
+  return NOTHING;
+}
+
 const identityName = Argument.String("name").pipe(Argument.withDescription("The identity's name."));
 
 const identityCreateCommand = Command.make(
   "create",
   {
+    admin: Flag.Boolean("admin").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Create the person as an admin. A human only."),
+    ),
     description: Flag.String("description").pipe(
       Flag.optional,
       Flag.withDescription("What the agent handles, such as 'Runs the build': 1-500 characters. An agent only."),
@@ -61,14 +72,15 @@ const identityCreateCommand = Command.make(
       ),
     ),
   },
-  ({ description, displayName, kind, name, owner }) => {
+  ({ admin, description, displayName, kind, name, owner }) => {
     if (kind === "agent" && Option.isNone(displayName)) {
       return answered({ effect: Effect.fail(agentDisplayNameMissing), text: stillJson });
     }
     const withOwner = Option.match(owner, { onNone: () => NOTHING, onSome: (value) => ({ owner: value }) });
     const named = Option.match(displayName, { onNone: () => NOTHING, onSome: (value) => ({ displayName: value }) });
     const described = Option.match(description, { onNone: () => NOTHING, onSome: (value) => ({ description: value }) });
-    return answered({ effect: created({ kind, name, ...withOwner, ...named, ...described }), text: stillJson });
+    const request = { kind, name, ...adminSent(admin), ...withOwner, ...named, ...described };
+    return answered({ effect: created(request), text: stillJson });
   },
 ).pipe(
   Command.withDescription(

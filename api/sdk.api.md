@@ -313,12 +313,13 @@ interface DeactivateIdentityResponse {
 }
 /**
  * The body of `POST /v1/identities`. Any human may create an agent it owns; only an admin may create a human, or an
- * agent owned by another human (403 `admin_only`). An agent creates only agents for its own owner, with no token.
+ * agent owned by another human (403 `admin_only`). An agent creates only agents for its own owner, with no token. `admin` creates a human as an admin (400 on an agent).
  */
 type CreateIdentityRequest = {
   /** A plain name, or `<owner>/<name>` for an agent whose owner is `<owner>` (400 `name_not_owned` otherwise). A human's name has no `/`. */
   readonly name: string;
   readonly kind: IdentityKind;
+  readonly admin?: boolean;
   /** An agent's owner, an existing human (400 `owner_not_human` otherwise); left out, the caller or its owner. */
   readonly owner?: string;
   /** Trimmed, then 1–80 characters (400 otherwise). An agent's is required (400 `display_name_required`). */
@@ -834,6 +835,8 @@ interface LoginCalls$1 {
    * the session cookie. A used, expired or unknown link is 404 `login_link_not_found`.
    */
   readonly redeemLoginLink: (secret: Token) => Promise<IdentityResponse>;
+  /** `POST /v1/login-links/show` (no token): the person a login link would log in, without using the link up. */
+  readonly showLoginLink: (secret: Token) => Promise<IdentityResponse>;
   /** `GET /v1/sessions/log-out-everywhere` (a human): what Log out everywhere would end, by kind, ending nothing. */
   readonly previewLogOutEverywhere: () => Promise<LogOutEverywherePreview>;
   /**

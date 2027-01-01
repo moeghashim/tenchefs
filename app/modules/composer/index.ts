@@ -30,8 +30,7 @@
  * `identities` is the identity list itself, an external store too, over the
  * board store's identities slice, so a view can tell a human from an agent
  * and show each display name, as the board store keeps it up to date. An
- * identity deleted elsewhere leaves the list, and a profile open on it closes,
- * with `identities.deletion` naming it for a notice until dismissed.
+ * identity deleted elsewhere leaves the list and closes its open profile, `identities.deletion` naming it until dismissed.
  * Until the identities load, or if the server refuses them, nobody is
  * suggested. `setAdmin` makes an identity an admin or removes admin from it,
  * putting the identity the server answers in the list, and `adminChange` is
@@ -53,9 +52,8 @@
  * action succeeds, or on `cancel`, which does nothing while it runs and keeps a refusal as `action` until the next ask,
  * so a row can still show it (#278).
  * Each answer goes in the identity list at once; a reactivation answers no token (#917).
- * `sendLoginLink` makes a person's one-time login link (#969): the snapshot's `loginLink`, with its expiry, or the
- * refusal, until `forgetLoginLink` (`copyLoginLink` puts it on the clipboard).
- * `identities.creation` is the Create an agent dialog's form: `open` and `close` show and hide it, and `create(created)` creates an agent the caller owns, with no secret, closes it and hands the new name to `created`; `identities.keys(name)` lists its keys while read (#911): `make` shows a secret in `made` until `forget` or no reader is left, and `askRevoke` then `confirm` revoke one.
+ * `sendLoginLink` makes a person's one-time login link (#969): the snapshot's `loginLink`, or the refusal, until `forgetLoginLink`.
+ * `identities.creation` is the Create an agent dialog's form: `open` and `close` show and hide it, and `create(created)` creates an agent the caller owns, with no secret, closes it and hands the new name to `created`; `identities.personCreation` is Add person's, leaving the login link in the person's `loginLink`; `identities.keys(name)` lists its keys while read (#911): `make` shows a secret in `made` until `forget` or no reader is left, and `askRevoke` then `confirm` revoke one.
  * `channelDraft(channel)`, a channel's box, also suggests, when the whole text is `/` and a prefix, the Commands with names starting with it (only `/schedule`), then the registered Webhook commands that do (from the board store's list, read once the identities load), less any named like a Command.
  * Choosing a Command completes the box to `/name `, and so does choosing an inline Webhook command, one whose form `inlineField` reads as exactly one text field (#872); `commandRun(text)` says when sending `/name`, or `/name ` and a text, runs a Command, calls an inline Webhook command with that text, or opens a Webhook command's form, instead of posting.
  * Choosing any other Webhook command, or `openWebhookCommand`, makes it the draft's `webhookCommand`, whose data the box prompts
@@ -70,7 +68,7 @@
  * one over 10 MB and stopping at the 11th with the server's own refusal wording, `remove` takes one out, and `clear`
  * on the draft empties them with its text. An image among them has an object URL for its thumbnail until it leaves.
  */
-import type { AgentCreation, AgentKeys, IdentityActions } from "./lib/owner-powers.ts";
+import type { AgentCreation, AgentKeys, IdentityActions, PersonCreation } from "./lib/owner-powers.ts";
 import type { AvatarChoice, AvatarCrop, DisplayNameDraft, TriggerSettings } from "./lib/profile-stores.ts";
 import type { BrowserStorage, CommandRun, DraftSnapshot, KeptText, Sources, WebhookCommand } from "./lib/snapshot.ts";
 import {
@@ -215,6 +213,7 @@ export interface Identities extends AdminChanges {
   readonly actions: (name: IdentityName) => IdentityActions;
   /** Creating an agent the caller owns. */
   readonly creation: AgentCreation;
+  readonly personCreation: PersonCreation;
   readonly keys: (name: IdentityName) => AgentKeys;
   /** A person's live sessions, as their profile shows an admin, each with Revoke (ADR 0161): the same store each time for one name. */
   readonly sessionList: (name: IdentityName) => SessionList;
@@ -293,6 +292,6 @@ export type { MentionSuggestion } from "./lib/mention-suggestions.ts";
 export { type Prompt, type PromptField, fieldsOf, promptOf } from "./lib/schema-fields.ts";
 export { canvasAvatarCrop } from "./lib/canvas-crop.ts";
 export { type TriggerSettings, type TriggerSnapshot, savedUrl } from "./lib/trigger-settings.ts";
-export type { AgentCreation, AgentKeys, AgentKeysSnapshot } from "./lib/owner-powers.ts";
+export type { AgentCreation, AgentKeys, AgentKeysSnapshot, PersonCreation } from "./lib/owner-powers.ts";
 export type { PendingAttachment, PendingAttachments } from "./lib/pending-attachments.ts";
 export type { IdentityAction, IdentityActions, MessageCount } from "./lib/identity-actions.ts";

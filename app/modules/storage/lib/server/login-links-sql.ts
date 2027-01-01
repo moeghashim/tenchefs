@@ -19,9 +19,13 @@ const linkRow = rowOf(Schema.decodeUnknownEffect(LinkRow));
 
 const INSERT_LINK = "INSERT INTO login_links (link_hash, identity_name, created_at, expires_at) VALUES (?, ?, ?, ?)";
 
-function findLive(db: SqlDatabase): string {
-  return `SELECT l.identity_name FROM login_links AS l JOIN identities AS i ON i.name = l.identity_name
+function liveLink(db: SqlDatabase): string {
+  return `FROM login_links AS l JOIN identities AS i ON i.name = l.identity_name
     WHERE l.link_hash = ? AND l.expires_at > ? AND i.kind = 'human' AND ${isFalse[db.dialect]("i.deactivated")}`;
+}
+
+function findLive(db: SqlDatabase): string {
+  return `SELECT l.identity_name ${liveLink(db)}`;
 }
 
 const ISSUE_SESSION = `INSERT INTO login_credentials (hash, identity_name, host, created_at, last_used_at, expires_at)
@@ -66,7 +70,7 @@ function linkAdded(db: SqlDatabase, link: NewLoginLink, publicId: PublicId): Fai
   });
 }
 
-function sqlLoginLinks(db: SqlDatabase): LoginLinksSection {
+function sqlLoginLinks(db: SqlDatabase): Omit<LoginLinksSection, "findLoginLinkPerson"> {
   return {
     addLoginLink: (link) => Effect.flatMap(newPublicId, (publicId) => db.transaction(linkAdded(db, link, publicId))),
     redeemLoginLink: (redeem) =>
@@ -85,4 +89,4 @@ function sqlLoginLinks(db: SqlDatabase): LoginLinksSection {
   };
 }
 
-export { sqlLoginLinks };
+export { liveLink, sqlLoginLinks };

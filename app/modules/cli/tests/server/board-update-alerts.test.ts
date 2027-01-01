@@ -37,7 +37,7 @@ const SYSTEMD_RUN = /^--user --collect --quiet --unit=cookout-board-update (?:--
 type Needs = FileSystem.FileSystem | Path.Path | Scope.Scope;
 
 const macosHost = {
-  boot: { deviceFile: "", kernelStat: "", machine: "", pidNamespace: "" },
+  boot: { deviceFile: "", kernelStat: "", machine: "" },
   osRelease: "",
   platform: "darwin",
   processes: "",

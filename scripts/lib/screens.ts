@@ -1,3 +1,4 @@
+import { PERSON_SCREENS } from "./person-screens.ts";
 import { SECTION_SCREENS } from "./section-screens.ts";
 
 type Lesson = "lesson-0" | "lesson-1" | "lesson-2";
@@ -22,6 +23,7 @@ interface Screen {
   readonly admin?: boolean;
   readonly liveDown?: boolean;
   readonly noPresence?: boolean;
+  readonly linkFor?: string;
   readonly daysLater?: number;
   readonly history?: "more" | "loading";
   readonly sections?: "collapsed" | "expanded";
@@ -89,6 +91,7 @@ const SCREENS: readonly Screen[] = [
     name: "channel-menu",
     text: "Mark all as read",
   },
+  ...PERSON_SCREENS,
   ...SECTION_SCREENS,
   {
     click: "@grace actions",

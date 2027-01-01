@@ -544,6 +544,7 @@ docs/reference/http-api.md#post-v1inboxnudgesidsnooze
 docs/reference/http-api.md#post-v1join-codes
 docs/reference/http-api.md#post-v1join-codesredeem
 docs/reference/http-api.md#post-v1login-linksredeem
+docs/reference/http-api.md#post-v1login-linksshow
 docs/reference/http-api.md#post-v1login-requests
 docs/reference/http-api.md#post-v1login-requestscollect
 docs/reference/http-api.md#post-v1messages
@@ -890,6 +891,7 @@ docs/reference/sdk.md#setdescription
 docs/reference/sdk.md#setdisplayname
 docs/reference/sdk.md#setthreadtitle
 docs/reference/sdk.md#settrigger
+docs/reference/sdk.md#showloginlink
 docs/reference/sdk.md#snoozenudge
 docs/reference/sdk.md#startagentjoin
 docs/reference/sdk.md#startlogin
@@ -1090,3 +1092,5 @@ skills/cookout/SKILL.md#post-and-call
 skills/cookout/SKILL.md#rules
 skills/cookout/SKILL.md#setup-check
 skills/cookout/SKILL.md#the-working-loop
+skills/cookout/SKILL.md#threads
+skills/cookout/SKILL.md#when-to-close

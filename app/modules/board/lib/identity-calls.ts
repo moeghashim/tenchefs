@@ -44,6 +44,17 @@ interface NewAgent {
   readonly displayName: string;
 }
 
+interface NewPerson {
+  readonly admin: boolean;
+  readonly name: string;
+  readonly displayName: string;
+}
+
+interface MadePerson {
+  readonly name: IdentityName;
+  readonly loginLink: LoginLinkResponse;
+}
+
 interface IdentityCalls {
   readonly setAdmin: (name: IdentityName, admin: boolean) => Promise<void>;
   readonly setNoReply: (name: IdentityName, noReply: boolean) => Promise<void>;
@@ -52,6 +63,7 @@ interface IdentityCalls {
   readonly setDescription: (name: IdentityName, text: string | null) => Promise<void>;
   readonly setAvatar: (name: IdentityName, png: Uint8Array) => Promise<void>;
   readonly createAgent: (agent: NewAgent) => Promise<IdentityName>;
+  readonly createPerson: (person: NewPerson) => Promise<MadePerson>;
   readonly listKeys: (name: IdentityName) => Promise<readonly AgentKeyView[]>;
   readonly makeKey: (name: IdentityName, key: CreateAgentKeyRequest) => Promise<CreateAgentKeyResponse>;
   readonly revokeKey: (name: IdentityName, key: AgentKeyView["id"]) => Promise<void>;
@@ -204,6 +216,13 @@ function personSessionCalls({
   };
 }
 
+function displayNameSent(displayName: string): { readonly displayName?: string } {
+  if (displayName === "") {
+    return {};
+  }
+  return { displayName };
+}
+
 function createIdentityCalls(options: IdentityCallsOptions): IdentityCalls {
   const { client, identities, sessions } = options;
   function put(identity: Identity): void {
@@ -223,6 +242,16 @@ function createIdentityCalls(options: IdentityCallsOptions): IdentityCalls {
       const { identity } = await client.createIdentity({ displayName, kind: "agent", name });
       put(identity);
       return identity.name;
+    },
+    createPerson: async ({ admin, displayName, name }) => {
+      const { identity, loginLink } = await client.createIdentity({
+        ...displayNameSent(displayName),
+        admin,
+        kind: "human",
+        name,
+      });
+      put(identity);
+      return { loginLink, name: identity.name };
     },
     revokeSession: async (name) => {
       await client.revokeAgentSession(name);

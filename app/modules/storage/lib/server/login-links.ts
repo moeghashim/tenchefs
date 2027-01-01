@@ -18,12 +18,15 @@ interface RedeemLoginLink {
   readonly now: IsoTime;
 }
 
+type FindLoginLink = Pick<RedeemLoginLink, "linkHash" | "now">;
+
 type LoginLinkRedemption =
   | { readonly status: "gone" }
   | { readonly status: "redeemed"; readonly identity: Identity; readonly session: PublicId };
 
 interface LoginLinksSection {
   readonly addLoginLink: (link: NewLoginLink) => Fails<PublicId>;
+  readonly findLoginLinkPerson: (link: FindLoginLink) => Fails<Identity | undefined>;
   readonly redeemLoginLink: (redeem: RedeemLoginLink) => Fails<LoginLinkRedemption>;
 }
 
@@ -63,6 +66,7 @@ export {
   POSTGRES_LOGIN_LINKS_MIGRATION,
   linkGone,
   linkRedeemed,
+  type FindLoginLink,
   type LoginLinkRedemption,
   type LoginLinksSection,
   type NewLoginLink,

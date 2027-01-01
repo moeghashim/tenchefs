@@ -18,6 +18,7 @@ export function SignedInView(props: SignedInViewProps): ReactNode {
   const { stores } = props;
   const { layout } = stores;
   const { sidebar } = useSyncExternalStore(layout.subscribe, layout.snapshot);
+  const handleLogOut = stores.session.logOut;
   const handleToggle = layout.toggleSidebar;
   return (
     <Workspace onToggleSidebar={handleToggle} sidebarOpen={sidebar}>
@@ -26,6 +27,7 @@ export function SignedInView(props: SignedInViewProps): ReactNode {
         identity={props.identity}
         keymap={stores.keymap}
         layout={layout}
+        onLogOut={handleLogOut}
         route={props.route}
         sectionEditing={stores.sectionEditing}
         unread={stores.unread}

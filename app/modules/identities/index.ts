@@ -167,12 +167,13 @@ export interface DeactivateIdentityResponse {
 
 /**
  * The body of `POST /v1/identities`. Any human may create an agent it owns; only an admin may create a human, or an
- * agent owned by another human (403 `admin_only`). An agent creates only agents for its own owner, with no token.
+ * agent owned by another human (403 `admin_only`). An agent creates only agents for its own owner, with no token. `admin` creates a human as an admin (400 on an agent).
  */
 export type CreateIdentityRequest = {
   /** A plain name, or `<owner>/<name>` for an agent whose owner is `<owner>` (400 `name_not_owned` otherwise). A human's name has no `/`. */
   readonly name: string;
   readonly kind: IdentityKind;
+  readonly admin?: boolean;
   /** An agent's owner, an existing human (400 `owner_not_human` otherwise); left out, the caller or its owner. */
   readonly owner?: string;
   /** Trimmed, then 1–80 characters (400 otherwise). An agent's is required (400 `display_name_required`). */

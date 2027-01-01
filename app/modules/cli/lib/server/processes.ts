@@ -10,6 +10,7 @@ interface FoundProcess {
 }
 
 const AFTER_NAME = /\)(?<fields>[^)]*)$/u;
+const PROCESS_OF = /^Tgid:\s*(?<process>\d+)$/mu;
 const FIELDS = 1;
 const STARTED_AT = 19;
 const ENDED = "Z";
@@ -38,6 +39,12 @@ function processAt(pid: string): Effect.Effect<Option.Option<FoundProcess>, neve
     );
     return Option.map(Option.flatMap(running, Arr.get(STARTED_AT)), (startedAt) => ({ cgroup, pid, startedAt }));
   });
+}
+
+function isThread(pid: string): Effect.Effect<boolean, never, Files> {
+  return Effect.map(textOf(pid, "status"), (status) =>
+    Option.exists(Option.flatMap(Str.match(PROCESS_OF)(status), Arr.get(FIELDS)), (process) => process !== pid),
+  );
 }
 
 function isStillThere({ pid, startedAt }: FoundProcess): Effect.Effect<boolean, never, Files> {
@@ -69,4 +76,4 @@ function treeOf(pid: string): Effect.Effect<readonly FoundProcess[], never, File
   );
 }
 
-export { type FoundProcess, isStillThere, processAt, treeOf };
+export { type FoundProcess, isStillThere, isThread, processAt, treeOf };
