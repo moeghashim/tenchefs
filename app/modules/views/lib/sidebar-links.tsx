@@ -1,8 +1,7 @@
 import type { ChannelCreation, SectionEditing } from "../../board/index.ts";
-import type { Keymap } from "../../keymap/index.ts";
+import type { ComponentProps, ReactNode } from "react";
 import type { Looking } from "./use-unread-levels.ts";
 import { NewChannel } from "./new-channel.tsx";
-import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
 import { SectionDialogs } from "./section-dialogs.tsx";
 import { SidebarChannelRows } from "./sidebar-channel-rows.tsx";
@@ -14,7 +13,7 @@ const MEMBERS: ReadonlySet<Route["name"]> = new Set(["people", "agents", "profil
 
 interface SidebarLinksProps {
   readonly creation: ChannelCreation;
-  readonly keymap: Keymap;
+  readonly keymap: ComponentProps<typeof NewChannel>["keymap"];
   readonly route: Route;
   readonly sectionEditing: SectionEditing;
   readonly unread: Looking["unread"];

@@ -5,6 +5,7 @@ import type { Composer } from "./thread-draft.ts";
 import type { Draft } from "../../composer/index.ts";
 import type { Selection } from "../../unread/index.ts";
 import type { ThreadMessagesState } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 import { threadDraft } from "./thread-draft.ts";
 
 interface ChannelReplyOf {
@@ -41,7 +42,7 @@ export function useChannelReply({ channel, composer, me, newest, replied, select
   );
   return {
     draft,
-    field: `Reply to @${post.author.name}`,
+    field: textOf("channelReply.replyTo", { name: post.author.name }),
     onReply,
     post,
     replied,

@@ -3,13 +3,13 @@ import type { Keymap } from "../../keymap/index.ts";
 import type { Section } from "../../sdk/index.ts";
 import type { SectionEditing } from "../../board/index.ts";
 import { movedPosition } from "./section-keys.ts";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
 import { useSections } from "./use-sections.ts";
 
-const TEXT = { delete: "Delete", rename: "Rename" } as const;
 const MOVES = {
-  down: { icon: "move-down", label: "Move down" },
-  up: { icon: "move-up", label: "Move up" },
+  down: { icon: "move-down", label: "sectionMenu.moveDown" },
+  up: { icon: "move-up", label: "sectionMenu.moveUp" },
 } as const;
 const MOVE_KEYS = { down: "moveSectionDown", up: "moveSectionUp" } as const;
 
@@ -26,10 +26,11 @@ interface MenuOf extends SectionMenuOf {
 function moveChoice({ keymap, section, sectionEditing, sections }: MenuOf, step: "down" | "up"): MenuChoice {
   const position = movedPosition({ section: section.id, sections, step });
   return {
-    ...MOVES[step],
     disabled: position === null,
     href: null,
+    icon: MOVES[step].icon,
     keys: keymap.shortcutOf(MOVE_KEYS[step]),
+    label: textOf(MOVES[step].label),
     onSelect: () => {
       if (position !== null) {
         sectionEditing.change(section.id, { position });
@@ -45,7 +46,7 @@ function choicesOf(menu: MenuOf): readonly MenuChoice[] {
       href: null,
       icon: "rename-section",
       keys: keymap.shortcutOf("renameSection"),
-      label: TEXT.rename,
+      label: textOf("sectionMenu.rename"),
       onSelect: () => {
         sectionEditing.openRename(section);
       },
@@ -57,7 +58,7 @@ function choicesOf(menu: MenuOf): readonly MenuChoice[] {
       href: null,
       icon: "delete-section",
       keys: keymap.shortcutOf("deleteSection"),
-      label: TEXT.delete,
+      label: textOf("sectionMenu.delete"),
       onSelect: () => {
         sectionEditing.openDelete(section);
       },
@@ -70,7 +71,7 @@ function useSectionMenu({ keymap, section, sectionEditing }: SectionMenuOf): Act
   return useMemo(
     () => ({
       choices: choicesOf({ keymap, section, sectionEditing, sections }),
-      label: `${section.name} actions`,
+      label: textOf("sectionMenu.actions", { name: section.name }),
     }),
     [keymap, section, sectionEditing, sections],
   );

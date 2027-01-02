@@ -2,12 +2,11 @@ import { Button } from "../../design-system/controls.tsx";
 import type { IdentityActions } from "../../composer/index.ts";
 import type { ListedAgentSession } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
 const NO_SESSIONS: readonly ListedAgentSession[] = [];
-
-const TEXT = { revoke: "Revoke session" } as const;
 
 interface RevokeButtonProps {
   readonly actions: IdentityActions;
@@ -22,7 +21,7 @@ export function RevokeButton(props: RevokeButtonProps): ReactNode {
   }
   return (
     <Button disabled={state.action.status === "sending"} onClick={handleRevoke}>
-      {TEXT.revoke}
+      {textOf("revokeButton.revoke")}
     </Button>
   );
 }

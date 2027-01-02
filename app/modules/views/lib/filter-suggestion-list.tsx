@@ -5,9 +5,8 @@ import type { Presences } from "../../board/index.ts";
 import type { ReactNode } from "react";
 import { Suggestions } from "../../design-system/controls.tsx";
 import { mentionOptionOf } from "./mention-option.ts";
+import { textOf } from "../../text/index.ts";
 import { usePresences } from "./use-presence.ts";
-
-const TEXT = { label: "Filter suggestions" } as const;
 
 interface FilterSuggestionListProps {
   readonly list: string;
@@ -50,7 +49,7 @@ export function FilterSuggestionList(props: FilterSuggestionListProps): ReactNod
   return (
     <Suggestions
       highlighted={props.highlighted}
-      label={TEXT.label}
+      label={textOf("filterSuggestionList.label")}
       list={props.list}
       onChoose={handleChoose}
       options={options}

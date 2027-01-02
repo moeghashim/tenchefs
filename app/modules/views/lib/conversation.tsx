@@ -1,4 +1,4 @@
-import { INBOX_HREF, actionsOf, detailOf, openLinkOf, shapeOf, titleOf } from "./conversation-parts.ts";
+import { INBOX_HREF, actionsOf, detailOf, openLinkOf, shapeOf, titleOf, wordsOf } from "./conversation-parts.ts";
 import { ConversationGone } from "./conversation-gone.tsx";
 import { ConversationMessages } from "./conversation-messages.tsx";
 import { ConversationPanel } from "../../design-system/layout.tsx";
@@ -11,15 +11,6 @@ import { useShownThread } from "./use-board.ts";
 import { useSyncExternalStore } from "react";
 import { useThreadReader } from "./use-thread-reader.ts";
 
-const TEXT = {
-  back: "Back to the inbox",
-  conversation: "Conversation",
-  messages: "The conversation's messages",
-  open: "Open thread",
-  reply: "Reply",
-} as const;
-const BACK_LINK = `aside[aria-label="${TEXT.conversation}"] a[aria-label="${TEXT.back}"]`;
-
 export function ConversationView(props: ConversationProps): ReactNode {
   const { channel, thread } = props.selected;
   const line = props.unread.newLine(channel, thread);
@@ -29,25 +20,25 @@ export function ConversationView(props: ConversationProps): ReactNode {
   const draft = threadDraft({ channel, composer: props.composer, me: props.me, messages, thread });
   const handleFiles = draft.attachments.attach;
   if (shapeOf(state) !== "shown") {
-    return <ConversationGone channel={channel} edge={props.edge} landing={BACK_LINK} state={state} />;
+    return <ConversationGone channel={channel} edge={props.edge} state={state} />;
   }
   return (
     <ConversationPanel
       actions={actionsOf({ keymap: props.keymap, reader })}
       backHref={INBOX_HREF}
-      backLabel={TEXT.back}
+      backLabel={wordsOf().back}
       detail={detailOf({ selected: props.selected, state })}
       edge={props.edge}
-      label={TEXT.conversation}
+      label={wordsOf().label}
       message={draft.replyTo}
       onFiles={handleFiles}
       title={titleOf({ selected: props.selected, state })}
-      open={openLinkOf({ keymap: props.keymap, label: TEXT.open, to: { channel, name: "thread", thread } })}
+      open={openLinkOf({ keymap: props.keymap, label: wordsOf().open, to: { channel, name: "thread", thread } })}
     >
       <ReadNote reader={reader} />
       <ConversationMessages
         closing={closing}
-        label={TEXT.messages}
+        label={wordsOf().messages}
         linked={props.selected.message ?? null}
         me={props.me}
         menu={props.unread.menu}
@@ -58,7 +49,7 @@ export function ConversationView(props: ConversationProps): ReactNode {
       />
       <ReplyFooter
         draft={draft}
-        field={TEXT.reply}
+        field={wordsOf().reply}
         focused={false}
         keymap={props.keymap}
         channel={channel}

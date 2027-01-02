@@ -1,17 +1,10 @@
+import { labelled, textOf } from "../../text/index.ts";
 import { ConfirmDialog } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import type { SectionEditing } from "../../board/index.ts";
 import type { SectionSending } from "./section-sending.ts";
 import { sendingError } from "./section-sending.ts";
 import { useCallback } from "react";
-
-const NEW_SECTION = 'nav[aria-label="Sidebar"] button[aria-label="New Section"]';
-
-const TEXT = {
-  body: "Its channels go back in the plain Channels list. No channel is deleted.",
-  confirm: "Delete",
-  failed: "Couldn't delete the Section",
-} as const;
 
 interface SectionDeleteConfirmProps {
   readonly editing: SectionEditing;
@@ -27,16 +20,16 @@ export function SectionDeleteConfirm(props: SectionDeleteConfirmProps): ReactNod
   }, [editing]);
   return (
     <ConfirmDialog
-      body={TEXT.body}
-      confirm={TEXT.confirm}
+      body={textOf("sectionDeleteConfirm.body")}
+      confirm={textOf("sectionDeleteConfirm.confirm")}
       destructive
-      error={sendingError({ failed: TEXT.failed, sending })}
+      error={sendingError({ failed: "sectionDeleteConfirm.failed", sending })}
       onCancel={handleCancel}
       onConfirm={handleConfirm}
       open
       pending={sending.status === "sending"}
-      returnTo={NEW_SECTION}
-      title={`Delete the Section ${props.name}?`}
+      returnTo={`nav${labelled("regions.sidebar")} button${labelled("newSectionButton.create")}`}
+      title={textOf("sectionDeleteConfirm.deleteTheSection", { name: props.name })}
     />
   );
 }

@@ -1,8 +1,7 @@
 import { Cancel } from "@radix-ui/react-alert-dialog";
 import type { ConfirmButtonsParts } from "./confirm-parts.ts";
 import type { ReactNode } from "react";
-
-const TEXT = { cancel: "Cancel", pending: "Working…" } as const;
+import { textOf } from "../../text/index.ts";
 
 const CONFIRM =
   "rounded-md border px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50";
@@ -31,7 +30,7 @@ export function ConfirmButtons(parts: ConfirmButtonsParts): ReactNode {
           disabled={parts.pending}
           type="button"
         >
-          {TEXT.cancel}
+          {textOf("confirmButtons.cancel")}
         </button>
       </Cancel>
       <button
@@ -42,7 +41,7 @@ export function ConfirmButtons(parts: ConfirmButtonsParts): ReactNode {
         onClick={handleConfirm}
         type="button"
       >
-        {parts.pending && TEXT.pending}
+        {parts.pending && textOf("confirmButtons.pending")}
         {!parts.pending && parts.confirm}
       </button>
     </div>

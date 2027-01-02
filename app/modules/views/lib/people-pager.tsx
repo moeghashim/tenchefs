@@ -2,9 +2,9 @@ import { Button } from "../../design-system/controls.tsx";
 import { Muted } from "../../design-system/content.tsx";
 import type { PeoplePage } from "./people-filters.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
 
-const TEXT = { next: "Next", previous: "Previous" } as const;
 const STEP = 1;
 const FIRST_PAGE = 1;
 
@@ -24,11 +24,11 @@ export function PeoplePager(props: PeoplePagerProps): ReactNode {
   return (
     <>
       <Button onClick={handlePrevious} tone="quiet" unavailable={shown.page === FIRST_PAGE}>
-        {TEXT.previous}
+        {textOf("peoplePager.previous")}
       </Button>
       <Muted>{shown.range}</Muted>
       <Button onClick={handleNext} tone="quiet" unavailable={shown.page === shown.pages}>
-        {TEXT.next}
+        {textOf("peoplePager.next")}
       </Button>
     </>
   );

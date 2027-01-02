@@ -4,6 +4,7 @@ import type { ChannelName } from "../../sdk/index.ts";
 import { ConversationMissing } from "./conversation-missing.tsx";
 import type { ConversationProps } from "./conversation-parts.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useChannelPosts } from "./use-channel-posts.ts";
 import { useChannelReader } from "./use-channel-reader.ts";
 
@@ -36,7 +37,7 @@ export function ChannelConversation(props: ChannelConversationProps): ReactNode 
       menu={props.unread.menu}
       open={openLinkOf({
         keymap: props.keymap,
-        label: `Open in #${channel}`,
+        label: textOf("channelConversation.openIn", { channel }),
         to: { channel, name: "channel" },
       })}
       posts={posts}

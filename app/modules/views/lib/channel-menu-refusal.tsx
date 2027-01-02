@@ -2,6 +2,7 @@ import { Alert } from "../../design-system/content.tsx";
 import type { ChannelActions } from "./use-channel-menu.ts";
 import type { ReactNode } from "react";
 import type { SubscriptionsState } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useSubscriptions } from "./use-board.ts";
 import { useSyncExternalStore } from "react";
 
@@ -14,7 +15,11 @@ function subscriptionRefusal(state: SubscriptionsState): string | null {
     return null;
   }
   const { change } = state;
-  return `Couldn't change the subscription to #${change.channel} (${change.code}): ${change.message}`;
+  return textOf("channelMenuRefusal.couldntChangeTheSubscriptionTo", {
+    channel: change.channel,
+    code: change.code,
+    message: change.message,
+  });
 }
 
 export function ChannelMenuRefusal(props: ChannelMenuRefusalProps): ReactNode {
@@ -25,7 +30,13 @@ export function ChannelMenuRefusal(props: ChannelMenuRefusalProps): ReactNode {
   return (
     <>
       {marked !== null && (
-        <Alert>{`Couldn't mark #${marked.channel} as read (${marked.code}): ${marked.message}`}</Alert>
+        <Alert>
+          {textOf("channelMenuRefusal.couldntMarkAsRead", {
+            channel: marked.channel,
+            code: marked.code,
+            message: marked.message,
+          })}
+        </Alert>
       )}
       {refusal !== null && <Alert>{refusal}</Alert>}
     </>

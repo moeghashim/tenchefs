@@ -1,5 +1,9 @@
 import { agentSessionResponseSchemas, joinCodeResponseSchemas } from "../../app/modules/agent-sessions/server.ts";
-import { assetStoreResponseSchemas, channelResponseSchemas } from "../../app/modules/asset-store/server.ts";
+import {
+  assetStoreResponseSchemas,
+  channelResponseSchemas,
+  languageResponseSchemas,
+} from "../../app/modules/asset-store/server.ts";
 import { identityResponseSchemas, loginResponseSchemas } from "../../app/modules/identities/server.ts";
 import { inboxResponseSchemas, inboxSummaryResponseSchemas } from "../../app/modules/inbox/server.ts";
 import {
@@ -24,6 +28,7 @@ const responseSchemas = {
   identities: identityResponseSchemas,
   inbox: inboxResponseSchemas,
   "inbox/client.ts": inboxSummaryResponseSchemas,
+  language: languageResponseSchemas,
   logins: loginResponseSchemas,
   messages: messageResponseSchemas,
   "messages/client.ts": messageClientResponseSchemas,

@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
-
-const TEXT = "Message deleted";
+import { textOf } from "../../text/index.ts";
 
 export function DeletedMessage(): ReactNode {
   return (
     <p className="px-5 py-1.5 text-sm text-muted-foreground italic" data-deleted-message>
-      {TEXT}
+      {textOf("deletedMessage.text")}
     </p>
   );
 }

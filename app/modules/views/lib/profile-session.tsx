@@ -5,12 +5,11 @@ import { ProfileSection } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import { RevokeButton } from "./revoke-button.tsx";
 import { SessionLine } from "./session-line.tsx";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
 const NO_SESSIONS: readonly ListedAgentSession[] = [];
-
-const TEXT = { section: "Session" } as const;
 
 interface ProfileSessionProps {
   readonly actions: IdentityActions;
@@ -22,7 +21,7 @@ export function ProfileSession(props: ProfileSessionProps): ReactNode {
   const state = useSyncExternalStore(actions.subscribe, actions.snapshot);
   const live = (state.sessions ?? NO_SESSIONS).length > NONE;
   return (
-    <ProfileSection label={TEXT.section}>
+    <ProfileSection label={textOf("profileSession.section")}>
       <SessionLine actions={actions} />
       {props.active && live && (
         <ButtonRow>

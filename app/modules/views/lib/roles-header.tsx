@@ -3,10 +3,8 @@ import { CreateRoleButton } from "./create-role-button.tsx";
 import { MembersHeader } from "./members-header.tsx";
 import type { ReactNode } from "react";
 import type { RoleDialogs } from "../../board/index.ts";
-import { counted } from "./counted.ts";
+import { countedText } from "../../text/index.ts";
 import { useIsAdmin } from "./use-is-admin.ts";
-
-const TEXT = { role: "role", roles: "roles" } as const;
 
 interface RolesHeaderProps {
   readonly count: number;
@@ -19,7 +17,7 @@ export function RolesHeader(props: RolesHeaderProps): ReactNode {
   return (
     <MembersHeader
       creation={props.creation}
-      description={counted({ count: props.count, many: TEXT.roles, one: TEXT.role })}
+      description={countedText({ count: props.count, key: "rolesHeader.roles" })}
       tab="roles"
     >
       {admin && <CreateRoleButton dialogs={props.dialogs} />}

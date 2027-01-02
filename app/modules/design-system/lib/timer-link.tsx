@@ -3,6 +3,7 @@ import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
 import { TimerIcon } from "./timer-icon.tsx";
 import type { TimerLinkParts } from "./timer-link-parts.ts";
+import { numberText } from "../../text/index.ts";
 import { useContext } from "react";
 
 const NONE = 0;
@@ -18,7 +19,7 @@ export function TimerLink(parts: TimerLinkParts): ReactNode {
       title={parts.label}
     >
       <TimerIcon />
-      {parts.count > NONE && <span className="pr-0.5 text-xs leading-4 tabular-nums">{parts.count}</span>}
+      {parts.count > NONE && <span className="pr-0.5 text-xs leading-4 tabular-nums">{numberText(parts.count)}</span>}
     </a>
   );
 }

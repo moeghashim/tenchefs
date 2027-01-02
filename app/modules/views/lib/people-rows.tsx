@@ -5,12 +5,11 @@ import type { Keymap } from "../../keymap/index.ts";
 import { PeopleList } from "./people-list.tsx";
 import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
 import { usePeopleKeys } from "./use-people-keys.ts";
 
 const NONE = 0;
-
-const TEXT = { area: "Members", none: "Nobody matches." } as const;
 
 interface PeopleRowsProps {
   readonly keymap: Keymap;
@@ -34,10 +33,10 @@ export function PeopleRows(props: PeopleRowsProps): ReactNode {
     );
   }
   return (
-    <ListArea label={TEXT.area}>
+    <ListArea label={textOf("peopleRows.area")}>
       {shown.length === NONE && (
         <CardBody>
-          <Muted>{TEXT.none}</Muted>
+          <Muted>{textOf("peopleRows.none")}</Muted>
         </CardBody>
       )}
       <PeopleList me={me} open={open} route={props.route} shown={shown} tabbable={tabbable} />

@@ -1,7 +1,6 @@
 import type { MemberRemoval } from "./members-parts.ts";
 import type { ReactNode } from "react";
-
-const TEXT = { remove: "Remove" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface MemberRemoveParts {
   readonly removal: MemberRemoval;
@@ -16,7 +15,7 @@ export function MemberRemove(parts: MemberRemoveParts): ReactNode {
       onClick={handleClick}
       type="button"
     >
-      {TEXT.remove}
+      {textOf("memberRemove.remove")}
     </button>
   );
 }

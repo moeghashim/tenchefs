@@ -3,6 +3,7 @@ import { Effect, pipe } from "effect";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -57,7 +58,7 @@ it.effect("cookout thread list prints the open threads involving the caller, and
 
     expect(results).toMatchObject([
       { exitCode: 0, stdoutJson: { cursor: null, hasMore: false, threads: [{ message: { id: mine } }] } },
-      { exitCode: 0, stdoutJson: all },
+      { exitCode: 0, stdoutJson: asPrinted(all) },
     ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
@@ -73,8 +74,8 @@ it.effect("cookout thread list pages with --limit and --cursor", () =>
     ]);
 
     expect(results).toMatchObject([
-      { exitCode: 0, stdoutJson: first },
-      { exitCode: 0, stdoutJson: rest },
+      { exitCode: 0, stdoutJson: asPrinted(first) },
+      { exitCode: 0, stdoutJson: asPrinted(rest) },
     ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );

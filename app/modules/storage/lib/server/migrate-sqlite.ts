@@ -3,11 +3,13 @@ import type { FileSystem, Scope } from "effect";
 import type { SqliteDatabase } from "./adapters/sqlite.ts";
 import { StorageUnavailable } from "./errors.ts";
 import { createOwnerOnly } from "./owner-only-file.ts";
-import { migrations } from "./migrations.ts";
+import { everyMigration } from "./migration-list.ts";
+import { foldedWords } from "../../../search/index.ts";
 import { openSqlite } from "./adapters/sqlite.ts";
 
 const NO_VERSION = 0;
 const NEXT = 1;
+const FUNCTIONS = { folded_words: foldedWords } as const;
 
 const UserVersionRow = Schema.Struct({ user_version: Schema.Int.check(Schema.isGreaterThanOrEqualTo(NO_VERSION)) });
 
@@ -17,9 +19,9 @@ function decodeUserVersion(row: unknown): Effect.Effect<typeof UserVersionRow.Ty
   );
 }
 
-function tooNew(current: number): StorageUnavailable {
+function tooNew({ current, latest }: { readonly current: number; readonly latest: number }): StorageUnavailable {
   return StorageUnavailable.make({
-    message: `The database is at schema version ${String(current)}, newer than this cookout (${String(migrations.length)}). Upgrade cookout.`,
+    message: `The database is at schema version ${String(current)}, newer than this cookout (${String(latest)}). Upgrade cookout.`,
   });
 }
 
@@ -35,8 +37,9 @@ function applied(db: SqliteDatabase, { sql, version }: Step): Effect.Effect<void
 function migrate(db: SqliteDatabase): Effect.Effect<void, StorageUnavailable> {
   return Effect.gen(function* migrateSqlite() {
     const { user_version: current } = yield* Effect.flatMap(db.get("PRAGMA user_version"), decodeUserVersion);
+    const { sqlite: migrations } = yield* everyMigration;
     if (current > migrations.length) {
-      return yield* tooNew(current);
+      return yield* tooNew({ current, latest: migrations.length });
     }
     const pending = migrations.slice(current);
     return yield* Effect.forEach(pending, (sql, index) => applied(db, { sql, version: current + index + NEXT }), {
@@ -49,5 +52,5 @@ function migrate(db: SqliteDatabase): Effect.Effect<void, StorageUnavailable> {
 export function openMigrated(
   path: string,
 ): Effect.Effect<SqliteDatabase, StorageUnavailable, FileSystem.FileSystem | Scope.Scope> {
-  return Effect.andThen(createOwnerOnly(path), Effect.tap(openSqlite(path), migrate));
+  return Effect.andThen(createOwnerOnly(path), Effect.tap(openSqlite({ functions: FUNCTIONS, path }), migrate));
 }

@@ -2,20 +2,14 @@ import type { ActionMenuParts, MenuChoice } from "../../design-system/messages.t
 import type { BoardCalls, SectionEditing, SubscriptionsState } from "../../board/index.ts";
 import type { Unread, UnreadCounts } from "../../unread/index.ts";
 import { useBoardStore, useSubscriptions } from "./use-board.ts";
-import type { ChannelName } from "../../sdk/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
 import { hasUnread } from "./unread-counts.ts";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
 import { usePlacing } from "./use-sections.ts";
 
-const TEXT = {
-  markRead: "Mark all as read",
-  moveToSection: "Move to a Section",
-  schedules: "Scheduled messages",
-  subscribe: "Subscribe",
-  unsubscribe: "Unsubscribe",
-} as const;
+type ChannelName = Extract<SubscriptionsState, { readonly status: "loaded" }>["channels"][number];
 
 interface ChannelActions {
   readonly sectionEditing: SectionEditing;
@@ -37,9 +31,9 @@ interface SubscriptionOf {
 
 function wordsOf(subscribed: boolean): Pick<MenuChoice, "icon" | "label"> {
   if (subscribed) {
-    return { icon: "unsubscribe", label: TEXT.unsubscribe };
+    return { icon: "unsubscribe", label: textOf("channelMenu.unsubscribe") };
   }
-  return { icon: "subscribe", label: TEXT.subscribe };
+  return { icon: "subscribe", label: textOf("channelMenu.subscribe") };
 }
 
 function subscriptionChoices({ channel, keymap, setSubscribed, state }: SubscriptionOf): readonly MenuChoice[] {
@@ -72,7 +66,7 @@ function useChannelMenu({ channel, counts, keymap, sectionEditing, unread }: Cha
           href: null,
           icon: "mark-read",
           keys: keymap.shortcutOf("markChannelRead"),
-          label: TEXT.markRead,
+          label: textOf("channelMenu.markRead"),
           onSelect: markRead,
         },
         ...subscriptionChoices({ channel, keymap, setSubscribed, state }),
@@ -80,7 +74,7 @@ function useChannelMenu({ channel, counts, keymap, sectionEditing, unread }: Cha
           href: hrefOf({ channel, name: "schedules", selected: null }),
           icon: "schedule",
           keys: keymap.shortcutOf("openSchedules"),
-          label: TEXT.schedules,
+          label: textOf("channelMenu.schedules"),
           onSelect: null,
         },
         {
@@ -88,13 +82,13 @@ function useChannelMenu({ channel, counts, keymap, sectionEditing, unread }: Cha
           href: null,
           icon: "move-to-section",
           keys: keymap.shortcutOf("moveToSection"),
-          label: TEXT.moveToSection,
+          label: textOf("channelMenu.moveToSection"),
           onSelect: () => {
             sectionEditing.openPlace(channel, section);
           },
         },
       ],
-      label: `#${channel} actions`,
+      label: textOf("channelMenu.actions", { channel }),
     };
   }, [channel, keymap, movable, section, sectionEditing, setSubscribed, state, unread, unseen]);
 }

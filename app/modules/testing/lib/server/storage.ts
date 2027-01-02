@@ -3,15 +3,18 @@ import type { QueryPlan, ScheduledRun } from "../../../storage/server.ts";
 import {
   Storage,
   StorageUnavailable,
+  everyMigration,
   memoryAssetStore,
   memoryStorage,
+  migrateShippedPostgres,
   postgresQueryPlans,
   postgresStorage,
   sqliteQueryPlans,
   sqliteStorage,
 } from "../../../storage/server.ts";
 import { fixtureOwnerName, identityFixture } from "./identities.ts";
-import { freshPostgresDatabase } from "./postgres.ts";
+import { freshPostgresDatabase, onPostgresDatabase } from "./postgres.ts";
+import type { DatabaseStatements } from "./postgres.ts";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { testSecretsCipher } from "./secrets-key.ts";
 import { tokenHash } from "../../../identities/index.ts";
@@ -26,6 +29,35 @@ interface OpenStore {
   readonly close: Effect.Effect<void>;
   readonly storage: Storage["Service"];
 }
+
+const SET_ASIDE = ["ALTER SCHEMA public RENAME TO set_aside", "CREATE SCHEMA public"];
+const COPY_BACK = `DO $$
+DECLARE
+  copied record;
+  numbered record;
+BEGIN
+  PERFORM set_config('session_replication_role', 'replica', true);
+  FOR copied IN
+    SELECT was.table_name AS name, string_agg(quote_ident(was.column_name), ', ') AS columns
+    FROM information_schema.columns was
+    JOIN information_schema.columns now USING (table_name, column_name)
+    WHERE was.table_schema = 'set_aside' AND now.table_schema = 'public'
+      AND now.is_generated = 'NEVER' AND was.table_name <> 'schema_version'
+    GROUP BY was.table_name
+  LOOP
+    EXECUTE format('DELETE FROM public.%I', copied.name);
+    EXECUTE format('INSERT INTO public.%1$I (%2$s) OVERRIDING SYSTEM VALUE SELECT %2$s FROM set_aside.%1$I',
+      copied.name, copied.columns);
+  END LOOP;
+  FOR numbered IN
+    SELECT table_name AS name, column_name AS id FROM information_schema.columns
+    WHERE table_schema = 'public' AND is_identity = 'YES'
+  LOOP
+    EXECUTE format('SELECT setval(pg_get_serial_sequence(%L, %L), max(%I)) FROM public.%I',
+      'public.' || quote_ident(numbered.name), numbered.id, numbered.id, numbered.name);
+  END LOOP;
+END $$`;
+const DROP_SET_ASIDE = "DROP SCHEMA set_aside CASCADE";
 
 const MEMORY_FOLDER = "/dev/shm";
 
@@ -144,6 +176,19 @@ function freshPostgresQueryPlans<Failure>(
   );
 }
 
+function downgradePostgres({ statements, url }: DatabaseStatements): Effect.Effect<void, StorageUnavailable> {
+  return Effect.gen(function* downgrade() {
+    yield* onPostgresDatabase({ statements: SET_ASIDE, url });
+    yield* migrateShippedPostgres(url);
+    yield* onPostgresDatabase({ statements: [COPY_BACK, DROP_SET_ASIDE, ...statements], url });
+  });
+}
+
+const newestSchemaVersions = Effect.map(everyMigration, ({ postgres, sqlite }) => ({
+  postgres: postgres.length,
+  sqlite: sqlite.length,
+}));
+
 function openStore<Failure, Needs>(
   layer: Layer.Layer<Storage, Failure, Needs>,
 ): Effect.Effect<OpenStore, Failure, Needs> {
@@ -158,11 +203,13 @@ const memoryAssets = memoryAssetStore;
 
 export {
   deactivatedMidRunStorage,
+  downgradePostgres,
   editedMidRunStorage,
   freshDatabasePath,
   freshPostgresQueryPlans,
   freshSqliteQueryPlans,
   memoryAssets,
+  newestSchemaVersions,
   openStore,
   pausedMidRunStorage,
   storageLayers,

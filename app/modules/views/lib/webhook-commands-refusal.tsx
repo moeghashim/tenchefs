@@ -1,5 +1,6 @@
 import { Alert } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useWebhookCommands } from "./use-board.ts";
 
 export function WebhookCommandsRefusal(): ReactNode {
@@ -7,5 +8,9 @@ export function WebhookCommandsRefusal(): ReactNode {
   if (listed.status !== "failed") {
     return null;
   }
-  return <Alert>{`Couldn't list the webhook commands (${listed.code}): ${listed.message}`}</Alert>;
+  return (
+    <Alert>
+      {textOf("webhookCommandsRefusal.couldntListTheWebhookCommands", { code: listed.code, message: listed.message })}
+    </Alert>
+  );
 }

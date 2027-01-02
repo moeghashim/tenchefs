@@ -1,13 +1,14 @@
 import type { Section, SectionId } from "../../sdk/index.ts";
 import type { Act } from "../../keymap/index.ts";
 import type { SectionEditing } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const STEPS = { down: 1, up: -1 } as const;
 const FIRST = 0;
 
-const TEXT = {
-  atEnd: { down: (name: string) => `${name} is already last`, up: (name: string) => `${name} is already first` },
-  moved: { down: (name: string) => `${name} moved down`, up: (name: string) => `${name} moved up` },
+const SAID = {
+  atEnd: { down: "sectionKeys.alreadyLast", up: "sectionKeys.alreadyFirst" },
+  moved: { down: "sectionKeys.movedDown", up: "sectionKeys.movedUp" },
 } as const;
 
 type SectionStep = keyof typeof STEPS;
@@ -50,11 +51,11 @@ function moveSection(keys: SectionKeys, step: SectionStep): Act {
   return onSection(keys, ({ id, name }) => {
     const position = movedPosition({ section: id, sections: keys.sections, step });
     if (position === null) {
-      keys.announce(TEXT.atEnd[step](name));
+      keys.announce(textOf(SAID.atEnd[step], { name }));
       return;
     }
     keys.sectionEditing.change(id, { position });
-    keys.announce(TEXT.moved[step](name));
+    keys.announce(textOf(SAID.moved[step], { name }));
   });
 }
 

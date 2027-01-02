@@ -5,7 +5,7 @@
  * versions, `whatsNewLink` names where a version's changes are read, and `updateCommand` the command that installs it
  * (mattpocock/cookout#1263, ADR 0202).
  */
-import type { ReleaseTrack, UpdateFailure } from "../presence/index.ts";
+import type { ReleaseTrack } from "../presence/index.ts";
 
 const REPOSITORY = "https://github.com/mattpocock/cookout";
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.\-]+)?$/v;
@@ -73,10 +73,6 @@ export const releaseTracks = ["latest", "next"] as const satisfies readonly Rele
 /** The npm package every Release track publishes. */
 export const releasePackage = "@ai-hero/cookout";
 
-/** Why an admin on Postgres takes their own backup before updating (Q132, board msg 14179). */
-export const postgresBackupWarning =
-  "This board keeps its data in Postgres, which it can't back up: take your own backup of the database first.";
-
 /**
  * Whether `candidate` is a newer version than `current`: the higher `major.minor.patch`, and for the same one, a
  * release above its snapshots and a later snapshot above an earlier one, as their prereleases start with their time.
@@ -124,27 +120,6 @@ export function whatsNewLink({ running, track, version }: WhatsNew): string {
  */
 export function updateCommand(version: string): string {
   return `npm i -g ${releasePackage}@${version}`;
-}
-
-/**
- * A failed update's line, as the Inbox shows it (mattpocock/cookout#1264): rolled back, "cookout 0.24.0 didn't come
- * up, so the board went back to 0.23.5 and its data from before the update"; or kept after a migration on Postgres,
- * "cookout 0.24.0 didn't come up after changing the database, so the board stays on it: restore the database from
- * your own backup".
- * @param failed - The version that failed, the version that runs, and how it failed.
- * @param failed.failed - How it failed.
- * @param failed.running - The version that runs.
- * @param failed.version - The version that failed.
- * @returns The line.
- */
-export function updateFailedText({ failed, running, version }: Available & { readonly failed: UpdateFailure }): string {
-  if (failed === "migrated") {
-    return (
-      `cookout ${version} didn't come up after changing the database, so the board stays on it: restore the ` +
-      "database from your own backup"
-    );
-  }
-  return `cookout ${version} didn't come up, so the board went back to ${running} and its data from before the update`;
 }
 
 /**

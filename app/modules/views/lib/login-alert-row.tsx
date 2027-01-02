@@ -20,7 +20,7 @@ export function LoginAlertRow(props: LoginAlertRowProps): ReactNode {
   return (
     <ItemRow>
       <span className="text-sm">{loginTextOf(alert)}</span>
-      <Muted>{`${raised}${sessionTextOf(alert)}`}</Muted>
+      <Muted>{sessionTextOf({ alert, raised })}</Muted>
       <ButtonRow>
         {live !== null && onRevoke !== null && <RevokeSessionButton onRevoke={onRevoke} session={live} />}
         {props.children}

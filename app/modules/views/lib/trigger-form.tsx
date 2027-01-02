@@ -14,16 +14,8 @@ import type { ReactNode } from "react";
 import { TriggerHeaderNames } from "./trigger-header-names.tsx";
 import { TriggerResultLine } from "./trigger-result-line.tsx";
 import { savedUrl } from "../../composer/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = {
-  clear: "Clear",
-  headers: "Extra headers (values write-only), one name: value per line. Saving replaces them all.",
-  help: "Each mention of the agent POSTs { text } here, with the token as a bearer. https only.",
-  save: "Save trigger URL",
-  token: "Token (write-only: never shown again)",
-  url: "Trigger URL",
-} as const;
 
 interface TriggerFormProps {
   readonly name: IdentityName;
@@ -43,30 +35,37 @@ export function TriggerForm(props: TriggerFormProps): ReactNode {
   const handleClear = settings.clear;
   const saving = state.save.status === "saving";
   return (
-    <Form field="token" flush label={`${TEXT.url} for @${props.name}`} onSubmit={handleSave}>
+    <Form field="token" flush label={textOf("triggerForm.urlOf", { name: props.name })} onSubmit={handleSave}>
       <InputField
         error={null}
-        help={TEXT.help}
+        help={textOf("triggerForm.help")}
         kind="text"
-        label={TEXT.url}
+        label={textOf("triggerForm.url")}
         onEdit={handleEditUrl}
         required
         value={state.url ?? savedUrl(state.loaded)}
       />
-      <TextField label={TEXT.token} name="token" />
-      <LinesArea label={TEXT.headers} name="headers" onEdit={handleEditHeaders} value={state.headers} />
+      <TextField label={textOf("triggerForm.token")} name="token" />
+      <LinesArea
+        label={textOf("triggerForm.headers")}
+        name="headers"
+        onEdit={handleEditHeaders}
+        value={state.headers}
+      />
       <TriggerHeaderNames loaded={state.loaded} />
       <ButtonRow>
-        <SubmitButton disabled={saving}>{TEXT.save}</SubmitButton>
+        <SubmitButton disabled={saving}>{textOf("triggerForm.save")}</SubmitButton>
         {hasTrigger(state) && (
           <QuietButton disabled={saving} onClick={handleClear}>
-            {TEXT.clear}
+            {textOf("triggerForm.clear")}
           </QuietButton>
         )}
       </ButtonRow>
       <TriggerResultLine loaded={state.loaded} />
       {state.save.status === "failed" && (
-        <Alert>{`Couldn't save the trigger URL (${state.save.code}): ${state.save.message}`}</Alert>
+        <Alert>
+          {textOf("triggerForm.couldntSaveTheTriggerUrl", { code: state.save.code, message: state.save.message })}
+        </Alert>
       )}
     </Form>
   );

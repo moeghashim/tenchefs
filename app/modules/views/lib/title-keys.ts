@@ -1,14 +1,12 @@
 import type { Act, Action } from "../../keymap/index.ts";
 import type { MessageKeysOf } from "./message-keys.ts";
-import { THREAD_PANEL } from "./thread-panel.ts";
 import { chooseOn } from "./message-keys.ts";
-
-const PANEL_TITLE = `aside[aria-label="${THREAD_PANEL.thread}"] > header h2`;
+import { labelled } from "../../text/index.ts";
 
 type ThreadTitleAction = "copyMessageLink" | "markUnread" | "toggleThreadClosed";
 
 function panelTitle(target: EventTarget | null): Element | null {
-  if (!(target instanceof HTMLElement) || !target.matches(PANEL_TITLE)) {
+  if (!(target instanceof HTMLElement) || !target.matches(`aside${labelled("regions.thread")} > header h2`)) {
     return null;
   }
   return target;

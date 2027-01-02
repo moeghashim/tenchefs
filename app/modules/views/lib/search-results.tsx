@@ -3,8 +3,8 @@ import type { BoxOption } from "./search-options.ts";
 import type { ReactNode } from "react";
 import { SearchResultRows } from "./search-result-rows.tsx";
 import { SearchSortChoice } from "./search-sort-choice.tsx";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = { none: "No messages match.", searching: "Searching…" } as const;
 const NONE = 0;
 
 interface SearchResultsProps {
@@ -18,13 +18,13 @@ interface SearchResultsProps {
 function noteOf(state: SearchState): string | null {
   const { found } = state;
   if (found.status === "searching") {
-    return TEXT.searching;
+    return textOf("searchResults.searching");
   }
   if (found.status === "refused") {
     return found.message;
   }
   if (found.status === "found" && found.ids.length === NONE) {
-    return TEXT.none;
+    return textOf("searchResults.none");
   }
   return null;
 }

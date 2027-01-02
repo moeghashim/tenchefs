@@ -3,8 +3,7 @@ import type { Composer } from "../../composer/index.ts";
 import { DisplayNameField } from "./display-name-field.tsx";
 import type { ReactNode } from "react";
 import { namesEditableBy } from "./profile-rights.ts";
-
-const TEXT = { displayName: "Display name" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface ProfileDisplayNameProps {
   readonly composer: Composer;
@@ -20,8 +19,8 @@ export function ProfileDisplayName(props: ProfileDisplayNameProps): ReactNode {
   return (
     <DisplayNameField
       draft={props.composer.displayName(identity.name)}
-      field={TEXT.displayName}
-      label={TEXT.displayName}
+      field={textOf("profileDisplayName.displayName")}
+      label={textOf("profileDisplayName.displayName")}
       saved={identity.displayName ?? null}
     />
   );

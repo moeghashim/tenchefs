@@ -2,6 +2,7 @@ import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { CliResult, CommandLineNeeds } from "../../../testing/server.ts";
 import {
   TestCookout,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -23,8 +24,8 @@ const JOIN = ["join", "--as", "agent"];
 const WHOAMI = ["whoami"];
 const succeeded = { exitCode: 0, stderr: "" };
 const issued = {
-  expiresAt: "2026-01-08T00:00:00.000Z",
-  issuedAt: "2026-01-01T00:00:00.000Z",
+  expiresAt: asPrinted("2026-01-08T00:00:00.000Z"),
+  issuedAt: asPrinted("2026-01-01T00:00:00.000Z"),
 };
 const asAgent = { ...succeeded, stdoutJson: { identity: { name: "agent" }, source: "agent session token" } };
 const notJoined = {
@@ -202,7 +203,7 @@ it.effect("a session's agent session token revoked by another session's join --f
       notJoined,
       { ...succeeded, stdoutJson: { revoked: true } },
       failedWith("agent_session_required"),
-      { ...succeeded, stdoutJson: { expiresAt: "2026-01-31T00:00:00.000Z" } },
+      { ...succeeded, stdoutJson: { expiresAt: asPrinted("2026-01-31T00:00:00.000Z") } },
     ]);
     expect(
       Arr.join(

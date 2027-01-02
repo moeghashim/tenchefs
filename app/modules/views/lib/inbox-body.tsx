@@ -6,10 +6,9 @@ import { InboxAlerts } from "./inbox-alerts.tsx";
 import { InboxSections } from "./inbox-sections.tsx";
 import type { UnreadState } from "../../unread/index.ts";
 import { besideCountOf } from "./beside-count.ts";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
-
-const TEXT = { empty: "You're all caught up." } as const;
 
 type SectionsProps = ComponentProps<typeof InboxSections>;
 
@@ -36,11 +35,13 @@ export function InboxBody(props: InboxBodyProps): ReactNode {
     );
   }
   if (unread.status === "failed") {
-    return <Alert>{`Couldn't load the inbox (${unread.code}): ${unread.message}`}</Alert>;
+    return <Alert>{textOf("inboxBody.couldntLoadTheInbox", { code: unread.code, message: unread.message })}</Alert>;
   }
   return (
     <>
-      {unread.items.length + besideCountOf(unread) === NONE && <FeedNote place="empty">{TEXT.empty}</FeedNote>}
+      {unread.items.length + besideCountOf(unread) === NONE && (
+        <FeedNote place="empty">{textOf("inboxBody.empty")}</FeedNote>
+      )}
       <InboxAlerts
         alerts={unread.alerts}
         onMarkRead={props.onMarkAlertRead}

@@ -5,9 +5,8 @@ import type { ReactNode } from "react";
 import { ScheduledMark } from "../../design-system/feed.tsx";
 import type { ScheduledMessageId } from "../../scheduled-messages/index.ts";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useDeletedSchedules } from "./use-board.ts";
-
-const TEXT = { deleted: "Schedule deleted", scheduled: "Scheduled" } as const;
 
 interface ScheduledMarkerLinkProps {
   readonly channel: ChannelName;
@@ -23,7 +22,7 @@ export function ScheduledMarkerLink(props: ScheduledMarkerLinkProps): ReactNode 
     land();
   }, [channel, id, land]);
   if (deleted) {
-    return <ScheduledMark label={TEXT.deleted} onOpen={null} />;
+    return <ScheduledMark label={textOf("scheduledMarkerLink.deleted")} onOpen={null} />;
   }
-  return <ScheduledMark label={TEXT.scheduled} onOpen={handleOpen} />;
+  return <ScheduledMark label={textOf("scheduledMarkerLink.scheduled")} onOpen={handleOpen} />;
 }

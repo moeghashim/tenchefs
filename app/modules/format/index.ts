@@ -18,8 +18,13 @@
  * is scheduled in (`Mon, 1 Dec 2026, 09:00`).
  * `recentDays()` is today, yesterday, a week ago and a month ago (the same day of the month before, or its last day
  * if it has fewer), each as its local `YYYY-MM-DD` and named, for the search box's date filters.
+ * Each is in the language the `text` module speaks, formatted with `Intl`; English has its dates the British way and a
+ * message's time the American way, as it always has.
  * This is the web UI's one reader of `Date` and its one clock.
  */
+import { datesIn, formats } from "./lib/formats.ts";
+import { textOf } from "../text/index.ts";
+
 const DAY = 1;
 const SECOND = 1000;
 const TEN_SECONDS = 10;
@@ -30,42 +35,22 @@ const ONE = 1;
 const WEEK_DAYS = 7;
 const NO_DAY = 0;
 
-const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-const full = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeStyle: "short" });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
-const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
-const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-const isoDay = new Intl.DateTimeFormat("en-CA", { day: "2-digit", month: "2-digit", year: "numeric" });
-const hourMinute = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", minute: "2-digit" });
-
-const TEXT = {
-  justNow: "just now",
-  today: "Today",
-  yesterday: "Yesterday",
-} as const;
-
-function counted(count: number, unit: string): string {
-  if (count === ONE) {
-    return `1 ${unit} ago`;
-  }
-  return `${String(count)} ${unit}s ago`;
-}
-
 function dated(at: Date): string {
+  const { dayMonth, hourMinute } = formats();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - DAY);
   if (at.toDateString() === yesterday.toDateString()) {
-    return `${TEXT.yesterday} ${hourMinute.format(at)}`;
+    return textOf("format.yesterdayAt", { time: hourMinute.format(at) });
   }
-  return `${dayMonth.format(at)} ${hourMinute.format(at)}`;
+  return textOf("format.dateAt", { date: dayMonth.format(at), time: hourMinute.format(at) });
 }
 
 function minutesAgo(minutes: number, at: Date): string {
   if (minutes < MINUTES_IN_HOUR) {
-    return counted(minutes, "minute");
+    return formats().ago.format(-minutes, "minute");
   }
   if (minutes < MINUTES_IN_DAY) {
-    return counted(Math.floor(minutes / MINUTES_IN_HOUR), "hour");
+    return formats().ago.format(-Math.floor(minutes / MINUTES_IN_HOUR), "hour");
   }
   return dated(at);
 }
@@ -84,6 +69,7 @@ export interface MessageTime {
  */
 export function timeOf(iso: string): MessageTime {
   const at = new Date(iso);
+  const { clock, full } = formats();
   return { full: full.format(at), iso, short: clock.format(at) };
 }
 
@@ -93,8 +79,7 @@ export function timeOf(iso: string): MessageTime {
  * @returns Its day, month and 24-hour time, such as `30 Nov, 09:06`, in the local time zone.
  */
 export function dateTimeOf(iso: string): string {
-  const at = new Date(iso);
-  return `${dayMonth.format(at)}, ${hourMinute.format(at)}`;
+  return formats().dateTime.format(new Date(iso));
 }
 
 /**
@@ -103,7 +88,7 @@ export function dateTimeOf(iso: string): string {
  * @returns The day and the month, such as `12 Dec`.
  */
 export function shortDateOf(iso: string): string {
-  return dayMonth.format(new Date(iso));
+  return formats().dayMonth.format(new Date(iso));
 }
 
 /**
@@ -143,12 +128,13 @@ export function dayLabel(iso: string): string {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - DAY);
   if (day.toDateString() === new Date().toDateString()) {
-    return TEXT.today;
+    return textOf("format.today");
   }
   if (day.toDateString() === yesterday.toDateString()) {
-    return TEXT.yesterday;
+    return textOf("format.yesterday");
   }
-  return `${weekday.format(day)}, ${date.format(day)}`;
+  const { date, weekday } = formats();
+  return textOf("format.weekdayAndDate", { date: date.format(day), weekday: weekday.format(day) });
 }
 
 /**
@@ -162,10 +148,10 @@ export function timeAgo(iso: string): string {
   const at = new Date(iso);
   const seconds = Math.floor((Date.now() - at.getTime()) / SECOND);
   if (seconds < TEN_SECONDS) {
-    return TEXT.justNow;
+    return textOf("format.justNow");
   }
   if (seconds < SECONDS_IN_MINUTE) {
-    return `${String(Math.floor(seconds / TEN_SECONDS) * TEN_SECONDS)} seconds ago`;
+    return formats().ago.format(-Math.floor(seconds / TEN_SECONDS) * TEN_SECONDS, "second");
   }
   return minutesAgo(Math.floor(seconds / SECONDS_IN_MINUTE), at);
 }
@@ -182,13 +168,17 @@ export interface RecentDay {
  */
 export function recentDays(): readonly RecentDay[] {
   const now = new Date();
+  const { isoDay } = formats();
   const [year, month, today] = [now.getFullYear(), now.getMonth(), now.getDate()];
   const lastOfMonthBefore = new Date(year, month, NO_DAY).getDate();
   return [
-    { date: isoDay.format(now), label: "Today" },
-    { date: isoDay.format(new Date(year, month, today - DAY)), label: "Yesterday" },
-    { date: isoDay.format(new Date(year, month, today - WEEK_DAYS)), label: "A week ago" },
-    { date: isoDay.format(new Date(year, month - ONE, Math.min(today, lastOfMonthBefore))), label: "A month ago" },
+    { date: isoDay.format(now), label: textOf("format.today") },
+    { date: isoDay.format(new Date(year, month, today - DAY)), label: textOf("format.yesterday") },
+    { date: isoDay.format(new Date(year, month, today - WEEK_DAYS)), label: textOf("format.weekAgo") },
+    {
+      date: isoDay.format(new Date(year, month - ONE, Math.min(today, lastOfMonthBefore))),
+      label: textOf("format.monthAgo"),
+    },
   ];
 }
 
@@ -234,7 +224,7 @@ export function runTimeIn(run: RunTime): string {
     weekday: "short",
     year: "numeric",
   } as const;
-  return new Intl.DateTimeFormat("en-GB", { ...shape, timeZone }).format(new Date(iso));
+  return datesIn({ ...shape, timeZone }).format(new Date(iso));
 }
 
 /**
@@ -252,7 +242,7 @@ export function shortRunTimeIn(run: RunTime): string {
     month: "short",
     weekday: "short",
   } as const;
-  return new Intl.DateTimeFormat("en-GB", { ...shape, timeZone }).format(new Date(iso));
+  return datesIn({ ...shape, timeZone }).format(new Date(iso));
 }
 
 export { runPartsIn } from "./lib/run-parts.ts";

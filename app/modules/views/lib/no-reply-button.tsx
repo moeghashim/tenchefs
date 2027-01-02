@@ -2,9 +2,8 @@ import { Button } from "../../design-system/controls.tsx";
 import type { Identity } from "../../sdk/index.ts";
 import type { IdentityActions } from "../../composer/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { makeNoReply: "Make no-reply", removeNoReply: "Make agent again" } as const;
 
 interface NoReplyButtonProps {
   readonly actions: IdentityActions;
@@ -24,9 +23,9 @@ function askOf({ actions, agent }: NoReplyButtonProps): () => void {
 
 function labelOf(agent: Identity): string {
   if (isMadeNoReply(agent)) {
-    return TEXT.removeNoReply;
+    return textOf("noReplyButton.removeNoReply");
   }
-  return TEXT.makeNoReply;
+  return textOf("noReplyButton.makeNoReply");
 }
 
 export function NoReplyButton(props: NoReplyButtonProps): ReactNode {

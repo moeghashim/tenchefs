@@ -3,6 +3,7 @@ import type { AgentJoinApprovals } from "../../board/index.ts";
 import { Alert } from "../../design-system/content.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 const NOT_A_LOGIN = "login_request_not_found";
 
@@ -19,7 +20,9 @@ export function LoginApprovalRefused(props: LoginApprovalRefusedProps): ReactNod
   }
   return (
     <CardBody>
-      <Alert>{`Couldn't show this login (${refusal.code}): ${refusal.message}`}</Alert>
+      <Alert>
+        {textOf("loginApprovalRefused.couldntShowThisLogin", { code: refusal.code, message: refusal.message })}
+      </Alert>
     </CardBody>
   );
 }

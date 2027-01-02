@@ -1,9 +1,8 @@
 import type { Act, Keymap } from "../../keymap/index.ts";
 import type { Layout } from "../../layout/index.ts";
 import { isNarrowWindow } from "./narrow-window.ts";
+import { labelled } from "../../text/index.ts";
 import { useEffect } from "react";
-
-const OPENER = 'header[aria-label="Top bar"] button[aria-expanded]';
 
 interface DrawerKeys {
   readonly keymap: Keymap;
@@ -11,7 +10,9 @@ interface DrawerKeys {
 }
 
 function focusOpener(): void {
-  for (const opener of globalThis.document.querySelectorAll<HTMLElement>(OPENER)) {
+  for (const opener of globalThis.document.querySelectorAll<HTMLElement>(
+    `header${labelled("regions.topBar")} button[aria-expanded]`,
+  )) {
     opener.focus();
   }
 }

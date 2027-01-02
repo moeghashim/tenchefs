@@ -1,17 +1,15 @@
 import type { ChannelName, Message, MessageId, ReadReceipt, TopLevelMessage } from "../../sdk/index.ts";
-import type { MenuClosing, Reply } from "./use-message-menu.ts";
-import type { MessageMenu, ThreadNews } from "../../unread/index.ts";
+import type { ComponentProps, ReactNode } from "react";
+import type { MenuClosing, MessageMenuOf, Reply } from "./use-message-menu.ts";
 import { openThreadHref, threadHref, titleOf, useMarkOf } from "./message-marks.ts";
 import { useMessageMenu, useReplyAction } from "./use-message-menu.ts";
 import { MessageEntryBody } from "./message-entry-body.tsx";
 import { MessageItem } from "../../design-system/messages.tsx";
-import type { ReactNode } from "react";
 import { memo } from "react";
 import { sameProps } from "./same-props.ts";
+import { textOf } from "../../text/index.ts";
 import { useAuthor } from "./use-author.ts";
 import { useMessageTime } from "./use-time-ago.ts";
-
-const REPLY = "Reply";
 
 interface Row {
   readonly message: Message;
@@ -28,9 +26,9 @@ interface MessageEntryProps {
   readonly closed: boolean;
   readonly open: MessageId | null;
   readonly parent: Message | null;
-  readonly news: ThreadNews | null;
+  readonly news: ComponentProps<typeof MessageEntryBody>["news"];
   readonly receipts: readonly ReadReceipt[];
-  readonly menu: MessageMenu;
+  readonly menu: MessageMenuOf["menu"];
   readonly closing: MenuClosing;
   readonly threadParent: TopLevelMessage | null;
   readonly reply: Reply | null;
@@ -62,7 +60,7 @@ function MessageEntryView(props: MessageEntryProps): ReactNode {
   return (
     <MessageItem
       actionHref={href}
-      actionLabel={REPLY}
+      actionLabel={textOf("messageEntry.reply")}
       agent={agent}
       closed={props.closed}
       displayName={displayName}

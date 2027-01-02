@@ -1,14 +1,12 @@
 import type { Act } from "../../keymap/index.ts";
 import { focusedOnChannelMessage } from "./message-keys.ts";
+import { labelled } from "../../text/index.ts";
 
 const BOX = 'textarea[name="text"]';
 const MESSAGE = "article";
 const LAST = -1;
 const FIRST_CHARACTER = 0;
-const THREAD = 'aside[aria-label="Thread"]';
 const PANEL = "aside";
-const OPEN_LINK = 'nav[aria-label="Sidebar"] a[href][aria-current="page"]';
-const ATTACH = 'form button[aria-label="Attach files"]';
 
 interface MessageBoxKeys {
   readonly remember: (target: unknown, relatedTarget: unknown) => void;
@@ -55,13 +53,13 @@ function leftOf(box: unknown): boolean {
   if (!(box instanceof Element)) {
     return false;
   }
-  if (box.closest(THREAD) !== null) {
+  if (box.closest(`aside${labelled("regions.thread")}`) !== null) {
     return focusedOnChannelMessage();
   }
   if (box.closest(PANEL) !== null) {
     return focusedOn(newestNear(box));
   }
-  return focusedOn(globalThis.document.querySelector(OPEN_LINK));
+  return focusedOn(globalThis.document.querySelector(`nav${labelled("regions.sidebar")} a[href][aria-current="page"]`));
 }
 
 function toLeftColumn({ target }: KeyboardEvent): boolean {
@@ -73,7 +71,9 @@ function attachFiles({ target }: KeyboardEvent): boolean {
   if (box === null) {
     return false;
   }
-  for (const attach of globalThis.document.querySelectorAll<HTMLButtonElement>(ATTACH)) {
+  for (const attach of globalThis.document.querySelectorAll<HTMLButtonElement>(
+    `form button${labelled("messageForm.attach")}`,
+  )) {
     if (attach.form === box.form) {
       attach.click();
     }

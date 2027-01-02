@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, Schema, String as Str } from "effect";
 import {
+  downgradePostgres,
   emptyPostgresDatabase,
   handlerFixture,
   identityFixture,
-  onPostgresDatabase,
   openStore,
   plaintextCipher,
   postgresRows,
@@ -39,7 +39,7 @@ const BEFORE_SECRETS_KEY = [
   "ALTER TABLE login_requests DROP COLUMN client_ip, DROP COLUMN user_agent",
   "ALTER TABLE agent_join_requests DROP COLUMN client_ip, DROP COLUMN user_agent",
   "DROP TABLE secrets_key",
-  "UPDATE schema_version SET version = version - 25",
+  "UPDATE schema_version SET version = version - 26",
 ];
 const TRIGGER_TOKEN = triggerToken("routine-token-5d2a");
 const HEADERS = [{ name: "x-routine-key", value: "header-secret-7e10" }];
@@ -61,7 +61,7 @@ const secretsStoredBeforeEncryption = Effect.gen(function* storePlaintextSecrets
   yield* storage.setTrigger(triage.name, { headers: HEADERS, token: TRIGGER_TOKEN, url: "https://routines.test/fire" });
   yield* storage.addWebhookCommand(deploy, handlerFixture("deploy"));
   yield* close;
-  yield* onPostgresDatabase({ statements: BEFORE_SECRETS_KEY, url });
+  yield* downgradePostgres({ statements: BEFORE_SECRETS_KEY, url });
   return url;
 });
 

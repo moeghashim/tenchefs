@@ -1,14 +1,10 @@
 import type { Act, Action, Keymap } from "../../keymap/index.ts";
 import type { MenuChoice } from "../../design-system/messages.tsx";
 import type { MessageActions } from "./message-actions.ts";
-import { THREAD_PANEL } from "./thread-panel.ts";
+import { labelled } from "../../text/index.ts";
 import { leavesPanel } from "./panel-left.ts";
 
 const MESSAGE = "article";
-const PANEL = `aside[aria-label="${THREAD_PANEL.thread}"]`;
-const PANEL_PARENT = `${PANEL} article[aria-label="${THREAD_PANEL.parent}"]`;
-const PANEL_REPLY_BOX = `${PANEL} textarea`;
-const PANEL_CLOSE = `${PANEL} > header a[href]`;
 const CHANNEL_FEED = 'main [role="feed"]';
 const OPEN_MESSAGE = `${MESSAGE}[aria-current="true"]`;
 const FOLD = "[data-closed-fold]";
@@ -16,6 +12,10 @@ const NOT_A_FOLD = `${MESSAGE}:not(${FOLD})`;
 const OPEN_FOLD = `${MESSAGE}${FOLD}[aria-current="true"]`;
 const NEXT = 1;
 const LAST = -1;
+
+function panel(): string {
+  return `aside${labelled("regions.thread")}`;
+}
 
 function focused(selector: string): boolean {
   const element = globalThis.document.querySelector<HTMLElement>(selector);
@@ -112,7 +112,7 @@ function press(pressing: Pressing): Act {
 
 function channelFeed(): Element | null {
   for (const feed of globalThis.document.querySelectorAll(CHANNEL_FEED)) {
-    if (feed.closest(PANEL) === null) {
+    if (feed.closest(panel()) === null) {
       return feed;
     }
   }
@@ -203,11 +203,11 @@ function focusedOnChannelMessage(): boolean {
 }
 
 function backToChannel({ target }: KeyboardEvent): boolean {
-  return leavesPanel({ panel: PANEL, target }) && focusedOnChannelMessage();
+  return leavesPanel({ panel: panel(), target }) && focusedOnChannelMessage();
 }
 
 function threadPanel(): Element | null {
-  return globalThis.document.querySelector(PANEL);
+  return globalThis.document.querySelector(panel());
 }
 
 function closedTo(hash: string): boolean {
@@ -217,7 +217,7 @@ function closedTo(hash: string): boolean {
 }
 
 function closeThread(): boolean {
-  const close = globalThis.document.querySelector<HTMLAnchorElement>(PANEL_CLOSE);
+  const close = globalThis.document.querySelector<HTMLAnchorElement>(`${panel()} > header a[href]`);
   return close !== null && closedTo(close.hash);
 }
 
@@ -251,13 +251,19 @@ function messageActions({ actions, keymap }: MessageKeysOf): Readonly<Record<Mes
     deleteMessage: choose("deleteMessage"),
     editThreadTitle: choose("editThreadTitle"),
     markUnread: choose("markUnread"),
-    openThread: press({ action: "openThread", actions, keymap, messageOf: focusedMessage, whenOpen: PANEL_PARENT }),
+    openThread: press({
+      action: "openThread",
+      actions,
+      keymap,
+      messageOf: focusedMessage,
+      whenOpen: `${panel()} article${labelled("threadPanel.parent")}`,
+    }),
     replyToMessage: press({
       action: "replyToMessage",
       actions,
       keymap,
       messageOf: focusedMessage,
-      whenOpen: PANEL_REPLY_BOX,
+      whenOpen: `${panel()} textarea`,
     }),
     toggleThreadClosed: choose("toggleThreadClosed"),
     toggleThumbsDown: choose("toggleThumbsDown"),

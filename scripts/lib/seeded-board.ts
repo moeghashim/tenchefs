@@ -83,4 +83,4 @@ function seededBoard(server: DevCookout): Board {
 export type { Board };
 export type { DevCookout } from "./dev-cookout.ts";
 export { DROPPED_AGENT, seededBoard };
-export { startDevCookout } from "./dev-cookout.ts";
+export { startScreenCookout } from "./screen-cookout.ts";

@@ -4,6 +4,7 @@ import type { PendingAttachment } from "../../composer/index.ts";
 import { PendingItem } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import { readableSize } from "./attachment-text.ts";
+import { textOf } from "../../text/index.ts";
 
 interface PendingFileProps {
   readonly attachment: PendingAttachment;
@@ -15,7 +16,7 @@ export function PendingFile(props: PendingFileProps): ReactNode {
   const handleRemove = useCallback(() => {
     onRemove(attachment.key);
   }, [attachment.key, onRemove]);
-  const removeLabel = useMemo(() => `Remove ${attachment.name}`, [attachment.name]);
+  const removeLabel = useMemo(() => textOf("pendingFile.remove", { name: attachment.name }), [attachment.name]);
   return (
     <PendingItem onRemove={handleRemove} removeLabel={removeLabel}>
       {attachment.preview !== null && (

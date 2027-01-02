@@ -1,11 +1,13 @@
 import { ActionsHeader } from "./actions-header.tsx";
+import type { PlainTextKey } from "../../text/index.ts";
 import type { ReactNode } from "react";
 import type { SortDirection } from "../../board/index.ts";
 import { SortHeader } from "./sort-header.tsx";
+import { textOf } from "../../text/index.ts";
 
 interface TableColumn<Column extends string> {
   readonly column: Column;
-  readonly label: string;
+  readonly label: PlainTextKey;
 }
 
 interface TableSort<Column extends string> {
@@ -37,7 +39,7 @@ export function SortHead<Column extends string>(props: SortHeadProps<Column>): R
             column={column}
             direction={directionOf(sort, column)}
             key={column}
-            label={label}
+            label={textOf(label)}
             onSort={onSort}
           />
         ))}

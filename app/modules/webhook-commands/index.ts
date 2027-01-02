@@ -35,10 +35,10 @@ export function isWebhookCommandName(value: string): value is WebhookCommandName
 }
 
 /**
- * The Commands: the built-in `/word`s the composer runs in place of posting, each with its description. The composer lists
+ * The Commands: the built-in `/word`s the composer runs in place of posting. The composer lists
  * them, and the server refuses a Webhook command with one's name (mattpocock/cookout#869), so a Command added here reserves its name.
  */
-export const commandList = [{ description: "Schedule a message", name: "schedule" }] as const;
+export const commandList = [{ name: "schedule" }] as const;
 
 /** A Command's name. */
 export type CommandName = (typeof commandList)[number]["name"];

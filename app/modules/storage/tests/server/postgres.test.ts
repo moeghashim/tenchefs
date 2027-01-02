@@ -3,10 +3,12 @@ import { StorageUnavailable, postgresStorage } from "../../server.ts";
 import {
   appendTo,
   channelFixture,
+  downgradePostgres,
   emptyPostgresDatabase,
   identityFixture,
   isoTime,
   newMessageFixture,
+  newestSchemaVersions,
   onPostgresDatabase,
   openStore,
   testSecretsCipher,
@@ -42,8 +44,7 @@ const BEFORE_SEARCH = [
   "ALTER TABLE login_credentials DROP COLUMN last_used_at, DROP COLUMN expires_at",
   "ALTER TABLE deliveries DROP COLUMN called_at",
   "ALTER TABLE messages DROP COLUMN title, DROP COLUMN title_set_by, DROP COLUMN title_set_at",
-  "DROP TABLE avatars_to_remove",
-  "DROP TABLE admin_setting",
+  "DROP TABLE avatars_to_remove, admin_setting",
   "ALTER TABLE messages DROP COLUMN deleted_at, DROP COLUMN deleted_by",
   "ALTER TABLE agent_join_requests DROP COLUMN denied_at, DROP COLUMN session_url",
   "ALTER TABLE login_credentials DROP COLUMN made_with",
@@ -62,7 +63,7 @@ const BEFORE_LOGIN_EXPIRY = [
   ...BEFORE_SECRETS_KEY,
   `UPDATE login_credentials SET made_with = '${hashA}' WHERE hash = '${hashB}'`,
   "ALTER TABLE login_credentials DROP COLUMN last_used_at, DROP COLUMN expires_at",
-  "UPDATE schema_version SET version = version - 26",
+  "UPDATE schema_version SET version = version - 27",
 ];
 const DAYS_UNUSED = 90;
 const JUST_BEFORE = -1;
@@ -122,11 +123,10 @@ it.effect("a database at a newer schema version than this cookout fails with Sto
       yield* openAndClose(url);
       yield* onPostgresDatabase({ statements: ["UPDATE schema_version SET version = 1000"], url });
       const error = yield* Effect.flip(opened(url));
+      const { postgres: newest } = yield* newestSchemaVersions;
 
-      expect(error).toStrictEqual(
-        StorageUnavailable.make({
-          message: "The database is at schema version 1000, newer than this cookout (3). Upgrade cookout.",
-        }),
+      expect(String(error)).toBe(
+        `StorageUnavailable: The database is at schema version 1000, newer than this cookout (${newest}). Upgrade cookout.`,
       );
     }),
   ),
@@ -235,7 +235,7 @@ it.effect("the search migration finds every message stored before search existed
       yield* first.storage.createChannel(channelFixture("grill"));
       const said = yield* appendTo(first.storage)(newMessageFixture("grill", "the deploy freeze is over"));
       yield* first.close;
-      yield* onPostgresDatabase({ statements: BEFORE_SEARCH, url });
+      yield* downgradePostgres({ statements: BEFORE_SEARCH, url });
       const second = yield* opened(url);
       const { results } = yield* second.storage.searchMessages(
         { authors: [], channels: [], words: ["freeze"] },
@@ -264,7 +264,7 @@ function loginStoredBefore(host: string, statements: readonly string[]): typeof 
     const login = { credentialHash: hashB, host, identity: ada.name, now: madeAt, parent: hashA };
     yield* first.storage.issueLoginCredential(login);
     yield* first.close;
-    yield* onPostgresDatabase({ statements, url });
+    yield* downgradePostgres({ statements, url });
     return url;
   });
 }

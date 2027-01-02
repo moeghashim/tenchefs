@@ -2,12 +2,11 @@ import { useCallback, useMemo } from "react";
 import type { AgentsShown } from "../../layout/index.ts";
 import { ChoiceGroup } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { agents: "Agents shown" } as const;
+import { textOf } from "../../text/index.ts";
 
 const CHOICES = [
-  { label: "All", shown: "all" },
-  { label: "Mine", shown: "mine" },
+  { label: "agentsFilter.all", shown: "all" },
+  { label: "agentsFilter.mine", shown: "mine" },
 ] as const;
 
 interface AgentsFilterProps {
@@ -23,7 +22,7 @@ function shownOf(value: string): readonly AgentsShown[] {
 export function AgentsFilter(props: AgentsFilterProps): ReactNode {
   const { counts, onShow } = props;
   const choices = useMemo(
-    () => CHOICES.map((each) => ({ label: `${each.label} ${String(counts[each.shown])}`, value: each.shown })),
+    () => CHOICES.map((each) => ({ label: textOf(each.label, { count: counts[each.shown] }), value: each.shown })),
     [counts],
   );
   const handleChoose = useCallback(
@@ -34,5 +33,7 @@ export function AgentsFilter(props: AgentsFilterProps): ReactNode {
     },
     [onShow],
   );
-  return <ChoiceGroup choices={choices} label={TEXT.agents} onChoose={handleChoose} value={props.value} />;
+  return (
+    <ChoiceGroup choices={choices} label={textOf("agentsFilter.agents")} onChoose={handleChoose} value={props.value} />
+  );
 }

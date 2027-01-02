@@ -1,9 +1,10 @@
 import type { AgentJoinApprovals, LoginApprovals, Session } from "../../board/index.ts";
 import type { BoardStore, BoardStoreClient, ComposerOptions, Live, Reading, Unread } from "./defaults.ts";
-import type { DisplayToggles, Layout } from "../../layout/index.ts";
+import type { DisplayToggles, LanguageStore, Layout } from "../../layout/index.ts";
 import { adminClient, anonymousClient } from "./identities.ts";
 import {
   boardStoreFor,
+  browserLanguage,
   composerFor,
   createKeymap,
   createUnread,
@@ -58,6 +59,7 @@ interface BoardOpening {
   readonly hash: string;
   readonly composer?: Composer;
   readonly storage?: ComposerOptions["storage"] | undefined;
+  readonly language?: LanguageStore;
   readonly layout?: Layout;
   readonly live?: Live;
   readonly loginApprovals?: LoginApprovals;
@@ -78,6 +80,7 @@ interface Opening {
   readonly pageSize?: number;
   readonly searchLimit?: number;
   readonly session?: Session;
+  readonly language?: LanguageStore;
   readonly live?: Live;
   readonly reading?: Reading;
   readonly storage?: ComposerOptions["storage"];
@@ -152,6 +155,10 @@ function browserDisplayToggles(): DisplayToggles {
   return createDisplayToggles({ root: globalThis.document.documentElement, storage: globalThis.localStorage });
 }
 
+function shownBy({ language, live }: Opening): Pick<BoardOpening, "language" | "live"> {
+  return { ...(language && { language }), ...(live && { live }) };
+}
+
 export function browserLayout(): Layout {
   return createLayout({ root: globalThis.document.documentElement, storage: globalThis.localStorage });
 }
@@ -175,6 +182,7 @@ export function openBoard(opening: BoardOpening): () => void {
       composer={composer}
       displayToggles={browserDisplayToggles()}
       keymap={createKeymap({ platform: globalThis.navigator.platform })}
+      language={opening.language ?? browserLanguage()}
       layout={layout}
       loginApprovals={loginApprovals}
       reading={readingFor(opening.reading)}
@@ -190,7 +198,7 @@ export function openAt(opening: Opening): () => void {
   const session = opening.session ?? boardStore.session;
   return openBoard({
     hash: opening.hash,
-    ...(opening.live && { live: opening.live }),
+    ...shownBy(opening),
     ...(opening.loginApprovals && { loginApprovals: opening.loginApprovals }),
     ...(opening.agentJoinApprovals && { agentJoinApprovals: opening.agentJoinApprovals }),
     boardStore,

@@ -5,8 +5,7 @@ import { Button } from "../../design-system/controls.tsx";
 import type { Identities } from "../../composer/index.ts";
 import type { ReactNode } from "react";
 import { adminChangeableBy } from "./profile-rights.ts";
-
-const TEXT = { make: "Make admin", remove: "Remove admin" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface AdminToggleProps {
   readonly identities: Identities;
@@ -18,14 +17,14 @@ type AdminChange = ReturnType<Identities["adminChange"]>;
 
 function labelOf(admin: boolean): string {
   if (admin) {
-    return TEXT.remove;
+    return textOf("adminToggle.remove");
   }
-  return TEXT.make;
+  return textOf("adminToggle.make");
 }
 
 function refusalOf(change: AdminChange, name: IdentityName): string | null {
   if (change.status === "failed" && change.name === name) {
-    return `Couldn't change admin (${change.code}): ${change.message}`;
+    return textOf("adminToggle.couldntChangeAdmin", { code: change.code, message: change.message });
   }
   return null;
 }

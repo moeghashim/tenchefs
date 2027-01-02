@@ -2,9 +2,8 @@ import type { IdentityActions } from "../../composer/index.ts";
 import type { IdentityName } from "../../sdk/index.ts";
 import { LineForm } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { field: "Transfer to (a human's name)", submit: "Transfer" } as const;
 
 interface TransferFormProps {
   readonly actions: IdentityActions;
@@ -18,12 +17,12 @@ export function TransferForm(props: TransferFormProps): ReactNode {
   const handleTransfer = actions.ask.transfer;
   return (
     <LineForm
-      field={TEXT.field}
-      label={`Transfer @${props.name}`}
+      field={textOf("transferForm.field")}
+      label={textOf("transferForm.transfer", { name: props.name })}
       onEdit={handleEdit}
       onSubmit={handleTransfer}
       saving={state.action.status === "sending"}
-      submit={TEXT.submit}
+      submit={textOf("transferForm.submit")}
       value={state.transferTo}
     />
   );

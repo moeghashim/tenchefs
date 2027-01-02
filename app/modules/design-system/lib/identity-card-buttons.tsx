@@ -2,8 +2,8 @@ import { useCallback, useContext } from "react";
 import type { IdentityCardBoxParts } from "./identity-card-parts.ts";
 import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = { message: "Message", viewProfile: "View profile" } as const;
 const BUTTON = "inline-flex h-8 items-center justify-center rounded-md px-3 text-xs font-medium transition";
 
 export function IdentityCardButtons(parts: IdentityCardBoxParts): ReactNode {
@@ -25,7 +25,7 @@ export function IdentityCardButtons(parts: IdentityCardBoxParts): ReactNode {
         onKeyDown={handleKeyDown}
         type="button"
       >
-        {TEXT.message}
+        {textOf("identityCardButtons.message")}
       </button>
       <a
         className={`${BUTTON} bg-foreground text-background hover:opacity-90`}
@@ -33,7 +33,7 @@ export function IdentityCardButtons(parts: IdentityCardBoxParts): ReactNode {
         onClick={handleProfile}
         onKeyDown={handleKeyDown}
       >
-        {TEXT.viewProfile}
+        {textOf("identityCardButtons.viewProfile")}
       </a>
     </div>
   );

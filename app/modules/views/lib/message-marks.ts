@@ -1,4 +1,5 @@
 import type { Author, ChannelName, Message, MessageId } from "../../sdk/index.ts";
+import { countedText, textOf } from "../../text/index.ts";
 import { LinkedMessage } from "./linked-message.ts";
 import type { ThreadNews } from "../../unread/index.ts";
 import { hrefOf } from "../../paths/index.ts";
@@ -6,18 +7,8 @@ import { useContext } from "react";
 
 const NONE = 0;
 
-const REPLIES: Readonly<Record<Intl.LDMLPluralRule, string>> = {
-  few: "replies",
-  many: "replies",
-  one: "reply",
-  other: "replies",
-  two: "replies",
-  zero: "replies",
-};
-const plural = new Intl.PluralRules("en");
-
 function replies(count: number): string {
-  return `${String(count)} ${REPLIES[plural.select(count)]}`;
+  return countedText({ count, key: "replies.replies" });
 }
 
 interface NewsText {
@@ -29,14 +20,14 @@ function newsText(news: ThreadNews | null): NewsText | null {
   if (news === null) {
     return null;
   }
-  const text = `${String(news.count)} new ${REPLIES[plural.select(news.count)]}`;
+  const text = countedText({ count: news.count, key: "replies.new" });
   if (news.forYou === NONE) {
     return { forYou: false, text };
   }
   if (news.forYou === news.count) {
-    return { forYou: true, text: `${text} to you` };
+    return { forYou: true, text: textOf("replies.newAllToYou", { replies: text }) };
   }
-  return { forYou: true, text: `${text} · ${String(news.forYou)} to you` };
+  return { forYou: true, text: textOf("replies.newSomeToYou", { count: news.forYou, replies: text }) };
 }
 
 interface Marking {

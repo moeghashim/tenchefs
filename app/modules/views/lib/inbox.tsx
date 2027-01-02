@@ -11,8 +11,6 @@ import type { PanelEdgeParts } from "../../design-system/layout.tsx";
 import { useInboxKeys } from "./use-inbox-keys.ts";
 import { useInboxRows } from "./use-inbox-rows.ts";
 
-const CONVERSATION = "Conversation";
-
 interface InboxProps {
   readonly composer: Composer;
   readonly edge: PanelEdgeParts;
@@ -35,7 +33,7 @@ export function InboxView(props: InboxProps): ReactNode {
     [agentJoinRequests, deactivatedQuietAgents, deactivationOffers, nudges, identities],
   );
   const { watch } = useContext(LandingContext);
-  useInboxKeys({ conversation: CONVERSATION, earlier: unread.earlier, keymap, selected, watch });
+  useInboxKeys({ earlier: unread.earlier, keymap, selected, watch });
   return (
     <>
       <InboxList

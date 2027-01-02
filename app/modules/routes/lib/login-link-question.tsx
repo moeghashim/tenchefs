@@ -3,6 +3,7 @@ import { Heading } from "../../design-system/content.tsx";
 import type { IdentityName } from "../../sdk/index.ts";
 import { LoginLinkAnswers } from "./login-link-answers.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 interface LoginLinkQuestionProps {
   readonly me: IdentityName;
@@ -17,10 +18,10 @@ export function LoginLinkQuestion(props: LoginLinkQuestionProps): ReactNode {
   return (
     <Card>
       <CardHeader>
-        <Heading>{`Switch to @${person}?`}</Heading>
+        <Heading>{textOf("loginLinkQuestion.switchTo", { person })}</Heading>
       </CardHeader>
       <CardBody>
-        <p className="text-sm">{`You're logged in as @${me}. Log out and log in as @${person}?`}</p>
+        <p className="text-sm">{textOf("loginLinkQuestion.youreLoggedInAsLog", { me, person })}</p>
         <LoginLinkAnswers onSwitch={handleSwitch} switching={props.switching} />
       </CardBody>
     </Card>

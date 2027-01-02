@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { memoryStorage, recordPublishes } from "../../testing/web.ts";
 import type { DisplayToggles } from "../../layout/index.ts";
 import type { MemoryStorage } from "../../testing/web.ts";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
 const ONE = 1;
@@ -36,7 +37,10 @@ it("the display toggles list Wrap code, with its hint, and starts with it off", 
 
   const toggles = togglesOn(memoryStorage());
 
-  expect([displayToggles, toggles.snapshot()]).toStrictEqual([
+  expect([
+    displayToggles.map(({ hint, label, name }) => ({ hint: textOf(hint), label: textOf(label), name })),
+    toggles.snapshot(),
+  ]).toStrictEqual([
     [{ hint: "Wrap long lines in code blocks instead of scrolling sideways", label: "Wrap code", name: "wrapCode" }],
     { wrapCode: false },
   ]);

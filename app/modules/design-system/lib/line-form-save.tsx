@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useKeptFocus } from "./use-kept-focus.ts";
 
 interface LineFormSaveParts {
@@ -17,13 +18,11 @@ function classOf(below: boolean): string {
   return LOOK;
 }
 
-const SAVING = "Saving…";
-
 export function LineFormSave(parts: LineFormSaveParts): ReactNode {
   useKeptFocus(parts.saving);
   return (
     <button className={classOf(parts.below)} disabled={parts.saving} type="submit">
-      {parts.saving && SAVING}
+      {parts.saving && textOf("lineFormSave.saving")}
       {!parts.saving && parts.submit}
     </button>
   );

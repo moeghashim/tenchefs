@@ -7,9 +7,8 @@ import { IdentityConfirm } from "./identity-confirm.tsx";
 import { OfferRow } from "./offer-row.tsx";
 import type { ReactNode } from "react";
 import { RowButton } from "../../design-system/feed.tsx";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { deactivate: "Deactivate", keep: "Keep" } as const;
 
 interface OpenOfferRowProps {
   readonly offer: DeactivationOffer;
@@ -36,8 +35,8 @@ export function OpenOfferRow(props: OpenOfferRowProps): ReactNode {
   return (
     <OfferRow offer={offer} open>
       <ButtonRow>
-        <RowButton onClick={handleDeactivate}>{TEXT.deactivate}</RowButton>
-        <RowButton onClick={handleKeep}>{TEXT.keep}</RowButton>
+        <RowButton onClick={handleDeactivate}>{textOf("openOfferRow.deactivate")}</RowButton>
+        <RowButton onClick={handleKeep}>{textOf("openOfferRow.keep")}</RowButton>
       </ButtonRow>
       <IdentityConfirm actions={actions} identity={offer.identity} onCloseFocused={handleCloseFocused} />
     </OfferRow>

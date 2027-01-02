@@ -2,14 +2,8 @@ import { Button, ButtonRow, TokenText } from "../../design-system/controls.tsx";
 import type { AgentKeys } from "../../composer/index.ts";
 import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = {
-  copy: "Copy key",
-  done: "Done",
-  label: "New agent key",
-  warning: "Copy it now: it won't be shown again.",
-} as const;
 
 interface KeyShownProps {
   readonly keys: AgentKeys;
@@ -25,13 +19,13 @@ export function KeyShown(props: KeyShownProps): ReactNode {
   }
   return (
     <>
-      <TokenText label={TEXT.label} token={made.token} />
-      <Muted>{TEXT.warning}</Muted>
+      <TokenText label={textOf("keyShown.label")} token={made.token} />
+      <Muted>{textOf("keyShown.warning")}</Muted>
       <ButtonRow>
         <Button focused onClick={handleCopy}>
-          {TEXT.copy}
+          {textOf("keyShown.copy")}
         </Button>
-        <Button onClick={handleDone}>{TEXT.done}</Button>
+        <Button onClick={handleDone}>{textOf("keyShown.done")}</Button>
       </ButtonRow>
     </>
   );

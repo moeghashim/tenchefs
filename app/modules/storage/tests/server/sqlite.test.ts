@@ -9,6 +9,7 @@ import {
   identityName,
   isoTime,
   newMessageFixture,
+  newestSchemaVersions,
   openStore,
   testSecretsCipher,
   webhookCommandFixture,
@@ -162,11 +163,10 @@ it.effect("a database at a newer schema version than this cookout fails with Sto
     yield* openAndClose(path);
     yield* damage(path, schemaVersion(NEWER_VERSION));
     const error = yield* Effect.flip(openStore(sqliteStorage({ cipher: testSecretsCipher, path })));
+    const { sqlite: newest } = yield* newestSchemaVersions;
 
-    expect(error).toStrictEqual(
-      StorageUnavailable.make({
-        message: "The database is at schema version 1000, newer than this cookout (4). Upgrade cookout.",
-      }),
+    expect(String(error)).toBe(
+      `StorageUnavailable: The database is at schema version ${NEWER_VERSION}, newer than this cookout (${newest}). Upgrade cookout.`,
     );
   }).pipe(Effect.provide(NodeServices.layer)),
 );

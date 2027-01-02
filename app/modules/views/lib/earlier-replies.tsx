@@ -4,10 +4,9 @@ import { MessageStream } from "./message-stream.tsx";
 import type { ReactNode } from "react";
 import type { Reply as ReplyAction } from "./use-message-menu.ts";
 import type { ThreadClosing } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const NO_THREADS: ReadonlyMap<MessageId, ThreadNews> = new Map();
-
-const TEXT = { earlier: "Earlier replies" } as const;
 
 interface EarlierRepliesProps {
   readonly parent: TopLevelMessage;
@@ -28,7 +27,7 @@ export function EarlierReplies(props: EarlierRepliesProps): ReactNode {
       channel={null}
       deleted={props.deleted}
       feed={null}
-      label={TEXT.earlier}
+      label={textOf("earlierReplies.earlier")}
       me={props.me}
       menu={props.menu}
       messages={props.replies}

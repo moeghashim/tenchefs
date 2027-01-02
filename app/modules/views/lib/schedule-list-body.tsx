@@ -5,15 +5,10 @@ import type { ReactNode } from "react";
 import { ScheduleListRow } from "./schedule-list-row.tsx";
 import type { ScheduledMessageId } from "../../scheduled-messages/index.ts";
 import { soonestFirst } from "./schedule-facts.ts";
+import { textOf } from "../../text/index.ts";
 import { useChannelSchedules } from "./use-board.ts";
 
 const NONE = 0;
-
-const TEXT = {
-  empty: (channel: ChannelName) => `Nothing is scheduled in #${channel}.`,
-  failed: "Couldn't load the scheduled messages.",
-  label: (channel: ChannelName) => `#${channel} scheduled messages`,
-} as const;
 
 interface ScheduleListBodyProps {
   readonly channel: ChannelName;
@@ -31,13 +26,13 @@ export function ScheduleListBody(props: ScheduleListBodyProps): ReactNode {
     return <Skeleton width="long" />;
   }
   if (listed.status !== "loaded") {
-    return <Alert>{TEXT.failed}</Alert>;
+    return <Alert>{textOf("scheduleListBody.failed")}</Alert>;
   }
   if (listed.schedules.length === NONE) {
-    return <Muted>{TEXT.empty(channel)}</Muted>;
+    return <Muted>{textOf("scheduleListBody.empty", { channel })}</Muted>;
   }
   return (
-    <ItemList label={TEXT.label(channel)}>
+    <ItemList label={textOf("scheduleListBody.label", { channel })}>
       {soonestFirst(listed.schedules).map((schedule) => (
         <ScheduleListRow
           key={schedule.id}

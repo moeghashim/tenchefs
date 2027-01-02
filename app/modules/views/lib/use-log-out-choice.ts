@@ -1,11 +1,10 @@
 import type { MenuChoice } from "../../design-system/messages.tsx";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
-
-const TEXT = { logOut: "Log out" } as const;
 
 function useLogOutChoice(onLogOut: () => void): readonly MenuChoice[] {
   return useMemo(
-    () => [{ href: null, icon: "log-out", keys: null, label: TEXT.logOut, onSelect: onLogOut }],
+    () => [{ href: null, icon: "log-out", keys: null, label: textOf("logOutChoice.logOut"), onSelect: onLogOut }],
     [onLogOut],
   );
 }

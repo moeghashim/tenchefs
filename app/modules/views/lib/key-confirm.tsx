@@ -3,12 +3,8 @@ import type { AgentKeys } from "../../composer/index.ts";
 import { ConfirmDialog } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import { revokingAlert } from "./key-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = {
-  body: "It stops working at once, with every agent session it made. The agent's other keys keep working.",
-  confirm: "Revoke key",
-} as const;
 
 interface KeyConfirmProps {
   readonly keys: AgentKeys;
@@ -18,7 +14,7 @@ function titleOf(asked: AgentKeyView | null): string {
   if (asked === null) {
     return "";
   }
-  return `Revoke the key ${asked.name}?`;
+  return textOf("keyConfirm.revokeTheKey", { name: asked.name });
 }
 
 export function KeyConfirm(props: KeyConfirmProps): ReactNode {
@@ -28,8 +24,8 @@ export function KeyConfirm(props: KeyConfirmProps): ReactNode {
   const handleConfirm = keys.confirm;
   return (
     <ConfirmDialog
-      body={TEXT.body}
-      confirm={TEXT.confirm}
+      body={textOf("keyConfirm.body")}
+      confirm={textOf("keyConfirm.confirm")}
       destructive
       error={revokingAlert(state)}
       onCancel={handleCancel}

@@ -1,7 +1,7 @@
 import type { Keymap } from "../../keymap/index.ts";
+import { labelled } from "../../text/index.ts";
 import { useEffect } from "react";
 
-const PANEL = 'aside[aria-label="Profile"]';
 const FIELD = "input, select, textarea";
 
 interface ProfileKeys {
@@ -13,7 +13,7 @@ function leftField({ target }: KeyboardEvent): boolean {
   if (!(target instanceof HTMLElement) || !target.matches(FIELD)) {
     return false;
   }
-  const panel = target.closest<HTMLElement>(PANEL);
+  const panel = target.closest<HTMLElement>(`aside${labelled("regions.profile")}`);
   if (panel === null) {
     return false;
   }

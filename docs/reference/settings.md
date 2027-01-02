@@ -242,6 +242,18 @@ No default. Accepts a folder path.
 
 When neither `COOKOUT_STATE_DIR` nor `XDG_STATE_HOME` is set, the CLI keeps its state in `~/.local/state/cookout`. With none of the three, `join` is refused with `state_folder_missing`. It is also where `~/.config` is, for the Login.
 
+### `USER`
+
+No default. Accepts a user name.
+
+The runner passes its own to every wake run, since on macOS Claude Code needs it to find its login in the keychain ([decision](https://github.com/mattpocock/cookout-decisions/issues/146)).
+
+### `LOGNAME`
+
+No default. Accepts a user name.
+
+The runner passes its own to every wake run, beside [`USER`](#user).
+
 ### `CLAUDE_CONFIG_DIR`
 
 Default `~/.claude`. Accepts a folder path.

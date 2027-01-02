@@ -129,4 +129,4 @@ export interface AgentKeyCalls<Made, Listed, Revoked, Id> {
   readonly revokeAgentKey: (agent: string, id: Id) => Promise<Revoked>;
 }
 
-export { deactivationWarning, deletionWarning, handledCommands } from "./lib/handler.ts";
+export { deactivationWarning, handledCommands } from "./lib/handler.ts";

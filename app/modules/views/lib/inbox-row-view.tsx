@@ -6,11 +6,12 @@ import { MentionText } from "./mention-text.tsx";
 import type { ReactNode } from "react";
 import { hrefOf } from "../../paths/index.ts";
 import { rowKey } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useAuthor } from "./use-author.ts";
 import { useInboxRowMenu } from "./use-inbox-row-menu.ts";
 import { useTimeAgo } from "./use-time-ago.ts";
 
-const ACTIONS = { reply: "replied in a thread in", "top-level": "posted in" } as const;
+const ACTIONS = { reply: "inboxRowView.reply", "top-level": "inboxRowView.post" } as const;
 const ONE = 1;
 
 interface InboxRowViewProps {
@@ -47,7 +48,7 @@ function countOf(row: InboxRow, unread: boolean): string | null {
   if (!unread || row.count === ONE) {
     return null;
   }
-  return `${String(row.count)} new`;
+  return textOf("inboxRowView.new", { count: row.count });
 }
 
 export function InboxRowView(props: InboxRowViewProps): ReactNode {

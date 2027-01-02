@@ -1,12 +1,11 @@
-const PANEL = 'main aside[aria-label="Thread"]';
-const PANEL_MESSAGES = `${PANEL} article`;
-const PANEL_SELECTED = `${PANEL} article[aria-current="true"]`;
+import { labelled } from "../../text/index.ts";
+
 const FEED_MESSAGES = 'main [role="feed"] article';
 const FEED_SELECTED = 'main [role="feed"] article[aria-current="true"]';
 const ROW = "a[data-feed-row]";
 const ROWS = `main ${ROW}`;
 const SELECTED_ROW = `main ${ROW}[aria-current="page"]`;
-const SIDEBAR_LINK = 'nav[aria-label="Sidebar"] a[href][aria-current="page"]';
+const SELECTED = 'article[aria-current="true"]';
 const ASIDE = "aside";
 const NONE = 0;
 const NEWEST = -1;
@@ -30,7 +29,12 @@ function outsidePanel(selector: string): readonly Element[] {
 
 function panelMessage(): Element | null {
   const { document } = globalThis;
-  return document.querySelector(PANEL_SELECTED) ?? [...document.querySelectorAll(PANEL_MESSAGES)].at(NEWEST) ?? null;
+  const panel = `main aside${labelled("regions.thread")}`;
+  return (
+    document.querySelector(`${panel} ${SELECTED}`) ??
+    [...document.querySelectorAll(`${panel} article`)].at(NEWEST) ??
+    null
+  );
 }
 
 function mainMessage(): Element | null {
@@ -44,7 +48,7 @@ function mainMessage(): Element | null {
 }
 
 function sidebarLink(): Element | null {
-  return globalThis.document.querySelector(SIDEBAR_LINK);
+  return globalThis.document.querySelector(`nav${labelled("regions.sidebar")} a[href][aria-current="page"]`);
 }
 
 const PLACES: readonly Hunt[] = [panelMessage, mainMessage, sidebarLink];

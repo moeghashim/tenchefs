@@ -7,9 +7,9 @@ import type { InboxItem } from "../../sdk/index.ts";
 import type { InboxSelection } from "../../paths/index.ts";
 import type { ReactNode } from "react";
 import { rowsOf } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
-const EMPTY = "Nothing read yet.";
 
 interface EarlierItemsProps {
   readonly items: readonly InboxItem[];
@@ -32,7 +32,9 @@ export function EarlierItems(props: EarlierItemsProps): ReactNode {
   );
   return (
     <>
-      {all.length === NONE && alerts.length === NONE && !props.hasMore && <FeedNote place="empty">{EMPTY}</FeedNote>}
+      {all.length === NONE && alerts.length === NONE && !props.hasMore && (
+        <FeedNote place="empty">{textOf("earlierItems.empty")}</FeedNote>
+      )}
       {entries.length > NONE && (
         <FeedList label={props.label}>
           {entries.map((entry) => (

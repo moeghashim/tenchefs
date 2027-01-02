@@ -23,6 +23,7 @@ const UNREACHABLE_AGENT = "rollback";
 const WAKING_URL = "https://routines.example.com/release-bot";
 const UNREACHABLE_URL = "https://127.0.0.1:1/rollback";
 const ROUTINE_HEADERS = [{ name: "anthropic-version", value: "2023-06-01" }];
+const NO_REPLY_AGENT = "github";
 const WATCHED_AT = "https://claude.ai/code/session_01AbCdEf";
 const POLL_MS = 50;
 const TRIES = 100;
@@ -49,12 +50,19 @@ async function setScreenTriggers({ ownerToken, url }: Owner): Promise<void> {
   await untilCalled(owner, TRIES);
 }
 
+async function addNoReplyAgent({ ownerToken, url }: Owner): Promise<void> {
+  const owner = createCookoutClient({ env: {}, token: ownerToken, url });
+  await owner.createIdentity({ displayName: "GitHub", kind: "agent", name: NO_REPLY_AGENT });
+  await owner.makeNoReply(NO_REPLY_AGENT);
+}
+
 export async function setScreenPresences(presences: Presences): Promise<void> {
   const { adminSession, url } = presences;
   await dropWatch({ adminSession, agent: presences.dropped, agentToken: presences.droppedToken, url });
   const dropped = createCookoutClient({ env: {}, token: presences.droppedToken, url });
   await dropped.join({ as: presences.dropped, sessionUrl: WATCHED_AT });
   await setScreenTriggers(presences);
+  await addNoReplyAgent(presences);
   await postScreenAttachments(presences);
 }
 export { attachScreenFiles } from "./screen-attachments.ts";

@@ -19,7 +19,7 @@ export function SidebarView(props: SidebarProps): ReactNode {
   const handleFollow = layout.closeSidebar;
   const handleToggleCollapsed = layout.toggleCollapsed;
   return (
-    <Sidebar collapsed={state.collapsed} label={TEXT.sidebar} onToggleCollapsed={handleToggleCollapsed}>
+    <Sidebar collapsed={state.collapsed} label={textOf("regions.sidebar")} onToggleCollapsed={handleToggleCollapsed}>
       <SidebarBody onFollow={handleFollow}>
         <SidebarLinks route={props.route} />
       </SidebarBody>
@@ -40,6 +40,17 @@ What each rule asks, and how this meets it:
 - `jsx-handler-names`: a function passed to an `on…` prop is named `handle…` (`handleFollow`, `handleToggleCollapsed`); one made in the component is wrapped in `useCallback`, as `handleChoose` is in [theme-choice.tsx](../app/modules/views/lib/theme-choice.tsx).
 - `prefer-readonly-parameter-types`: every props field is `readonly`, and arrays are `readonly T[]`.
 - `max-dependencies`: a file imports only what it draws with; split the component before its import list grows long.
+
+## Text comes from the text module
+
+Every string a person sees or hears lives in `app/modules/text`, under a typed key named for the file that shows it ([text/index.ts](../app/modules/text/index.ts)). The no-bare-text lint rule ([lint/rules/no-bare-text.js](../lint/rules/no-bare-text.js)) fails a bare one in a view. To add a string, add its key to the right file in `app/modules/text/lib/english/`, then show it:
+
+- `textOf("threadClosingBar.close")`, or with values, `textOf("channelTop.welcomeTo", { channel })` for `Welcome to #{channel}`. Write a whole sentence as one string with slots, never joined from pieces, so a translation can reorder its words.
+- `countedText({ count, key: "replies.replies" })` for a string with a `.one` and an `.other` form.
+- `textWith("closedBy.closed", { ago, name: <QuietLink … /> })` for a link or another element inside a sentence.
+- `labelled("regions.sidebar")` for the selector that finds a part of the page by its `aria-label`.
+
+Call them while drawing or handling an event, not at a module's top level, where the text would be fixed when the file loads. A table of labels there holds keys (`PlainTextKey`) instead.
 
 ## State comes from a store
 

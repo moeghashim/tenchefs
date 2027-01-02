@@ -1,6 +1,7 @@
 import { Alert } from "../../design-system/content.tsx";
 import type { MessageMenu } from "../../unread/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 interface MarkUnreadRefusalProps {
@@ -13,5 +14,9 @@ export function MarkUnreadRefusal(props: MarkUnreadRefusalProps): ReactNode {
   if (refusal === null) {
     return null;
   }
-  return <Alert>{`Couldn't mark the message unread (${refusal.code}): ${refusal.message}`}</Alert>;
+  return (
+    <Alert>
+      {textOf("markUnreadRefusal.couldntMarkTheMessageUnread", { code: refusal.code, message: refusal.message })}
+    </Alert>
+  );
 }

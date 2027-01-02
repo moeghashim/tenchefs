@@ -6,25 +6,26 @@ import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
 import type { RoleName } from "../../sdk/index.ts";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = {
+const WORDS = {
   create: {
-    busy: "Creating…",
-    button: "Create",
-    description: "A message mentions everyone in it at once with @ and its name. Add its members once it's made.",
-    failed: "Couldn't create the role",
-    field: "Role name",
-    help: "Lowercase letters, digits or -, a name no identity or role has.",
-    title: "Create a role",
+    busy: "roleNameDialog.create.busy",
+    button: "roleNameDialog.create.button",
+    description: "roleNameDialog.create.description",
+    failed: "roleNameDialog.create.failed",
+    field: "roleNameDialog.create.field",
+    help: "roleNameDialog.create.help",
+    title: "roleNameDialog.create.title",
   },
   rename: {
-    busy: "Renaming…",
-    button: "Rename",
-    description: "Messages already posted keep the name they were written with.",
-    failed: "Couldn't rename the role",
-    field: "New name",
-    help: "Lowercase letters, digits or -, a name no identity or role has.",
-    title: "Rename the role",
+    busy: "roleNameDialog.rename.busy",
+    button: "roleNameDialog.rename.button",
+    description: "roleNameDialog.rename.description",
+    failed: "roleNameDialog.rename.failed",
+    field: "roleNameDialog.rename.field",
+    help: "roleNameDialog.rename.help",
+    title: "roleNameDialog.rename.title",
   },
 } as const;
 
@@ -36,16 +37,18 @@ interface RoleNameDialogProps {
   readonly sending: RoleSending;
 }
 
-function errorOf(sending: RoleSending, failed: string): string | null {
+type Failed = "roleNameDialog.create.failed" | "roleNameDialog.rename.failed";
+
+function errorOf(sending: RoleSending, failed: Failed): string | null {
   if (sending.status !== "failed") {
     return null;
   }
-  return `${failed} (${sending.code}): ${sending.message}`;
+  return textOf(failed, { code: sending.code, message: sending.message });
 }
 
 export function RoleNameDialog(props: RoleNameDialogProps): ReactNode {
   const { dialog, dialogs, sending } = props;
-  const words = TEXT[dialog.kind];
+  const words = WORDS[dialog.kind];
   const { ask: land } = useContext(LandingContext);
   const handleCancel = dialogs.close;
   const handleEdit = dialogs.edit;
@@ -61,20 +64,20 @@ export function RoleNameDialog(props: RoleNameDialogProps): ReactNode {
   return (
     <FormDialog
       busy={sending.status === "sending"}
-      busyButton={words.busy}
-      button={words.button}
-      description={words.description}
+      busyButton={textOf(words.busy)}
+      button={textOf(words.button)}
+      description={textOf(words.description)}
       disabled={false}
       onCancel={handleCancel}
       onSubmit={handleSubmit}
       open
-      title={words.title}
+      title={textOf(words.title)}
     >
       <InputField
         error={null}
-        help={words.help}
+        help={textOf(words.help)}
         kind="text"
-        label={words.field}
+        label={textOf(words.field)}
         onEdit={handleEdit}
         required
         value={dialog.name}

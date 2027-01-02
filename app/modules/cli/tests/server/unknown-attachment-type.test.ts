@@ -1,6 +1,6 @@
 import type { CliResult, CommandLineNeeds, FixedAnswer } from "../../../testing/server.ts";
 import { Effect, Schema } from "effect";
-import { commandLineServices, runCookout, serverAnsweringPaths } from "../../../testing/server.ts";
+import { asPrinted, commandLineServices, runCookout, serverAnsweringPaths } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 
 const BOOT = "2026-01-01T00:00:00.000Z";
@@ -90,10 +90,14 @@ it.effect.each([
   Effect.gen(function* unknownType() {
     const message = messageWith(types);
     const [thread, inbox, watch] = yield* readEachWay(message);
+    const shown = asPrinted(message);
 
-    expect(thread).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { parent: message } });
-    expect(inbox).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { items: [{ message }] } });
-    expect(watch).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { item: { message }, type: "inbox-item" } });
+    expect(thread).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { parent: shown } });
+    expect(inbox).toMatchObject({ exitCode: EXIT_SUCCESS, stdoutJson: { items: [{ message: shown }] } });
+    expect(watch).toMatchObject({
+      exitCode: EXIT_SUCCESS,
+      stdoutJson: { item: { message: shown }, type: "inbox-item" },
+    });
   }).pipe(Effect.provide(commandLineServices)),
 );
 

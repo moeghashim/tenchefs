@@ -15,7 +15,7 @@ function backUpSqlite({
   readonly from: string;
   readonly to: string;
 }): Effect.Effect<void, StorageUnavailable> {
-  return Effect.scoped(Effect.flatMap(openSqlite(from), (db) => db.run("VACUUM INTO ?", to)));
+  return Effect.scoped(Effect.flatMap(openSqlite({ path: from }), (db) => db.run("VACUUM INTO ?", to)));
 }
 
 function postgresSchemaVersion({

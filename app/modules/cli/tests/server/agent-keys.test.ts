@@ -1,12 +1,12 @@
 import { Array as Arr, Effect, Schema, String as Str } from "effect";
-import { TestCookout, commandLineServices, runCookout, testCookout } from "../../../testing/server.ts";
+import { TestCookout, asPrinted, commandLineServices, runCookout, testCookout } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import type { CliResult } from "../../../testing/server.ts";
 
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const succeeded = { exitCode: 0, stderr: "" };
 const failed = { exitCode: 1 };
-const BOOT = "2026-01-01T00:00:00.000Z";
+const BOOT = asPrinted("2026-01-01T00:00:00.000Z");
 
 const MadeSchema = Schema.Struct({ agentKey: Schema.Struct({ id: Schema.String }), token: Schema.String });
 const isMade = Schema.is(MadeSchema);
@@ -50,7 +50,10 @@ it.effect("cookout agent-key create, list and revoke work, and COOKOUT_TOKEN set
     const results = yield* Effect.forEach(steps, (step) => runCookout(step), ONE_AT_A_TIME);
 
     expect([created, ...results]).toMatchObject([
-      { ...succeeded, stdoutJson: { agentKey: { expiresAt: "2026-01-31T00:00:00.000Z", madeAt: BOOT, name: "ci" } } },
+      {
+        ...succeeded,
+        stdoutJson: { agentKey: { expiresAt: asPrinted("2026-01-31T00:00:00.000Z"), madeAt: BOOT, name: "ci" } },
+      },
       { ...succeeded, stdoutJson: { channel: { name: "deploys" } } },
       { ...succeeded, stdoutJson: { message: { author: { name: "release-bot" }, text: "Deployed 1.4.2." } } },
       {

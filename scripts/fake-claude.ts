@@ -37,6 +37,8 @@ const sessionId = words[resumed] ?? "";
 const flags = words.slice(resumed + NEXT);
 const job = path.join(folder, "jobs", sessionId.slice(NOTHING, JOB_ID_LENGTH));
 const sessions = path.join(folder, "sessions");
+const transcripts = path.join(folder, "projects", "-brigid");
+const transcript = path.join(transcripts, `${sessionId}.jsonl`);
 const socket = path.join(folder, `${String(process.pid)}.sock`);
 
 function log(line: unknown): void {
@@ -97,16 +99,47 @@ function listen(): ReturnType<typeof createServer> {
   return server;
 }
 
-async function takeTurn(): Promise<void> {
+function say(line: Readonly<Record<string, unknown>>): void {
+  appendFileSync(transcript, `${JSON.stringify({ isSidechain: false, sessionId, ...line })}\n`);
+}
+
+function endOfTurn(): Readonly<Record<string, unknown>> {
+  if (isMarked("logged-out")) {
+    return { error: "authentication_failed", isApiErrorMessage: true, type: "assistant" };
+  }
+  if (isMarked("overloaded")) {
+    return { error: "server_error", isApiErrorMessage: true, type: "assistant" };
+  }
+  return { type: "assistant" };
+}
+
+async function endTurn(): Promise<void> {
+  if (isMarked("late")) {
+    writeSession({ promptedAt: 1, status: "shell" });
+    log({ event: "idle" });
+    await untilMarked("transcript");
+  }
+  say(endOfTurn());
+  say({ subtype: "turn_duration", type: "system" });
+  writeSession({ promptedAt: 1, status: "shell" });
+}
+
+async function promptSession(): Promise<void> {
   writeSession({ status: "idle" });
   await sleep(START_MILLIS);
   if (isMarked("slow")) {
     await untilMarked("prompt");
   }
+}
+
+async function takeTurn(): Promise<void> {
+  mkdirSync(transcripts, { recursive: true });
+  await promptSession();
   writeSession({ promptedAt: 1, status: "busy" });
+  say({ type: "user" });
   log({ event: "turn", pid: process.pid });
   await untilMarked("end-turn");
-  writeSession({ promptedAt: 1, status: "shell" });
+  await endTurn();
 }
 
 async function finishJob(): Promise<void> {

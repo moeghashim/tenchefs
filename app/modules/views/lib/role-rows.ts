@@ -1,14 +1,12 @@
 import type { Identity, IdentityName, Role, RoleName } from "../../sdk/index.ts";
+import { countedText, textOf } from "../../text/index.ts";
 import { isRoleName, reservedRoleName } from "../../roles/index.ts";
 import type { RoleRowMember } from "../../design-system/content.tsx";
-import { counted } from "./counted.ts";
 import { hrefOf } from "../../paths/index.ts";
 import { myAgentsOf } from "./members-tab.ts";
 
 const FIRST = 0;
 const FACES = 5;
-
-const TEXT = { automatic: "Automatic", createdBy: "Created by", member: "member", members: "members" } as const;
 
 interface RoleRowShown {
   readonly name: string;
@@ -26,7 +24,7 @@ interface RowsOf {
 }
 
 function countOf(count: number): string {
-  return counted({ count, many: TEXT.members, one: TEXT.member });
+  return countedText({ count, key: "roleRows.members" });
 }
 
 function facesOf(names: readonly IdentityName[], everyone: readonly Identity[]): readonly RoleRowMember[] {
@@ -45,7 +43,7 @@ function myAgentsRows(everyone: readonly Identity[], me: IdentityName): readonly
   return [reservedRoleName]
     .filter((name) => isRoleName(name))
     .map((name) => ({
-      automatic: TEXT.automatic,
+      automatic: textOf("roleRows.automatic"),
       detail: countOf(names.length),
       href: hrefOfRole(name),
       memberNames: names,
@@ -58,7 +56,7 @@ function detailOf(role: Role): string {
   if (role.createdBy === null) {
     return countOf(role.members.length);
   }
-  return `${countOf(role.members.length)} · ${TEXT.createdBy} ${role.createdBy}`;
+  return textOf("roleRows.createdBy", { creator: role.createdBy, members: countOf(role.members.length) });
 }
 
 function rowOf(role: Role, everyone: readonly Identity[]): RoleRowShown {

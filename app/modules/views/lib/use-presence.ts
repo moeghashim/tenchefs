@@ -1,24 +1,13 @@
-import type { Identity, IdentityName, LiveConnectionDetail, Presence } from "../../sdk/index.ts";
+import type { Identity, IdentityName, Presence } from "../../sdk/index.ts";
+import { detailOf, labelOf, warnedOf } from "./presence-words.ts";
 import { identityList, presences } from "../../board/index.ts";
-import { isUnreachable, reachText, unreachableBrief } from "./trigger-presence.ts";
 import type { Presences } from "../../board/index.ts";
 import { isNoReply } from "../../identities/no-replies.ts";
+import { isUnreachable } from "./trigger-presence.ts";
 import { onTick } from "./use-time-ago.ts";
-import { timeAgo } from "../../format/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = {
-  lastSeen: "last seen ",
-  noReply: "No-reply: only posts",
-  offline: "Offline",
-  online: "Online",
-  watching: "watching",
-  watchingFrom: "watching from ",
-  web: "web",
-  wentOffline: "Went offline unexpectedly",
-  wentOfflineLabel: "Offline, went offline unexpectedly",
-} as const;
 
 interface PresenceShown {
   readonly noReply: boolean;
@@ -34,99 +23,9 @@ interface Among {
   readonly identity: Identity;
 }
 
-const NO_REPLY: PresenceShown = {
-  label: TEXT.noReply,
-  noReply: true,
-  online: false,
-  spoken: TEXT.noReply,
-  unreachable: false,
-  warning: false,
-};
-
-function lastSeenOf(presence: Presence): string | null {
-  const at = presence.lastSeenAt ?? null;
-  if (at === null) {
-    return null;
-  }
-  return `${TEXT.lastSeen}${timeAgo(at)}`;
-}
-
-function offlineText(presence: Presence, between: string): string {
-  const lastSeen = lastSeenOf(presence);
-  if (lastSeen === null) {
-    return TEXT.offline;
-  }
-  return `${TEXT.offline}${between}${lastSeen}`;
-}
-
-interface Warned extends Presence {
-  readonly lastSeenAt: NonNullable<Presence["lastSeenAt"]>;
-  readonly offlineReason: NonNullable<Presence["offlineReason"]>;
-}
-
-function warnedOf(presence: Presence): presence is Warned {
-  return (
-    !presence.online &&
-    presence.warning === true &&
-    typeof presence.lastSeenAt === "string" &&
-    typeof presence.offlineReason === "string"
-  );
-}
-
-function connectedLabel(presence: Presence): string {
-  if (presence.online) {
-    return TEXT.online;
-  }
-  if (warnedOf(presence)) {
-    return TEXT.wentOfflineLabel;
-  }
-  return offlineText(presence, ", ");
-}
-
-function labelOf(presence: Presence): string {
-  return reachText(presence) ?? connectedLabel(presence);
-}
-
-function connectionOf(connection: LiveConnectionDetail): string {
-  if (connection.via === "web") {
-    return TEXT.web;
-  }
-  const host = connection.host ?? null;
-  if (host === null) {
-    return TEXT.watching;
-  }
-  return `${TEXT.watchingFrom}${host}`;
-}
-
-function offlineDetail(presence: Presence): string {
-  const reason = presence.offlineReason ?? null;
-  const text = offlineText(presence, " · ");
-  if (reason === null) {
-    return text;
-  }
-  return `${TEXT.offline}: ${reason}${text.slice(TEXT.offline.length)}`;
-}
-
-function warningDetail(presence: Warned): string {
-  return `${TEXT.wentOffline} ${timeAgo(presence.lastSeenAt)}: ${presence.offlineReason}`;
-}
-
-function connectedDetail(presence: Presence): string {
-  if (warnedOf(presence)) {
-    return warningDetail(presence);
-  }
-  if (!presence.online) {
-    return offlineDetail(presence);
-  }
-  const connection = presence.connection ?? null;
-  if (connection === null) {
-    return TEXT.online;
-  }
-  return `${TEXT.online} · ${connectionOf(connection)}`;
-}
-
-function detailOf(presence: Presence): string {
-  return reachText(presence) ?? connectedDetail(presence);
+function noReplyShown(): PresenceShown {
+  const text = textOf("presence.noReply");
+  return { label: text, noReply: true, online: false, spoken: text, unreachable: false, warning: false };
 }
 
 function shownOf(presence: Presence, label: string): PresenceShown {
@@ -171,7 +70,7 @@ function usePresenceOf(name: IdentityName): Presence | null {
 
 function shownIn(among: Among): PresenceShown | null {
   if (isNoReply(among.identity)) {
-    return NO_REPLY;
+    return noReplyShown();
   }
   const presence = unwarned(among.presences.get(among.identity.name) ?? null, alertsOff(among.identity));
   if (presence === null) {
@@ -202,7 +101,7 @@ function usePresence(name: IdentityName): PresenceShown | null {
   const presence = usePresenceOf(name);
   const label = useTicking(presence, labelOf);
   if (noReply) {
-    return NO_REPLY;
+    return noReplyShown();
   }
   if (presence === null || label === null) {
     return null;
@@ -212,18 +111,18 @@ function usePresence(name: IdentityName): PresenceShown | null {
 
 function briefOf({ noReply, online, unreachable, warning }: PresenceShown): string {
   if (noReply) {
-    return TEXT.noReply;
+    return textOf("presence.noReply");
   }
   if (online) {
-    return TEXT.online;
+    return textOf("presence.online");
   }
   if (unreachable) {
-    return unreachableBrief;
+    return textOf("presence.unreachable");
   }
   if (warning) {
-    return TEXT.wentOfflineLabel;
+    return textOf("presence.wentOffline");
   }
-  return TEXT.offline;
+  return textOf("presence.offline");
 }
 
 function useAuthorPresence(name: IdentityName): PresenceShown | null {
@@ -238,7 +137,7 @@ function usePresenceDetail(name: IdentityName): string | null {
   const noReply = useNoReply(name);
   const detail = useTicking(usePresenceOf(name), detailOf);
   if (noReply) {
-    return TEXT.noReply;
+    return textOf("presence.postsOnly");
   }
   return detail;
 }

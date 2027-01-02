@@ -73,13 +73,17 @@ function isMessage(id: MessageId) {
   return ({ message }: { readonly message: { readonly id: MessageId } }): boolean => message.id === id;
 }
 
-function wakeBrigidOnce(text: string, settings: WakeSettings): Effect.Effect<WokenOnce, never, Needs> {
+function wakeBrigidOnce(
+  text: string,
+  settings: WakeSettings,
+  env: Readonly<Record<string, string>> = {},
+): Effect.Effect<WokenOnce, never, Needs> {
   return Effect.gen(function* wakeOnce() {
     const path = yield* Path.Path;
     const on = yield* wakeBoard;
     const file = path.join(on.folder, "wake.log");
     const joined = yield* joinWaking({ name: "brigid", on, settings: { ...settings, log: file } });
-    const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
+    const runner = yield* startRunner({ ...env, COOKOUT_STATE_DIR: on.folder });
     const message = { id: yield* mention({ ada: on.ada, text }) };
     const lines = yield* runner.stdoutLines(ONE_RUN);
     const log = yield* wakeLog(file);
@@ -179,6 +183,29 @@ it.effect("no token reaches the wake run's environment or anything the runner pr
     expect(everything).not.toContain(Option.getOrElse(token, () => joined.agent.token));
     expect(everything).not.toContain(joined.agent.token);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
+it.effect(
+  "a wake run gets the runner's USER and LOGNAME, which macOS needs for a login, and nothing else of its own",
+  () =>
+    Effect.gen(function* runnersOwnUser() {
+      const user = { HOME: "/home/ada", LOGNAME: "ada-login", USER: "ada" };
+      const { joined, log, on } = yield* wakeBrigidOnce(
+        "@brigid hello",
+        { ack: true },
+        { ...user, AWS_SECRET: "hidden" },
+      );
+      const environments = Arr.map(Arr.take(log, ONE_RUN), ({ env }) => env);
+      const expected = {
+        ...user,
+        COOKOUT_STATE_DIR: on.folder,
+        COOKOUT_URL: on.url,
+        COOKOUT_WAKE_RUN: "1",
+        PATH: joined.env["PATH"],
+      };
+
+      expect(environments).toStrictEqual([expected]);
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
 it.effect("a mention heard during an agent's wake run waits until that run has exited", () =>

@@ -1,29 +1,32 @@
 import type { ListedAgentSession } from "../../sdk/index.ts";
+import { textOf } from "../../text/index.ts";
 import { timeOf } from "../../format/index.ts";
-
-const NONE = "No live session";
 
 function joinedOf(session: ListedAgentSession): string {
   const host = session.host ?? null;
   if (host === null) {
-    return "Joined";
+    return textOf("sessionText.joined");
   }
-  return `Joined from ${host}`;
+  return textOf("sessionText.joinedFrom", { host });
 }
 
 function usedOf(session: ListedAgentSession): string {
   const used = session.lastUsedAt ?? null;
   if (used === null) {
-    return "not used yet";
+    return textOf("sessionText.unused");
   }
-  return `last used ${timeOf(used).full}`;
+  return textOf("sessionText.lastUsed", { time: timeOf(used).full });
 }
 
 function sessionText(sessions: readonly ListedAgentSession[]): string {
-  const lines = sessions.map(
-    (session) => `${joinedOf(session)} · ${usedOf(session)} · expires ${timeOf(session.expiresAt).full}`,
+  const lines = sessions.map((session) =>
+    textOf("sessionText.session", {
+      joined: joinedOf(session),
+      time: timeOf(session.expiresAt).full,
+      used: usedOf(session),
+    }),
   );
-  return lines.join("; ") || NONE;
+  return lines.join("; ") || textOf("sessionText.none");
 }
 
 export { sessionText };

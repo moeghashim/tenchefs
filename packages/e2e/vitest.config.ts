@@ -8,6 +8,7 @@ export default defineConfig({
     outputFile: { json: "../../.timings/e2e-tests.json" },
     reporters: ["verbose", "json"],
     retry: 0,
+    setupFiles: ["../../scripts/equality-test-setup.ts"],
     testTimeout: 30_000,
   },
 });

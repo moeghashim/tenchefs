@@ -2,14 +2,9 @@ import type { IdentityName, Refusal } from "../../sdk/index.ts";
 import { avatarLimits } from "../../avatars/index.ts";
 import { listenersOf } from "./listeners.ts";
 import { refusalOf } from "../../sdk/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const BYTES_IN_A_MEGABYTE = 1_000_000;
-const megabytes = `${String(avatarLimits.maximumBytes / BYTES_IN_A_MEGABYTE)} MB`;
-
-const TEXT = {
-  notAnImage: "That file isn't an image: pick a PNG, JPEG, GIF or WebP.",
-  tooLarge: `That image is over ${megabytes}: pick one of at most ${megabytes}.`,
-} as const;
 
 type AvatarCrop = (file: Blob) => Promise<Uint8Array | null>;
 
@@ -40,6 +35,11 @@ interface AvatarChoiceOptions {
   readonly show: () => () => void;
 }
 
+function tooLarge(): string {
+  const size = textOf("attachmentText.megabytes", { size: avatarLimits.maximumBytes / BYTES_IN_A_MEGABYTE });
+  return textOf("avatarChoice.tooLarge", { size });
+}
+
 function previewOf(png: Uint8Array): string {
   let binary = "";
   for (const byte of png) {
@@ -62,12 +62,12 @@ interface Steps {
 
 async function cropped({ options, publish }: Steps, file: Blob): Promise<void> {
   if (file.size > avatarLimits.maximumBytes) {
-    publish({ message: TEXT.tooLarge, status: "refused" });
+    publish({ message: tooLarge(), status: "refused" });
     return;
   }
   const png = await options.crop(file);
   if (png === null) {
-    publish({ message: TEXT.notAnImage, status: "refused" });
+    publish({ message: textOf("avatarChoice.notAnImage"), status: "refused" });
     return;
   }
   publish({ png, preview: previewOf(png), status: "chosen" });

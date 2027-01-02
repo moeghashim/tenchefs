@@ -31,10 +31,12 @@
  * panel heading, a thread's reply box, a channel's message box, or else the view's level-1 heading; the login page
  * focuses its Token field. Files dropped on a channel, a thread or an Inbox conversation, its messages or its box,
  * wait in that conversation's box; the page refuses files dropped anywhere else, so the browser never opens them. The
- * `paths` module reads the hash and builds every link's.
+ * `paths` module reads the hash and builds every link's. The `language` store reads the person's language after each
+ * login, and a change of language draws the whole app again, since views keep their labels while they are drawn; focus
+ * lost with the old page lands as after a move.
  */
+import { Fragment, useMemo, useSyncExternalStore } from "react";
 import { LandingContext, createLanding } from "../landing/index.ts";
-import { useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { RouteView } from "./lib/route-view.tsx";
 import { ShortcutListView } from "../views/index.tsx";
@@ -42,7 +44,7 @@ import type { Stores } from "./lib/stores.ts";
 import { boardPageStores } from "./lib/board-page-stores.ts";
 import { locationOf } from "../paths/index.ts";
 import { useKeymapListener } from "./lib/use-keymap-listener.ts";
-import { useLanding } from "./lib/use-landing.ts";
+import { useLanguageAndLanding } from "./lib/use-language.ts";
 import { useStrayDropGuard } from "./lib/use-stray-drop-guard.ts";
 
 function subscribeToHash(listener: () => void): () => void {
@@ -74,11 +76,13 @@ export function CookoutApp(props: CookoutAppProps): ReactNode {
   const stores = useMemo(() => ({ ...props, ...page }), [page, props]);
   const landing = useMemo(() => createLanding(), []);
   useKeymapListener({ keymap: props.keymap, landing });
-  useLanding({ hash, landing, session: props.session });
+  const spoken = useLanguageAndLanding({ hash, landing, language: props.language, session: props.session });
   return (
     <LandingContext value={landing}>
-      <RouteView place={locationOf(hash)} stores={stores} />
-      <ShortcutListView keymap={props.keymap} />
+      <Fragment key={spoken}>
+        <RouteView place={locationOf(hash)} stores={stores} />
+        <ShortcutListView keymap={props.keymap} />
+      </Fragment>
     </LandingContext>
   );
 }

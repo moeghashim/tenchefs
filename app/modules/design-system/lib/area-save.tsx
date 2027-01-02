@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useKeptFocus } from "./use-kept-focus.ts";
-
-const SAVE = "Save";
-const SAVING = "Saving…";
 
 interface AreaSaveParts {
   readonly saving: boolean;
@@ -16,8 +14,8 @@ export function AreaSave(parts: AreaSaveParts): ReactNode {
       disabled={parts.saving}
       type="submit"
     >
-      {parts.saving && SAVING}
-      {!parts.saving && SAVE}
+      {parts.saving && textOf("areaSave.saving")}
+      {!parts.saving && textOf("areaSave.save")}
     </button>
   );
 }

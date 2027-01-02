@@ -54,6 +54,13 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   the commit. The Render service's Dockerfile Path setting (Settings, Build & Deploy) must be
   `./render.Dockerfile`, since the service isn't managed by `render.yaml`.
 - The web UI's display name is `"ten chefs"`, set in one constant (`PRODUCT_NAME` in `app/modules/brand/index.ts`) and in `index.html`. On a merge conflict there, keep ours.
+  Since upstream 0.33.0 every web string lives in the text module (`app/modules/text/lib/english/*.ts` and
+  `chinese/*.ts`, one key per string, and the no-bare-text lint rule keeps strings out of the views). So the
+  name reaches the app through it: `"appShell.name": PRODUCT_NAME` in both languages' `page.ts`, and our
+  "the board" setup wording in both languages' `login.ts` (`setupLinkEnded.help`, `setupLinkView.description`,
+  `setupLinkView.title` as `` `Set up your ${PRODUCT_NAME} board` ``, with 讨论板 in the Chinese so
+  `scripts/tests/chinese-terms.test.ts` holds). The page title's `· ${PRODUCT_NAME}` stays in
+  `app/modules/page-title/index.ts`. Every key English has, Chinese must have too (`languages.test.ts`).
 - After each merge, push `main` to `v1` as well (upstream's Check runs only on `v1`) and push
   upstream's newest `deploy/*` tag to origin (the hygiene check needs one).
 - The plan section (`#/plan`, with tabs `#/plan/services`, `#/plan/progress` and `#/plan/dashboards`) is a view inside the
@@ -74,12 +81,14 @@ merges only replay what changed since. To take a single fix instead: `git cherry
   - `app/modules/routes/lib/route-panes.tsx`: an `isSection` guard (`plan` or `schedules`) renders our
     `section-panes.tsx` in place of upstream's direct `SchedulesPanes` call. `section-panes.tsx` (ours)
     renders `PlanPanes` from `plan/src/ui/plan-panes.tsx` with the board store, or `SchedulesPanes`.
-  - `app/modules/page-title/index.ts`: `plan: "Plan"` in `FIXED`.
+  - `app/modules/page-title/index.ts`: `plan: "pageTitle.plan"` in `FIXED`, with `"pageTitle.plan"` ("Plan",
+    Chinese 计划) in both languages' `page.ts`.
   - `app/modules/routes/tests/sidebar-keys.test.tsx` expects the board name "ten chefs" in place of "cookout".
   - `app/modules/views/lib/sidebar-links.tsx` renders our `sidebar-views.tsx` in place of upstream's Views list,
     passing upstream's `MEMBERS` route set. Ours holds Inbox, Members, Plan and GitHub Projects; keep its
-    Inbox and Members links in step with upstream's.
-  - `app/modules/brand/index.ts` sets `GITHUB_PROJECTS_URL`.
+    Inbox and Members links in step with upstream's. Its labels come from the text module (`sidebarLinks.views`,
+    `sidebarLinks.members`, `pageTitle.plan`) and from `GITHUB_PROJECTS_LABEL`, since views may hold no bare strings.
+  - `app/modules/brand/index.ts` sets `GITHUB_PROJECTS_URL` and `GITHUB_PROJECTS_LABEL`.
   - `app/modules/design-system/lib/parts.ts` and `nav-anchor.tsx` define the `plan` and `projects` icons and the `external` prop for links that open in a new tab.
   - `app/modules/views/lib/column-keys.ts` skips sidebar links without a hash when moving between columns.
   - Our tests in `app/modules/routes/tests/` cover Plan (`plan.test.tsx`), dashboard data and routes (`dashboard.test.ts` and `dashboards.test.tsx`), and the sidebar (`sidebar.test.tsx` and `github-projects-link.test.tsx`).

@@ -7,8 +7,8 @@ import type { RoleMemberBox } from "../../board/index.ts";
 import { RoleMemberRow } from "./role-member-row.tsx";
 import type { Route } from "../../paths/index.ts";
 import { nextFocusOf } from "./member-focus.ts";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = { list: "Identities", none: "No members." } as const;
 const FIRST = 0;
 const NONE = 0;
 const ONE = 1;
@@ -23,11 +23,11 @@ interface RoleMemberListProps {
 export function RoleMemberList(props: RoleMemberListProps): ReactNode {
   const { editable, memberBox, members, route } = props;
   if (members.length === NONE) {
-    return <Muted>{TEXT.none}</Muted>;
+    return <Muted>{textOf("roleMemberList.none")}</Muted>;
   }
   return (
     <ProfileLinks route={route}>
-      <NavList label={TEXT.list}>
+      <NavList label={textOf("roleMemberList.list")}>
         {members.map((identity, at) => (
           <RoleMemberRow
             editable={editable}

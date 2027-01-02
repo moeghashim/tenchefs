@@ -6,6 +6,7 @@ import { build } from "vite";
 import { compile } from "@tailwindcss/node";
 import path from "node:path";
 import { probePlugins } from "../../app/modules/probe/server.ts";
+import { pseudoLanguagePlugin } from "./pseudo-language-plugin.ts";
 import { spawnSync } from "node:child_process";
 
 interface WebBuildOptions {
@@ -105,7 +106,7 @@ async function viteBuild({ probe, root }: WebBuildOptions, outDir: string): Prom
     },
     configFile: configFileIn(root),
     logLevel: "error",
-    plugins: probePlugins(probe),
+    plugins: [...probePlugins(probe), pseudoLanguagePlugin(root)],
     root,
   });
 }

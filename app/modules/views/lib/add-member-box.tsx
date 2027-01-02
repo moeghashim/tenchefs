@@ -5,13 +5,9 @@ import type { Keymap } from "../../keymap/index.ts";
 import { MemberSuggestions } from "./member-suggestions.tsx";
 import type { ReactNode } from "react";
 import type { RoleMemberBox } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useAddMemberBox } from "./use-add-member-box.ts";
 
-const TEXT = {
-  failed: "Couldn't change the members",
-  label: "Add member",
-  placeholder: "Search people and agents",
-} as const;
 const NONE = 0;
 
 interface AddMemberBoxProps {
@@ -27,7 +23,7 @@ function failedOf(shown: ReturnType<typeof useAddMemberBox>): string | null {
   if (sending.status !== "failed") {
     return null;
   }
-  return `${TEXT.failed} (${sending.code}): ${sending.message}`;
+  return textOf("addMemberBox.failed", { code: sending.code, message: sending.message });
 }
 
 export function AddMemberBox(props: AddMemberBoxProps): ReactNode {
@@ -36,17 +32,17 @@ export function AddMemberBox(props: AddMemberBoxProps): ReactNode {
   const expanded = shown.options.length > NONE;
   const failed = failedOf(shown);
   return (
-    <LabelledBlock control={shown.box} label={TEXT.label}>
+    <LabelledBlock control={shown.box} label={textOf("addMemberBox.label")}>
       <ComboboxField
         active={shown.highlighted}
         box={shown.box}
         defaultValue=""
         expanded={expanded}
         keys={props.keymap.shortcutOf("addHighlighted").keys}
-        label={TEXT.label}
+        label={textOf("addMemberBox.label")}
         list={shown.list}
         onEdit={handleEdit}
-        placeholder={TEXT.placeholder}
+        placeholder={textOf("addMemberBox.placeholder")}
       />
       {expanded && (
         <MemberSuggestions

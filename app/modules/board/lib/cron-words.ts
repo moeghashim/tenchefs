@@ -1,9 +1,17 @@
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+import { listText, textOf } from "../../text/index.ts";
+import type { PlainTextKey } from "../../text/index.ts";
+
+const DAYS = [
+  "cronWords.sun",
+  "cronWords.mon",
+  "cronWords.tue",
+  "cronWords.wed",
+  "cronWords.thu",
+  "cronWords.fri",
+  "cronWords.sat",
+] as const;
 const WEEK = 7;
 const TWO = 2;
-const LAST = -1;
-const FIRST = 0;
-const NONE = 0;
 const FIELDS = 5;
 const MINUTE = 0;
 const HOUR = 1;
@@ -12,7 +20,11 @@ const MONTH = 3;
 const WEEKDAY = 4;
 const WHOLE = /^\d+$/u;
 const STEP = "*/";
-const NAMED_DAYS: Readonly<Record<string, string>> = { "*": "Every day", "0,6": "Weekends", "1-5": "Weekdays" };
+const NAMED_DAYS: Readonly<Record<string, PlainTextKey>> = {
+  "*": "cronWords.everyDay",
+  "0,6": "cronWords.weekends",
+  "1-5": "cronWords.weekdays",
+};
 
 interface Fields {
   readonly minute: string;
@@ -51,28 +63,21 @@ function dayName(part: string): string | null {
   if (!WHOLE.test(part)) {
     return null;
   }
-  return DAYS[Number(part) % WEEK] ?? null;
-}
-
-function listed(names: readonly (string | null)[]): string {
-  const first = names.slice(FIRST, LAST);
-  const last = names.at(LAST) ?? "";
-  if (first.length === NONE) {
-    return last;
-  }
-  return `${first.join(", ")} and ${last}`;
+  const day = DAYS[Number(part) % WEEK] ?? null;
+  return day && textOf(day);
 }
 
 function weekdaysOf(weekday: string): string | null {
   const named = NAMED_DAYS[weekday] ?? null;
   if (named !== null) {
-    return named;
+    return textOf(named);
   }
-  const names = weekday.split(",").map((part) => dayName(part));
-  if (names.includes(null)) {
+  const parts = weekday.split(",");
+  const names = parts.map((part) => dayName(part)).filter((name) => name !== null);
+  if (names.length < parts.length) {
     return null;
   }
-  return listed(names);
+  return listText(names);
 }
 
 function daysOf({ day, month, weekday }: Fields): string | null {
@@ -83,7 +88,7 @@ function daysOf({ day, month, weekday }: Fields): string | null {
     return weekdaysOf(weekday);
   }
   if (WHOLE.test(day) && weekday === "*") {
-    return `Day ${day} of each month`;
+    return textOf("cronWords.dayOfMonth", { day });
   }
   return null;
 }
@@ -95,10 +100,10 @@ function repeatingOf(fields: Fields): string | null {
   }
   const minutes = fields.minute.slice(STEP.length);
   if (fields.minute.startsWith(STEP) && WHOLE.test(minutes)) {
-    return `Every ${minutes} minutes`;
+    return textOf("cronWords.everyMinutes", { minutes });
   }
   if (WHOLE.test(fields.minute)) {
-    return `Every hour at :${fields.minute.padStart(TWO, "0")}`;
+    return textOf("cronWords.everyHour", { minute: fields.minute.padStart(TWO, "0") });
   }
   return null;
 }
@@ -113,5 +118,5 @@ export function cronWords(cron: string): string | null {
   if (clock === null || days === null) {
     return repeatingOf(fields);
   }
-  return `${days} · ${clock}`;
+  return textOf("cronWords.at", { clock, days });
 }

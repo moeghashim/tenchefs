@@ -4,9 +4,8 @@ import type { AgentKeys } from "../../composer/index.ts";
 import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import { keyDetail } from "./key-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { revoke: "Revoke" } as const;
 
 interface KeyRowProps {
   readonly agentKey: AgentKeyView;
@@ -23,7 +22,7 @@ export function KeyRow(props: KeyRowProps): ReactNode {
     <ActionGroup label={agentKey.name}>
       <Muted>{keyDetail(agentKey)}</Muted>
       <Button focused={props.focused} onClick={handleRevoke}>
-        {TEXT.revoke}
+        {textOf("keyRow.revoke")}
       </Button>
     </ActionGroup>
   );

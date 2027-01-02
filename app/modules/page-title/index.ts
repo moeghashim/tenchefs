@@ -14,26 +14,26 @@ import type { BoardState, BoardStore } from "../board/index.ts";
 import { inboxForYou, loggedInName } from "../board/index.ts";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { PRODUCT_NAME } from "../brand/index.ts";
+import type { PlainTextKey } from "../text/index.ts";
 import type { Route } from "../paths/index.ts";
+import { textOf } from "../text/index.ts";
 
 const NONE = 0;
 
-const FIXED: Readonly<Record<Exclude<Route["name"], "channel" | "profile" | "schedules" | "thread">, string>> = {
-  agents: "Agents",
-  approve: "Approve a device",
-  inbox: "Inbox",
-  login: "Logged in",
-  "login-link": "Log in",
-  missing: "Nothing here",
-  people: "People",
-  plan: "Plan",
-  role: "Role",
-  roles: "Roles",
-  settings: "Settings",
-  "setup-link": "Set up",
+const FIXED: Readonly<Record<Exclude<Route["name"], "channel" | "profile" | "schedules" | "thread">, PlainTextKey>> = {
+  agents: "pageTitle.agents",
+  approve: "pageTitle.approve",
+  inbox: "pageTitle.inbox",
+  login: "pageTitle.login",
+  "login-link": "pageTitle.loginLink",
+  missing: "pageTitle.missing",
+  people: "pageTitle.people",
+  plan: "pageTitle.plan",
+  role: "pageTitle.role",
+  roles: "pageTitle.roles",
+  settings: "pageTitle.settings",
+  "setup-link": "pageTitle.setupLink",
 };
-
-const LOGGED_OUT = "Log in";
 
 type Subscribe = (listener: () => void) => () => void;
 
@@ -42,20 +42,20 @@ function routeName(route: Route): string {
     return `#${route.channel}`;
   }
   if (route.name === "thread") {
-    return `Thread in #${route.channel}`;
+    return textOf("pageTitle.threadIn", { channel: route.channel });
   }
   if (route.name === "profile") {
     return `@${route.identity}`;
   }
   if (route.name === "schedules") {
-    return `Scheduled messages in #${route.channel}`;
+    return textOf("pageTitle.scheduledMessagesIn", { channel: route.channel });
   }
-  return FIXED[route.name];
+  return textOf(FIXED[route.name]);
 }
 
 function pageName(me: string | null, route: Route): string {
   if (me === null) {
-    return LOGGED_OUT;
+    return textOf("pageTitle.loggedOut");
   }
   return routeName(route);
 }

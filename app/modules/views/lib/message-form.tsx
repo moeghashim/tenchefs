@@ -6,9 +6,8 @@ import { MessageKeys } from "../../design-system/messages.tsx";
 import type { Outgoing } from "../../board/index.ts";
 import { PendingFiles } from "./pending-files.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
-const SEND = { posting: "Sending…", ready: "Send" } as const;
-const ATTACH = "Attach files";
 const NONE = 0;
 
 interface MessageFormText {
@@ -26,9 +25,9 @@ interface MessageFormProps {
 
 function sendLabelOf(posting: boolean): string {
   if (posting) {
-    return SEND.posting;
+    return textOf("messageForm.posting");
   }
-  return SEND.ready;
+  return textOf("messageForm.ready");
 }
 
 export function MessageForm(props: MessageFormProps): ReactNode {
@@ -52,7 +51,7 @@ export function MessageForm(props: MessageFormProps): ReactNode {
         label={props.text.field}
         required={pending.attachments.length === NONE}
       />
-      <AttachButton keys={attach} label={ATTACH} onFiles={handleFiles} />
+      <AttachButton keys={attach} label={textOf("messageForm.attach")} onFiles={handleFiles} />
       <SendButton disabled={posting} label={sendLabelOf(posting)} />
     </Form>
   );

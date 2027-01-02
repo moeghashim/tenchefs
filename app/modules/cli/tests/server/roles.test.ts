@@ -3,7 +3,7 @@ import { TestCookout, answer, commandLineServices, runCookout, testCookout } fro
 import { expect, it } from "@effect/vitest";
 
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
-const TIME = String.raw`\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC`;
+const TIME = String.raw`\d{4}-\d{2}-\d{2} \d{2}:\d{2} [+\-]\d{2}:\d{2}`;
 
 const services = Layer.merge(testCookout(), commandLineServices);
 

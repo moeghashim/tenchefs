@@ -4,13 +4,7 @@ import { Button } from "../../design-system/controls.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
 import type { Refusal } from "../../sdk/index.ts";
-
-const TEXT = {
-  approve: "💻 Approve from another device",
-  approveHow: "Use a browser or terminal where you're already logged in, and type the code we show you there.",
-  ended: "Your login ended after 90 days unused. Log in again.",
-  link: "Got a login link from an admin? Just open it.",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 const LOGIN_EXPIRED = "login_expired";
 
@@ -18,9 +12,9 @@ type Choosing = Exclude<WebLoginState, { readonly status: "waiting" | "expired" 
 
 function refusalLine(refusal: Refusal): string {
   if (refusal.code === LOGIN_EXPIRED) {
-    return TEXT.ended;
+    return textOf("loginCards.ended");
   }
-  return `Couldn't log in (${refusal.code}): ${refusal.message}`;
+  return textOf("loginCards.couldntLogIn", { code: refusal.code, message: refusal.message });
 }
 
 interface LoginCardsProps {
@@ -36,16 +30,18 @@ export function LoginCards(props: LoginCardsProps): ReactNode {
     <>
       <CardBody>
         <Button disabled={shown.status === "starting"} focused onClick={handleApprove}>
-          {TEXT.approve}
+          {textOf("loginCards.approve")}
         </Button>
-        <Muted>{TEXT.approveHow}</Muted>
+        <Muted>{textOf("loginCards.approveHow")}</Muted>
         {shown.status === "refused" && (
-          <Alert>{`Couldn't start a login (${shown.refusal.code}): ${shown.refusal.message}`}</Alert>
+          <Alert>
+            {textOf("loginCards.couldntStartALogin", { code: shown.refusal.code, message: shown.refusal.message })}
+          </Alert>
         )}
         {state.refusal !== null && <Alert>{refusalLine(state.refusal)}</Alert>}
       </CardBody>
       <CardBody>
-        <Muted>{TEXT.link}</Muted>
+        <Muted>{textOf("loginCards.link")}</Muted>
       </CardBody>
     </>
   );

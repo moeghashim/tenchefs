@@ -2,8 +2,7 @@ import { ButtonRow, QuietButton } from "../../design-system/controls.tsx";
 import { QuietLink } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import type { UpdateAlertRelease } from "../../sdk/index.ts";
-
-const TEXT = { update: "Update", whatsNew: "What's new" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface UpdateAlertButtonsProps {
   readonly update: UpdateAlertRelease;
@@ -17,8 +16,10 @@ export function UpdateAlertButtons(props: UpdateAlertButtonsProps): ReactNode {
   const pressable = update.inPlace && !("failed" in update);
   return (
     <ButtonRow>
-      {pressable && handleUpdate !== null && <QuietButton onClick={handleUpdate}>{TEXT.update}</QuietButton>}
-      <QuietLink href={update.whatsNew}>{TEXT.whatsNew}</QuietLink>
+      {pressable && handleUpdate !== null && (
+        <QuietButton onClick={handleUpdate}>{textOf("updateAlertButtons.update")}</QuietButton>
+      )}
+      <QuietLink href={update.whatsNew}>{textOf("updateAlertButtons.whatsNew")}</QuietLink>
       {props.children}
     </ButtonRow>
   );

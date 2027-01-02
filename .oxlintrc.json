@@ -529,6 +529,13 @@
       }
     },
     {
+      "files": ["app/modules/cli/lib/**"],
+      "excludeFiles": ["app/modules/cli/lib/server/local-time.ts"],
+      "rules": {
+        "web-rules/cli-time-owner": "error"
+      }
+    },
+    {
       "files": ["app/modules/routes/tests/browser/**"],
       "excludeFiles": ["app/modules/routes/tests/browser/clock.ts"],
       "rules": {
@@ -583,6 +590,23 @@
       ],
       "rules": {
         "web-rules/board-store-owner": "error"
+      }
+    },
+    {
+      "files": [
+        "app/web.tsx",
+        "app/modules/board/**",
+        "app/modules/composer/**",
+        "app/modules/design-system/**",
+        "app/modules/format/**",
+        "app/modules/layout/**",
+        "app/modules/page-title/**",
+        "app/modules/routes/**",
+        "app/modules/views/**"
+      ],
+      "excludeFiles": ["app/modules/*/tests/**"],
+      "rules": {
+        "web-rules/no-bare-text": "error"
       }
     },
     {

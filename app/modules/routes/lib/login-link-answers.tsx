@@ -1,8 +1,7 @@
 import { Button, ButtonRow } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useStay } from "./use-stay.ts";
-
-const TEXT = { stay: "Stay", switch: "Switch", switching: "Switching…" } as const;
 
 interface LoginLinkAnswersProps {
   readonly switching: boolean;
@@ -11,9 +10,9 @@ interface LoginLinkAnswersProps {
 
 function switchLabel(switching: boolean): string {
   if (switching) {
-    return TEXT.switching;
+    return textOf("loginLinkAnswers.switching");
   }
-  return TEXT.switch;
+  return textOf("loginLinkAnswers.switch");
 }
 
 export function LoginLinkAnswers(props: LoginLinkAnswersProps): ReactNode {
@@ -23,7 +22,7 @@ export function LoginLinkAnswers(props: LoginLinkAnswersProps): ReactNode {
   return (
     <ButtonRow>
       <Button disabled={switching} focused onClick={handleStay} tone="quiet">
-        {TEXT.stay}
+        {textOf("loginLinkAnswers.stay")}
       </Button>
       <Button disabled={switching} onClick={handleSwitch}>
         {switchLabel(switching)}

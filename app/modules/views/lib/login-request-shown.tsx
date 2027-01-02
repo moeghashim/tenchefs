@@ -4,11 +4,7 @@ import { Button } from "../../design-system/controls.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = {
-  approve: "Approve",
-  approved: "Approved. Your terminal finishes logging in now; you can close this page.",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 type ShownStatus = Exclude<LoginApprovalState["status"], "loading" | "refused">;
 
@@ -23,11 +19,11 @@ export function LoginRequestShown(props: LoginRequestShownProps): ReactNode {
   return (
     <CardBody>
       <ApprovalRequestDetailsView details={loginRequest} />
-      <Muted>{`The code lasts until ${loginRequest.expiresAt}.`}</Muted>
-      {props.status === "approved" && <Muted>{TEXT.approved}</Muted>}
+      <Muted>{textOf("loginRequestShown.theCodeLastsUntil", { expiresAt: loginRequest.expiresAt })}</Muted>
+      {props.status === "approved" && <Muted>{textOf("loginRequestShown.approved")}</Muted>}
       {props.status !== "approved" && (
         <Button disabled={props.status === "approving"} onClick={onApprove}>
-          {TEXT.approve}
+          {textOf("loginRequestShown.approve")}
         </Button>
       )}
     </CardBody>

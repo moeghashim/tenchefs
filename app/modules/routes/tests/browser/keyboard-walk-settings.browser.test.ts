@@ -65,6 +65,7 @@ function appearanceSteps(page: Page): readonly Step[] {
     { focused: theme(page, "Dark"), keys: "ArrowRight", shows: [page.locator('html[data-theme="dark"]')] },
     { focused: theme(page, "Light"), keys: "ArrowLeft" },
     { focused: theme(page, "System"), keys: "ArrowLeft" },
+    { focused: inPane(page).getByRole("radio", { exact: true, name: "Browser's language" }), keys: "Tab" },
     { focused: wrapCode(page, false), keys: "Tab" },
     { focused: wrapCode(page, true), keys: "Space", shows: [wrapped] },
     { focused: wrapCode(page, false), gone: [wrapped], keys: "Enter" },

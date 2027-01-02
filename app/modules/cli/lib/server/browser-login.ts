@@ -6,9 +6,9 @@ import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
 import type { IdentityResponse } from "../../../identities/index.ts";
+import { askToApproveLogin } from "./approval-prompts.ts";
 import { createCookoutClient } from "../../../sdk/index.ts";
 import { machineName } from "./adapters/machine.ts";
-import { printStderrText } from "./output.ts";
 import { saveLogin } from "./logins.ts";
 
 type ApprovedLogin = Extract<LoginCollectedResponse, { readonly status: "approved" }>;
@@ -50,19 +50,12 @@ function approvalOf(waiting: Waiting): Effect.Effect<ApprovedLogin, CallFailure>
   return Effect.filterOrElse(collect, isApproved, Function.constant(pollAgain)).pipe(waitingOutRateLimits(again));
 }
 
-function approvalPrompt(url: string, { approvalPath, expiresAt, userCode }: LoginRequestStartedResponse): string {
-  return (
-    `Open ${url}${approvalPath} on a device where you're logged in and type the code ${userCode}, ` +
-    `or run \`cookout login approve ${userCode}\` there. The code lasts until ${expiresAt}.`
-  );
-}
-
 function logInByBrowser(url: string): Effect.Effect<LoggedIn, CallFailure, AgentSessionStateNeeds> {
   return Effect.gen(function* approveInBrowser() {
     const client = yield* Effect.try({ catch: toFailure, try: () => createCookoutClient({ env: NOTHING, url }) });
     const host = yield* machineName;
     const started = yield* Effect.tryPromise({ catch: toFailureAt(url), try: () => client.startLogin({ host }) });
-    yield* printStderrText(approvalPrompt(url, started));
+    yield* askToApproveLogin({ ...started, url });
     const { identity, token } = yield* approvalOf({ client, requestId: started.requestId, url });
     yield* saveLogin({ token, url });
     return { identity, url };

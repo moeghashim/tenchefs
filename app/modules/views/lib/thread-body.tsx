@@ -6,10 +6,8 @@ import type { MessageId } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import type { Reply } from "./use-message-menu.ts";
 import { StandaloneEntry } from "./standalone-entry.tsx";
-import { THREAD_PANEL } from "./thread-panel.ts";
 import { ThreadReplies } from "./thread-replies.tsx";
-
-const TEXT = { parent: THREAD_PANEL.parent } as const;
+import { textOf } from "../../text/index.ts";
 
 interface ThreadBodyProps {
   readonly state: ThreadMessagesState;
@@ -33,13 +31,13 @@ export function ThreadBody(props: ThreadBodyProps): ReactNode {
     );
   }
   if (state.status === "failed") {
-    return <Alert>{`Couldn't load the thread (${state.code}): ${state.message}`}</Alert>;
+    return <Alert>{textOf("threadBody.couldntLoadTheThread", { code: state.code, message: state.message })}</Alert>;
   }
   return (
     <>
       <StandaloneEntry
         closing={props.closing}
-        label={TEXT.parent}
+        label={textOf("threadPanel.parent")}
         me={props.me}
         menu={props.menu}
         message={state.parent}
@@ -60,7 +58,9 @@ export function ThreadBody(props: ThreadBodyProps): ReactNode {
         selection={props.selection}
       />
       {state.read.status === "failed" && (
-        <Alert>{`Couldn't mark the thread read (${state.read.code}): ${state.read.message}`}</Alert>
+        <Alert>
+          {textOf("threadBody.couldntMarkTheThreadRead", { code: state.read.code, message: state.read.message })}
+        </Alert>
       )}
     </>
   );

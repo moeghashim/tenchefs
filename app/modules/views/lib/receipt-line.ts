@@ -1,5 +1,6 @@
 import type { IdentityName, Message, ReadReceipt } from "../../sdk/index.ts";
 import { receiptIdentitiesOf } from "../../messages/index.ts";
+import { textOf } from "../../text/index.ts";
 import { timeAgo } from "../../format/index.ts";
 
 interface SeenBy {
@@ -8,8 +9,6 @@ interface SeenBy {
 }
 
 const NONE = 0;
-const SEEN_BY = "Seen by ";
-const NOT_SEEN_YET = "Not seen yet: ";
 const NAMES_BETWEEN = ", ";
 const PARTS_BETWEEN = " · ";
 
@@ -45,14 +44,14 @@ function seenText(seen: readonly SeenBy[]): readonly string[] {
   if (seen.length === NONE) {
     return [];
   }
-  return [`${SEEN_BY}${seen.map((each) => seenOne(each)).join(NAMES_BETWEEN)}`];
+  return [textOf("receiptLine.seenBy", { names: seen.map((each) => seenOne(each)).join(NAMES_BETWEEN) })];
 }
 
 function unseenText(unseen: readonly IdentityName[]): readonly string[] {
   if (unseen.length === NONE) {
     return [];
   }
-  return [`${NOT_SEEN_YET}${unseen.map((name) => `@${name}`).join(NAMES_BETWEEN)}`];
+  return [textOf("receiptLine.notSeenYet", { names: unseen.map((name) => `@${name}`).join(NAMES_BETWEEN) })];
 }
 
 function lineOf(seen: readonly SeenBy[], unseen: readonly IdentityName[]): string | null {

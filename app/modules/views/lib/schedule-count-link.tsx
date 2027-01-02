@@ -3,11 +3,10 @@ import type { ListedSchedules } from "../../board/index.ts";
 import type { ReactNode } from "react";
 import { TimerLink } from "../../design-system/controls.tsx";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useChannelSchedules } from "./use-board.ts";
 
 const NONE = 0;
-
-const TEXT = { schedules: "Scheduled messages" } as const;
 
 interface ScheduleCountLinkProps {
   readonly channel: ChannelName;
@@ -22,9 +21,9 @@ function stillPosting(listed: ListedSchedules): number {
 
 function labelOf(count: number): string {
   if (count === NONE) {
-    return TEXT.schedules;
+    return textOf("scheduleCountLink.schedules");
   }
-  return `${TEXT.schedules} (${String(count)})`;
+  return textOf("scheduleCountLink.schedulesCounted", { count });
 }
 
 export function ScheduleCountLink(props: ScheduleCountLinkProps): ReactNode {

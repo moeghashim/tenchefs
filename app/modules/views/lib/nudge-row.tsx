@@ -6,8 +6,6 @@ import { hrefOf } from "../../paths/index.ts";
 import { useAuthor } from "./use-author.ts";
 import { useTimeAgo } from "./use-time-ago.ts";
 
-const ACTION = "started a thread in";
-
 interface NudgeRowProps {
   readonly nudge: Nudge;
   readonly unread: boolean;
@@ -35,7 +33,7 @@ export function NudgeRow(props: NudgeRowProps): ReactNode {
   const time = useTimeAgo(nudge.raisedAt);
   return (
     <FeedRow
-      action={ACTION}
+      action="nudgeRow.action"
       agent={agent}
       author={parent.author.name}
       authorHref={profileHref}

@@ -4,11 +4,12 @@ import { fireEvent, waitFor, within } from "@testing-library/react";
 import { inPane } from "./regions.ts";
 import { newIdentity } from "./identities.ts";
 import { openAt } from "./render.tsx";
-import { postgresBackupWarning } from "../../releases/index.ts";
 import { watched } from "./watched.ts";
 
 const ALERT_ID = 900_001;
 const ONE_PRESS = 1;
+const POSTGRES_BACKUP_WARNING =
+  "This board keeps its data in Postgres, which it can't back up: take your own backup of the database first.";
 
 function isUpdateAlert(value: unknown): value is UpdateAlert {
   return typeof value === "object" && value !== null && "update" in value;
@@ -67,7 +68,7 @@ async function shownUpdate(owner: CookoutClient, alert: InboxAlert): Promise<Sho
     button: alerts.queryByRole("button", { name: "Update" }) !== null,
     command: alerts.queryByText("Update with npm i -g @ai-hero/cookout@0.24.0", { exact: true }) !== null,
     text: text.isConnected,
-    warning: alerts.queryByText(postgresBackupWarning, { exact: true }) !== null,
+    warning: alerts.queryByText(POSTGRES_BACKUP_WARNING, { exact: true }) !== null,
     whatsNew: alerts.getByRole("link", { name: "What's new" }).getAttribute("href"),
   };
   unmount();

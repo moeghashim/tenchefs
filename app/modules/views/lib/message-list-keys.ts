@@ -1,11 +1,9 @@
 import type { Act } from "../../keymap/index.ts";
-import { THREAD_PANEL } from "./thread-panel.ts";
+import { labelled } from "../../text/index.ts";
 
 const FEED = '[role="feed"]';
 const ITEM = "article";
 const FOLD = "article[data-closed-fold]";
-const THREAD = `aside[aria-label="${THREAD_PANEL.thread}"]`;
-const TOP = `${ITEM}[aria-label="${THREAD_PANEL.parent}"]`;
 const EARLIER = "button[data-divider-button]";
 const UNKNOWN_SIZE = "-1";
 const FIRST = 0;
@@ -23,12 +21,16 @@ interface Place extends List {
   readonly at: number;
 }
 
+function topMessage(): string {
+  return `${ITEM}${labelled("threadPanel.parent")}`;
+}
+
 function threadAround(): HTMLElement | null {
   const focused = globalThis.document.activeElement;
-  if (!(focused instanceof HTMLElement) || focused.closest(`${TOP}, ${EARLIER}, ${FEED}`) === null) {
+  if (!(focused instanceof HTMLElement) || focused.closest(`${topMessage()}, ${EARLIER}, ${FEED}`) === null) {
     return null;
   }
-  return focused.closest<HTMLElement>(THREAD);
+  return focused.closest<HTMLElement>(`aside${labelled("regions.thread")}`);
 }
 
 function threadList(): List | null {
@@ -36,7 +38,10 @@ function threadList(): List | null {
   if (thread === null) {
     return null;
   }
-  return { items: [...thread.querySelectorAll<HTMLElement>(`${TOP}, ${EARLIER}, ${FEED} ${ITEM}`)], list: thread };
+  return {
+    items: [...thread.querySelectorAll<HTMLElement>(`${topMessage()}, ${EARLIER}, ${FEED} ${ITEM}`)],
+    list: thread,
+  };
 }
 
 function listOf(): List | null {

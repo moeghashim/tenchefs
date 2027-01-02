@@ -1,7 +1,6 @@
 import type { PromptButtonsParts } from "./prompt-parts.ts";
 import type { ReactNode } from "react";
-
-const TEXT = { cancel: "Cancel" } as const;
+import { textOf } from "../../text/index.ts";
 
 export function PromptButtons(parts: PromptButtonsParts): ReactNode {
   const handleCancel = parts.onCancel;
@@ -12,7 +11,7 @@ export function PromptButtons(parts: PromptButtonsParts): ReactNode {
         onClick={handleCancel}
         type="button"
       >
-        {TEXT.cancel}
+        {textOf("promptButtons.cancel")}
       </button>
       <button
         className="rounded-lg border bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"

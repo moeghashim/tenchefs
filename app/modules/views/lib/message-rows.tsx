@@ -1,6 +1,5 @@
 import { Alert, Skeleton } from "../../design-system/content.tsx";
 import type { ChannelMessagesState, ThreadClosing } from "../../board/index.ts";
-import type { ChannelName, MessageId } from "../../sdk/index.ts";
 import { CardBody } from "../../design-system/layout.tsx";
 import { ChannelTop } from "./channel-top.tsx";
 import { FeedStream } from "./feed-stream.tsx";
@@ -8,17 +7,16 @@ import type { FeedStreamProps } from "./feed-stream.tsx";
 import type { ReactNode } from "react";
 import { ReadRefusal } from "./read-refusal.tsx";
 import type { Unread } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useId } from "react";
 import { useThreadNews } from "./use-unread-levels.ts";
 
-const TEXT = { messages: "Messages" } as const;
-
 interface MessageRowsProps {
-  readonly channel: ChannelName;
+  readonly channel: FeedStreamProps["channel"];
   readonly state: ChannelMessagesState;
   readonly me: string;
-  readonly held: ReadonlySet<MessageId>;
-  readonly open: MessageId | null;
+  readonly held: FeedStreamProps["held"];
+  readonly open: FeedStreamProps["open"];
   readonly readPosition: number | null;
   readonly unread: Unread;
   readonly closing: ThreadClosing;
@@ -40,7 +38,7 @@ export function MessageRows(props: MessageRowsProps): ReactNode {
     );
   }
   if (state.status === "failed") {
-    return <Alert>{`Couldn't load the messages (${state.code}): ${state.message}`}</Alert>;
+    return <Alert>{textOf("messageRows.couldntLoadTheMessages", { code: state.code, message: state.message })}</Alert>;
   }
   return (
     <>
@@ -50,7 +48,7 @@ export function MessageRows(props: MessageRowsProps): ReactNode {
         channel={channel}
         held={props.held}
         feed={feed}
-        label={TEXT.messages}
+        label={textOf("messageRows.messages")}
         me={props.me}
         menu={props.unread.menu}
         open={props.open}

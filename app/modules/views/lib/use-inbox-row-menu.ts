@@ -3,9 +3,8 @@ import type { InboxItem, MessageId } from "../../sdk/index.ts";
 import type { InboxRow } from "../../unread/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
-
-const TEXT = { label: "Inbox row actions", markRead: "Mark read", markUnread: "Mark unread", open: "Open in channel" };
 
 interface InboxRowActions {
   readonly markRead: (row: InboxRow) => void;
@@ -46,7 +45,7 @@ function readChoice({ actions, row, unread }: ReadChoiceOf): MenuChoice {
       href: null,
       icon: "mark-read",
       keys: actions.shortcutOf("markRowRead"),
-      label: TEXT.markRead,
+      label: textOf("inboxRowMenu.markRead"),
       onSelect: () => {
         actions.markRead(row);
       },
@@ -56,7 +55,7 @@ function readChoice({ actions, row, unread }: ReadChoiceOf): MenuChoice {
     href: null,
     icon: "mark-unread",
     keys: actions.shortcutOf("markRowUnread"),
-    label: TEXT.markUnread,
+    label: textOf("inboxRowMenu.markUnread"),
     onSelect: () => {
       actions.markUnread(oldestOf(row).message.id);
     },
@@ -75,11 +74,11 @@ function useInboxRowMenu({ actions, row, unread }: InboxRowMenuOf): ActionMenuPa
           href: openHrefOf(row.latest),
           icon: "open-in-channel",
           keys: actions.shortcutOf("openRow"),
-          label: TEXT.open,
+          label: textOf("inboxRowMenu.open"),
           onSelect: null,
         },
       ],
-      label: TEXT.label,
+      label: textOf("inboxRowMenu.label"),
     };
   }, [actions, row, unread]);
 }

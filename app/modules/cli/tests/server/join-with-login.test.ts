@@ -2,6 +2,7 @@ import { Array as Arr, Effect, FileSystem, Option, String as Str } from "effect"
 import {
   TestCookout,
   answer,
+  asPrinted,
   cliLogIn,
   commandLineServices,
   freshStateFolder,
@@ -128,7 +129,7 @@ it.effect("inside Claude Code with no Login, join prints the approval address an
       exitCode: 0,
       stdoutJson: {
         created: false,
-        expiresAt: "2026-01-08T00:00:00.000Z",
+        expiresAt: asPrinted("2026-01-08T00:00:00.000Z"),
         identity: "triage-agent",
         source: "agent-join-request",
       },

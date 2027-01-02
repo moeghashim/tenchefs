@@ -45,7 +45,7 @@ import type {
   ListIdentitiesResponse,
 } from "../identities/index.ts";
 import type { EventStream, WatchOptions } from "./lib/events.ts";
-import { channelCalls, roleCalls } from "./lib/channels.ts";
+import { channelCalls, languageCalls, roleCalls } from "./lib/channels.ts";
 import { eventCalls, eventOf } from "./lib/events.ts";
 import type { HealthResponse } from "../http/index.ts";
 import { agentSessionCalls } from "./lib/agent-sessions.ts";
@@ -290,6 +290,7 @@ export function createCookoutClient(options: CookoutClientOptions = {}): Cookout
     ...identityCalls(server),
     ...channelCalls(server),
     ...roleCalls(server),
+    ...languageCalls(server),
     ...messageCalls(server),
     ...agentSessionCalls(server),
     ...inboxCalls(server),

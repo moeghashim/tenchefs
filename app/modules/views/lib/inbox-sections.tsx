@@ -5,10 +5,9 @@ import { InboxSection } from "./inbox-section.tsx";
 import type { InboxSelection } from "../../paths/index.ts";
 import type { NoticeActions } from "./for-you-notices.tsx";
 import type { UnreadState } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
-
-const TEXT = { activity: "Activity", forYou: "For you" } as const;
 
 type Loaded = Extract<UnreadState, { readonly status: "loaded" }>;
 
@@ -33,7 +32,7 @@ export function InboxSections(props: InboxSectionsProps): ReactNode {
         me={me}
         rows={rows}
         selected={selected}
-        title={TEXT.forYou}
+        title={textOf("inboxSections.forYou")}
       >
         <ForYouNotices
           actions={props.notices}
@@ -50,7 +49,7 @@ export function InboxSections(props: InboxSectionsProps): ReactNode {
         me={me}
         rows={rows}
         selected={selected}
-        title={TEXT.activity}
+        title={textOf("inboxSections.activity")}
       />
     </>
   );

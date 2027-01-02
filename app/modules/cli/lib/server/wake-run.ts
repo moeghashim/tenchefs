@@ -132,11 +132,16 @@ function followed(woken: Woken, woke: Woke, background: BackgroundSessions) {
     if (ended.exitCode !== SUCCESS) {
       return Effect.succeed(ended);
     }
-    return Effect.map(stoppedByCapInTurn({ background, memory: memory.sessions, uncapped }), (capped) => {
+    return Effect.gen(function* followTurn() {
+      const capped = yield* stoppedByCapInTurn({ background, memory: memory.sessions, uncapped });
       if (capped) {
         return { ...ended, capped, exitCode: KILLED_EXIT_CODE };
       }
-      return ended;
+      const problem = yield* background.turnProblem;
+      return Option.match(problem, {
+        onNone: () => ended,
+        onSome: () => ({ ...ended, exitCode: FAILED, problem }),
+      });
     });
   };
 }

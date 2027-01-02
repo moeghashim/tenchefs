@@ -6,20 +6,10 @@ import type { IdentityName } from "../../sdk/index.ts";
 import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
 import { hrefOf } from "../../paths/index.ts";
-
-const TEXT = {
-  busy: "Creating…",
-  button: "Create",
-  description:
-    "Its harness joins with cookout join --as <its name>, which you approve; for CI or a service, use Make key on its profile.",
-  displayName: "Its display name",
-  displayNameHelp: "The name shown beside its @name, such as 'Triage bot'. A new agent needs one.",
-  field: "New agent's name",
-  title: "Create an agent",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 function isOpener(button: unknown): boolean {
-  return button instanceof Element && button.textContent === TEXT.title;
+  return button instanceof Element && button.textContent === textOf("createAgentDialog.title");
 }
 
 function opener(): Element | null {
@@ -60,34 +50,38 @@ export function CreateAgentDialog(props: CreateAgentDialogProps): ReactNode {
   return (
     <FormDialog
       busy={create.status === "creating"}
-      busyButton={TEXT.busy}
-      button={TEXT.button}
-      description={TEXT.description}
+      busyButton={textOf("createAgentDialog.busy")}
+      button={textOf("createAgentDialog.button")}
+      description={textOf("createAgentDialog.description")}
       disabled={false}
       onCancel={handleCancel}
       onSubmit={handleSubmit}
       open={state.open}
-      title={TEXT.title}
+      title={textOf("createAgentDialog.title")}
     >
       <InputField
         error={null}
         help={null}
         kind="text"
-        label={TEXT.field}
+        label={textOf("createAgentDialog.field")}
         onEdit={handleEdit}
         required
         value={state.text}
       />
       <InputField
         error={null}
-        help={TEXT.displayNameHelp}
+        help={textOf("createAgentDialog.displayNameHelp")}
         kind="text"
-        label={TEXT.displayName}
+        label={textOf("createAgentDialog.displayName")}
         onEdit={handleEditDisplayName}
         required
         value={state.displayName}
       />
-      {create.status === "failed" && <Alert>{`Couldn't create the agent (${create.code}): ${create.message}`}</Alert>}
+      {create.status === "failed" && (
+        <Alert>
+          {textOf("createAgentDialog.couldntCreateTheAgent", { code: create.code, message: create.message })}
+        </Alert>
+      )}
     </FormDialog>
   );
 }

@@ -56,6 +56,7 @@ import type { KeymapStore } from "./lib/state.ts";
 import type { Platform } from "./lib/chords.ts";
 import { createFocusKeeper } from "./lib/focus-keeper.ts";
 import { createKeymapStore } from "./lib/state.ts";
+import { textOf } from "../text/index.ts";
 
 type Act = (event: KeyboardEvent) => boolean;
 
@@ -116,7 +117,6 @@ const PLAYER_KEYS: ReadonlySet<string> = new Set([
 ]);
 const KEY_SEPARATOR = " ";
 const NEVER_TYPED = "Escape";
-const LABEL_SEPARATOR = " or ";
 
 function platformOf(platform: string): Platform {
   if (MAC.test(platform)) {
@@ -198,7 +198,7 @@ function shortcutOf(action: Action, platform: Platform): Shortcut {
   );
   return {
     keys: chords.map((chord) => ariaOf({ chord, platform })).join(KEY_SEPARATOR),
-    label: chords.map((chord) => shownOf({ chord, platform })).join(LABEL_SEPARATOR),
+    label: chords.map((chord) => shownOf({ chord, platform })).join(textOf("keymap.or")),
   };
 }
 

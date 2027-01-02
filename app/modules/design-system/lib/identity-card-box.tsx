@@ -3,14 +3,14 @@ import { Content } from "@radix-ui/react-tooltip";
 import { IdentityCardDetails } from "./identity-card-details.tsx";
 import { IdentityCardTile } from "./identity-card-tile.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 const OFFSET_PX = 6;
 const PADDING_PX = 12;
-const DEACTIVATED = "Deactivated";
 
 function factsOf(card: IdentityCardParts): string {
   if (card.deactivated) {
-    return `${DEACTIVATED}, ${card.kind}`;
+    return textOf("identityCardBox.deactivated", { kind: card.kind });
   }
   if (card.presence === null) {
     return card.kind;

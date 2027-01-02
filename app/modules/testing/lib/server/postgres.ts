@@ -135,4 +135,4 @@ const freshPostgresDatabase = scopedDatabase(TEMPLATE);
 
 const emptyPostgresDatabase = scopedDatabase(EMPTY_TEMPLATE);
 
-export { emptyPostgresDatabase, freshPostgresDatabase, onPostgresDatabase, postgresRows };
+export { type DatabaseStatements, emptyPostgresDatabase, freshPostgresDatabase, onPostgresDatabase, postgresRows };

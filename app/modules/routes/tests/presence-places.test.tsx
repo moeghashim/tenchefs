@@ -94,6 +94,8 @@ interface Sending {
 }
 
 const TAB_AGENT = "web-presence-tab-bot";
+const PARTLY_KNOWN_AGENT = "web-presence-partly-bot";
+const NOT_YET = "2099-01-01T00:00:00.000Z";
 
 function sending(): Sending {
   const { live, send } = scriptedLive();
@@ -125,4 +127,24 @@ it("a profile says an identity is online in a web tab, or only that it is online
   const unknown = await detailAfter(send, { online: true }, "Online");
 
   expect([inTab, unknown]).toStrictEqual(["Online · web", "Online"]);
+});
+
+it("a profile says what it knows of an offline identity: why it went offline, or when it was last seen", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const reader = await newIdentity({ kind: "human", name: "web-presence-partly-reader" });
+  await agentNamed(PARTLY_KNOWN_AGENT);
+  const { live, send } = sending();
+  openAt({ client: reader.client, hash: `#/people/${PARTLY_KNOWN_AGENT}`, live });
+  await inProfile().findByRole("heading", { level: 3 });
+  const offlineAgent = { identity: PARTLY_KNOWN_AGENT, online: false };
+
+  await expect(
+    detailAfter(send, { ...offlineAgent, offlineReason: "session revoked" }, "Offline: session revoked"),
+  ).resolves.toBe("Offline: session revoked");
+  await expect(
+    detailAfter(send, { ...offlineAgent, lastSeenAt: NOT_YET }, "Offline · last seen just now"),
+  ).resolves.toBe("Offline · last seen just now");
 });

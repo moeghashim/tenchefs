@@ -3,19 +3,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { ConversationPanel, ScrollArea } from "../../design-system/layout.tsx";
 import type { MessageMenu, Reader, Selection } from "../../unread/index.ts";
 import type { PanelAction, PanelEdgeParts, ShortcutLinkParts } from "../../design-system/layout.tsx";
-import type { Scheduling, ThreadMessagesState } from "../../board/index.ts";
 import { ChannelPostStreams } from "./channel-post-streams.tsx";
 import type { Composer } from "./use-channel-reply.ts";
 import { ReadNote } from "./read-note.tsx";
 import { ReplyFooter } from "./reply-footer.tsx";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useChannelReply } from "./use-channel-reply.ts";
-
-const TEXT = {
-  back: "Back to the inbox",
-  conversation: "Conversation",
-  messages: "The conversation's messages",
-} as const;
 
 interface ChannelConversationPanelProps {
   readonly composer: Composer;
@@ -28,7 +22,7 @@ interface ChannelConversationPanelProps {
   readonly keymap: ComponentProps<typeof ReplyFooter>["keymap"];
   readonly menu: MessageMenu;
   readonly reader: Reader;
-  readonly scheduling: Scheduling;
+  readonly scheduling: ComponentProps<typeof ReplyFooter>["scheduling"];
   readonly actions: readonly PanelAction[];
   readonly open: ShortcutLinkParts;
 }
@@ -40,7 +34,7 @@ interface ThreadReplies {
 
 const NO_REPLIES: ThreadReplies = { receipts: [], replies: [] };
 
-function repliesOf(state: ThreadMessagesState): ThreadReplies {
+function repliesOf(state: ComponentProps<typeof ReplyFooter>["state"]): ThreadReplies {
   if (state.status !== "loaded") {
     return NO_REPLIES;
   }
@@ -55,16 +49,16 @@ export function ChannelConversationPanel(props: ChannelConversationPanelProps): 
     <ConversationPanel
       actions={props.actions}
       backHref={hrefOf({ name: "inbox", selected: null })}
-      backLabel={TEXT.back}
+      backLabel={textOf("conversationBack.back")}
       detail={`#${channel}`}
       edge={props.edge}
-      label={TEXT.conversation}
+      label={textOf("regions.conversation")}
       message={reply.draft.replyTo}
       onFiles={handleFiles}
       open={props.open}
     >
       <ReadNote reader={reader} />
-      <ScrollArea count={posts.length} label={TEXT.messages}>
+      <ScrollArea count={posts.length} label={textOf("channelConversationPanel.messages")}>
         <ChannelPostStreams
           me={props.me}
           menu={props.menu}

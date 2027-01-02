@@ -125,6 +125,6 @@ it.effect("runner status shows each agent's last wake run: when it started, its 
       ],
     });
     expect(json.stdoutJson).not.toMatchObject({ registrations: [{}, { lastRun: ANYTHING }] });
-    expect(text.stdout).toMatch(/^brigid .* last wake run \S+: exited 3, output in \S+$/mu);
+    expect(text.stdout).toMatch(/^brigid .* last wake run \S+ \S+ [+-]\d{2}:\d{2}: exited 3, output in \S+$/mu);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );

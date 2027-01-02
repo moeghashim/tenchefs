@@ -1,3 +1,5 @@
+import type { FeedAction } from "./feed-row-action.tsx";
+import { FeedRowAction } from "./feed-row-action.tsx";
 import { FeedRowClosed } from "./feed-row-closed.tsx";
 import type { ReactNode } from "react";
 
@@ -7,7 +9,7 @@ interface FeedRowTitleParts {
   readonly displayName: string | null;
   readonly note: string | null;
   readonly bold: boolean;
-  readonly action: string;
+  readonly action: FeedAction;
   readonly channel: string;
   readonly time: string;
   readonly count: string | null;
@@ -29,8 +31,7 @@ export function FeedRowTitle(parts: FeedRowTitleParts): ReactNode {
       </a>
       {parts.displayName !== null && <span className="text-xs text-muted-foreground">{`@${parts.author}`}</span>}
       {parts.note !== null && <span className="text-xs text-muted-foreground">{parts.note}</span>}
-      <span className="text-muted-foreground">{parts.action}</span>
-      <span className="truncate font-mono text-xs text-muted-foreground">{`#${parts.channel}`}</span>
+      <FeedRowAction action={parts.action} channel={parts.channel} />
       <FeedRowClosed closed={parts.closed} />
       <span className="ml-auto flex shrink-0 items-baseline gap-1.5">
         {parts.count !== null && (

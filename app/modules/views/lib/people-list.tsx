@@ -4,8 +4,7 @@ import { PersonRow } from "./person-row.tsx";
 import { ProfileLinks } from "./profile-links.tsx";
 import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
-
-const TEXT = { list: "Identities" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface PeopleListProps {
   readonly shown: readonly Identity[];
@@ -19,7 +18,7 @@ export function PeopleList(props: PeopleListProps): ReactNode {
   const { me, open, tabbable } = props;
   return (
     <ProfileLinks route={props.route}>
-      <NavList label={TEXT.list}>
+      <NavList label={textOf("peopleList.list")}>
         {props.shown.map((identity) => (
           <PersonRow
             identity={identity}

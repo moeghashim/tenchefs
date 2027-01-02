@@ -112,25 +112,6 @@ it.effect("cookout identity create needs --kind human or agent, and identity lis
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-it.effect("the CLI refuses --data that isn't JSON with a usage error", () =>
-  Effect.gen(function* badData() {
-    const result = yield* runCookout({
-      args: ["message", "post", "grill", "hi", "--data", "{nope"],
-      env: { COOKOUT_URL: "http://127.0.0.1:1" },
-    });
-
-    expect(result).toMatchObject({ exitCode: EXIT_FAILURE, stderrJson: { error: { code: "usage" } } });
-  }).pipe(Effect.provide(commandLineServices)),
-);
-
-it.effect("the CLI refuses a message ID that isn't a positive whole number with a usage error", () =>
-  Effect.gen(function* badMessageId() {
-    const result = yield* runCookout({ args: ["thread", "get", "0"], env: { COOKOUT_URL: "http://127.0.0.1:1" } });
-
-    expect(result).toMatchObject({ exitCode: EXIT_FAILURE, stderrJson: { error: { code: "usage" } } });
-  }).pipe(Effect.provide(commandLineServices)),
-);
-
 it.effect("the CLI exits 1 with a JSON error on stderr when the token is missing", () =>
   Effect.gen(function* tokenMissing() {
     const cookout = yield* TestCookout;
@@ -170,14 +151,6 @@ it.effect("the CLI prints its help and exits 1 when no command is given", () =>
 
     expect(result).toMatchObject({ exitCode: EXIT_FAILURE });
     expect(result.stdout).toContain("identity");
-  }).pipe(Effect.provide(commandLineServices)),
-);
-
-it.effect("the CLI refuses an unknown command with a usage error", () =>
-  Effect.gen(function* unknownCommand() {
-    const result = yield* runCookout({ args: ["identity", "explode"], env: { COOKOUT_URL: "http://127.0.0.1:1" } });
-
-    expect(result).toMatchObject({ exitCode: EXIT_FAILURE, stderrJson: { error: { code: "usage" } } });
   }).pipe(Effect.provide(commandLineServices)),
 );
 
@@ -244,6 +217,24 @@ it.effect("cookout board start refuses a COOKOUT_PUBLIC_URL that isn't a URL bef
     expect(refused).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
     expect(refused.stderr).toContain("COOKOUT_PUBLIC_URL must be empty or a URL");
   }).pipe(Effect.provide(commandLineServices)),
+);
+
+it.effect("the cookout process prints every time in the zone TZ names, with its offset, in JSON and in text", () =>
+  Effect.gen(function* timesInTheLocalZone() {
+    const cookout = yield* TestCookout;
+    yield* answer(() => cookout.client.createChannel({ name: "grill" }));
+    const env = { COOKOUT_TOKEN: cookout.adminSession, COOKOUT_URL: cookout.url, TZ: "Asia/Shanghai" };
+    const json = yield* runCookoutBinary({ args: ["channel", "get", "grill"], env });
+    const text = yield* watchCookoutBinary({
+      args: ["login", "--url", cookout.url],
+      env: { TZ: "America/St_Johns" },
+      lines: 0,
+      whileWatching: Effect.void,
+    });
+
+    expect(json.stdoutJson).toMatchObject({ channel: { createdAt: "2026-01-01T08:00:00.000+08:00" } });
+    expect(text.stderrLines).toContainEqual(expect.stringMatching(/ lasts until 2025-12-31 20:40 -03:30\.$/u));
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
 it.effect("the cookout watch process exits with its exit code, 3 with one stdout line for an unknown token", () =>

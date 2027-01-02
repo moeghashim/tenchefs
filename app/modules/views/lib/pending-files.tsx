@@ -5,8 +5,8 @@ import { PendingFile } from "./pending-file.tsx";
 import { PendingList } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import { removedFocus } from "./removed-focus.ts";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = { pending: "Files to send" } as const;
 const NONE = 0;
 
 interface PendingFilesProps {
@@ -29,7 +29,7 @@ export function PendingFiles(props: PendingFilesProps): ReactNode {
     return null;
   }
   return (
-    <PendingList label={TEXT.pending}>
+    <PendingList label={textOf("pendingFiles.pending")}>
       {pending.map((attachment) => (
         <PendingFile attachment={attachment} key={attachment.key} onRemove={handleRemove} />
       ))}

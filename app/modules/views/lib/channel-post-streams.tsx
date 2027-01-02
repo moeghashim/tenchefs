@@ -4,9 +4,9 @@ import { PostReplies } from "./post-replies.tsx";
 import { PostStream } from "./post-stream.tsx";
 import type { ReactNode } from "react";
 import type { Reply as ReplyAction } from "./use-message-menu.ts";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
 
-const TEXT = { later: "Later posts", posts: "Posts" } as const;
 const NONE = 0;
 const NO_RECEIPTS: readonly ReadReceipt[] = [];
 
@@ -28,7 +28,7 @@ export function ChannelPostStreams(props: ChannelPostStreamsProps): ReactNode {
     <>
       <PostStream
         after={null}
-        label={TEXT.posts}
+        label={textOf("channelPostStreams.posts")}
         me={me}
         menu={menu}
         messages={upTo}
@@ -42,7 +42,7 @@ export function ChannelPostStreams(props: ChannelPostStreamsProps): ReactNode {
       {later.length > NONE && (
         <PostStream
           after={post}
-          label={TEXT.later}
+          label={textOf("channelPostStreams.later")}
           me={me}
           menu={menu}
           messages={later}

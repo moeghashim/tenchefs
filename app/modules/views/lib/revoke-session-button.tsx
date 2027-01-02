@@ -1,9 +1,8 @@
 import type { PublicId } from "../../sdk/index.ts";
 import { QuietButton } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { revoke: "Revoke" } as const;
 
 interface RevokeSessionButtonProps {
   readonly session: PublicId;
@@ -15,5 +14,5 @@ export function RevokeSessionButton(props: RevokeSessionButtonProps): ReactNode 
   const handleClick = useCallback(() => {
     onRevoke(session);
   }, [onRevoke, session]);
-  return <QuietButton onClick={handleClick}>{TEXT.revoke}</QuietButton>;
+  return <QuietButton onClick={handleClick}>{textOf("revokeSessionButton.revoke")}</QuietButton>;
 }

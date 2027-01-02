@@ -10,16 +10,7 @@ import type { SectionKeys } from "./section-keys.ts";
 import type { Step } from "./channel-order.ts";
 import { sectionOf } from "./sidebar-channels.ts";
 import { subscribedChannels } from "../../board/index.ts";
-
-const TEXT = {
-  markedRead: (channel: ChannelName) => `#${channel} marked read`,
-  noOther: "No other channels",
-  noSections: "No Sections yet",
-  noUnread: "No unread channels",
-  nothingUnread: (channel: ChannelName) => `Nothing unread in #${channel}`,
-  subscribed: (channel: ChannelName) => `Subscribed to #${channel}`,
-  unsubscribed: (channel: ChannelName) => `Unsubscribed from #${channel}`,
-} as const;
+import { textOf } from "../../text/index.ts";
 
 interface ChannelKeys extends SectionKeys {
   readonly counts: ReadonlyMap<ChannelName, UnreadCounts>;
@@ -45,7 +36,7 @@ interface Stepping {
   readonly unreadOnly: boolean;
 }
 
-const NONE_LEFT = { false: TEXT.noOther, true: TEXT.noUnread } as const;
+const NONE_LEFT = { false: "channelKeys.noOther", true: "channelKeys.noUnread" } as const;
 
 function wantedBy({ keys, unreadOnly }: Stepping): (channel: ChannelName) => boolean {
   const unread = unreadIn(keys);
@@ -58,7 +49,7 @@ function stepTo(stepping: Stepping): Act {
     const open = openChannel(locationOf(globalThis.location.hash).route);
     const channel = steppedTo({ open, order: keys.order, step, wanted: wantedBy(stepping) });
     if (channel === null) {
-      keys.announce(NONE_LEFT[`${unreadOnly}`]);
+      keys.announce(textOf(NONE_LEFT[`${unreadOnly}`]));
       return true;
     }
     return opened(keys, channel);
@@ -78,11 +69,11 @@ function markedRead(keys: ChannelKeys, channel: ChannelName | null): boolean {
     return false;
   }
   if (!unreadIn(keys)(channel)) {
-    keys.announce(TEXT.nothingUnread(channel));
+    keys.announce(textOf("channelKeys.nothingUnread", { channel }));
     return true;
   }
   keys.unread.markChannelRead(channel);
-  keys.announce(TEXT.markedRead(channel));
+  keys.announce(textOf("channelKeys.markedRead", { channel }));
   return true;
 }
 
@@ -96,9 +87,9 @@ function markShownRead(keys: ChannelKeys): Act {
 
 function subscriptionSaid(channel: ChannelName, subscribing: boolean): string {
   if (subscribing) {
-    return TEXT.subscribed(channel);
+    return textOf("channelKeys.subscribed", { channel });
   }
-  return TEXT.unsubscribed(channel);
+  return textOf("channelKeys.unsubscribed", { channel });
 }
 
 function toggleSubscription(keys: ChannelKeys): Act {
@@ -134,7 +125,7 @@ function moveToSection(keys: ChannelKeys): Act {
       return false;
     }
     if (keys.sections.length === NONE) {
-      keys.announce(TEXT.noSections);
+      keys.announce(textOf("channelKeys.noSections"));
       return true;
     }
     keys.sectionEditing.openPlace(channel, sectionOf({ channel, sections: keys.sections }));

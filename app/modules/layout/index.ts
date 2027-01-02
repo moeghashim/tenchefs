@@ -27,7 +27,7 @@
  * `createDisplayToggles` makes Settings' Display store (#1022): `displayToggles`
  * lists each on/off toggle's `name`, `label` and `hint`, its key in
  * browser-storage's `displayToggleKeys`; `turn(name, on)` keeps it while on and
- * marks the root with its attribute (`data-wrap-code`), which the CSS follows.
+ * marks the root with its attribute (`data-wrap-code`), which the CSS follows. `createLanguage` is `language/web.ts`'s.
  */
 import type { BrowserStorage } from "../browser-storage/index.ts";
 import { storageKeys } from "../browser-storage/index.ts";
@@ -297,3 +297,4 @@ export function createLayout(options: LayoutOptions): Layout {
 }
 
 export * from "./lib/display-toggles.ts";
+export { type LanguageStore, createLanguage } from "../language/web.ts";

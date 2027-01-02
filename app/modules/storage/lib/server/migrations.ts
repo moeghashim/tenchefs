@@ -287,6 +287,7 @@ const migrations: readonly string[] = [
   SECTIONS_MIGRATION,
   ATTACHMENT_MEDIA_TYPES_MIGRATION,
   ALERT_RECOVERY_MIGRATION,
+  "ALTER TABLE identities ADD COLUMN language TEXT;",
 ];
 
 export { migrations };

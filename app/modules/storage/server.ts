@@ -4,6 +4,7 @@
  * suite. Every method fails with `StorageUnavailable` when the store can't be used.
  */
 import { Array as Arr, Context, Effect, Layer, Redacted, String as Str } from "effect";
+import { migrateShippedPostgres as migratePostgresToShipped, openPostgresStore } from "./lib/server/postgres-store.ts";
 import type { FileSystem } from "effect";
 import type { FullStorage } from "./lib/server/memory-store.ts";
 import type { SecretsCipher } from "../secrets/server.ts";
@@ -11,7 +12,6 @@ import type { SecretsKeyMismatch } from "./lib/server/sealed-secrets.ts";
 import type { StorageUnavailable } from "./lib/server/errors.ts";
 import { keyMismatch } from "./lib/server/sealed-secrets.ts";
 import { openMemoryStore } from "./lib/server/memory-store.ts";
-import { openPostgresStore } from "./lib/server/postgres-store.ts";
 import { openSqliteStore } from "./lib/server/sqlite-store.ts";
 import { postgresQueryPlans as planPostgresQueries } from "./lib/server/query-plans-postgres.ts";
 import { sqliteQueryPlans as planSqliteQueries } from "./lib/server/query-plans-sqlite.ts";
@@ -138,6 +138,16 @@ export function postgresQueryPlans<Failure>(planning: {
   readonly work: (storage: Storage["Service"]) => Effect.Effect<unknown, Failure>;
 }): ReturnType<typeof planPostgresQueries<Failure>> {
   return planPostgresQueries(planning);
+}
+
+/**
+ * Migrates the Postgres database at `url` only as far as the shipped migrations, the closed list each later
+ * migration comes after, so an upgrade test can start from that schema however many migrations follow it.
+ * @param url The Postgres database, kept redacted.
+ * @returns Nothing, failing with `StorageUnavailable` if a migration can't run.
+ */
+export function migrateShippedPostgres(url: Redacted.Redacted): Effect.Effect<void, StorageUnavailable> {
+  return migratePostgresToShipped(url);
 }
 
 /**
@@ -280,3 +290,9 @@ export function withoutDatabaseSecret(setting: StorageSetting): (text: string) =
  * Postgres database has run, so a failed update rolls back only when none ran.
  */
 export { backUpSqlite, postgresSchemaVersion } from "./lib/server/update-backup.ts";
+
+/**
+ * Every migration this cookout knows, in order, one list for each database. A list's length is the newest schema
+ * version this cookout can open.
+ */
+export { everyMigration } from "./lib/server/migration-list.ts";

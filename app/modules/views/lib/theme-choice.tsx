@@ -1,15 +1,14 @@
 import type { Layout, ThemeChoice as Theme } from "../../layout/index.ts";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { ChoiceGroup } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { themeChoices } from "../../layout/index.ts";
 
-const TEXT = { theme: "Theme" } as const;
-
 const THEMES = [
-  { label: "System", value: "system" },
-  { label: "Light", value: "light" },
-  { label: "Dark", value: "dark" },
+  { label: "themeChoice.system", value: "system" },
+  { label: "themeChoice.light", value: "light" },
+  { label: "themeChoice.dark", value: "dark" },
 ] as const;
 
 interface ThemeChoiceProps {
@@ -21,6 +20,7 @@ function themesOf(value: string): readonly Theme[] {
 }
 
 export function ThemeChoice(props: ThemeChoiceProps): ReactNode {
+  const choices = useMemo(() => THEMES.map(({ label, value }) => ({ label: textOf(label), value })), []);
   const { layout } = props;
   const state = useSyncExternalStore(layout.subscribe, layout.snapshot);
   const handleChoose = useCallback(
@@ -31,5 +31,7 @@ export function ThemeChoice(props: ThemeChoiceProps): ReactNode {
     },
     [layout],
   );
-  return <ChoiceGroup choices={THEMES} label={TEXT.theme} onChoose={handleChoose} value={state.theme} />;
+  return (
+    <ChoiceGroup choices={choices} label={textOf("themeChoice.theme")} onChoose={handleChoose} value={state.theme} />
+  );
 }

@@ -1,10 +1,6 @@
 import type { Act } from "../../keymap/index.ts";
+import { labelled } from "../../text/index.ts";
 
-const SIDEBAR = "Sidebar";
-const NAV = `nav[aria-label="${SIDEBAR}"]`;
-const LINKS = `:is(${NAV} a[href], ${NAV} button[data-section])`;
-const CURRENT = `${LINKS}[aria-current="page"]`;
-const ROW_BUTTONS = `:is(${NAV} li button, ${NAV} [data-nav-row] button:not([data-section]))`;
 const IN_TAB_ORDER = 0;
 const OUT_OF_TAB_ORDER = -1;
 const NOT_FOUND = -1;
@@ -14,12 +10,24 @@ const STEPS = { next: 1, previous: -1 } as const;
 
 type Chosen = () => Element | null;
 
+function nav(): string {
+  return `nav${labelled("regions.sidebar")}`;
+}
+
+function links(): string {
+  return `:is(${nav()} a[href], ${nav()} button[data-section])`;
+}
+
+function rowButtons(): string {
+  return `:is(${nav()} li button, ${nav()} [data-nav-row] button:not([data-section]))`;
+}
+
 function sidebar(): Element | null {
-  return globalThis.document.querySelector(NAV);
+  return globalThis.document.querySelector(nav());
 }
 
 function linksIn(): readonly HTMLElement[] {
-  return [...globalThis.document.querySelectorAll<HTMLElement>(LINKS)];
+  return [...globalThis.document.querySelectorAll<HTMLElement>(links())];
 }
 
 function focusedAt(): number {
@@ -34,14 +42,14 @@ function focusedAt(): number {
 }
 
 function stopIn(chosen: Chosen): Element | undefined {
-  const links = linksIn();
+  const shown = linksIn();
   const picked = chosen();
-  for (const link of links) {
+  for (const link of shown) {
     if (link === picked) {
       return link;
     }
   }
-  return globalThis.document.querySelector(CURRENT) ?? links[FIRST];
+  return globalThis.document.querySelector(`${links()}[aria-current="page"]`) ?? shown[FIRST];
 }
 
 function tabIndexOf(stop: boolean): number {
@@ -56,7 +64,7 @@ function rove(chosen: Chosen): void {
   for (const link of linksIn()) {
     link.tabIndex = tabIndexOf(link === stop);
   }
-  for (const button of globalThis.document.querySelectorAll<HTMLElement>(ROW_BUTTONS)) {
+  for (const button of globalThis.document.querySelectorAll<HTMLElement>(rowButtons())) {
     button.tabIndex = OUT_OF_TAB_ORDER;
   }
 }
@@ -90,9 +98,9 @@ function focusAt(to: (at: number, count: number) => number): Act {
     if (at === NOT_FOUND) {
       return false;
     }
-    const links = linksIn();
-    const target = to(at, links.length);
-    for (const [index, link] of links.entries()) {
+    const shown = linksIn();
+    const target = to(at, shown.length);
+    for (const [index, link] of shown.entries()) {
       if (index === target) {
         link.focus();
       }
@@ -114,4 +122,4 @@ function focusEnd(end: "first" | "last"): Act {
   });
 }
 
-export { SIDEBAR, focusEnd, moveFocus, roving, sidebar };
+export { focusEnd, moveFocus, roving, sidebar };

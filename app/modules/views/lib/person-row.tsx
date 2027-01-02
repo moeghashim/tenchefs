@@ -5,10 +5,9 @@ import type { ReactNode } from "react";
 import { noteOf as deactivatedNote } from "./use-author.ts";
 import { kindOf } from "./kind-of.ts";
 import { memo } from "react";
+import { textOf } from "../../text/index.ts";
 import { usePresence } from "./use-presence.ts";
 import { useProfileHref } from "./profile-base.ts";
-
-const TEXT = { agent: "Agent", you: "(you)" } as const;
 
 interface PersonRowProps {
   readonly identity: Identity;
@@ -19,14 +18,14 @@ interface PersonRowProps {
 
 function noteOf(identity: Identity, me: IdentityName): string | null {
   if (identity.name === me) {
-    return TEXT.you;
+    return textOf("personRow.you");
   }
   return deactivatedNote(identity);
 }
 
 function detailOf(identity: Identity, me: IdentityName): string {
   if (identity.kind === "agent" && identity.owner === me) {
-    return TEXT.agent;
+    return textOf("personRow.agent");
   }
   return kindOf(identity);
 }

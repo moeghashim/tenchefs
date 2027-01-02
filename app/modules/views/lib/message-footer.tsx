@@ -1,6 +1,7 @@
 import type { ChannelMessagesState, Scheduling } from "../../board/index.ts";
 import type { ComponentProps, ReactNode } from "react";
-import type { ChannelName } from "../../sdk/index.ts";
+import { labelled, textOf } from "../../text/index.ts";
+import { useMemo, useSyncExternalStore } from "react";
 import type { Draft } from "../../composer/index.ts";
 import { MessageBox } from "./message-box.tsx";
 import { ScheduleConfirmation } from "./schedule-confirmation.tsx";
@@ -8,18 +9,9 @@ import { ScheduleDialog } from "./schedule-dialog.tsx";
 import { WebhookCommandPrompt } from "./webhook-command-prompt.tsx";
 import { WebhookCommandsRefusal } from "./webhook-commands-refusal.tsx";
 import { useScheduleCommand } from "./use-schedule-command.ts";
-import { useSyncExternalStore } from "react";
-
-const MESSAGE_BOX = {
-  field: "Message",
-  form: "Post to the channel",
-  posts: "message",
-} as const;
-
-const MESSAGE_FIELD = `main form[aria-label="${MESSAGE_BOX.form}"] textarea`;
 
 interface MessageFooterProps {
-  readonly channel: ChannelName;
+  readonly channel: ComponentProps<typeof ScheduleDialog>["channel"];
   readonly scheduling: Scheduling;
   readonly draft: Draft;
   readonly keymap: ComponentProps<typeof WebhookCommandPrompt>["keymap"];
@@ -29,11 +21,15 @@ interface MessageFooterProps {
 export function MessageFooter(props: MessageFooterProps): ReactNode {
   const { channel, draft, scheduling, state } = props;
   const { webhookCommand: command, returned } = useSyncExternalStore(draft.subscribe, draft.snapshot);
+  const text = useMemo(
+    () => ({ field: textOf("messageFooter.field"), form: textOf("messageFooter.form"), posts: "message" }) as const,
+    [],
+  );
   const handleBack = draft.unpickWebhookCommand;
   const handlers = useScheduleCommand({
     channel,
     draft,
-    form: MESSAGE_BOX.form,
+    form: textOf("messageFooter.form"),
     scheduling,
     shown: command === null && state.status === "loaded",
   });
@@ -45,7 +41,7 @@ export function MessageFooter(props: MessageFooterProps): ReactNode {
   return (
     <>
       {command === null && (
-        <MessageBox draft={draft} focused={returned} onPost={handlePost} post={state.post} text={MESSAGE_BOX} />
+        <MessageBox draft={draft} focused={returned} onPost={handlePost} post={state.post} text={text} />
       )}
       {command !== null && (
         <WebhookCommandPrompt
@@ -62,7 +58,7 @@ export function MessageFooter(props: MessageFooterProps): ReactNode {
       <WebhookCommandsRefusal />
       <ScheduleConfirmation channel={channel} scheduling={scheduling} thread={null} />
       <ScheduleDialog
-        cancelled={MESSAGE_FIELD}
+        cancelled={`main form${labelled("messageFooter.form")} textarea`}
         channel={channel}
         onSaved={handleSaved}
         scheduling={scheduling}

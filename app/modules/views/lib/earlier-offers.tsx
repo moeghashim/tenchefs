@@ -3,10 +3,10 @@ import type { DeactivationOffer } from "../../sdk/index.ts";
 import { FeedList } from "../../design-system/feed.tsx";
 import { OfferRow } from "./offer-row.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
-const LABEL = "Earlier deactivation offers";
 
 interface EarlierOffersProps {
   readonly offers: DeactivationOffers;
@@ -24,7 +24,7 @@ export function EarlierOffers(props: EarlierOffersProps): ReactNode {
   const cleared = clearedOf(state);
   return (
     cleared.length > NONE && (
-      <FeedList label={LABEL}>
+      <FeedList label={textOf("earlierOffers.label")}>
         {cleared.map((offer) => (
           <OfferRow key={offer.id} offer={offer} open={false} />
         ))}

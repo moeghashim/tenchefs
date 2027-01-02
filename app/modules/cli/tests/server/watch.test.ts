@@ -4,6 +4,7 @@ import type { Message, MessageId } from "../../../messages/index.ts";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   cuttableLink,
   freshStateFolder,
@@ -63,7 +64,7 @@ it.effect(
     }).pipe(Effect.provide(commandLineServices)),
 );
 
-it.effect("cookout watch --json prints the whole event, text untouched", () =>
+it.effect("cookout watch --json prints the whole event, its text untouched and its times local", () =>
   Effect.gen(function* watchJson() {
     const {
       during: { reply },
@@ -71,7 +72,7 @@ it.effect("cookout watch --json prints the whole event, text untouched", () =>
     } = yield* watchOneReply(["watch", "--json"]);
 
     expect(stdoutJson).toMatchObject([
-      { item: { message: reply, reasons: ["followed-thread", "mention"] }, type: "inbox-item" },
+      { item: { message: asPrinted(reply), reasons: ["followed-thread", "mention"] }, type: "inbox-item" },
     ]);
   }).pipe(Effect.provide(commandLineServices)),
 );

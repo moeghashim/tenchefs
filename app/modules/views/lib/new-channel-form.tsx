@@ -6,17 +6,8 @@ import type { Keymap } from "../../keymap/index.ts";
 import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
 import { hrefOf } from "../../paths/index.ts";
+import { textOf } from "../../text/index.ts";
 import { usePromptKeys } from "./use-prompt-keys.ts";
-
-const TEXT = {
-  busy: "Creating…",
-  button: "Create",
-  description: "Description",
-  descriptionHelp: "What the channel is for, up to 500 characters.",
-  name: "Name",
-  nameHelp: "Lowercase letters, digits or '-', up to 80.",
-  title: "New channel",
-} as const;
 
 interface NewChannelFormProps {
   readonly creation: ChannelCreation;
@@ -28,7 +19,7 @@ function errorOn(create: CreationState, field: "name" | "description"): string |
   if (create.status !== "failed" || create.field !== field) {
     return null;
   }
-  return `Couldn't create the channel (${create.code}): ${create.message}`;
+  return textOf("newChannelForm.couldntCreateTheChannel", { code: create.code, message: create.message });
 }
 
 export function NewChannelForm(props: NewChannelFormProps): ReactNode {
@@ -43,32 +34,32 @@ export function NewChannelForm(props: NewChannelFormProps): ReactNode {
       land();
     });
   }, [creation, land]);
-  usePromptKeys({ keymap: props.keymap, label: TEXT.title, onEscape: handleCancel });
+  usePromptKeys({ keymap: props.keymap, label: textOf("newChannelForm.title"), onEscape: handleCancel });
   return (
     <PromptForm
       busy={state.create.status === "creating"}
-      busyButton={TEXT.busy}
-      button={TEXT.button}
+      busyButton={textOf("newChannelForm.busy")}
+      button={textOf("newChannelForm.button")}
       description={null}
-      label={TEXT.title}
+      label={textOf("newChannelForm.title")}
       onCancel={handleCancel}
       onSubmit={handleSubmit}
-      title={TEXT.title}
+      title={textOf("newChannelForm.title")}
     >
       <InputField
         error={errorOn(state.create, "name")}
-        help={TEXT.nameHelp}
+        help={textOf("newChannelForm.nameHelp")}
         kind="text"
-        label={TEXT.name}
+        label={textOf("newChannelForm.name")}
         onEdit={handleEditName}
         required
         value={state.name}
       />
       <InputField
         error={errorOn(state.create, "description")}
-        help={TEXT.descriptionHelp}
+        help={textOf("newChannelForm.descriptionHelp")}
         kind="text"
-        label={TEXT.description}
+        label={textOf("newChannelForm.description")}
         onEdit={handleEditDescription}
         required={false}
         value={state.description}

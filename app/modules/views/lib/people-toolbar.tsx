@@ -6,8 +6,8 @@ import type { PeoplePage } from "./people-filters.ts";
 import { PeoplePager } from "./people-pager.tsx";
 import type { ReactNode } from "react";
 import { Toolbar } from "../../design-system/layout.tsx";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = { deactivated: "Show deactivated", filter: "Filter by name" } as const;
 const ONE_PAGE = 1;
 
 interface PeopleToolbarProps {
@@ -24,10 +24,10 @@ export function PeopleToolbar(props: PeopleToolbarProps): ReactNode {
   const { controls, shown } = props;
   return (
     <Toolbar>
-      <FilterField label={TEXT.filter} onEdit={controls.handleEdit} value={props.filter} />
+      <FilterField label={textOf("peopleToolbar.filter")} onEdit={controls.handleEdit} value={props.filter} />
       {props.agents && <AgentsFilter counts={props.counts} onShow={controls.handleShow} value={props.agentsShown} />}
       <Chip onClick={controls.handleToggle} pressed={props.showDeactivated}>
-        {TEXT.deactivated}
+        {textOf("peopleToolbar.deactivated")}
       </Chip>
       {shown.pages > ONE_PAGE && <PeoplePager onTurn={controls.handleTurn} shown={shown} />}
     </Toolbar>

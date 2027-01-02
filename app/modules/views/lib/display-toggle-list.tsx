@@ -3,6 +3,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { SwitchField } from "../../design-system/controls.tsx";
 import { displayToggles } from "../../layout/index.ts";
+import { textOf } from "../../text/index.ts";
 
 interface DisplayToggleListProps {
   readonly displayToggles: DisplayToggles;
@@ -27,9 +28,9 @@ export function DisplayToggleList(props: DisplayToggleListProps): ReactNode {
     <div className="flex flex-col gap-3">
       {displayToggles.map((toggle) => (
         <SwitchField
-          hint={toggle.hint}
+          hint={textOf(toggle.hint)}
           key={toggle.name}
-          label={toggle.label}
+          label={textOf(toggle.label)}
           on={state[toggle.name]}
           onTurn={handleTurn}
           value={toggle.name}

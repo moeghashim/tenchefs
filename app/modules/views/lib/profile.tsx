@@ -4,10 +4,9 @@ import type { Keymap } from "../../keymap/index.ts";
 import { ProfileBody } from "./profile-body.tsx";
 import type { ReactNode } from "react";
 import { SidePanel } from "../../design-system/layout.tsx";
+import { textOf } from "../../text/index.ts";
 import { useProfileClose } from "./use-profile-close.ts";
 import { useProfileKeys } from "./use-profile-keys.ts";
-
-const TEXT = { close: "Close profile", profile: "Profile" } as const;
 
 interface ProfileProps {
   readonly closeHref: string;
@@ -24,10 +23,10 @@ export function ProfileView(props: ProfileProps): ReactNode {
   return (
     <SidePanel
       closeHref={props.closeHref}
-      closeLabel={TEXT.close}
+      closeLabel={textOf("profile.close")}
       detail={props.name}
       edge={null}
-      label={TEXT.profile}
+      label={textOf("regions.profile")}
       onClose={handleClose}
     >
       <ProfileBody composer={props.composer} me={props.me} name={props.name} />

@@ -5,10 +5,9 @@ import { MemberRow } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import type { RoleMemberBox } from "../../board/index.ts";
 import { memberKindOf } from "./kind-of.ts";
+import { textOf } from "../../text/index.ts";
 import { usePresence } from "./use-presence.ts";
 import { useProfileHref } from "./profile-base.ts";
-
-const TEXT = { remove: "Remove" } as const;
 
 interface Removing {
   readonly editable: RoleName | null;
@@ -28,7 +27,7 @@ function removalOf({ editable, memberBox, name, next, watch }: Removing): Remova
     return null;
   }
   return {
-    label: `${TEXT.remove} ${name}`,
+    label: textOf("roleMemberRow.remove", { name }),
     onRemove: () => {
       memberBox.remove(editable, name, () => {
         watch(next);

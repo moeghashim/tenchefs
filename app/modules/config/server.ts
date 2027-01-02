@@ -247,6 +247,7 @@ export const xdgStateHome = Config.String("XDG_STATE_HOME").pipe(Config.withDefa
  * three, the CLI keeps no agent session token and `join` is refused with `state_folder_missing`.
  */
 export const home = Config.String("HOME").pipe(Config.withDefault(""));
+
 /** `CLAUDE_CONFIG_DIR`: Claude Code's config folder, `~/.claude` when unset, where the runner finds open sessions. */
 export const claudeConfigDir = Config.String("CLAUDE_CONFIG_DIR").pipe(Config.withDefault(""));
 
@@ -277,7 +278,7 @@ export const cookoutAuth = Config.String("COOKOUT_AUTH").pipe(Config.withDefault
 export const cookoutSession = Config.String("COOKOUT_SESSION").pipe(Config.withDefault(""));
 
 export { npmRegistry } from "./lib/server/npm-registry.ts";
-export { isWakeRun, wakeRunVariable } from "./lib/server/wake-run.ts";
+export { isWakeRun, logname, user, wakeRunVariable } from "./lib/server/wake-run.ts";
 
 /**
  * `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`: the proxy every CLI verb but `board start` sends `http://` and `https://`

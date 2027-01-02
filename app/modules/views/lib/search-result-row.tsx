@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 import { ResultOption } from "../../design-system/controls.tsx";
 import type { SearchResult } from "../../sdk/index.ts";
 import { SearchText } from "./search-text.tsx";
+import { textOf } from "../../text/index.ts";
 import { useAuthor } from "./use-author.ts";
 import { useTimeAgo } from "./use-time-ago.ts";
 
-const ACTIONS = { reply: "replied in", "top-level": "posted in" } as const;
-const CLOSED = "Closed";
+const ACTIONS = { reply: "searchResultRow.reply", "top-level": "searchResultRow.post" } as const;
 const SEPARATOR = " · ";
 
 interface SearchResultRowProps {
@@ -19,8 +19,8 @@ interface SearchResultRowProps {
 
 function detailOf({ result, time }: { readonly result: SearchResult; readonly time: string }): string {
   const { message } = result;
-  const closed = [CLOSED].filter(() => result.threadClosed);
-  return [`${ACTIONS[message.kind]} #${message.channel}`, ...closed, time].join(SEPARATOR);
+  const closed = [textOf("searchResultRow.closed")].filter(() => result.threadClosed);
+  return [textOf(ACTIONS[message.kind], { channel: message.channel }), ...closed, time].join(SEPARATOR);
 }
 
 export function SearchResultRow(props: SearchResultRowProps): ReactNode {

@@ -4,8 +4,7 @@ import { AreaForm } from "../../design-system/controls.tsx";
 import type { DisplayNameDraft } from "../../composer/index.ts";
 import type { ReactNode } from "react";
 import { descriptionLength } from "../../identities/client.ts";
-
-const TEXT = { description: "Description" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface DescriptionFieldProps {
   readonly draft: DisplayNameDraft;
@@ -23,15 +22,19 @@ export function DescriptionField(props: DescriptionFieldProps): ReactNode {
   }, [draft, value]);
   return (
     <AreaForm
-      field={TEXT.description}
-      label={TEXT.description}
+      field={textOf("descriptionField.description")}
+      label={textOf("descriptionField.description")}
       limit={descriptionLength.maximum}
       onEdit={handleEdit}
       onSubmit={handleSave}
       saving={save.status === "saving"}
       value={value}
     >
-      {save.status === "failed" && <Alert>{`Couldn't save the description (${save.code}): ${save.message}`}</Alert>}
+      {save.status === "failed" && (
+        <Alert>
+          {textOf("descriptionField.couldntSaveTheDescription", { code: save.code, message: save.message })}
+        </Alert>
+      )}
     </AreaForm>
   );
 }

@@ -1,4 +1,5 @@
 const UNDO_MOVING_OVER: readonly string[] = [
+  "ALTER TABLE identities DROP COLUMN language",
   "ALTER TABLE offline_alerts DROP COLUMN recovery",
   "ALTER TABLE attachments DROP COLUMN media_type",
   "DROP TABLE section_channels, sections",

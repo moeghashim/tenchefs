@@ -7,10 +7,9 @@ import type { MessageId } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import type { Reply } from "./use-message-menu.ts";
 import { StandaloneEntry } from "./standalone-entry.tsx";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
-
-const TEXT = { first: "First message", unread: "Unread replies" } as const;
 
 interface ConversationBodyProps {
   readonly state: ThreadMessagesState;
@@ -34,13 +33,15 @@ export function ConversationBody(props: ConversationBodyProps): ReactNode {
     );
   }
   if (state.status === "failed") {
-    return <Alert>{`Couldn't load the thread (${state.code}): ${state.message}`}</Alert>;
+    return (
+      <Alert>{textOf("conversationBody.couldntLoadTheThread", { code: state.code, message: state.message })}</Alert>
+    );
   }
   return (
     <>
       <StandaloneEntry
         closing={props.closing}
-        label={TEXT.first}
+        label={textOf("conversationBody.first")}
         me={props.me}
         menu={props.menu}
         message={state.parent}
@@ -54,7 +55,7 @@ export function ConversationBody(props: ConversationBodyProps): ReactNode {
         linked={props.linked}
         readPosition={props.readPosition}
         unlined="shown"
-        label={TEXT.unread}
+        label={textOf("conversationBody.unread")}
         me={props.me}
         menu={props.menu}
         newLine={null}

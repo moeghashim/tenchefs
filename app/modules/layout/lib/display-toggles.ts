@@ -1,18 +1,19 @@
 import type { BrowserStorage } from "../../browser-storage/index.ts";
+import type { PlainTextKey } from "../../text/index.ts";
 import { displayToggleKeys } from "../../browser-storage/index.ts";
 
 type DisplayToggleName = keyof typeof displayToggleKeys;
 
 interface DisplayToggle {
   readonly name: DisplayToggleName;
-  readonly label: string;
-  readonly hint: string;
+  readonly label: PlainTextKey;
+  readonly hint: PlainTextKey;
 }
 
 type DisplayState = Readonly<Record<DisplayToggleName, boolean>>;
 
 const displayToggles: readonly DisplayToggle[] = [
-  { hint: "Wrap long lines in code blocks instead of scrolling sideways", label: "Wrap code", name: "wrapCode" },
+  { hint: "displayToggles.wrapCodeHint", label: "displayToggles.wrapCode", name: "wrapCode" },
 ];
 
 const attributes: Readonly<Record<DisplayToggleName, string>> = { wrapCode: "data-wrap-code" };

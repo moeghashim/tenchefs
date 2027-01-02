@@ -5,11 +5,10 @@ import { MessageLayout } from "./message-layout.tsx";
 import type { ReactNode } from "react";
 import { ThreadTitle } from "./thread-title.tsx";
 import { messageClass } from "./message-class.ts";
+import { textOf } from "../../text/index.ts";
 import { useScrollWhenLinked } from "./use-scroll-when-linked.ts";
 
 const FOCUSABLE = -1;
-
-const TEXT = { menu: "Message actions" } as const;
 
 interface ItemArticleParts {
   readonly message: MessageItemParts;
@@ -27,7 +26,7 @@ export function ItemArticle(parts: ItemArticleParts): ReactNode {
   });
   const article = useScrollWhenLinked({ choices, focus: false, linked: message.mark === "linked", menu: message.menu });
   return (
-    <ActionContextMenu choices={choices} label={TEXT.menu}>
+    <ActionContextMenu choices={choices} label={textOf("itemArticle.menu")}>
       <article
         aria-label={`${message.displayName ?? message.name}, ${message.time.full}`}
         aria-current={message.mark === "open" || message.mark === "linked"}

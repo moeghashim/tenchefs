@@ -1,20 +1,18 @@
+import type { ComponentProps, ReactNode } from "react";
 import { DetailArea, ListSection } from "../../design-system/layout.tsx";
 import type { Identity } from "../../sdk/index.ts";
-import type { Keymap } from "../../keymap/index.ts";
-import type { ReactNode } from "react";
 import { RoleAddMember } from "./role-add-member.tsx";
 import type { RoleEditing } from "../../board/index.ts";
 import { RoleHead } from "./role-head.tsx";
 import { RoleMemberList } from "./role-member-list.tsx";
 import type { Route } from "../../paths/index.ts";
 import type { Shown } from "./use-role-members.ts";
-
-const TEXT = { members: "Members" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface RoleShownProps {
   readonly editing: RoleEditing;
   readonly everyone: readonly Identity[];
-  readonly keymap: Keymap;
+  readonly keymap: ComponentProps<typeof RoleAddMember>["keymap"];
   readonly label: string;
   readonly name: string;
   readonly route: Route;
@@ -34,7 +32,7 @@ export function RoleShown(props: RoleShownProps): ReactNode {
         keymap={props.keymap}
         members={shown.members}
       />
-      <ListSection label={TEXT.members}>
+      <ListSection label={textOf("roleShown.members")}>
         <RoleMemberList editable={editable} memberBox={editing.memberBox} members={shown.members} route={props.route} />
       </ListSection>
     </DetailArea>

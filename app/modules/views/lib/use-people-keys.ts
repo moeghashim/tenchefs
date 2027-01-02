@@ -1,9 +1,8 @@
 import type { Act, Keymap } from "../../keymap/index.ts";
 import { useEffect, useState } from "react";
 import type { IdentityName } from "../../sdk/index.ts";
+import { labelled } from "../../text/index.ts";
 
-const PEOPLE = 'ul[aria-label="Identities"]';
-const ROWS = `${PEOPLE} > li a[href]`;
 const STEPS = { next: 1, previous: -1 } as const;
 const FIRST = 0;
 const LAST = 1;
@@ -33,12 +32,16 @@ interface Stepping {
   readonly moved: (to: Moved) => void;
 }
 
+function people(): string {
+  return `ul${labelled("peopleList.list")}`;
+}
+
 function peopleList(): Element | null {
-  return globalThis.document.querySelector(PEOPLE);
+  return globalThis.document.querySelector(people());
 }
 
 function rows(): readonly Element[] {
-  return [...globalThis.document.querySelectorAll(ROWS)];
+  return [...globalThis.document.querySelectorAll(`${people()} > li a[href]`)];
 }
 
 function beside(by: number): number {

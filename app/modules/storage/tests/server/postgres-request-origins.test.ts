@@ -3,10 +3,10 @@ import type { Storage, StorageUnavailable } from "../../server.ts";
 import {
   channelFixture,
   channelName,
+  downgradePostgres,
   emptyPostgresDatabase,
   identityFixture,
   isoTime,
-  onPostgresDatabase,
   openStore,
   testSecretsCipher,
 } from "../../../testing/server.ts";
@@ -41,7 +41,7 @@ const BEFORE_REQUEST_ORIGINS = [
   "ALTER TABLE agent_join_requests DROP COLUMN approved_with",
   "ALTER TABLE login_requests DROP COLUMN client_ip, DROP COLUMN user_agent",
   "ALTER TABLE agent_join_requests DROP COLUMN client_ip, DROP COLUMN user_agent",
-  "UPDATE schema_version SET version = version - 24",
+  "UPDATE schema_version SET version = version - 25",
 ];
 
 const login = { createdAt: created, expiresAt, host: "ada-laptop", userCode: "WDJB-MJHT" };
@@ -59,7 +59,7 @@ const requestsStoredBeforeOrigins = Effect.gen(function* storeRequestsBeforeOrig
   yield* storage.addLoginRequest({ ...login, requestHash: tokenHash("hash:login") }, created);
   yield* storage.addAgentJoinRequest({ ...join, requestHash: tokenHash("hash:join") }, created);
   yield* close;
-  yield* onPostgresDatabase({ statements: BEFORE_REQUEST_ORIGINS, url });
+  yield* downgradePostgres({ statements: BEFORE_REQUEST_ORIGINS, url });
   return url;
 });
 
@@ -98,7 +98,7 @@ const BEFORE_LOGIN_LINKS = [
   "DROP TABLE agent_keys",
   ...BEFORE_LOGIN_ALERTS,
   "DROP TABLE login_links",
-  "UPDATE schema_version SET version = version - 21",
+  "UPDATE schema_version SET version = version - 22",
 ];
 const [session, linkHash, redeemed] = [tokenHash("hash:session"), tokenHash("hash:link"), tokenHash("hash:redeemed")];
 const linkMadeAt = isoTime("2026-01-01T00:05:00.000Z");
@@ -130,7 +130,7 @@ const sessionStoredBeforeLinks = Effect.gen(function* storeSessionBeforeLinks() 
   const issue = { credentialHash: session, host: "Safari on macOS", identity: ada.name, now: created };
   yield* storage.issueLoginCredential({ ...issue, parent: tokenHash("hash:ada") });
   yield* close;
-  yield* onPostgresDatabase({ statements: BEFORE_LOGIN_LINKS, url });
+  yield* downgradePostgres({ statements: BEFORE_LOGIN_LINKS, url });
   return url;
 });
 
@@ -172,7 +172,7 @@ const BEFORE_REQUEST_KINDS = [
   ...BEFORE_LOGIN_ALERTS,
   "DROP TABLE login_links",
   "ALTER TABLE login_requests DROP COLUMN kind",
-  "UPDATE schema_version SET version = version - 22",
+  "UPDATE schema_version SET version = version - 23",
 ];
 
 const requestStoredBeforeKinds = Effect.gen(function* storeRequestBeforeKinds() {
@@ -181,7 +181,7 @@ const requestStoredBeforeKinds = Effect.gen(function* storeRequestBeforeKinds() 
   yield* storage.createIdentity(ada, tokenHash("hash:ada"));
   yield* storage.addLoginRequest({ ...login, requestHash: tokenHash("hash:login") }, created);
   yield* close;
-  yield* onPostgresDatabase({ statements: BEFORE_REQUEST_KINDS, url });
+  yield* downgradePostgres({ statements: BEFORE_REQUEST_KINDS, url });
   return url;
 });
 
@@ -218,7 +218,7 @@ const agentSubscribedBeforeTheUpgrade = Effect.gen(function* storeAgentSubscript
   yield* storage.subscribeChannel(ada.name, grill);
   yield* storage.subscribeChannel(triage.name, grill);
   yield* close;
-  yield* onPostgresDatabase({
+  yield* downgradePostgres({
     statements: [
       ...UNDO_MOVING_OVER,
       "DROP TABLE setup_links",
@@ -226,7 +226,7 @@ const agentSubscribedBeforeTheUpgrade = Effect.gen(function* storeAgentSubscript
       "ALTER TABLE identities DROP COLUMN feeder",
       "DROP TABLE agent_keys",
       "ALTER TABLE offline_alerts DROP COLUMN made_via",
-      "UPDATE schema_version SET version = version - 19",
+      "UPDATE schema_version SET version = version - 20",
     ],
     url,
   });

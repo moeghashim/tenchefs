@@ -2,9 +2,8 @@ import { AddPersonDialog } from "./add-person-dialog.tsx";
 import { Button } from "../../design-system/controls.tsx";
 import type { PersonCreation } from "../../composer/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useIsAdmin } from "./use-is-admin.ts";
-
-const TEXT = { add: "Add person" } as const;
 
 interface AddPersonButtonProps {
   readonly creation: PersonCreation;
@@ -18,7 +17,7 @@ export function AddPersonButton(props: AddPersonButtonProps): ReactNode {
   }
   return (
     <>
-      <Button onClick={handleOpen}>{TEXT.add}</Button>
+      <Button onClick={handleOpen}>{textOf("addPersonButton.add")}</Button>
       <AddPersonDialog creation={creation} />
     </>
   );

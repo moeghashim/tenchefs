@@ -4,9 +4,9 @@
  * module spells a key. Nothing here reaches the server, and nothing is shared
  * across browsers or devices. `BrowserStorage` is the part of the browser's
  * `Storage` a store is given ([web.tsx](../../web.tsx) passes
- * `localStorage`); `storageKeys` names the layout's keys: the theme (which
+ * `localStorage`); `storageKeys` names the layout's and the language's keys: the theme (which
  * `public/assets/theme.js` also reads before the first paint, so the two must
- * agree), whether the sidebar is collapsed, and the thread panel's and the
+ * agree), the language the person last read the app in, whether the sidebar is collapsed, and the thread panel's and the
  * sidebar's widths. `keptTextKey({ identity, box })` is the key for the text an
  * identity has typed in one message box and not sent yet (#600), one key per
  * identity and box, so a box shows only its own text, and only to the
@@ -17,8 +17,9 @@
 /** The part of the browser's `Storage` a store reads and writes. */
 export type BrowserStorage = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 
-/** The layout's keys in the browser's storage. */
+/** The layout's and the language's keys in the browser's storage. */
 export const storageKeys = {
+  language: "cookout-language",
   sidebarCollapsed: "cookout-sidebar-collapsed",
   sidebarWidth: "cookout-sidebar-width",
   theme: "cookout-theme",

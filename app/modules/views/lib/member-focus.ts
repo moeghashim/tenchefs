@@ -1,8 +1,7 @@
 import type { Identity } from "../../sdk/index.ts";
 import type { Route } from "../../paths/index.ts";
+import { labelled } from "../../text/index.ts";
 import { profileHref } from "../../paths/index.ts";
-
-const PANEL = 'aside[aria-label="Role"]';
 
 interface NextFocus {
   readonly after: Identity | null;
@@ -10,10 +9,11 @@ interface NextFocus {
 }
 
 function nextFocusOf({ after, route }: NextFocus): string {
+  const panel = `aside${labelled("regions.role")}`;
   if (after === null) {
-    return `${PANEL} [role="combobox"][aria-label="Add member"]`;
+    return `${panel} [role="combobox"]${labelled("addMemberBox.label")}`;
   }
-  return `${PANEL} a[href="${profileHref({ identity: after.name, route })}"]`;
+  return `${panel} a[href="${profileHref({ identity: after.name, route })}"]`;
 }
 
 export { nextFocusOf };

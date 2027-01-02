@@ -9,9 +9,9 @@ import { pollEvery, waitingOutRateLimits } from "./collect-poll.ts";
 import type { CallFailure } from "./adapters/sdk.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
 import type { IdentityName } from "../../../identities/index.ts";
+import { askToApproveJoin } from "./approval-prompts.ts";
 import { createCookoutClient } from "../../../sdk/index.ts";
 import { machineName } from "./adapters/machine.ts";
-import { printStderrText } from "./output.ts";
 import { toFailure } from "./adapters/sdk.ts";
 
 type ApprovedJoin = Extract<AgentJoinCollectedResponse, { readonly status: "approved" }>;
@@ -52,14 +52,6 @@ function approvalOf(
   return Effect.filterOrElse(collect, isApproved, Function.constant(pollAgain)).pipe(waitingOutRateLimits(again));
 }
 
-function approvalPrompt(url: string, { approvalPath, expiresAt, userCode }: AgentJoinRequestStartedResponse): string {
-  return (
-    `No Login here, so a person approves this join. Open ${url}${approvalPath} on a device where they're logged in ` +
-    `and type the code ${userCode}, or run \`cookout approve-join ${userCode}\` there. ` +
-    `The code lasts until ${expiresAt}.`
-  );
-}
-
 function watchedAt(sessionUrl: Option.Option<string>): Pick<StartAgentJoinRequest, "sessionUrl"> {
   return Option.match(sessionUrl, { onNone: () => NOTHING, onSome: (url) => ({ sessionUrl: url }) });
 }
@@ -79,7 +71,7 @@ function joinByBrowser({
       onSome: (expiry) => ({ ...asked, idleExpiry: expiry }),
     });
     const started = yield* Effect.tryPromise({ catch: toFailure, try: () => client.startAgentJoin(request) });
-    yield* printStderrText(approvalPrompt(url, started));
+    yield* askToApproveJoin({ ...started, url });
     const { agentSession } = yield* approvalOf(client, started.requestId);
     return agentSession;
   });

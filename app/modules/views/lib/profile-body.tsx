@@ -4,12 +4,11 @@ import type { Composer } from "../../composer/index.ts";
 import type { IdentityName } from "../../sdk/index.ts";
 import { ProfileEntry } from "./profile-entry.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { usePresences } from "./use-presence.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
-
-const TEXT = { unknown: "Unknown identity" } as const;
 
 interface ProfileBodyProps {
   readonly composer: Composer;
@@ -32,7 +31,7 @@ export function ProfileBody(props: ProfileBodyProps): ReactNode {
   if (found.length === NONE) {
     return (
       <CardBody>
-        <Muted>{TEXT.unknown}</Muted>
+        <Muted>{textOf("profileBody.unknown")}</Muted>
       </CardBody>
     );
   }

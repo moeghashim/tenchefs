@@ -1,5 +1,5 @@
 import type { CallFailure, ClientWithAgentSessionState } from "./adapters/sdk.ts";
-import { Effect, Option, Schema, String as Str, Stream, pipe } from "effect";
+import { Effect, Option, String as Str, Stream, pipe } from "effect";
 import { printLine, textLine } from "./watch-lines.ts";
 import { quietly, sayWatching, source, start, whileUnavailable } from "./watch-connection.ts";
 import type { Format } from "./watch-lines.ts";
@@ -7,10 +7,10 @@ import type { Heard } from "./watch-heard.ts";
 import type { StopCondition } from "./watch-stages.ts";
 import { callClient } from "./adapters/sdk.ts";
 import { isWatched } from "./watch-heard.ts";
+import { jsonLine } from "./output-lines.ts";
 import { untilStopped } from "./watch-stages.ts";
 
 const SHOWN_CHARACTERS = 120;
-const toLine = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const agentRefused: CallFailure = {
   code: "identity_kind",
@@ -27,7 +27,7 @@ function shown(text: string): string {
 }
 
 function restOf({ type, ...rest }: Heard): Effect.Effect<string> {
-  return Effect.map(Effect.orDie(toLine(rest)), (data) => `${type} ${shown(data)}`);
+  return Effect.map(jsonLine(rest), (data) => `${type} ${shown(data)}`);
 }
 
 function allChannelsLine(event: Heard): Effect.Effect<string> {

@@ -202,13 +202,4 @@ function createBoardCalls(options: CallsOptions): BoardCalls {
 
 type ThreadClosing = Pick<BoardCalls, "close" | "reopen">;
 
-type MessageDeletes = Pick<BoardCalls, "askDelete" | "cancelDelete" | "deleteMessage">;
-
-export {
-  type BoardCalls,
-  type CallsClient,
-  type MessageDeletes,
-  type ScheduleChange,
-  type ThreadClosing,
-  createBoardCalls,
-};
+export { type BoardCalls, type CallsClient, type ScheduleChange, type ThreadClosing, createBoardCalls };

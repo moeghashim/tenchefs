@@ -7,9 +7,8 @@ import { OfflineAlertsSwitch } from "./offline-alerts-switch.tsx";
 import { OwnLoginLink } from "./own-login-link.tsx";
 import { ProfileSection } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { section: "Manage" } as const;
 
 function ownAgentOf(identity: Identity, me: IdentityName): boolean {
   return identity.kind === "agent" && identity.owner === me && identity.deactivated !== true;
@@ -31,7 +30,7 @@ export function ProfileManage(props: ProfileManageProps): ReactNode {
   const listed = useSyncExternalStore(identities.subscribe, identities.snapshot);
   const viewing = { identity, listed, me };
   return (
-    <ProfileSection label={TEXT.section}>
+    <ProfileSection label={textOf("profileManage.section")}>
       <AdminToggle identities={identities} identity={identity} me={me} />
       {ownAgentOf(identity, me) && (
         <OfflineAlertsSwitch actions={identities.actions(identity.name)} on={alertsOn(identity)} />

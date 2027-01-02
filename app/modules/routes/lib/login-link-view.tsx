@@ -5,9 +5,8 @@ import { LoginLinkEnded } from "./login-link-ended.tsx";
 import { LoginLinkOwn } from "./login-link-own.tsx";
 import { LoginLinkQuestion } from "./login-link-question.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useLoginLink } from "./use-login-link.ts";
-
-const TEXT = { opening: "Opening the login link…", redeeming: "Logging you in…" } as const;
 
 interface LoginLinkViewProps {
   readonly session: Session;
@@ -20,9 +19,9 @@ function isEnded(state: LoginLinkState): boolean {
 
 function waitingFor(state: LoginLinkState): string {
   if (state.status === "opening") {
-    return TEXT.opening;
+    return textOf("loginLinkView.opening");
   }
-  return TEXT.redeeming;
+  return textOf("loginLinkView.redeeming");
 }
 
 export function LoginLinkView(props: LoginLinkViewProps): ReactNode {

@@ -2,8 +2,7 @@ import { IdentityCardFace } from "./identity-card-face.tsx";
 import type { IdentityCardShownParts } from "./identity-card-parts.ts";
 import type { ReactNode } from "react";
 import { hueOf } from "./avatar-look.ts";
-
-const AGENT = "Agent";
+import { textOf } from "../../text/index.ts";
 
 function lookOf(parts: IdentityCardShownParts): string {
   const { card } = parts;
@@ -21,7 +20,7 @@ export function IdentityCardTile(parts: IdentityCardShownParts): ReactNode {
       <IdentityCardFace card={card} />
       {card.agent && (
         <span className="absolute top-2.5 left-2.5 rounded-md bg-black/35 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white uppercase backdrop-blur-sm">
-          {AGENT}
+          {textOf("identityCardTile.agent")}
         </span>
       )}
     </div>

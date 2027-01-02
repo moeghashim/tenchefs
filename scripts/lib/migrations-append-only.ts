@@ -1,3 +1,6 @@
+import { MIGRATION_FILES } from "./migration-lists.ts";
+import path from "node:path";
+
 interface Sources {
   readonly base: string;
   readonly baseName: string;
@@ -16,7 +19,7 @@ interface Scan {
   readonly entries: readonly string[];
 }
 
-const LIST_START = /\bconst (?:postgresMigrations|migrations)\b[^=]*=\s*\[/u;
+const LIST_START = /\bconst (?:postgresMigrations|migrationFiles|migrations)\b(?:=>|[^=])*=\s*\[/u;
 const TOKEN = /`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[[\](){},]|[^`"'[\](){},]+/gu;
 const NESTING: ReadonlyMap<string, Kind> = new Map([
   ["(", "open"],
@@ -107,4 +110,34 @@ function migrationsInserted(sources: Sources): readonly string[] {
   return inserted(sources, base.entries, head.entries);
 }
 
-export { listEntries, migrationsInserted };
+function migrationsAddedToClosedList(sources: Sources): readonly string[] {
+  const base = listEntries(sources.base);
+  const head = listEntries(sources.head);
+  if (!base.found || !head.found || head.entries.length <= base.entries.length) {
+    return [];
+  }
+  return [
+    `${sources.file}: this list of shipped migrations is closed, since every migration in ${MIGRATION_FILES} applies after it, but it has ${head.entries.length - base.entries.length} more than ${sources.baseName}'s. Put a new migration in its own file and add that file to the end of ${MIGRATION_FILES}'s list.`,
+  ];
+}
+
+const IMPORTED = /import\("(?<file>[^"]+)"\)/u;
+
+function importedFile(entry: string): readonly string[] {
+  const [, file = ""] = IMPORTED.exec(entry) ?? [];
+  if (file === "") {
+    return [];
+  }
+  return [path.posix.join(path.posix.dirname(MIGRATION_FILES), file)];
+}
+
+function migrationFilesListed(source: string): readonly string[] {
+  const listed = listEntries(source);
+  if (!listed.found) {
+    return [];
+  }
+  return listed.entries.flatMap((entry) => importedFile(entry));
+}
+
+export type { Sources };
+export { listEntries, migrationFilesListed, migrationsAddedToClosedList, migrationsInserted };

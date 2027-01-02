@@ -1,6 +1,6 @@
 import type { Act } from "../../keymap/index.ts";
+import { labelled } from "../../text/index.ts";
 
-const SIDEBAR = 'nav[aria-label="Sidebar"]';
 const FEED = 'main [role="feed"]';
 const ROW = "main a[data-feed-row]";
 const MESSAGES = "section[aria-label]";
@@ -50,7 +50,11 @@ function isShown(element: unknown): element is HTMLElement {
 function regionsShown(): readonly HTMLElement[] {
   const { document } = globalThis;
   const shown: HTMLElement[] = [];
-  for (const region of [document.querySelector(SIDEBAR), messagesRegion(), document.querySelector(PANEL)]) {
+  for (const region of [
+    document.querySelector(`nav${labelled("regions.sidebar")}`),
+    messagesRegion(),
+    document.querySelector(PANEL),
+  ]) {
     if (isShown(region)) {
       shown.push(region);
     }

@@ -1,23 +1,21 @@
-import type { MenuClosing, Reply } from "./use-message-menu.ts";
+import type { MenuClosing, MessageMenuOf, Reply } from "./use-message-menu.ts";
 import type { Message, ReadReceipt } from "../../sdk/index.ts";
 import { useMessageMenu, useReplyAction } from "./use-message-menu.ts";
 import { MessageContent } from "./message-content.tsx";
-import type { MessageMenu } from "../../unread/index.ts";
 import type { ReactNode } from "react";
 import { StandaloneMessage } from "../../design-system/messages.tsx";
 import { dayLabel } from "../../format/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useAuthor } from "./use-author.ts";
 import { useMarkOf } from "./message-marks.ts";
 import { useMessageTime } from "./use-time-ago.ts";
-
-const REPLY = "Reply";
 
 interface StandaloneEntryProps {
   readonly message: Message;
   readonly me: string;
   readonly label: string;
   readonly receipts: readonly ReadReceipt[];
-  readonly menu: MessageMenu;
+  readonly menu: MessageMenuOf["menu"];
   readonly closing: MenuClosing;
   readonly reply: Reply | null;
 }
@@ -37,7 +35,7 @@ export function StandaloneEntry(props: StandaloneEntryProps): ReactNode {
   return (
     <StandaloneMessage
       actionHref={null}
-      actionLabel={REPLY}
+      actionLabel={textOf("standaloneEntry.reply")}
       agent={agent}
       displayName={displayName}
       day={dayLabel(message.createdAt)}
