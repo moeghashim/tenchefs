@@ -2,8 +2,7 @@ import { useCallback, useContext, useState } from "react";
 import { AnnounceContext } from "./announcer.ts";
 import { LinkedMessage } from "./linked-message.ts";
 import type { Message } from "../../sdk/index.ts";
-
-const TEXT = { expanded: "Expanded" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface Folding {
   readonly me: string;
@@ -34,7 +33,7 @@ function useFold(folding: Folding): Fold {
   }
   const unfold = useCallback(() => {
     setUnfolded(true);
-    announce(TEXT.expanded);
+    announce(textOf("fold.expanded"));
   }, [announce]);
   return { foldable: !unfolded && !shown, unfold };
 }

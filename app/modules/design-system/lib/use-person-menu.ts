@@ -3,8 +3,7 @@ import { IdentityCardComposer, IdentityCards } from "./identity-card-parts.ts";
 import type { PersonActs, PersonKeysSource } from "./person-keys-parts.ts";
 import { useContext, useMemo, useSyncExternalStore } from "react";
 import { PersonKeys } from "./person-keys-parts.ts";
-
-const TEXT = { copied: "Copied", copyName: "Copy name", message: "Message", viewProfile: "View profile" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface PersonMenuOf {
   readonly name: string;
@@ -43,7 +42,7 @@ function messageChoices({ person }: Choosing): readonly MenuChoice[] {
       href: null,
       icon: "message",
       keys: person.keys.shortcuts.message,
-      label: TEXT.message,
+      label: textOf("usePersonMenu.message"),
       onSelect: message,
     },
   ];
@@ -61,7 +60,7 @@ function personChoices(choosing: Choosing): readonly MenuChoice[] {
       href: person.profileHref,
       icon: "view-profile",
       keys: person.keys.shortcuts.viewProfile,
-      label: TEXT.viewProfile,
+      label: textOf("usePersonMenu.viewProfile"),
       onSelect: null,
     },
     ...messageChoices(choosing),
@@ -69,7 +68,7 @@ function personChoices(choosing: Choosing): readonly MenuChoice[] {
       href: null,
       icon: "copy-name",
       keys: person.keys.shortcuts.copyName,
-      label: TEXT.copyName,
+      label: textOf("usePersonMenu.copyName"),
       onSelect: choosing.copyName,
     },
   ];
@@ -101,9 +100,9 @@ function personMenuOf(person: PersonChoicesOf): PersonMenu {
   let copying = Promise.resolve();
   function copyName(): void {
     copying = copyAfter(copying, handle);
-    person.keys.announce(`${TEXT.copied} ${handle}`);
+    person.keys.announce(textOf("usePersonMenu.copied", { handle }));
   }
-  const label = `${handle} actions`;
+  const label = textOf("usePersonMenu.actions", { handle });
   return {
     acts: {
       copyName: () => {

@@ -1,58 +1,53 @@
 import type { InboxAlert, LoginAlert, OfflineAlert, PublicId, TriggerFailure, UpdateAlert } from "../../sdk/index.ts";
+import { adminActText } from "./admin-act.ts";
 import { answerTextOf } from "./trigger-answer.ts";
-import { recoveryText } from "../../presence/index.ts";
+import { offlineReasonText } from "./offline-reason.ts";
+import { textOf } from "../../text/index.ts";
 import { timeOf } from "../../format/index.ts";
 
-const TEXT = {
-  adminActed: "An admin acted on your credentials: ",
-  backOnline: "Back online ",
-  cli: "cookout CLI on ",
-  consoleActed: "The server console acted on your credentials: ",
-  ended: "Session ended",
-  live: "Session live",
-  newLinkLogin: "New login from a login link: ",
-  newLogin: "New login: ",
-  reachedAgain: "Reached again ",
-  stillOffline: "Still offline",
-  stillUnreachable: "Still unreachable",
+const RECOVERED = {
+  "not recovered": "alertText.notRecovered",
+  resumed: "alertText.resumed",
+  "started fresh": "alertText.startedFresh",
 } as const;
 
 function outcomeOf(failure: TriggerFailure): string {
-  return answerTextOf({ answer: failure, silent: "no answer" });
+  return answerTextOf({ answer: failure, silent: textOf("alertText.noAnswer") });
 }
 
 function alertTextOf(alert: OfflineAlert): string {
   const { agent, recovery, trigger = null } = alert;
   if (typeof recovery === "string") {
-    return recoveryText({ agent, recovery });
+    return textOf(RECOVERED[recovery], { agent });
   }
   if (trigger === null) {
-    return `@${alert.agent} went offline: ${alert.offlineReason}`;
+    return textOf("alertText.wentOffline", { agent, reason: offlineReasonText(alert.offlineReason) });
   }
-  const message = String(trigger.message);
-  return `@${alert.agent} is unreachable: its trigger URL answered ${outcomeOf(trigger)} to message ${message}`;
-}
-
-function triggerBackText(alert: OfflineAlert, ago: string): string {
-  if ("backOnlineAt" in alert) {
-    return `${TEXT.reachedAgain}${ago}`;
-  }
-  return TEXT.stillUnreachable;
+  return textOf("alertText.unreachable", { agent, message: trigger.message, outcome: outcomeOf(trigger) });
 }
 
 interface Back {
   readonly alert: OfflineAlert;
   readonly ago: string;
+  readonly raised: string;
 }
 
-function backTextOf({ ago, alert }: Back): string {
+function triggerBackText({ ago, alert, raised }: Back): string {
+  if ("backOnlineAt" in alert) {
+    return textOf("alertText.reachedAgain", { ago, raised });
+  }
+  return textOf("alertText.stillUnreachable", { raised });
+}
+
+function backTextOf(back: Back): string {
+  const { ago, alert, raised } = back;
   if (alert.offlineReason === "trigger failed") {
-    return triggerBackText(alert, ago);
+    return triggerBackText(back);
   }
   if ("backOnlineAt" in alert) {
-    return `${TEXT.backOnline}${ago}`;
+    return textOf("alertText.backOnline", { ago, raised });
   }
-  return TEXT.stillOffline;
+  return textOf("alertText.stillOffline", { raised });
 }
 
 function isLoginAlert(alert: InboxAlert): alert is LoginAlert {
@@ -65,40 +60,32 @@ function isUpdateAlert(alert: InboxAlert): alert is UpdateAlert {
 
 function whereOf(kind: "web" | "cli", where: string): string {
   if (kind === "cli") {
-    return `${TEXT.cli}${where}`;
+    return textOf("alertText.cliOn", { where });
   }
   return where;
 }
 
-function leadOf(via: "login link" | undefined): string {
-  if (via === "login link") {
-    return TEXT.newLinkLogin;
-  }
-  return TEXT.newLogin;
-}
+type LoginEvent = LoginAlert["login"];
 
-type AdminActEvent = Extract<LoginAlert["login"], { readonly kind: "admin act" }>;
-
-function actTextOf({ act, agent }: AdminActEvent): string {
-  if (typeof agent !== "string") {
-    return act;
+function actedText(login: Extract<LoginEvent, { readonly kind: "admin act" }>, at: string): string {
+  const act = adminActText(login);
+  if (!("admin" in login)) {
+    return textOf("alertText.consoleActed", { act, at });
   }
-  if (act === "deactivated") {
-    return `deactivated @${agent}`;
-  }
-  return `${act} of @${agent}`;
+  return textOf("alertText.adminActed", { act, admin: login.admin, at });
 }
 
 function loginTextOf({ login, raisedAt }: LoginAlert): string {
   const at = timeOf(raisedAt).short;
   if (login.kind === "admin act") {
-    if (!("admin" in login)) {
-      return `${TEXT.consoleActed}${actTextOf(login)}, ${at}`;
-    }
-    return `${TEXT.adminActed}@${login.admin} ${actTextOf(login)}, ${at}`;
+    return actedText(login, at);
   }
   const where = whereOf(login.sessionKind, login.where);
-  return `${leadOf(login.via)}${[where, login.clientIp, at].filter(Boolean).join(", ")}`;
+  const details = [where, login.clientIp, at].filter(Boolean).join(", ");
+  if (login.via === "login link") {
+    return textOf("alertText.newLinkLogin", { details });
+  }
+  return textOf("alertText.newLogin", { details });
 }
 
 function liveSessionOf({ login }: LoginAlert): PublicId | null {
@@ -108,14 +95,19 @@ function liveSessionOf({ login }: LoginAlert): PublicId | null {
   return login.session;
 }
 
-function sessionTextOf({ login }: LoginAlert): string {
+interface Raised {
+  readonly alert: LoginAlert;
+  readonly raised: string;
+}
+
+function sessionTextOf({ alert: { login }, raised }: Raised): string {
   if (login.kind === "admin act") {
-    return "";
+    return raised;
   }
   if (login.ended) {
-    return ` · ${TEXT.ended}`;
+    return textOf("alertText.ended", { raised });
   }
-  return ` · ${TEXT.live}`;
+  return textOf("alertText.live", { raised });
 }
 
 export { alertTextOf, backTextOf, isLoginAlert, isUpdateAlert, liveSessionOf, loginTextOf, sessionTextOf };

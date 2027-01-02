@@ -1,9 +1,14 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { Effect, Semaphore } from "effect";
+import { Effect, Record, Semaphore } from "effect";
 import type { Scope } from "effect";
 import { StorageUnavailable } from "../errors.ts";
 
 type SqlValue = SQLInputValue;
+
+interface SqliteFile {
+  readonly path: string;
+  readonly functions?: Readonly<Record<string, (text: string) => string>>;
+}
 
 export type SqliteDatabase = {
   readonly dialect: "sqlite";
@@ -39,7 +44,10 @@ const wrap = (db: DatabaseSync): SqliteDatabase => {
   };
 };
 
-export const openSqlite = (path: string): Effect.Effect<SqliteDatabase, StorageUnavailable, Scope.Scope> =>
+export const openSqlite = ({
+  functions = {},
+  path,
+}: SqliteFile): Effect.Effect<SqliteDatabase, StorageUnavailable, Scope.Scope> =>
   Effect.acquireRelease(
     Effect.gen(function* openDatabase() {
       const { DatabaseSync } = yield* Effect.tryPromise({ catch: unavailable, try: () => import("node:sqlite") });
@@ -50,6 +58,9 @@ export const openSqlite = (path: string): Effect.Effect<SqliteDatabase, StorageU
           db.exec(
             "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;",
           );
+          for (const [name, work] of Record.toEntries(functions)) {
+            db.function(name, { deterministic: true }, (text: unknown) => work(String(text)));
+          }
           return db;
         },
       });

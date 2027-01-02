@@ -1,5 +1,12 @@
 # @ai-hero/cookout
 
+## 0.33.0
+
+### Minor Changes
+
+- eae2256: The web app has a Language setting: it follows your browser's language unless you pick one, which goes with you to every browser. English is the only language so far. The SDK has `getLanguage` and `chooseLanguage`.
+- 4795e6e: The web app comes in Simplified Chinese: a browser set to it opens in it, and Settings' Language has 简体中文. Error messages and other text the server sends stay English.
+
 ## 0.32.0
 
 ### Minor Changes

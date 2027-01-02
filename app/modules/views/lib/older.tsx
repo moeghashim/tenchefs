@@ -2,10 +2,9 @@ import { Alert } from "../../design-system/content.tsx";
 import type { ChannelMessagesState } from "../../board/index.ts";
 import { QuietButton } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 type OlderState = Extract<ChannelMessagesState, { readonly status: "loaded" }>["older"];
-
-const TEXT = { idle: "Load older messages", loading: "Loading…" } as const;
 
 interface OlderProps {
   readonly older: OlderState;
@@ -19,10 +18,12 @@ export function Older(props: OlderProps): ReactNode {
   return (
     <>
       <QuietButton controls={props.feed} disabled={loading} onClick={props.onLoad}>
-        {loading && TEXT.loading}
-        {!loading && TEXT.idle}
+        {loading && textOf("older.loading")}
+        {!loading && textOf("older.idle")}
       </QuietButton>
-      {older.status === "failed" && <Alert>{`Couldn't load older messages (${older.code}): ${older.message}`}</Alert>}
+      {older.status === "failed" && (
+        <Alert>{textOf("older.couldntLoadOlderMessages", { code: older.code, message: older.message })}</Alert>
+      )}
     </>
   );
 }

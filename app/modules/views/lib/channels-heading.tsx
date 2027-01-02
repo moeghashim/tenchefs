@@ -3,8 +3,7 @@ import { NavHeading } from "../../design-system/layout.tsx";
 import { NewChannelButton } from "./new-channel-button.tsx";
 import { NewSectionButton } from "./new-section-button.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { channels: "Channels" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface ChannelsHeadingProps {
   readonly creation: ChannelCreation;
@@ -13,7 +12,7 @@ interface ChannelsHeadingProps {
 
 export function ChannelsHeading(props: ChannelsHeadingProps): ReactNode {
   return (
-    <NavHeading label={TEXT.channels}>
+    <NavHeading label={textOf("channelsHeading.channels")}>
       <NewSectionButton editing={props.sectionEditing} />
       <NewChannelButton creation={props.creation} />
     </NavHeading>

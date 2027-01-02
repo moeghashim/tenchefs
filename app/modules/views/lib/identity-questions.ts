@@ -1,6 +1,7 @@
 import type { IdentityAction, IdentityActions } from "../../composer/index.ts";
-import { deactivationWarning, deletionWarning } from "../../identities/client.ts";
 import type { Identity } from "../../sdk/index.ts";
+import { handledCommands } from "../../identities/client.ts";
+import { textOf } from "../../text/index.ts";
 
 interface Question {
   readonly title: string;
@@ -13,15 +14,28 @@ type State = ReturnType<IdentityActions["snapshot"]>;
 
 const NONE: Question = { body: "", confirm: "", destructive: false, title: "" };
 
-const VERBS: Readonly<Record<IdentityAction, string>> = {
-  deactivate: "deactivate",
-  delete: "delete",
-  makeNoReply: "make it a no-reply agent",
-  reactivate: "reactivate",
-  removeNoReply: "make it an agent again",
-  revoke: "revoke the session",
-  transfer: "transfer",
-};
+const REFUSED = {
+  deactivate: "identityQuestions.deactivateFailed",
+  delete: "identityQuestions.deleteFailed",
+  makeNoReply: "identityQuestions.makeNoReplyFailed",
+  reactivate: "identityQuestions.reactivateFailed",
+  removeNoReply: "identityQuestions.removeNoReplyFailed",
+  revoke: "identityQuestions.revokeFailed",
+  transfer: "identityQuestions.transferFailed",
+} as const;
+
+function deactivationWarning(identity: Identity): string {
+  const { name } = identity;
+  return handledCommands(identity)
+    .map((command) => textOf("identityQuestions.deactivateHandler", { command, name }))
+    .join(" ");
+}
+
+function deletionWarning(identity: Identity): string {
+  return handledCommands(identity)
+    .map((command) => textOf("identityQuestions.deleteHandler", { command }))
+    .join(" ");
+}
 
 function noWarning(): string {
   return "";
@@ -39,46 +53,46 @@ const WARNINGS: Readonly<Record<IdentityAction, (identity: Identity) => string>>
 
 const QUESTIONS: Readonly<Record<IdentityAction, (name: string, to: string) => Question>> = {
   deactivate: (name) => ({
-    body: "Its tokens and sessions stop working at once and it can't post; its messages stay. You can reactivate it later.",
-    confirm: `Deactivate @${name}`,
+    body: textOf("identityQuestions.deactivateBody"),
+    confirm: textOf("identityQuestions.deactivateConfirm", { name }),
     destructive: false,
-    title: `Deactivate @${name}?`,
+    title: textOf("identityQuestions.deactivateTitle", { name }),
   }),
   delete: (name) => ({
-    body: "It has no messages. Its tokens stop working and its name is free again. This can't be undone.",
-    confirm: `Delete @${name}`,
+    body: textOf("identityQuestions.deleteBody"),
+    confirm: textOf("identityQuestions.deleteConfirm", { name }),
     destructive: true,
-    title: `Delete @${name}?`,
+    title: textOf("identityQuestions.deleteTitle", { name }),
   }),
   makeNoReply: (name) => ({
-    body: "It only posts from now on: a typed @name of it mentions no one, reaches no inbox and calls no trigger URL, and it can't watch, read an inbox or join.",
-    confirm: `Make @${name} a no-reply agent`,
+    body: textOf("identityQuestions.makeNoReplyBody"),
+    confirm: textOf("identityQuestions.makeNoReplyConfirm", { name }),
     destructive: false,
-    title: `Make @${name} a no-reply agent?`,
+    title: textOf("identityQuestions.makeNoReplyTitle", { name }),
   }),
   reactivate: (name) => ({
-    body: "It can post again; its old tokens stay revoked. A person logs in again with a login link an admin sends from their profile; an agent's owner makes it an agent key.",
-    confirm: `Reactivate @${name}`,
+    body: textOf("identityQuestions.reactivateBody"),
+    confirm: textOf("identityQuestions.reactivateConfirm", { name }),
     destructive: false,
-    title: `Reactivate @${name}?`,
+    title: textOf("identityQuestions.reactivateTitle", { name }),
   }),
   removeNoReply: (name) => ({
-    body: "A typed @name of it mentions it again, reaching its inbox and trigger URL, and it can watch and join.",
-    confirm: `Make @${name} an agent`,
+    body: textOf("identityQuestions.removeNoReplyBody"),
+    confirm: textOf("identityQuestions.removeNoReplyConfirm", { name }),
     destructive: false,
-    title: `Make @${name} an agent again?`,
+    title: textOf("identityQuestions.removeNoReplyTitle", { name }),
   }),
   revoke: (name) => ({
-    body: "Its live agent session ends at once and can't be used again; it must join again to post.",
-    confirm: "Revoke session",
+    body: textOf("identityQuestions.revokeBody"),
+    confirm: textOf("identityQuestions.revokeConfirm"),
     destructive: true,
-    title: `Revoke @${name}'s session?`,
+    title: textOf("identityQuestions.revokeTitle", { name }),
   }),
   transfer: (name, to) => ({
-    body: `@${to} owns it from now on and can make and revoke its keys, revoke its session or deactivate it. An admin can transfer it again.`,
-    confirm: `Transfer to @${to}`,
+    body: textOf("identityQuestions.transferBody", { to }),
+    confirm: textOf("identityQuestions.transferConfirm", { to }),
     destructive: false,
-    title: `Transfer @${name} to @${to}?`,
+    title: textOf("identityQuestions.transferTitle", { name, to }),
   }),
 };
 
@@ -102,7 +116,7 @@ function refusalOf(state: State): string | null {
   if (action.status !== "failed") {
     return null;
   }
-  return `Couldn't ${VERBS[action.action]} (${action.code}): ${action.message}`;
+  return textOf(REFUSED[action.action], { code: action.code, message: action.message });
 }
 
 export { questionOf, refusalOf };

@@ -1,9 +1,8 @@
 import type { ChannelCreation } from "../../board/index.ts";
 import { HeadingButton } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { create: "New channel" } as const;
 
 interface NewChannelButtonProps {
   readonly creation: ChannelCreation;
@@ -18,7 +17,7 @@ export function NewChannelButton(props: NewChannelButtonProps): ReactNode {
     <HeadingButton
       expanded={state.open}
       focused={state.cancelled}
-      label={TEXT.create}
+      label={textOf("newChannelButton.create")}
       onClick={handleOpen}
       onFocused={handleFocused}
     />

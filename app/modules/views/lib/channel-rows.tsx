@@ -6,9 +6,8 @@ import type { ChannelName } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
 import type { UnreadCounts } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useChannels } from "./use-board.ts";
-
-const TEXT = { channels: "Channels" } as const;
 
 interface ChannelRowsProps {
   readonly actions: ChannelActions;
@@ -20,7 +19,9 @@ interface ChannelRowsProps {
 export function ChannelRows(props: ChannelRowsProps): ReactNode {
   const channels = useChannels();
   if (channels.status === "failed") {
-    return <Alert>{`Couldn't load the channels (${channels.code}): ${channels.message}`}</Alert>;
+    return (
+      <Alert>{textOf("channelRows.couldntLoadTheChannels", { code: channels.code, message: channels.message })}</Alert>
+    );
   }
   if (props.plain === null) {
     return (
@@ -36,7 +37,7 @@ export function ChannelRows(props: ChannelRowsProps): ReactNode {
         actions={props.actions}
         channels={props.plain}
         counts={props.counts}
-        label={TEXT.channels}
+        label={textOf("channelRows.channels")}
         route={props.route}
       />
       <ChannelMenuRefusal actions={props.actions} />

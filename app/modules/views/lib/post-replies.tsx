@@ -2,8 +2,8 @@ import type { Message, MessageId, ReadReceipt, Reply } from "../../sdk/index.ts"
 import type { MessageMenu, ThreadNews } from "../../unread/index.ts";
 import { MessageStream } from "./message-stream.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
-const LABEL = "Replies to the post";
 const NO_THREADS: ReadonlyMap<MessageId, ThreadNews> = new Map();
 const NOTHING_DELETED: ReadonlySet<MessageId> = new Set();
 
@@ -23,7 +23,7 @@ export function PostReplies(props: PostRepliesProps): ReactNode {
       after={props.post}
       channel={null}
       feed={null}
-      label={LABEL}
+      label={textOf("postReplies.label")}
       me={props.me}
       menu={props.menu}
       messages={props.replies}

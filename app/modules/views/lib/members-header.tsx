@@ -4,8 +4,7 @@ import type { MembersTab } from "./members-tab.ts";
 import { MembersTabs } from "./members-tabs.tsx";
 import { PaneHeader } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { title: "Members" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface MembersHeaderProps {
   readonly creation: AgentCreation;
@@ -18,7 +17,7 @@ export function MembersHeader(props: MembersHeaderProps): ReactNode {
   const { tab } = props;
   return (
     <>
-      <PaneHeader description={props.description} sans title={TEXT.title}>
+      <PaneHeader description={props.description} sans title={textOf("membersHeader.title")}>
         {tab === "agents" && <CreateAgentButton creation={props.creation} />}
         {props.children}
       </PaneHeader>

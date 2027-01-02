@@ -3,6 +3,7 @@ import type { CliResult, CommandLineNeeds } from "../../../testing/server.ts";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -70,7 +71,7 @@ it.effect(
           stderr: "COOKOUT_TOKEN ignored: this session joined as release-bot",
           stdoutJson: {
             identity: { name: "release-bot" },
-            joinedAt: "2026-01-01T00:00:00.000Z",
+            joinedAt: asPrinted("2026-01-01T00:00:00.000Z"),
             source: "agent session token",
             summary: `release-bot (agent session token, joined 2 h ago) at ${cookout.url}`,
           },

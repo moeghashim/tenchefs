@@ -3,10 +3,10 @@ import { FeedList } from "../../design-system/feed.tsx";
 import type { InboxHistoryNudge } from "../../sdk/index.ts";
 import { NudgeRow } from "./nudge-row.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
-const LABEL = "Earlier nudges";
 
 interface EarlierNudgesProps {
   readonly nudges: Nudges;
@@ -24,7 +24,7 @@ export function EarlierNudges(props: EarlierNudgesProps): ReactNode {
   const read = readOf(state);
   return (
     read.length > NONE && (
-      <FeedList label={LABEL}>
+      <FeedList label={textOf("earlierNudges.label")}>
         {read.map((nudge) => (
           <NudgeRow key={nudge.id} nudge={nudge} unread={false} />
         ))}

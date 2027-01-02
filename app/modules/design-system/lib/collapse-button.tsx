@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-
-const TEXT = { collapse: "Collapse sidebar", expand: "Expand sidebar" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface CollapseButtonParts {
   readonly collapsed: boolean;
@@ -9,9 +8,9 @@ interface CollapseButtonParts {
 
 function labelOf(collapsed: boolean): string {
   if (collapsed) {
-    return TEXT.expand;
+    return textOf("collapseButton.expand");
   }
-  return TEXT.collapse;
+  return textOf("collapseButton.collapse");
 }
 
 function arrowOf(collapsed: boolean): string {

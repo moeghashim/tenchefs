@@ -92,11 +92,11 @@ it("the inbox lists unread items for you, then activity, newest first, each with
   await waitFor(() => {
     expect([rowsOf("For you"), rowsOf("Activity")]).toStrictEqual([
       [
-        `#/inbox/${channel}/${String(parent.id)}/messages/${String(reply.id)} Mentioned you${agentShown(`${channel}-poster`)}replied in a thread in#${channel}just nowre: Deploy at noon? The rollout notes are in the usual place and every da…${reply.text}`,
+        `#/inbox/${channel}/${String(parent.id)}/messages/${String(reply.id)} Mentioned you${agentShown(`${channel}-poster`)}replied in a thread in #${channel}just nowre: Deploy at noon? The rollout notes are in the usual place and every da…${reply.text}`,
       ],
       [
-        `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in#${channel}just now${other.text}`,
-        `#/inbox/${also} New in #${also}${agentShown(`${channel}-poster`)}posted in#${also}just now${first.text}`,
+        `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in #${channel}just now${other.text}`,
+        `#/inbox/${also} New in #${also}${agentShown(`${channel}-poster`)}posted in #${also}just now${first.text}`,
       ],
     ]);
   });
@@ -122,7 +122,7 @@ it("a live mention appears under For you, and reading it leaves it there, read, 
   await readAndComeBack(String(row.getAttribute("href")));
 
   expect([rowsOf("For you"), rowsOf("Earlier"), screen.getByText("You're all caught up.").tagName]).toStrictEqual([
-    [`#/inbox/${channel} Mentioned you${agentShown(`${channel}-poster`)}posted in#${channel}just now${message.text}`],
+    [`#/inbox/${channel} Mentioned you${agentShown(`${channel}-poster`)}posted in #${channel}just now${message.text}`],
     [],
     "P",
   ]);

@@ -2,10 +2,9 @@ import type { Earlier, EarlierState } from "../../unread/index.ts";
 import { FeedNote, MoreButton, NearEnd } from "../../design-system/feed.tsx";
 import { Alert } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
-
-const TEXT = { end: "That's everything.", loading: "Loading…", retry: "Retry" } as const;
 
 interface EarlierMoreProps {
   readonly earlier: Earlier;
@@ -16,16 +15,16 @@ export function EarlierMore(props: EarlierMoreProps): ReactNode {
   const { hasMore, items, more } = props.state;
   const handleLoadMore = props.earlier.loadMore;
   if (!hasMore) {
-    return items.length > NONE && <FeedNote place="end">{TEXT.end}</FeedNote>;
+    return items.length > NONE && <FeedNote place="end">{textOf("earlierMore.end")}</FeedNote>;
   }
   if (more.status === "loading") {
-    return <FeedNote place="end">{TEXT.loading}</FeedNote>;
+    return <FeedNote place="end">{textOf("earlierMore.loading")}</FeedNote>;
   }
   if (more.status === "failed") {
     return (
       <>
-        <Alert>{`Couldn't load more (${more.code}): ${more.message}`}</Alert>
-        <MoreButton onClick={handleLoadMore}>{TEXT.retry}</MoreButton>
+        <Alert>{textOf("earlierMore.couldntLoadMore", { code: more.code, message: more.message })}</Alert>
+        <MoreButton onClick={handleLoadMore}>{textOf("earlierMore.retry")}</MoreButton>
       </>
     );
   }

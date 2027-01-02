@@ -27,8 +27,10 @@ const otherPluginRules: ReadonlySet<string> = new Set([
   "agent-factory",
   "board-store-owner",
   "cli-output-owner",
+  "cli-time-owner",
   "exact-locators",
   "keymap-owner",
+  "no-bare-text",
   "no-internal-tag",
   "own-clock",
   "page-focus-owner",
@@ -68,6 +70,8 @@ const nativeRules: readonly (readonly [string, string])[] = [
   ["web-rules(keymap-owner)", "keymap-owner"],
   ["web-rules(board-store-owner)", "board-store-owner"],
   ["web-rules(cli-output-owner)", "cli-output-owner"],
+  ["web-rules(cli-time-owner)", "cli-time-owner"],
+  ["web-rules(no-bare-text)", "no-bare-text"],
   ["export-rules(no-internal-tag)", "no-internal-tag"],
 ];
 

@@ -7,13 +7,13 @@ import { MessageChoices } from "./message-actions.ts";
 import { chooseOn } from "./message-keys.ts";
 import { hrefOf } from "../../paths/index.ts";
 import { isNarrowWindow } from "./narrow-window.ts";
+import { labelled } from "../../text/index.ts";
 
 const ROWS = "a[data-feed-row]";
 const INBOX_ROW = "#/inbox/";
 const CONTROLS = "a, button";
 const REPLY_BOX = "textarea";
 const TEXT_FIELDS = "input, select, textarea, [contenteditable]";
-const TOP_MESSAGE = 'article[aria-label="First message"]';
 const FIRST = 0;
 const STEPS = { next: 1, previous: -1 } as const;
 const NOT_FOUND = -1;
@@ -25,7 +25,6 @@ interface InboxKeys {
   readonly earlier: Pick<Earlier, "loadMore" | "snapshot">;
   readonly keymap: Keymap;
   readonly selected: InboxSelection | null;
-  readonly conversation: string;
   readonly watch: (target: () => unknown) => void;
 }
 
@@ -44,8 +43,12 @@ function rowAt(address: string): string {
   return `${ROWS}[href="${address}"]`;
 }
 
-function inConversation(conversation: string, selector: string): string {
-  return `aside[aria-label="${conversation}"] ${selector}`;
+function inConversation(selector: string): string {
+  return `aside${labelled("regions.conversation")} ${selector}`;
+}
+
+function topMessage(): string {
+  return `article${labelled("conversationBody.first")}`;
 }
 
 function focused(selector: string): boolean {
@@ -167,8 +170,8 @@ function addressNow(): string {
   return address;
 }
 
-function focusIn(keys: Pick<InboxKeys, "conversation" | "selected">, selector: string): Act {
-  const inIt = inConversation(keys.conversation, selector);
+function focusIn(keys: Pick<InboxKeys, "selected">, selector: string): Act {
+  const inIt = inConversation(selector);
   const shown = hrefOf({ name: "inbox", selected: keys.selected });
   return ({ target }) => {
     if (onAControl(target)) {
@@ -185,16 +188,16 @@ function focusIn(keys: Pick<InboxKeys, "conversation" | "selected">, selector: s
   };
 }
 
-interface TopMessage extends Pick<InboxKeys, "conversation" | "keymap"> {
+interface TopMessage extends Pick<InboxKeys, "keymap"> {
   readonly actions: MessageActions;
 }
 
-function onTopMessage({ actions, conversation, keymap }: TopMessage, action: Action): Act {
+function onTopMessage({ actions, keymap }: TopMessage, action: Action): Act {
   const choose = chooseOn({
     action,
     actions,
     keymap,
-    messageOf: () => globalThis.document.querySelector(inConversation(conversation, TOP_MESSAGE)),
+    messageOf: () => globalThis.document.querySelector(inConversation(topMessage())),
   });
   return (event) => !onAControl(event.target) && choose(event);
 }
@@ -222,9 +225,9 @@ function back({ selected, watch }: Pick<InboxKeys, "selected" | "watch">): Act {
   };
 }
 
-function press({ conversation, keymap }: Pick<InboxKeys, "conversation" | "keymap">, action: Action): Act {
+function press({ keymap }: Pick<InboxKeys, "keymap">, action: Action): Act {
   return () => {
-    const selector = inConversation(conversation, `[aria-keyshortcuts="${keymap.shortcutOf(action).keys}"]`);
+    const selector = inConversation(`[aria-keyshortcuts="${keymap.shortcutOf(action).keys}"]`);
     const button = globalThis.document.querySelector<HTMLElement>(selector);
     if (button === null) {
       return false;
@@ -253,24 +256,24 @@ function thenNext(act: Act): Act {
 }
 
 function useInboxKeys(keys: InboxKeys): void {
-  const { conversation, earlier, keymap, selected, watch } = keys;
+  const { earlier, keymap, selected, watch } = keys;
   const actions = useContext(MessageChoices);
   useLayoutEffect(() => {
     const unbindRows = keymap.bind({
       actions: {
         backToRows: back({ selected, watch }),
-        copyMessageLink: onTopMessage({ actions, conversation, keymap }, "copyMessageLink"),
-        markRowRead: thenNext(press({ conversation, keymap }, "markRowRead")),
-        markRowUnread: offTextField(press({ conversation, keymap }, "markRowUnread")),
-        markSelectedRowRead: press({ conversation, keymap }, "markRowRead"),
+        copyMessageLink: onTopMessage({ actions, keymap }, "copyMessageLink"),
+        markRowRead: thenNext(press({ keymap }, "markRowRead")),
+        markRowUnread: offTextField(press({ keymap }, "markRowUnread")),
+        markSelectedRowRead: press({ keymap }, "markRowRead"),
         nextRow: nextOrMore(earlier),
-        openRow: press({ conversation, keymap }, "openRow"),
-        openThread: focusIn({ conversation, selected }, TOP_MESSAGE),
+        openRow: press({ keymap }, "openRow"),
+        openThread: focusIn({ selected }, topMessage()),
         previousRow: select("previous"),
-        replyToRow: focusIn({ conversation, selected }, REPLY_BOX),
-        toggleThreadClosed: onTopMessage({ actions, conversation, keymap }, "toggleThreadClosed"),
-        toggleThumbsDown: onTopMessage({ actions, conversation, keymap }, "toggleThumbsDown"),
-        toggleThumbsUp: onTopMessage({ actions, conversation, keymap }, "toggleThumbsUp"),
+        replyToRow: focusIn({ selected }, REPLY_BOX),
+        toggleThreadClosed: onTopMessage({ actions, keymap }, "toggleThreadClosed"),
+        toggleThumbsDown: onTopMessage({ actions, keymap }, "toggleThumbsDown"),
+        toggleThumbsUp: onTopMessage({ actions, keymap }, "toggleThumbsUp"),
       },
       scope: "inbox",
     });
@@ -279,7 +282,7 @@ function useInboxKeys(keys: InboxKeys): void {
       unbindRows();
       unbindTextBox();
     };
-  }, [actions, conversation, earlier, keymap, selected, watch]);
+  }, [actions, earlier, keymap, selected, watch]);
 }
 
 export { type InboxKeys, useInboxKeys };

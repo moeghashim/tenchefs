@@ -84,14 +84,15 @@ test("For you rows lead with their thread's title, under the reason and above th
   ownCookout,
   page,
 }) => {
-  const token = await seeded(ownCookout, unique("browser-for-you-titles"));
+  const channel = unique("browser-for-you-titles");
+  const token = await seeded(ownCookout, channel);
   await logIn({ page, token, url: "/#/inbox" });
   const nudge = rowOf(page, NUDGE);
   const mention = rowOf(page, TEXTS.mention);
 
   const placed = {
-    mention: await placedIn(mention, { action: "posted in", title: TITLES.mention }),
-    nudge: await placedIn(nudge, { action: "started a thread in", title: TITLES.nudge }),
+    mention: await placedIn(mention, { action: `posted in #${channel}`, title: TITLES.mention }),
+    nudge: await placedIn(nudge, { action: `started a thread in #${channel}`, title: TITLES.nudge }),
   };
 
   expect(placed).toStrictEqual({

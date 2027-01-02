@@ -9,7 +9,6 @@ const typedSlashWord = /^\/[a-z0-9-]*$/u;
 
 interface Command {
   readonly name: CommandName;
-  readonly description: string;
 }
 
 type CommandRun =

@@ -2,16 +2,15 @@ import { BellToggle } from "../../design-system/controls.tsx";
 import type { ChannelName } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import type { SubscriptionsState } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useCallback } from "react";
 
-const TEXT = { off: "Subscribe", on: "Subscribed" } as const;
-
 function labelOf(subscribed: boolean): string {
   if (subscribed) {
-    return TEXT.on;
+    return textOf("subscriptionToggle.on");
   }
-  return TEXT.off;
+  return textOf("subscriptionToggle.off");
 }
 
 type LoadedState = Extract<SubscriptionsState, { readonly status: "loaded" }>;

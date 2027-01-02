@@ -1,9 +1,8 @@
 import { useCallback, useSyncExternalStore } from "react";
 import type { Layout } from "../../layout/index.ts";
 import type { PanelEdgeParts } from "../../design-system/layout.tsx";
+import { textOf } from "../../text/index.ts";
 import { threadWidths } from "../../layout/index.ts";
-
-const LABEL = "Resize the thread panel";
 
 interface ThreadEdgeOptions {
   readonly layout: Layout;
@@ -16,7 +15,7 @@ function useThreadEdge({ closeHref, layout }: ThreadEdgeOptions): PanelEdgeParts
     globalThis.location.hash = closeHref;
   }, [closeHref]);
   return {
-    label: LABEL,
+    label: textOf("threadEdge.label"),
     max: threadWidths.max,
     min: threadWidths.min,
     onClose: handleClose,

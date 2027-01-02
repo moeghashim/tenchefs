@@ -4,37 +4,31 @@ import type { ScheduledMessage } from "../../scheduled-messages/index.ts";
 import { cronWords } from "../../board/index.ts";
 import { isIdentityName } from "../../identities/index.ts";
 import { mentionPattern } from "../../messages/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const FIRST = 0;
 
-const TEXT = {
-  creatorDeactivated: "Paused: its creator was deactivated",
-  finished: "Finished",
-  noNext: "No next run",
-  paused: "Paused",
-} as const;
-
 function stateWords(schedule: ScheduledMessage): string | null {
   if (schedule.status === "finished") {
-    return TEXT.finished;
+    return textOf("scheduleFacts.finished");
   }
   if (schedule.status !== "paused") {
     return null;
   }
   if (schedule.pausedBecause === "creator_deactivated") {
-    return TEXT.creatorDeactivated;
+    return textOf("scheduleFacts.creatorDeactivated");
   }
-  return TEXT.paused;
+  return textOf("scheduleFacts.paused");
 }
 
 function timingWords(schedule: ScheduledMessage): string {
   const { cron, timeZone } = schedule;
   const at = schedule.at ?? null;
   if (at !== null) {
-    return `Once · ${runTimeIn({ iso: at, timeZone })}`;
+    return textOf("scheduleFacts.once", { time: runTimeIn({ iso: at, timeZone }) });
   }
   const raw = cron ?? "";
-  return cronWords(raw) ?? `Cron ${raw}`;
+  return cronWords(raw) ?? textOf("scheduleFacts.cron", { cron: raw });
 }
 
 function headingWords(schedule: ScheduledMessage): string {
@@ -53,13 +47,13 @@ function nextRunWords(schedule: ScheduledMessage): string {
   const next = nextOf(schedule);
   const { timeZone } = schedule;
   if (next === null) {
-    return `${TEXT.noNext} · ${timeZone}`;
+    return textOf("scheduleFacts.noNext", { timeZone });
   }
-  return `Next ${shortRunTimeIn({ iso: next, timeZone })} ${timeZone}`;
+  return textOf("scheduleFacts.next", { time: shortRunTimeIn({ iso: next, timeZone }), timeZone });
 }
 
 function detailWords(schedule: ScheduledMessage): string {
-  return `${nextRunWords(schedule)} · by @${schedule.creator.name}`;
+  return textOf("scheduleFacts.detail", { creator: schedule.creator.name, next: nextRunWords(schedule) });
 }
 
 function mentionsIn(text: string): readonly IdentityName[] {

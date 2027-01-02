@@ -1,11 +1,12 @@
 import { Array as Arr, Console, Context, Effect, Function, Option, Predicate, Schema, String as Str } from "effect";
 import type { Call, CallFailure } from "./adapters/sdk.ts";
 import { CliOutput, Flag, GlobalFlag } from "effect/cli";
-import { printJsonLine, printText } from "./output-lines.ts";
+import { printJsonLine, printPrettyJson, printStderrJsonLine, printText } from "./output-lines.ts";
 import type { AgentSessionStateNeeds } from "./agent-session-state.ts";
 import { callServer } from "./adapters/sdk.ts";
 import { harnessEnvironment } from "../../../config/server.ts";
 import { harnessSessionIn } from "../../../config/index.ts";
+import { sentenceText } from "./local-time.ts";
 
 class CommandFailed extends Schema.TaggedError<CommandFailed>()("CommandFailed", {
   code: Schema.String,
@@ -22,10 +23,6 @@ function exitCodeFor(failure: unknown): number {
   }
   return EXIT_FAILURE;
 }
-
-const PRETTY = 2;
-const toLine = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-const toPretty = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: PRETTY }));
 
 type OutputFormat = "json" | "text";
 
@@ -87,7 +84,10 @@ const isWarningLine = Schema.is(Schema.Struct({ warning: Schema.String }));
 
 function textOf(line: Readonly<Record<string, unknown>>): Option.Option<string> {
   return Option.orElse(
-    Option.map(Option.liftPredicate(line, isErrorLine), ({ error }) => `Error: ${error.message} (${error.code})`),
+    Option.map(
+      Option.liftPredicate(line, isErrorLine),
+      ({ error }) => `Error: ${sentenceText(error.message)} (${error.code})`,
+    ),
     () => Option.map(Option.liftPredicate(line, isWarningLine), ({ warning }) => `Warning: ${warning}`),
   );
 }
@@ -133,7 +133,7 @@ function printErrorLine(line: Readonly<Record<string, unknown>>): Effect.Effect<
     const format = yield* ErrorFormat;
     const text = Option.filter(textOf(line), () => format === "text");
     return yield* Option.match(text, {
-      onNone: () => toLine(line).pipe(Effect.orDie, Effect.flatMap(Console.error)),
+      onNone: () => printStderrJsonLine(line),
       onSome: Console.error,
     });
   });
@@ -181,8 +181,7 @@ function printAnswer<Value>({
   readonly text: TextForm<Value>;
   readonly value: Value;
 }): Effect.Effect<void> {
-  const json = toPretty(value).pipe(Effect.orDie, Effect.flatMap(Console.log));
-  return inResultFormat({ json, text, value });
+  return inResultFormat({ json: printPrettyJson(value), text, value });
 }
 
 function refused(error: CallFailure): Effect.Effect<never, CommandFailed> {

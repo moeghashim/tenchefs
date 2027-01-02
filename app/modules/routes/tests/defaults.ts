@@ -66,3 +66,4 @@ export type { Reading } from "../../unread/index.ts";
 export type { ComposerOptions } from "../../composer/index.ts";
 export { readingFor, stillReading } from "./reading-defaults.ts";
 export { boardStoreFor, composerFor, unreadFor };
+export { browserLanguage } from "./browser-language.ts";

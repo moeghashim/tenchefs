@@ -7,9 +7,8 @@ import type { InboxRows } from "./use-inbox-rows.ts";
 import type { InboxSelection } from "../../paths/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
 import { ListPane } from "../../design-system/layout.tsx";
+import { textOf } from "../../text/index.ts";
 import { useBoardStore } from "./use-board.ts";
-
-const TITLE = "Inbox";
 
 interface InboxListProps {
   readonly unread: Unread;
@@ -36,10 +35,10 @@ export function InboxList(props: InboxListProps): ReactNode {
   const actions = useMemo(() => ({ markRead, markUnread, shortcutOf }), [markRead, markUnread, shortcutOf]);
   return (
     <ListPane hiddenWhenNarrow={selected !== null}>
-      <InboxHeader state={unread} title={TITLE} unread={props.unread} />
+      <InboxHeader state={unread} title={textOf("inboxList.title")} unread={props.unread} />
       <InboxFeed
         actions={actions}
-        label={TITLE}
+        label={textOf("inboxList.title")}
         me={me}
         notices={props.notices}
         rows={rows}

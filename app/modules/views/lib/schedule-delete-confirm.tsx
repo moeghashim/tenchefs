@@ -3,14 +3,8 @@ import { ConfirmDialog } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import type { ScheduledMessageId } from "../../scheduled-messages/index.ts";
 import { refusalWords } from "./schedule-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = {
-  body: "It stops posting, and the messages it already posted say Schedule deleted. This can't be undone.",
-  confirm: "Delete",
-  failed: "Couldn't delete it.",
-  title: "Delete this scheduled message?",
-} as const;
 
 interface ScheduleDeleteConfirmProps {
   readonly deleting: ScheduledMessageId;
@@ -22,7 +16,7 @@ function errorOf(state: ScheduleListState): string | null {
   if (state.change.status !== "failed") {
     return null;
   }
-  return `${TEXT.failed} ${refusalWords(state.change)}`;
+  return textOf("scheduleDeleteConfirm.failed", { refusal: refusalWords(state.change) });
 }
 
 export function ScheduleDeleteConfirm(props: ScheduleDeleteConfirmProps): ReactNode {
@@ -33,8 +27,8 @@ export function ScheduleDeleteConfirm(props: ScheduleDeleteConfirmProps): ReactN
   }, [deleting, scheduleList]);
   return (
     <ConfirmDialog
-      body={TEXT.body}
-      confirm={TEXT.confirm}
+      body={textOf("scheduleDeleteConfirm.body")}
+      confirm={textOf("scheduleDeleteConfirm.confirm")}
       destructive
       error={errorOf(state)}
       onCancel={handleCancel}
@@ -42,7 +36,7 @@ export function ScheduleDeleteConfirm(props: ScheduleDeleteConfirmProps): ReactN
       open
       pending={state.change.status === "changing"}
       returnTo={null}
-      title={TEXT.title}
+      title={textOf("scheduleDeleteConfirm.title")}
     />
   );
 }

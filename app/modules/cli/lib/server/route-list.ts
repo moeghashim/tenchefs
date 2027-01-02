@@ -11,6 +11,7 @@ import {
 import {
   assetStoreRoutes,
   boardUpdateRoutes,
+  languageRoutes,
   liveRoutes,
   mentionTriggersLayer,
   presenceLayer,
@@ -62,6 +63,7 @@ type RouteNeeds =
   | NeedsOf<typeof displayNameRoutes>
   | NeedsOf<typeof descriptionRoutes>
   | NeedsOf<typeof avatarRoutes>
+  | NeedsOf<typeof languageRoutes>
   | NeedsOf<typeof agentSessionOwnerRoutes>
   | NeedsOf<typeof channelRoutes>
   | NeedsOf<typeof roleRoutes>
@@ -82,6 +84,7 @@ export const routes: readonly Route<RouteNeeds>[] = [
   ...displayNameRoutes,
   ...descriptionRoutes,
   ...avatarRoutes,
+  ...languageRoutes,
   ...transferRoutes,
   ...noReplyRoutes,
   ...offlineAlertsRoutes,

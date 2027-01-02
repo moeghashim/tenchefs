@@ -7,23 +7,16 @@ import type { Announce } from "./announcer.ts";
 import { AnnounceContext } from "./announcer.ts";
 import { LandingContext } from "../../landing/index.ts";
 import { MessageKeys } from "../../design-system/messages.tsx";
-import type { MessageMenu } from "../../unread/index.ts";
+import type { MessageMenuOf } from "./use-message-menu.ts";
 import type { PanelAloneParts } from "../../design-system/layout.tsx";
 import { hrefOf } from "../../paths/index.ts";
-
-const TEXT = {
-  alone: "Open thread on its own",
-  back: "Back to channel",
-  copyLink: "Copy link",
-  markUnread: "Mark unread",
-  menu: "Thread actions",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 interface ThreadHeaderOf {
   readonly alone: boolean;
   readonly channel: ChannelName;
   readonly closing: ThreadClosing;
-  readonly menu: MessageMenu;
+  readonly menu: MessageMenuOf["menu"];
   readonly state: ThreadMessagesState;
   readonly thread: MessageId;
 }
@@ -61,16 +54,22 @@ function threadChoices({ announce, channel, closing, keys, menu, parent }: Threa
           onSelect: choice.onSelect,
         }),
       ),
-    { href: null, icon: "mark-unread", keys: keys.markUnread, label: TEXT.markUnread, onSelect: markUnread },
-    { href: null, icon: "copy-link", keys: keys.copyLink, label: TEXT.copyLink, onSelect: copyLink },
+    {
+      href: null,
+      icon: "mark-unread",
+      keys: keys.markUnread,
+      label: textOf("threadHeader.markUnread"),
+      onSelect: markUnread,
+    },
+    { href: null, icon: "copy-link", keys: keys.copyLink, label: textOf("threadHeader.copyLink"), onSelect: copyLink },
   ];
 }
 
 function aloneLink({ alone, channel, thread }: Pick<ThreadHeaderOf, "alone" | "channel" | "thread">): PanelAloneParts {
   if (alone) {
-    return { alone, href: hrefOf({ channel, name: "thread", thread }), label: TEXT.back };
+    return { alone, href: hrefOf({ channel, name: "thread", thread }), label: textOf("threadHeader.back") };
   }
-  return { alone, href: hrefOf({ alone: true, channel, name: "thread", thread }), label: TEXT.alone };
+  return { alone, href: hrefOf({ alone: true, channel, name: "thread", thread }), label: textOf("threadHeader.alone") };
 }
 
 function useThreadHeader({ alone, channel, closing, menu, state, thread }: ThreadHeaderOf): ThreadHeader {
@@ -95,7 +94,10 @@ function useThreadHeader({ alone, channel, closing, menu, state, thread }: Threa
     }
     return {
       ...shown,
-      menu: { choices: threadChoices({ announce, channel, closing, keys, menu, parent }), label: TEXT.menu },
+      menu: {
+        choices: threadChoices({ announce, channel, closing, keys, menu, parent }),
+        label: textOf("threadHeader.menu"),
+      },
     };
   }, [alone, announce, channel, closing, gone, keys, menu, onClose, parent, thread]);
 }

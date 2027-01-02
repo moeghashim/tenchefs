@@ -209,6 +209,7 @@ export type {
   UpdateChannelRequest,
 } from "../../channels/index.ts";
 export { channelCalls };
+export { languageCalls } from "./language.ts";
 export type {
   AssetStoreAttachment,
   AssetStoreAvatar,

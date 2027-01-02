@@ -5,11 +5,7 @@ import { AgentJoinRequestAnswers } from "./agent-join-request-answers.tsx";
 import { ApprovalRequestDetailsView } from "./approval-request-details.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = {
-  idleExpiry: "Idle expiry",
-  replace: "Replace its live session",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 type ShownState = Extract<AgentJoinApprovalState, { readonly idleExpiry: string }>;
 
@@ -20,9 +16,9 @@ interface AgentJoinRequestShownProps {
 
 function becomes({ agentJoinRequest }: ShownState): string {
   if (agentJoinRequest.creates) {
-    return `Creates ${agentJoinRequest.joins}, owned by you, and joins as it.`;
+    return textOf("agentJoinRequestShown.createsOwnedByYouAnd", { joins: agentJoinRequest.joins });
   }
-  return `Joins as ${agentJoinRequest.joins}, which you own.`;
+  return textOf("agentJoinRequestShown.joinsAsWhichYouOwn", { joins: agentJoinRequest.joins });
 }
 
 function liveNote({ agentJoinRequest }: ShownState): string | null {
@@ -30,17 +26,14 @@ function liveNote({ agentJoinRequest }: ShownState): string | null {
   if (live === null) {
     return null;
   }
-  return (
-    `${agentJoinRequest.joins} is already joined in another session, until ${live}. ` +
-    `Tick ${TEXT.replace} to end that session and join this one, or Dismiss this request.`
-  );
+  return textOf("agentJoinRequestShown.live", { joins: agentJoinRequest.joins, live });
 }
 
 function refusalText({ refusal }: ShownState): string | null {
   if (refusal === null) {
     return null;
   }
-  return `Couldn't approve (${refusal.code}): ${refusal.message}`;
+  return textOf("agentJoinRequestShown.couldntApprove", { code: refusal.code, message: refusal.message });
 }
 
 export function AgentJoinRequestShown(props: AgentJoinRequestShownProps): ReactNode {
@@ -53,13 +46,18 @@ export function AgentJoinRequestShown(props: AgentJoinRequestShownProps): ReactN
   return (
     <CardBody>
       <ApprovalRequestDetailsView details={agentJoinRequest} />
-      <Muted>{`${agentJoinRequest.as} asks to join, until ${agentJoinRequest.expiresAt}.`}</Muted>
+      <Muted>
+        {textOf("agentJoinRequestShown.asksToJoinUntil", {
+          as: agentJoinRequest.as,
+          expiresAt: agentJoinRequest.expiresAt,
+        })}
+      </Muted>
       <Muted>{becomes(state)}</Muted>
       <InputField
         error={null}
-        help={`At most ${agentJoinRequest.idleExpiry}, as asked. You may lower it, such as 7d or 12h.`}
+        help={textOf("agentJoinRequestShown.atMostAsAskedYou", { idleExpiry: agentJoinRequest.idleExpiry })}
         kind="text"
-        label={TEXT.idleExpiry}
+        label={textOf("agentJoinRequestShown.idleExpiry")}
         onEdit={handleIdleExpiry}
         required
         value={state.idleExpiry}
@@ -69,7 +67,7 @@ export function AgentJoinRequestShown(props: AgentJoinRequestShownProps): ReactN
           checked={state.replace}
           error={null}
           help={note}
-          label={TEXT.replace}
+          label={textOf("agentJoinRequestShown.replace")}
           onEdit={handleReplace}
           required={false}
         />

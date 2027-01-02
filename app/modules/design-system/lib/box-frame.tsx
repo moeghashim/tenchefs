@@ -1,5 +1,6 @@
 import type { Parts } from "./parts.ts";
 import type { ReactNode } from "react";
+import { textWith } from "../../text/index.ts";
 
 const FORM = [
   "[&_form]:relative [&_form]:flex-row [&_form]:flex-wrap [&_form]:items-end [&_form]:gap-2 [&_form]:rounded-xl",
@@ -9,26 +10,18 @@ const FORM = [
   "[&_textarea]:field-sizing-content",
 ].join(" ");
 
-const TEXT = {
-  at: "@",
-  enter: "Enter",
-  mention: " to mention",
-  newLine: " for a new line · ",
-  send: " to send · ",
-  shiftEnter: "Shift+Enter",
-} as const;
+const KEYS = { mention: "@", newLine: "Shift+Enter", send: "Enter" } as const;
 
 export function BoxFrame(parts: Parts): ReactNode {
   return (
     <div className={`shrink-0 px-5 pt-1 pb-4 ${FORM}`}>
       {parts.children}
       <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-        <kbd className="font-mono">{TEXT.enter}</kbd>
-        {TEXT.send}
-        <kbd className="font-mono">{TEXT.shiftEnter}</kbd>
-        {TEXT.newLine}
-        <kbd className="font-mono">{TEXT.at}</kbd>
-        {TEXT.mention}
+        {textWith("boxFrame.hint", {
+          mention: <kbd className="font-mono">{KEYS.mention}</kbd>,
+          newLine: <kbd className="font-mono">{KEYS.newLine}</kbd>,
+          send: <kbd className="font-mono">{KEYS.send}</kbd>,
+        })}
       </p>
     </div>
   );

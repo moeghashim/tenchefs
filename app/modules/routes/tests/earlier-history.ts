@@ -38,11 +38,11 @@ interface Row {
 }
 
 function postedRow({ channel, text }: Row): string {
-  return `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in#${channel}just now${text}`;
+  return `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in #${channel}just now${text}`;
 }
 
 function newRow({ channel, text }: Row): string {
-  return `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in#${channel}3 newjust now${text}`;
+  return `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in #${channel}3 newjust now${text}`;
 }
 
 function clientFor(refused: boolean, reader: CookoutClient): CookoutClient {

@@ -4,9 +4,8 @@ import type { CallState } from "../../board/index.ts";
 import { DataArea } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import { WebhookCommandField } from "./webhook-command-field.tsx";
+import { textOf } from "../../text/index.ts";
 import { useMemo } from "react";
-
-const TEXT = { data: "Data" } as const;
 
 interface WebhookCommandFieldsProps {
   readonly prompt: Prompt;
@@ -22,7 +21,9 @@ export function WebhookCommandFields(props: WebhookCommandFieldsProps): ReactNod
   const { call, fields } = props;
   const errors = useMemo(() => fieldErrors({ call, fields }), [call, fields]);
   if (props.prompt.kind === "json") {
-    return <DataArea label={TEXT.data} name="data" onEdit={props.onEditData} value={props.kept} />;
+    return (
+      <DataArea label={textOf("webhookCommandFields.data")} name="data" onEdit={props.onEditData} value={props.kept} />
+    );
   }
   return fields.map((field) => (
     <WebhookCommandField

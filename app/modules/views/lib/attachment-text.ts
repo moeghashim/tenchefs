@@ -1,29 +1,28 @@
 import type { ImageBox, ImageThumbnailParts, PlayerParts } from "../../design-system/messages.tsx";
+import { decimalText, numberText, textOf } from "../../text/index.ts";
 import { imageContentTypes, mediaTypes } from "../../attachments/index.ts";
 import type { Attachment } from "../../sdk/index.ts";
 
 const KILOBYTE = 1000;
 const MEGABYTE = 1_000_000;
 const ONE_DECIMAL_BELOW = 10;
-const NO_DECIMALS = 0;
-const ONE_DECIMAL = 1;
 
-function inUnit(bytes: number, unit: number, label: string): string {
+function inUnit(bytes: number, unit: number): string {
   const value = bytes / unit;
   if (value < ONE_DECIMAL_BELOW) {
-    return `${value.toFixed(ONE_DECIMAL)} ${label}`;
+    return decimalText(value);
   }
-  return `${value.toFixed(NO_DECIMALS)} ${label}`;
+  return numberText(value);
 }
 
 function readableSize(bytes: number): string {
   if (bytes < KILOBYTE) {
-    return `${String(bytes)} B`;
+    return textOf("attachmentText.bytes", { size: bytes });
   }
   if (bytes < MEGABYTE) {
-    return inUnit(bytes, KILOBYTE, "KB");
+    return textOf("attachmentText.kilobytes", { size: inUnit(bytes, KILOBYTE) });
   }
-  return inUnit(bytes, MEGABYTE, "MB");
+  return textOf("attachmentText.megabytes", { size: inUnit(bytes, MEGABYTE) });
 }
 
 function assetUrl(attachment: Attachment): string {

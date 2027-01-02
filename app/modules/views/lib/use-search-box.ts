@@ -280,4 +280,4 @@ function useSearchBox({ box, identities, keymap, land, search }: SearchBoxStores
   return { area, choose, pick: pickAt };
 }
 
-export { useSearchBox };
+export { type SearchBoxStores, useSearchBox };

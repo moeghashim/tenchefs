@@ -283,3 +283,4 @@ function loginCalls(server: ClientConnection): LoginCalls {
 
 export { loginCalls };
 export type { LoginCalls };
+export type { LanguageCalls } from "../../language/index.ts";

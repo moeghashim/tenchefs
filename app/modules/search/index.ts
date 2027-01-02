@@ -12,6 +12,7 @@ import type { Message } from "../messages/index.ts";
 const WORD = /[\p{L}\p{N}]+/gu;
 const MARKS = /\p{M}/gu;
 const NO_MARKS = "";
+const WORD_SEPARATOR = " ";
 const NO_WORDS = 0;
 
 function wordsOf(text: string): readonly string[] {
@@ -82,6 +83,16 @@ export function parseQuery(query: string): ParsedQuery {
     in: textsOf(terms, "in"),
     words: textsOf(terms, WORDS).flatMap((text) => wordsOf(text)),
   };
+}
+
+/**
+ * A text's words as the SQLite storage Layer indexes them: in order, in one case and without accents or other marks,
+ * whichever Unicode form the text is in, as `parseQuery` gives a query's, so the index and a query always agree.
+ * @param text The text.
+ * @returns The words, a space between each.
+ */
+export function foldedWords(text: string): string {
+  return wordsOf(text).join(WORD_SEPARATOR);
 }
 
 /**

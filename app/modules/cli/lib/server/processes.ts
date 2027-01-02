@@ -6,13 +6,13 @@ type Files = FileSystem.FileSystem | Path.Path;
 interface FoundProcess {
   readonly cgroup: string;
   readonly pid: string;
-  readonly startedAt: string;
+  readonly startTick: string;
 }
 
 const AFTER_NAME = /\)(?<fields>[^)]*)$/u;
 const PROCESS_OF = /^Tgid:\s*(?<process>\d+)$/mu;
 const FIELDS = 1;
-const STARTED_AT = 19;
+const START_TICK = 19;
 const ENDED = "Z";
 
 function wordsIn(text: string): readonly string[] {
@@ -37,7 +37,7 @@ function processAt(pid: string): Effect.Effect<Option.Option<FoundProcess>, neve
       fields,
       (words) => Option.getOrElse(Arr.head(words), Function.constant(ENDED)) !== ENDED,
     );
-    return Option.map(Option.flatMap(running, Arr.get(STARTED_AT)), (startedAt) => ({ cgroup, pid, startedAt }));
+    return Option.map(Option.flatMap(running, Arr.get(START_TICK)), (startTick) => ({ cgroup, pid, startTick }));
   });
 }
 
@@ -47,10 +47,10 @@ function isThread(pid: string): Effect.Effect<boolean, never, Files> {
   );
 }
 
-function isStillThere({ pid, startedAt }: FoundProcess): Effect.Effect<boolean, never, Files> {
+function isStillThere({ pid, startTick }: FoundProcess): Effect.Effect<boolean, never, Files> {
   return Effect.map(
     processAt(pid),
-    Option.exists((now) => now.startedAt === startedAt),
+    Option.exists((now) => now.startTick === startTick),
   );
 }
 

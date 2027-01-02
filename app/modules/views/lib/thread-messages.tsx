@@ -6,9 +6,8 @@ import { Notice } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import type { Reply } from "./use-message-menu.ts";
 import { ThreadBody } from "./thread-body.tsx";
+import { textOf } from "../../text/index.ts";
 import { useLinkedMessage } from "./linked-message.ts";
-
-const TEXT = { missing: "That message wasn't found in this thread.", replies: "The thread's messages" } as const;
 
 const NONE = 0;
 
@@ -35,8 +34,8 @@ export function ThreadMessages(props: ThreadMessagesProps): ReactNode {
   const { highlighted, missing } = useLinkedMessage({ linked: props.linked, state });
   return (
     <>
-      {missing && <Notice>{TEXT.missing}</Notice>}
-      <LinkedScroll count={countOf(state)} highlighted={highlighted} label={TEXT.replies}>
+      {missing && <Notice>{textOf("threadMessages.missing")}</Notice>}
+      <LinkedScroll count={countOf(state)} highlighted={highlighted} label={textOf("threadMessages.replies")}>
         <ThreadBody
           closing={props.closing}
           linked={props.linked}

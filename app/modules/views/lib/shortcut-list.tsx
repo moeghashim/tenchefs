@@ -1,24 +1,31 @@
+import type { ComponentProps, ReactNode } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { Keymap } from "../../keymap/index.ts";
-import type { ReactNode } from "react";
 import { ShortcutList } from "../../design-system/controls.tsx";
-import { useSyncExternalStore } from "react";
+import { textOf } from "../../text/index.ts";
 
-const TEXT = {
-  description: "Single keys work when you aren't typing in a box. Keys with Ctrl, Cmd or Alt work everywhere.",
-  title: "Keyboard shortcuts",
-} as const;
+type Listed = ReturnType<Keymap["snapshot"]>["shortcutList"];
+type Groups = ComponentProps<typeof ShortcutList>["groups"];
+
+function groupsOf(listed: Listed): Groups {
+  return listed.map(({ heading, shortcuts }) => ({
+    heading: textOf(heading),
+    shortcuts: shortcuts.map(({ chords, does }) => ({ chords, does: textOf(does) })),
+  }));
+}
 
 export function ShortcutListView(props: { readonly keymap: Keymap }): ReactNode {
   const { keymap } = props;
   const state = useSyncExternalStore(keymap.subscribe, keymap.snapshot);
+  const groups = useMemo(() => groupsOf(state.shortcutList), [state.shortcutList]);
   const handleClose = keymap.closeShortcutList;
   return (
     <ShortcutList
-      description={TEXT.description}
-      groups={state.shortcutList}
+      description={textOf("shortcutList.description")}
+      groups={groups}
       onClose={handleClose}
       open={state.shortcutListOpen}
-      title={TEXT.title}
+      title={textOf("shortcutList.title")}
     />
   );
 }

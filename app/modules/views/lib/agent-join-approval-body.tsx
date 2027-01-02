@@ -4,18 +4,16 @@ import { AgentJoinRequestShown } from "./agent-join-request-shown.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
 import type { Refusal } from "../../sdk/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NOT_FOUND = "agent_join_request_not_found";
 
 function refusalLine(refusal: Refusal, userCode: string): string {
   if (refusal.code === NOT_FOUND) {
-    return (
-      `No live request has the code ${userCode}. ` +
-      "Check it against the new device, or start again there: a code lasts 10 minutes."
-    );
+    return textOf("agentJoinApprovalBody.notFound", { userCode });
   }
-  return `Couldn't show this agent join request (${refusal.code}): ${refusal.message}`;
+  return textOf("agentJoinApprovalBody.couldntShowThisAgentJoin", { code: refusal.code, message: refusal.message });
 }
 
 interface AgentJoinApprovalBodyProps {

@@ -2,9 +2,8 @@ import { Button } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import type { ScheduleList } from "../../board/index.ts";
 import type { ScheduledMessage } from "../../scheduled-messages/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { pause: "Pause", resume: "Resume" } as const;
 
 function changeOf(paused: boolean): "pause" | "resume" {
   if (paused) {
@@ -29,8 +28,8 @@ export function ScheduleToggle(props: ScheduleToggleProps): ReactNode {
   return (
     schedule.status !== "finished" && (
       <Button disabled={props.busy} focused={props.focused} onClick={handleClick} tone="quiet">
-        {paused && TEXT.resume}
-        {!paused && TEXT.pause}
+        {paused && textOf("scheduleToggle.resume")}
+        {!paused && textOf("scheduleToggle.pause")}
       </Button>
     )
   );

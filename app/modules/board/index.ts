@@ -156,7 +156,7 @@
  * snapshot holds the same value in every field (an array field, the same items), for a store to publish nothing then.
  */
 export { sameSnapshot, selectedStore } from "./lib/selected.ts";
-export type { BoardCalls, MessageDeletes, ThreadClosing } from "./lib/board-calls.ts";
+export type { BoardCalls, ThreadClosing } from "./lib/board-calls.ts";
 export type { ClosingRefusal } from "./lib/thread-closing.ts";
 export type { DeleteOutcome, MessageDeleting } from "./lib/message-deleting.ts";
 export type { ChannelDeleting } from "./lib/channel-deleting.ts";

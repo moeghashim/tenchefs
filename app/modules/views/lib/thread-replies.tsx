@@ -1,22 +1,20 @@
+import type { ComponentProps, ReactNode } from "react";
 import type { MessageId, ReadReceipt, Reply as ReplyMessage, TopLevelMessage } from "../../sdk/index.ts";
 import type { MessageMenu, Selection } from "../../unread/index.ts";
 import { CardBody } from "../../design-system/layout.tsx";
 import { ConversationReplies } from "./conversation-replies.tsx";
 import { Muted } from "../../design-system/content.tsx";
-import type { ReactNode } from "react";
 import { RepliesDivider } from "../../design-system/messages.tsx";
 import type { Reply } from "./use-message-menu.ts";
-import type { ThreadClosing } from "../../board/index.ts";
 import { replies } from "./message-marks.ts";
+import { textOf } from "../../text/index.ts";
 
 const NONE = 0;
 const KEPT = 20;
 
-const TEXT = { empty: "No replies yet.", replies: "Replies" } as const;
-
 interface ThreadRepliesProps {
   readonly parent: TopLevelMessage;
-  readonly closing: ThreadClosing;
+  readonly closing: ComponentProps<typeof ConversationReplies>["closing"];
   readonly replies: readonly ReplyMessage[];
   readonly receipts: readonly ReadReceipt[];
   readonly me: string;
@@ -42,7 +40,7 @@ export function ThreadReplies(props: ThreadRepliesProps): ReactNode {
       <RepliesDivider>{replies(shown)}</RepliesDivider>
       {props.replies.length === NONE && (
         <CardBody>
-          <Muted>{TEXT.empty}</Muted>
+          <Muted>{textOf("threadReplies.empty")}</Muted>
         </CardBody>
       )}
       <ConversationReplies
@@ -52,7 +50,7 @@ export function ThreadReplies(props: ThreadRepliesProps): ReactNode {
         linked={linkedReply(props)}
         readPosition={props.readPosition}
         unlined="read"
-        label={TEXT.replies}
+        label={textOf("threadReplies.replies")}
         me={props.me}
         menu={props.menu}
         newLine={props.readPosition}

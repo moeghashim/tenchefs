@@ -115,13 +115,13 @@ function followedRow(thread: Thread, row: string, opened: Message = thread.first
   const { channel } = thread;
   return threadRow(
     thread,
-    `New reply in a thread you follow${agentShown(`${channel}-poster`)}replied in a thread in#${channel}${row}`,
+    `New reply in a thread you follow${agentShown(`${channel}-poster`)}replied in a thread in #${channel}${row}`,
     opened,
   );
 }
 
 function channelRow(channel: string, row: string): string {
-  return `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in#${channel}${row}`;
+  return `#/inbox/${channel} New in #${channel}${agentShown(`${channel}-poster`)}posted in #${channel}${row}`;
 }
 
 it("unread replies in one thread share one row, and new posts in one channel share another", {
@@ -142,7 +142,7 @@ it("unread replies in one thread share one row, and new posts in one channel sha
       channelRow(channel, "2 newjust nowTea?"),
       threadRow(
         thread,
-        `New reply in a thread you follow${channel}-otherreplied in a thread in#${channel}3 newjust nowre: Deploy at noon?Three`,
+        `New reply in a thread you follow${channel}-otherreplied in a thread in #${channel}3 newjust nowre: Deploy at noon?Three`,
       ),
     ],
     null,
@@ -164,7 +164,7 @@ it("a thread with one reply that mentions the reader is one row under For you, l
     [
       threadRow(
         thread,
-        `Mentioned you${agentShown(`${thread.channel}-poster`)}replied in a thread in#${thread.channel}3 newjust nowre: Deploy at noon?Three`,
+        `Mentioned you${agentShown(`${thread.channel}-poster`)}replied in a thread in #${thread.channel}3 newjust nowre: Deploy at noon?Three`,
       ),
     ],
     null,
@@ -188,7 +188,7 @@ it("a live reply joins its thread's row and moves it to the top, and a reply in 
   expect([rowsOf("Activity"), rowsOf("For you")]).toStrictEqual([
     [followedRow(thread, "2 newjust nowre: Deploy at noon?Two"), channelRow(channel, "just nowLunch?")],
     [
-      `#/inbox/${channel}/${String(other.id)}/messages/${String(yes.id)} Replied to you${agentShown(`${channel}-poster`)}replied in a thread in#${channel}just nowre: Tea?Yes`,
+      `#/inbox/${channel}/${String(other.id)}/messages/${String(yes.id)} Replied to you${agentShown(`${channel}-poster`)}replied in a thread in #${channel}just nowre: Tea?Yes`,
     ],
   ]);
 
@@ -233,7 +233,7 @@ it("marking all as read empties For you and Activity, and their rows show in Ear
     channelRow(channel, "just nowTea?"),
     threadRow(
       thread,
-      `Mentioned you${agentShown(`${channel}-poster`)}replied in a thread in#${channel}just nowre: Deploy at noon?Two`,
+      `Mentioned you${agentShown(`${channel}-poster`)}replied in a thread in #${channel}just nowre: Deploy at noon?Two`,
     ),
   ]);
 

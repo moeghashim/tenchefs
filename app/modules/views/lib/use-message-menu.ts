@@ -1,24 +1,17 @@
 import type { Message, TopLevelMessage } from "../../sdk/index.ts";
-import type { MessageDeletes, ThreadClosing } from "../../board/index.ts";
 import type { ReactionChoice, ThreadChoice, TitleChoice } from "../../design-system/messages.tsx";
 import { copyLinkOf, copyTextOf } from "./message-copying.ts";
 import { useContext, useMemo } from "react";
 import type { Announce } from "./announcer.ts";
 import { AnnounceContext } from "./announcer.ts";
 import type { MessageMenu } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 import { titleChoiceOf } from "./title-choice.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useReactionChoices } from "./use-reactions.ts";
 
-const TEXT = {
-  close: "Close",
-  closeThread: "Close thread",
-  closed: "Thread closed",
-  markedUnread: "Marked unread",
-  reopen: "Reopen",
-  reopenThread: "Reopen thread",
-  reopened: "Thread reopened",
-} as const;
+type Calls = ReturnType<typeof useBoardStore>["calls"];
+type ThreadClosing = Pick<Calls, "close" | "reopen">;
 
 interface MenuParts {
   readonly onMarkUnread: () => void;
@@ -61,21 +54,21 @@ function threadChoice({ announce, closing, message }: ThreadChoiceOf): ThreadCho
   if ("closedAt" in message) {
     return {
       icon: "reopen",
-      label: TEXT.reopen,
-      name: TEXT.reopenThread,
+      label: textOf("messageMenu.reopen"),
+      name: textOf("messageMenu.reopenThread"),
       onSelect: () => {
         closing.reopen(id);
-        announce(TEXT.reopened);
+        announce(textOf("messageMenu.reopened"));
       },
     };
   }
   return {
     icon: "close",
-    label: TEXT.close,
-    name: TEXT.closeThread,
+    label: textOf("messageMenu.close"),
+    name: textOf("messageMenu.closeThread"),
     onSelect: () => {
       closing.close(id);
-      announce(TEXT.closed);
+      announce(textOf("messageMenu.closed"));
     },
   };
 }
@@ -88,7 +81,7 @@ function threadOf(message: Message, threadParent: TopLevelMessage | null): TopLe
 }
 
 interface DeleteOf {
-  readonly deletes: MessageDeletes;
+  readonly deletes: Pick<Calls, "askDelete">;
   readonly me: string;
   readonly message: Message;
 }
@@ -114,7 +107,7 @@ function useMessageMenu({ closing, me, menu, message, threadParent, titling }: M
       onDelete: deleteOf({ deletes: calls, me, message }),
       onMarkUnread: () => {
         menu.markUnread(messageId);
-        announce(TEXT.markedUnread);
+        announce(textOf("messageMenu.markedUnread"));
       },
       reactions,
       thread: threadChoice({ announce, closing, message: threadOf(message, threadParent) }),
@@ -145,4 +138,4 @@ function useReplyAction({ me, message, reply }: ReplyOf): (() => void) | null {
 type MenuClosing = ThreadClosing | null;
 
 export { copyingLink } from "./message-copying.ts";
-export { type MenuClosing, type Reply, threadChoice, useMessageMenu, useReplyAction };
+export { type MenuClosing, type MenuOf as MessageMenuOf, type Reply, threadChoice, useMessageMenu, useReplyAction };

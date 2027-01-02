@@ -4,8 +4,7 @@ import { OwnName } from "./own-name.tsx";
 import type { ReactNode } from "react";
 import type { Route } from "../../paths/index.ts";
 import { hrefOf } from "../../paths/index.ts";
-
-const TEXT = { settings: "Settings" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface SidebarSettingsProps {
   readonly identity: Identity;
@@ -20,7 +19,7 @@ export function SidebarSettings(props: SidebarSettingsProps): ReactNode {
     <>
       <OwnName identity={props.identity} onLogOut={handleLogOut} route={route} />
       <FooterLink active={route.name === "settings"} href={hrefOf({ name: "settings", section: null })}>
-        {TEXT.settings}
+        {textOf("sidebarSettings.settings")}
       </FooterLink>
     </>
   );

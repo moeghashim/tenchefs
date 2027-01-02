@@ -1,5 +1,4 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import type { IsoTime } from "../../../time/index.ts";
 
 interface Column<Row> {
   readonly header: string;
@@ -16,7 +15,6 @@ type Field = readonly [label: string, value: Option.Option<string>];
 
 const GAP = "  ";
 const SHOWN_CHARACTERS = 120;
-const MINUTE_LENGTH = "YYYY-MM-DDTHH:MM".length;
 
 function widthOf<Row>(rows: readonly Row[], { cell, header }: Column<Row>): number {
   return Math.max(header.length, ...Arr.map(rows, (row) => cell(row).length));
@@ -64,12 +62,10 @@ function shown(text: string): Option.Option<string> {
   return Option.some(text);
 }
 
-function timeText(time: IsoTime): string {
-  return `${pipe(time, Str.takeLeft(MINUTE_LENGTH), Str.replace("T", " "))} UTC`;
-}
-
 function oneLine(text: string): string {
   return pipe(text, Str.replaceAll(/\s+/gu, " "), Str.trim, Str.takeLeft(SHOWN_CHARACTERS));
 }
 
-export { type Column, fields, oneLine, shown, table, timeText };
+export { timeText } from "./local-time.ts";
+
+export { type Column, fields, oneLine, shown, table };

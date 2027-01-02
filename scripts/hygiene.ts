@@ -1,8 +1,9 @@
+import { MIGRATION_FILES, MIGRATION_LISTS } from "./lib/migration-lists.ts";
 import { SETTINGS_PAGE, configReads, settingsReferenceFindings } from "./lib/settings-reference.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { MIGRATION_LISTS } from "./lib/migration-lists.ts";
+import { migrationFilesListed, migrationsAddedToClosedList, migrationsInserted } from "./lib/migrations-append-only.ts";
+import type { Sources } from "./lib/migrations-append-only.ts";
 import type { SpawnSyncReturns } from "node:child_process";
-import { migrationsInserted } from "./lib/migrations-append-only.ts";
 import { mixedLocalActions } from "./lib/workflow-actions.ts";
 import { spawnSync } from "node:child_process";
 import { testResultsUploadFindings } from "./lib/test-results-uploads.ts";
@@ -90,15 +91,55 @@ function headList(file: string): string {
   return readFileSync(file, "utf8");
 }
 
-function listSince(ref: string, name: string, file: string): readonly string[] {
-  if (!git(["ls-tree", "--name-only", ref, "--", file]).includes(file)) {
+function inTree(ref: string, file: string): boolean {
+  return git(["ls-tree", "--name-only", ref, "--", file]).includes(file);
+}
+
+interface Base {
+  readonly name: string;
+  readonly ref: string;
+}
+
+type Compare = (sources: Sources) => readonly string[];
+
+function comparedSince({ name, ref }: Base, file: string, compare: Compare): readonly string[] {
+  if (!inTree(ref, file)) {
     return [];
   }
   const shown = spawnSync("git", ["show", `${ref}:${file}`], GIT_OUTPUT);
   if (failed(shown)) {
     return [`git show ${ref}:${file} failed: ${shown.stderr}`];
   }
-  return migrationsInserted({ base: shown.stdout, baseName: name, file, head: headList(file) });
+  return compare({ base: shown.stdout, baseName: name, file, head: headList(file) });
+}
+
+function migrationFileEdited({ base, baseName, file, head }: Sources): readonly string[] {
+  if (base === head) {
+    return [];
+  }
+  return [
+    `${file}: this migration is in ${baseName}'s list, so it can't change: a database that already ran it never runs it again. Put the change in a new migration.`,
+  ];
+}
+
+function migrationFilesSince(base: Base): readonly string[] {
+  if (!inTree(base.ref, MIGRATION_FILES)) {
+    return [];
+  }
+  const closed = MIGRATION_LISTS.flatMap((file) => comparedSince(base, file, migrationsAddedToClosedList));
+  const listed = migrationFilesListed(git(["show", `${base.ref}:${MIGRATION_FILES}`]).join("\n"));
+  return [
+    ...closed,
+    ...comparedSince(base, MIGRATION_FILES, migrationsInserted),
+    ...listed.flatMap((file) => comparedSince(base, file, migrationFileEdited)),
+  ];
+}
+
+function migrationsSince(base: Base): readonly string[] {
+  return [
+    ...MIGRATION_LISTS.flatMap((file) => comparedSince(base, file, migrationsInserted)),
+    ...migrationFilesSince(base),
+  ];
 }
 
 function deployedMigrations(): readonly string[] {
@@ -108,15 +149,15 @@ function deployedMigrations(): readonly string[] {
       "found no deploy/* tag that HEAD contains, so can't check the migrations list against production's. Run git fetch --tags; the Deploy workflow tags each deployed commit deploy/<short-sha>.",
     ];
   }
-  return MIGRATION_LISTS.flatMap((file) => listSince(tag, tag, file));
+  return migrationsSince({ name: tag, ref: tag });
 }
 
 function v1Migrations(): readonly string[] {
-  const base = comparedBase();
-  if (base === "") {
+  const ref = comparedBase();
+  if (ref === "") {
     return [];
   }
-  return MIGRATION_LISTS.flatMap((file) => listSince(base, "v1", file));
+  return migrationsSince({ name: "v1", ref });
 }
 
 function workflowFiles(): readonly { readonly path: string; readonly text: string }[] {

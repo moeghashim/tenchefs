@@ -34,4 +34,5 @@ export type {
   DescriptionCalls,
   UpdateIdentityRequest,
 } from "../../identities/client.ts";
+export type { LanguageResponse, LanguageTag } from "../../language/index.ts";
 export type { IsoTime } from "../../time/index.ts";

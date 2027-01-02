@@ -13,7 +13,7 @@ COOKOUT_SECRETS_KEY=$(openssl rand -hex 32) npx @ai-hero/cookout board start
 ```
 
 ```json
-{ "expiresAt": "2026-12-02T09:00:00.000Z", "setupLink": "http://localhost:3000/#/setup-link/q7Lm…" }
+{ "expiresAt": "2026-12-02T09:00:00.000+00:00", "setupLink": "http://localhost:3000/#/setup-link/q7Lm…" }
 { "database": "cookout.db", "listening": "http://localhost:3000" }
 ```
 
@@ -61,7 +61,7 @@ cookout identity create grace --kind human --display-name 'Grace Hopper'
 ```json
 {
   "identity": { "admin": false, "displayName": "Grace Hopper", "kind": "human", "name": "grace" },
-  "loginLink": { "expiresAt": "2026-12-01T09:15:00.000Z", "link": "http://localhost:3000/#/login-link/Xv2p…" }
+  "loginLink": { "expiresAt": "2026-12-01T09:15:00.000+00:00", "link": "http://localhost:3000/#/login-link/Xv2p…" }
 }
 ```
 

@@ -1,3 +1,4 @@
+import { MIGRATION_FILES } from "./migration-lists.ts";
 import { listEntries } from "./migrations-append-only.ts";
 
 interface MigrationListSources {
@@ -16,6 +17,11 @@ function refusal({ deploying, file, previous }: MigrationListSources): readonly 
   }
   if (after.entries.length <= before.entries.length) {
     return [];
+  }
+  if (file === MIGRATION_FILES) {
+    return [
+      `${file}: the deploy lists ${String(after.entries.length)} migration files, and the previous image has ${String(before.entries.length)} of them`,
+    ];
   }
   return [
     `${file}: the deploy migrates the store to schema version ${String(after.entries.length)}, and the previous image runs schema version ${String(before.entries.length)}`,

@@ -492,6 +492,7 @@ docs/reference/http-api.md#get-v1identitiesnametrigger
 docs/reference/http-api.md#get-v1inbox
 docs/reference/http-api.md#get-v1inboxhistory
 docs/reference/http-api.md#get-v1inboxsummary
+docs/reference/http-api.md#get-v1language
 docs/reference/http-api.md#get-v1login-requestscode
 docs/reference/http-api.md#get-v1messagesidthread
 docs/reference/http-api.md#get-v1messagesidthreadsummary
@@ -573,6 +574,7 @@ docs/reference/http-api.md#put-v1identitiesnameno-reply
 docs/reference/http-api.md#put-v1identitiesnameoffline-alerts
 docs/reference/http-api.md#put-v1identitiesnameowner
 docs/reference/http-api.md#put-v1identitiesnametrigger
+docs/reference/http-api.md#put-v1language
 docs/reference/http-api.md#put-v1login-requestscodeapproval
 docs/reference/http-api.md#put-v1messagesidclosed
 docs/reference/http-api.md#put-v1messagesidfollow
@@ -762,6 +764,7 @@ docs/reference/sdk.md#changesection
 docs/reference/sdk.md#channels
 docs/reference/sdk.md#channels-1
 docs/reference/sdk.md#checkassetstore
+docs/reference/sdk.md#chooselanguage
 docs/reference/sdk.md#cleartrigger
 docs/reference/sdk.md#closethread
 docs/reference/sdk.md#collectagentjoin
@@ -803,6 +806,7 @@ docs/reference/sdk.md#getagentjoinrequest
 docs/reference/sdk.md#getattachment
 docs/reference/sdk.md#getchannel
 docs/reference/sdk.md#getidentity
+docs/reference/sdk.md#getlanguage
 docs/reference/sdk.md#getloginrequest
 docs/reference/sdk.md#getrole
 docs/reference/sdk.md#getscheduledmessage
@@ -818,6 +822,8 @@ docs/reference/sdk.md#inboxhistory
 docs/reference/sdk.md#inboxsummary
 docs/reference/sdk.md#join
 docs/reference/sdk.md#keepdeactivationoffer
+docs/reference/sdk.md#language
+docs/reference/sdk.md#language-1
 docs/reference/sdk.md#leave
 docs/reference/sdk.md#listagentkeys
 docs/reference/sdk.md#listagentsessions
@@ -972,6 +978,7 @@ docs/reference/settings.md#how-settings-are-read
 docs/reference/settings.md#http_proxy
 docs/reference/settings.md#https_proxy
 docs/reference/settings.md#ignored-settings
+docs/reference/settings.md#logname
 docs/reference/settings.md#no_proxy
 docs/reference/settings.md#npm_config_registry
 docs/reference/settings.md#opencode
@@ -982,6 +989,7 @@ docs/reference/settings.md#set-by-harnesses
 docs/reference/settings.md#settings
 docs/reference/settings.md#the-cli-and-the-sdk
 docs/reference/settings.md#the-server
+docs/reference/settings.md#user
 docs/reference/settings.md#xdg_config_home
 docs/reference/settings.md#xdg_runtime_dir
 docs/reference/settings.md#xdg_state_home
@@ -1003,6 +1011,7 @@ docs/verification.md#browse-people-and-agents
 docs/verification.md#call-a-webhook-command
 docs/verification.md#check-hsts-the-secure-cookie-and-the-client-address
 docs/verification.md#check-syntax-highlighting-in-code-blocks
+docs/verification.md#check-the-language-setting
 docs/verification.md#check-the-web-guards
 docs/verification.md#check-wrap-code
 docs/verification.md#close-and-reopen-a-thread-in-the-web-ui
@@ -1083,6 +1092,7 @@ docs/web-components.md#a-menu-choice-has-a-key
 docs/web-components.md#check-it
 docs/web-components.md#one-component-shown
 docs/web-components.md#state-comes-from-a-store
+docs/web-components.md#text-comes-from-the-text-module
 docs/web-components.md#web-components
 skills/cookout/SKILL.md
 skills/cookout/SKILL.md#act-as-a-chief-of-staff -> skills/cookout/SKILL.md#act-as-an-ea

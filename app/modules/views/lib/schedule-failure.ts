@@ -1,8 +1,7 @@
 import type { ScheduleListState } from "../../board/index.ts";
 import type { ScheduledMessage } from "../../scheduled-messages/index.ts";
 import { refusalWords } from "./schedule-words.ts";
-
-const TEXT = { failed: "Couldn't change it." } as const;
+import { textOf } from "../../text/index.ts";
 
 interface Failing {
   readonly schedule: ScheduledMessage;
@@ -14,5 +13,5 @@ export function failureOf({ schedule, state }: Failing): string | null {
   if (change.status !== "failed" || change.id !== schedule.id || state.deleting !== null) {
     return null;
   }
-  return `${TEXT.failed} ${refusalWords(change)}`;
+  return textOf("scheduleFailure.failed", { refusal: refusalWords(change) });
 }

@@ -3,8 +3,7 @@ import type { Keymap } from "../../keymap/index.ts";
 import type { MenuChoice } from "../../design-system/messages.tsx";
 import type { SessionList } from "../../board/index.ts";
 import type { SessionView } from "../../logins/index.ts";
-
-const TEXT = { logOut: "Log out", revoke: "Revoke" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface SessionMenuOf {
   readonly keymap: Keymap;
@@ -22,12 +21,12 @@ type EndChoice = MenuChoice & { readonly href: null; readonly onSelect: () => vo
 function choiceOf({ keymap, onLogOut, session, sessionList }: SessionMenuOf): EndChoice {
   const keys = keymap.shortcutOf("endSession");
   if (session.current) {
-    return { href: null, icon: "log-out", keys, label: TEXT.logOut, onSelect: onLogOut };
+    return { href: null, icon: "log-out", keys, label: textOf("sessionMenu.logOut"), onSelect: onLogOut };
   }
   function revoke(): void {
     sessionList.askRevoke(session);
   }
-  return { destructive: true, href: null, icon: "revoke", keys, label: TEXT.revoke, onSelect: revoke };
+  return { destructive: true, href: null, icon: "revoke", keys, label: textOf("sessionMenu.revoke"), onSelect: revoke };
 }
 
 function useSessionMenu({ keymap, onLogOut, session, sessionList }: SessionMenuOf): readonly MenuChoice[] {
@@ -52,4 +51,4 @@ function useSessionMenu({ keymap, onLogOut, session, sessionList }: SessionMenuO
   return useMemo(() => [choice], [choice]);
 }
 
-export { useSessionMenu };
+export { type SessionMenuOf, useSessionMenu };

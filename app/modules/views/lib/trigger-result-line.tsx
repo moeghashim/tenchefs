@@ -3,11 +3,7 @@ import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import { TriggerLastCall } from "./trigger-last-call.tsx";
 import type { TriggerSnapshot } from "../../composer/index.ts";
-
-const TEXT = {
-  never: "Not called yet.",
-  none: "No trigger URL: a mention calls nothing.",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 interface TriggerResultLineProps {
   readonly loaded: TriggerSnapshot["loaded"];
@@ -30,11 +26,11 @@ export function TriggerResultLine(props: TriggerResultLineProps): ReactNode {
     return null;
   }
   if (trigger === null) {
-    return <Muted>{TEXT.none}</Muted>;
+    return <Muted>{textOf("triggerResultLine.none")}</Muted>;
   }
   const result = lastResultOf(trigger);
   if (result === null) {
-    return <Muted>{TEXT.never}</Muted>;
+    return <Muted>{textOf("triggerResultLine.never")}</Muted>;
   }
   return <TriggerLastCall result={result} />;
 }

@@ -5,10 +5,10 @@ import { PeopleRows } from "./people-rows.tsx";
 import { PeopleToolbar } from "./people-toolbar.tsx";
 import type { PeopleViewing } from "./use-people-view.ts";
 import type { ReactNode } from "react";
-import { counted } from "./counted.ts";
+import { countedText } from "../../text/index.ts";
 import { usePeopleView } from "./use-people-view.ts";
 
-const COUNTED = { agents: { many: "agents", one: "agent" }, people: { many: "people", one: "person" } } as const;
+const COUNTED = { agents: "identitiesPane.agents", people: "identitiesPane.people" } as const;
 
 export function IdentitiesPane(props: PeopleViewing): ReactNode {
   const { identities, me, open, tab } = props;
@@ -17,7 +17,7 @@ export function IdentitiesPane(props: PeopleViewing): ReactNode {
     <Pane>
       <MembersHeader
         creation={identities.creation}
-        description={counted({ count: view.listed, ...COUNTED[tab] })}
+        description={countedText({ count: view.listed, key: COUNTED[tab] })}
         tab={tab}
       >
         {tab === "people" && <AddPersonButton creation={identities.personCreation} />}

@@ -2,8 +2,7 @@ import { ActionContextMenu } from "./action-context-menu.tsx";
 import type { ActionMenuParts } from "./menu-parts.ts";
 import { HoverMoreActions } from "./hover-more-actions.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { more: "More actions" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface ActionMenuFrame extends ActionMenuParts {
   readonly inline?: boolean;
@@ -19,7 +18,7 @@ export function ActionMenu(parts: ActionMenuFrame): ReactNode {
       choices={choices}
       inTabOrder={parts.moreInTabOrder ?? true}
       inline={inline}
-      label={parts.buttonLabel ?? TEXT.more}
+      label={parts.buttonLabel ?? textOf("actionMenu.more")}
     />
   );
   if (inline) {

@@ -1,9 +1,8 @@
 import { HeadingButton } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
 import type { SectionEditing } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { create: "New Section" } as const;
 
 interface NewSectionButtonProps {
   readonly editing: SectionEditing;
@@ -18,7 +17,7 @@ export function NewSectionButton(props: NewSectionButtonProps): ReactNode {
       expanded={dialog.kind === "create"}
       focused={false}
       icon="section"
-      label={TEXT.create}
+      label={textOf("newSectionButton.create")}
       onClick={handleOpen}
     />
   );

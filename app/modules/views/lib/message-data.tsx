@@ -4,8 +4,7 @@ import type { Fold } from "./use-fold.ts";
 import { MarkdownText } from "./markdown-text.tsx";
 import { MessageAttachments } from "./message-attachments.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { data: "Data" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface MessageDataProps {
   readonly message: Message;
@@ -43,7 +42,13 @@ export function MessageData(props: MessageDataProps): ReactNode {
   const call = callOf(message);
   const handleUnfold = props.fold.unfold;
   if (call !== null) {
-    return <CallChip webhookCommand={message.text} label={`Call to /${call.webhookCommand}`} value={call.value} />;
+    return (
+      <CallChip
+        webhookCommand={message.text}
+        label={textOf("messageData.callTo", { webhookCommand: call.webhookCommand })}
+        value={call.value}
+      />
+    );
   }
   return (
     <>
@@ -51,7 +56,7 @@ export function MessageData(props: MessageDataProps): ReactNode {
         <MarkdownText me={props.me} message={message} />
       </MessageBody>
       <MessageAttachments linked message={message} />
-      {data !== null && <DataToggle label={TEXT.data} value={data} />}
+      {data !== null && <DataToggle label={textOf("messageData.data")} value={data} />}
     </>
   );
 }

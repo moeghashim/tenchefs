@@ -2,8 +2,7 @@ import type { AgentCreation } from "../../composer/index.ts";
 import { Button } from "../../design-system/controls.tsx";
 import { CreateAgentDialog } from "./create-agent-dialog.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { create: "Create an agent" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface CreateAgentButtonProps {
   readonly creation: AgentCreation;
@@ -14,7 +13,7 @@ export function CreateAgentButton(props: CreateAgentButtonProps): ReactNode {
   const handleOpen = creation.open;
   return (
     <>
-      <Button onClick={handleOpen}>{TEXT.create}</Button>
+      <Button onClick={handleOpen}>{textOf("createAgentButton.create")}</Button>
       <CreateAgentDialog creation={creation} />
     </>
   );

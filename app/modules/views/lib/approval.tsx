@@ -4,12 +4,7 @@ import { Heading, Muted } from "../../design-system/content.tsx";
 import { ApprovalCodeForm } from "./approval-code-form.tsx";
 import { ApprovalFound } from "./approval-found.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = {
-  description:
-    "Type the code your new device shows. Never type a code someone sent you: approving lets that device act as you, or as an agent you own.",
-  title: "Approve a device",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 interface ApprovalProps {
   readonly approvalCode: ApprovalCode;
@@ -21,8 +16,8 @@ export function ApprovalView(props: ApprovalProps): ReactNode {
   return (
     <Card>
       <CardHeader>
-        <Heading>{TEXT.title}</Heading>
-        <Muted>{TEXT.description}</Muted>
+        <Heading>{textOf("approval.title")}</Heading>
+        <Muted>{textOf("approval.description")}</Muted>
       </CardHeader>
       <CardBody>
         <ApprovalCodeForm approvalCode={props.approvalCode} />

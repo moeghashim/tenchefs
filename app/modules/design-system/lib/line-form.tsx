@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef } from "react";
 import { LineFormSave } from "./line-form-save.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 interface LineFormParts {
   readonly label: string;
@@ -14,12 +15,10 @@ interface LineFormParts {
   readonly children?: ReactNode;
 }
 
-const SAVE = "Save";
-
 export function LineForm(parts: LineFormParts): ReactNode {
   const { onEdit, onSubmit } = parts;
   const id = useId();
-  const submit = parts.submit ?? SAVE;
+  const submit = parts.submit ?? textOf("lineForm.save");
   const box = useRef<HTMLInputElement>(null);
   const handleChange = useCallback(() => {
     if (box.current !== null) {

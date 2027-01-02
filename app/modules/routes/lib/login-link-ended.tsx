@@ -2,13 +2,7 @@ import { Alert, Heading, Muted, QuietLink } from "../../design-system/content.ts
 import { Card, CardBody, CardHeader } from "../../design-system/layout.tsx";
 import type { LoginLinkState } from "../../board/index.ts";
 import type { ReactNode } from "react";
-
-const TEXT = {
-  gone: "This login link has expired or was already used",
-  help: "A login link works once, for 15 minutes. Ask an admin for a new one, or log in another way.",
-  logIn: "Log in",
-  refused: "This login link didn't log you in",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 interface LoginLinkEndedProps {
   readonly state: LoginLinkState;
@@ -18,14 +12,14 @@ function refusalOf(state: LoginLinkState): string | null {
   if (state.status !== "refused") {
     return null;
   }
-  return `Couldn't log in (${state.refusal.code}): ${state.refusal.message}`;
+  return textOf("loginLinkEnded.couldntLogIn", { code: state.refusal.code, message: state.refusal.message });
 }
 
 function titleOf(refusal: string | null): string {
   if (refusal === null) {
-    return TEXT.gone;
+    return textOf("loginLinkEnded.gone");
   }
-  return TEXT.refused;
+  return textOf("loginLinkEnded.refused");
 }
 
 export function LoginLinkEnded(props: LoginLinkEndedProps): ReactNode {
@@ -34,11 +28,11 @@ export function LoginLinkEnded(props: LoginLinkEndedProps): ReactNode {
     <Card>
       <CardHeader>
         <Heading>{titleOf(refusal)}</Heading>
-        <Muted>{TEXT.help}</Muted>
+        <Muted>{textOf("loginLinkEnded.help")}</Muted>
       </CardHeader>
       <CardBody>
         {refusal !== null && <Alert>{refusal}</Alert>}
-        <QuietLink href="#/login">{TEXT.logIn}</QuietLink>
+        <QuietLink href="#/login">{textOf("loginLinkEnded.logIn")}</QuietLink>
       </CardBody>
     </Card>
   );

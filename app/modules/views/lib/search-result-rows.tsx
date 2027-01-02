@@ -5,8 +5,7 @@ import { Listbox } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import { SearchResultOption } from "./search-result-option.tsx";
 import { parseQuery } from "../../search/index.ts";
-
-const TEXT = { results: "Search results" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface SearchResultRowsProps {
   readonly options: readonly BoxOption[];
@@ -23,7 +22,7 @@ interface Listed extends ListboxOption {
 function groupsOf(options: readonly BoxOption[]): readonly ListboxGroup<Listed>[] {
   const groups = [...new Set(options.map((option) => option.group))];
   return groups.map((group) => ({
-    label: group,
+    label: textOf(group),
     options: options.filter((option) => option.group === group).map((option) => ({ option, value: option.href })),
   }));
 }
@@ -40,7 +39,7 @@ export function SearchResultRows(props: SearchResultRowsProps): ReactNode {
     <Listbox
       groups={groups}
       highlighted={props.highlighted}
-      label={TEXT.results}
+      label={textOf("searchResultRows.results")}
       list={props.list}
       look="results"
       onChoose={handleChoose}

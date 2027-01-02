@@ -1,7 +1,6 @@
 import type { MessageHeaderParts } from "./parts.ts";
 import type { ReactNode } from "react";
-
-const AGENT = "agent";
+import { textOf } from "../../text/index.ts";
 
 type MessageHeaderDetailsParts = Pick<MessageHeaderParts, "agent" | "displayName" | "name" | "note">;
 
@@ -16,7 +15,7 @@ export function MessageHeaderDetails(parts: MessageHeaderDetailsParts): ReactNod
       )}
       {parts.agent && (
         <span className="shrink-0 self-center rounded border px-1 py-px text-[10px] leading-none font-medium tracking-wide text-muted-foreground uppercase">
-          {AGENT}
+          {textOf("messageHeaderDetails.agent")}
         </span>
       )}
     </div>

@@ -3,6 +3,7 @@ import type { CliResult, CommandLineNeeds } from "../../../testing/server.ts";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -58,7 +59,7 @@ it.effect("join --code joins the code's agent for this harness session with no o
         stdoutJson: {
           created: false,
           identity: "joining-agent",
-          issuedAt: "2026-01-01T00:00:00.000Z",
+          issuedAt: asPrinted("2026-01-01T00:00:00.000Z"),
           source: "join-code",
         },
       },

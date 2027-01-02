@@ -3,15 +3,14 @@ import { useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 import { Suggestions } from "../../design-system/controls.tsx";
 import { mentionOptionOf } from "./mention-option.ts";
+import { textOf } from "../../text/index.ts";
 import { usePresences } from "./use-presence.ts";
-
-const TEXT = { agent: "Agent", label: "Identities to add", person: "Person" } as const;
 
 function kindWordOf(identity: Identity): string {
   if (identity.kind === "agent") {
-    return TEXT.agent;
+    return textOf("memberSuggestions.agent");
   }
-  return TEXT.person;
+  return textOf("memberSuggestions.person");
 }
 
 function suggestedDetailOf(identity: Identity): string {
@@ -48,7 +47,7 @@ export function MemberSuggestions(props: MemberSuggestionsProps): ReactNode {
   return (
     <Suggestions
       highlighted={props.highlighted}
-      label={TEXT.label}
+      label={textOf("memberSuggestions.label")}
       list={props.list}
       onChoose={handleChoose}
       options={shown}

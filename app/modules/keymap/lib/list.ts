@@ -1,15 +1,16 @@
 import { GROUPS, KEYS, SCOPES } from "./keys.ts";
 import { chordOf, shownOf } from "./chords.ts";
 import type { Key } from "./keys.ts";
+import type { PlainTextKey } from "../../text/index.ts";
 import type { Platform } from "./chords.ts";
 
 interface Listed {
-  readonly does: string;
+  readonly does: PlainTextKey;
   readonly chords: readonly string[];
 }
 
 interface ListedGroup {
-  readonly heading: string;
+  readonly heading: PlainTextKey;
   readonly shortcuts: readonly Listed[];
 }
 

@@ -3,6 +3,7 @@ import { Alert } from "../../design-system/content.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import { LoginApprovalBody } from "./login-approval-body.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const EXAMPLE = "WDJB-MJHT";
@@ -22,7 +23,7 @@ export function ApprovalFound(props: ApprovalFoundProps): ReactNode {
   if (state.status === "malformed") {
     return (
       <CardBody>
-        <Alert>{`${state.typed} isn't a code: a code looks like ${EXAMPLE}.`}</Alert>
+        <Alert>{textOf("approvalFound.isntACodeACode", { example: EXAMPLE, typed: state.typed })}</Alert>
       </CardBody>
     );
   }

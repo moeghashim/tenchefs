@@ -5,11 +5,10 @@ import type { ChannelName } from "../../sdk/index.ts";
 import type { Draft } from "../../composer/index.ts";
 import type { MenuChoice } from "../../design-system/messages.tsx";
 import type { WebhookCommandCalls } from "./use-board.ts";
+import { textOf } from "../../text/index.ts";
 import { useChannelCalls } from "./use-board.ts";
 import { useFooterHandlers } from "./use-footer-handlers.ts";
 import { useWebhookCommandRun } from "./use-webhook-command-run.ts";
-
-const SCHEDULE = "Schedule…";
 
 interface ScheduleCommand {
   readonly channel: ChannelName;
@@ -39,7 +38,7 @@ function useScheduleKey(offered: Offered): void {
   useEffect(() => {
     const target = formOf({ form, onSchedule, shown });
     const choices: readonly MenuChoice[] = [
-      { href: null, icon: "schedule", keys: schedule, label: SCHEDULE, onSelect: onSchedule },
+      { href: null, icon: "schedule", keys: schedule, label: textOf("scheduleCommand.schedule"), onSelect: onSchedule },
     ];
     offer(target, choices);
     return (): void => {

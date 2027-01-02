@@ -1,12 +1,11 @@
 import type { Author, Identity } from "../../sdk/index.ts";
 import type { PresenceShown } from "./use-presence.ts";
 import { identityList } from "../../board/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useAuthorPresence } from "./use-presence.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useProfileHref } from "./profile-base.ts";
 import { useSyncExternalStore } from "react";
-
-const DEACTIVATED = "(deactivated)";
 
 interface Shown {
   readonly agent: boolean;
@@ -35,7 +34,7 @@ function listedIn(listed: readonly Identity[], name: string): Identity | null {
 
 function noteOf(identity: Identity): string | null {
   if (identity.deactivated === true) {
-    return DEACTIVATED;
+    return textOf("author.deactivated");
   }
   return null;
 }

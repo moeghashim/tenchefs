@@ -1,22 +1,22 @@
+import { countedText, textOf } from "../../text/index.ts";
 import type { ChannelName } from "../../sdk/index.ts";
 import type { ThreadMessagesState } from "../../board/index.ts";
 
 const NO_REPLIES = 0;
-const ONE_REPLY = 1;
 
 interface ThreadHeading {
   readonly title: string | null;
   readonly detail: string;
 }
 
-function repliesOf(count: number): string {
-  if (count === ONE_REPLY) {
-    return " · 1 reply";
+function detailOf(channel: ChannelName, replyCount: number): string {
+  if (replyCount === NO_REPLIES) {
+    return textOf("threadHeading.noReplies", { channel });
   }
-  if (count === NO_REPLIES) {
-    return "";
-  }
-  return ` · ${String(count)} replies`;
+  return textOf("threadHeading.replies", {
+    channel,
+    replies: countedText({ count: replyCount, key: "replies.replies" }),
+  });
 }
 
 interface HeadingOf {
@@ -33,7 +33,7 @@ function threadHeading({ channel, state }: HeadingOf): ThreadHeading {
   if (typeof title !== "string") {
     return untitled;
   }
-  return { detail: `Thread · #${channel}${repliesOf(replyCount)}`, title };
+  return { detail: detailOf(channel, replyCount), title };
 }
 
 export { threadHeading };

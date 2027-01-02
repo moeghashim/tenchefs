@@ -1,7 +1,6 @@
 import type { FieldLabelParts } from "./prompt-parts.ts";
 import type { ReactNode } from "react";
-
-const TEXT = { required: "required" } as const;
+import { textOf } from "../../text/index.ts";
 
 export function FieldLabel(parts: FieldLabelParts): ReactNode {
   return (
@@ -11,7 +10,7 @@ export function FieldLabel(parts: FieldLabelParts): ReactNode {
       </label>
       {parts.required && (
         <span aria-hidden className="text-[11px] text-muted-foreground">
-          {TEXT.required}
+          {textOf("fieldLabel.required")}
         </span>
       )}
     </span>

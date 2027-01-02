@@ -3,6 +3,7 @@ import type { Message, MessageId } from "../../../messages/index.ts";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   cuttableLink,
   freshStateFolder,
@@ -98,7 +99,7 @@ it.effect.each<Case>([
     expect(stdoutJson).toStrictEqual([
       { latestMessageId: null, type: "connected" },
       { presence: { connection: { via: "watch" }, identity: "ann", online: true }, type: "presence" },
-      { message, type: "message" },
+      { message: asPrinted(message), type: "message" },
     ]);
   }).pipe(Effect.provide(commandLineServices)),
 );

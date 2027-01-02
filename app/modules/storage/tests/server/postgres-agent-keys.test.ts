@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, String as Str } from "effect";
 import {
+  downgradePostgres,
   emptyPostgresDatabase,
   identityFixture,
   isoTime,
-  onPostgresDatabase,
   openStore,
   testSecretsCipher,
 } from "../../../testing/server.ts";
@@ -22,7 +22,7 @@ const BEFORE_AGENT_KEYS = [
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",
   "DROP TABLE agent_keys",
-  "UPDATE schema_version SET version = version - 17",
+  "UPDATE schema_version SET version = version - 18",
 ];
 const PUBLIC_ID = /^[0-9a-f]{16}$/u;
 
@@ -36,7 +36,7 @@ it.effect(
         yield* first.storage.createIdentity(ada, adaToken);
         yield* first.storage.createIdentity(triage, triageToken);
         yield* first.close;
-        yield* onPostgresDatabase({ statements: BEFORE_AGENT_KEYS, url });
+        yield* downgradePostgres({ statements: BEFORE_AGENT_KEYS, url });
         const second = yield* openStore(postgresStorage({ cipher: testSecretsCipher, url }));
         const seen = yield* Effect.all(
           {

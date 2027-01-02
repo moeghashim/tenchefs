@@ -61,3 +61,6 @@ export const assetStoreResponseSchemas = {
 
 /** The channel routes' response Schemas, so one import gives a generator both. */
 export { channelResponseSchemas } from "../channels/server.ts";
+
+/** The language routes' response Schemas, for the same reason. */
+export { languageResponseSchemas } from "../language/server.ts";

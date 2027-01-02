@@ -5,6 +5,7 @@ import { reactionRefusal, reactionsOf } from "../../board/index.ts";
 import { useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import type { Announce } from "./announcer.ts";
 import { MessageKeys } from "../../design-system/messages.tsx";
+import { textOf } from "../../text/index.ts";
 import { useBoardStore } from "./use-board.ts";
 
 const KEYS: Readonly<Record<ReactionName, keyof MessageShortcuts>> = {
@@ -23,8 +24,6 @@ interface Announcing extends Reacting {
   readonly announce: Announce;
 }
 
-const TEXT = { added: "Reaction added", removed: "Reaction removed" } as const;
-
 interface Toggled {
   readonly reactions: readonly ReactionCount[];
   readonly reaction: ReactionName;
@@ -34,9 +33,9 @@ interface Toggled {
 function announcedOf({ me, reaction, reactions }: Toggled): string {
   const mine = reactions.some((each) => each.reaction === reaction && each.by.some((name) => name === me));
   if (mine) {
-    return TEXT.removed;
+    return textOf("reactions.removed");
   }
-  return TEXT.added;
+  return textOf("reactions.added");
 }
 
 interface Shown {

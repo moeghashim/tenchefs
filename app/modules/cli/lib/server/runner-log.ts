@@ -13,8 +13,9 @@ import {
   String as Str,
   Struct,
 } from "effect";
+import { IsoTimeSchema, isoTimeOf } from "../../../time/server.ts";
+import type { IsoTime } from "../../../time/index.ts";
 import type { Scope } from "effect";
-import { isoTimeOf } from "../../../time/server.ts";
 import { stateFolderPath } from "./state-folder.ts";
 import { stateJsonLines } from "./agent-session-state.ts";
 
@@ -30,7 +31,7 @@ const ONE = 1;
 
 const RunnerEventSchema = Schema.Struct({
   agent: Schema.String,
-  at: Schema.String,
+  at: IsoTimeSchema,
   dropped: Schema.optionalKey(Schema.Boolean),
   error: Schema.optionalKey(Schema.Struct({ code: Schema.String, message: Schema.String })),
   exitCode: Schema.optionalKey(Schema.Int),
@@ -91,7 +92,7 @@ type Ending = Omit<RunnerEvent, "agent" | "messages" | "output">;
 interface LastRun {
   readonly ended?: Ending;
   readonly output: string;
-  readonly startedAt: string;
+  readonly startedAt: IsoTime;
 }
 
 interface Sized {

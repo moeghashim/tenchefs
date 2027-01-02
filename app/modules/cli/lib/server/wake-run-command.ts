@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Option, Record, Schema, String as Str, Stream } from "effect";
 import type { BackgroundSessions, LiveDeliveryNeeds, WakeCommand } from "./live-delivery-seam.ts";
-import { home, proxyEnvironment, wakeRunVariable } from "../../../config/server.ts";
+import { home, logname, proxyEnvironment, user, wakeRunVariable } from "../../../config/server.ts";
 import { ChildProcess } from "effect/process";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Recovery } from "./session-recovery.ts";
@@ -43,13 +43,17 @@ function runEnvironment(woken: Beside): Effect.Effect<Readonly<Record<string, st
   return Effect.gen(function* environmentOfRun() {
     const homeFolder = yield* home;
     const proxies = yield* proxyEnvironment;
+    const loginName = yield* logname;
+    const userName = yield* user;
     return setOnly([
       ...Record.toEntries(own),
       ["HOME", homeFolder],
       ["HTTPS_PROXY", proxies.httpsProxy],
       ["HTTP_PROXY", proxies.httpProxy],
+      ["LOGNAME", loginName],
       ["NO_PROXY", proxies.noProxy],
       ["PATH", registration.path],
+      ["USER", userName],
       ...place.memory.environment,
     ]);
   }).pipe(Effect.orDie);

@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
 import type { UnreadCounts } from "../../unread/index.ts";
 import { hasUnread } from "./unread-counts.ts";
 import { hrefOf } from "../../paths/index.ts";
-
-const TEXT = { inbox: "Inbox" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface InboxLinkProps {
   readonly active: boolean;
@@ -18,7 +17,7 @@ export function InboxLink(props: InboxLinkProps): ReactNode {
       active={props.active}
       href={hrefOf({ name: "inbox", selected: null })}
       icon="inbox"
-      label={TEXT.inbox}
+      label={textOf("inboxLink.inbox")}
       marked={hasUnread(props.counts)}
     >
       <ChannelBadges counts={props.counts} />

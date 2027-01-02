@@ -7,8 +7,7 @@ import { ReplyFooter } from "./reply-footer.tsx";
 import { ThreadClosingBar } from "./thread-closing-bar.tsx";
 import { ThreadMessages } from "./thread-messages.tsx";
 import type { Unread } from "../../unread/index.ts";
-
-const TEXT = { reply: "Reply" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface ThreadContentProps {
   readonly channel: ChannelName;
@@ -41,7 +40,7 @@ export function ThreadContent(props: ThreadContentProps): ReactNode {
       />
       <ReplyFooter
         draft={draft}
-        field={TEXT.reply}
+        field={textOf("threadContent.reply")}
         focused={props.linked !== thread}
         keymap={props.keymap}
         channel={channel}

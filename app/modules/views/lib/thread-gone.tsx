@@ -1,9 +1,8 @@
 import { CardBody } from "../../design-system/layout.tsx";
 import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useLayoutEffect } from "react";
-
-const TEXT = { gone: "This thread was deleted" } as const;
 
 interface ThreadGoneProps {
   readonly landing: string;
@@ -24,7 +23,7 @@ export function ThreadGone(props: ThreadGoneProps): ReactNode {
   }, [landing]);
   return (
     <CardBody>
-      <Muted>{TEXT.gone}</Muted>
+      <Muted>{textOf("threadGone.gone")}</Muted>
     </CardBody>
   );
 }

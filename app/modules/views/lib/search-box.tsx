@@ -1,22 +1,15 @@
 import { useContext, useId, useSyncExternalStore } from "react";
 import { ComboboxField } from "../../design-system/controls.tsx";
 import { FilterSuggestionList } from "./filter-suggestion-list.tsx";
-import type { Identities } from "../../composer/index.ts";
-import type { Keymap } from "../../keymap/index.ts";
 import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
-import type { Search } from "../../search/web.ts";
+import type { SearchBoxStores } from "./use-search-box.ts";
 import { SearchResults } from "./search-results.tsx";
+import { textOf } from "../../text/index.ts";
 import { useSearchBox } from "./use-search-box.ts";
 import { useSearchLists } from "./use-search-lists.ts";
 
-const TEXT = { label: "Search", placeholder: "Go to or search" } as const;
-
-interface SearchBoxProps {
-  readonly identities: Identities;
-  readonly keymap: Keymap;
-  readonly search: Search;
-}
+type SearchBoxProps = Pick<SearchBoxStores, "identities" | "keymap" | "search">;
 
 export function SearchBox(props: SearchBoxProps): ReactNode {
   const shortcut = props.keymap.shortcutOf("openSearch");
@@ -37,10 +30,10 @@ export function SearchBox(props: SearchBoxProps): ReactNode {
         defaultValue={state.query}
         expanded={lists.suggesting || lists.shown}
         keys={shortcut.keys}
-        label={TEXT.label}
+        label={textOf("searchBox.label")}
         list={list}
         onEdit={null}
-        placeholder={`${TEXT.placeholder} (${shortcut.label})`}
+        placeholder={textOf("searchBox.placeholder", { label: shortcut.label })}
       />
       {lists.suggesting && (
         <FilterSuggestionList

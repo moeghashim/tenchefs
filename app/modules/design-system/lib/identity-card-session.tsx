@@ -2,8 +2,7 @@ import { useCallback, useContext, useSyncExternalStore } from "react";
 import type { IdentityCardShownParts } from "./identity-card-parts.ts";
 import { IdentityCards } from "./identity-card-parts.ts";
 import type { ReactNode } from "react";
-
-const OPEN_SESSION = "Open session ↗";
+import { textOf } from "../../text/index.ts";
 
 export function IdentityCardSessionLink(parts: IdentityCardShownParts): ReactNode {
   const { name } = parts.card;
@@ -23,7 +22,7 @@ export function IdentityCardSessionLink(parts: IdentityCardShownParts): ReactNod
       rel="noopener noreferrer"
       target="_blank"
     >
-      {OPEN_SESSION}
+      {textOf("identityCardSession.openSession")}
       <span className="truncate font-normal text-muted-foreground">{session.host}</span>
     </a>
   );

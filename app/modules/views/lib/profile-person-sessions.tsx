@@ -4,11 +4,10 @@ import { SessionCard } from "./session-card.tsx";
 import type { SessionList } from "../../board/index.ts";
 import { SessionsConfirm } from "./sessions-confirm.tsx";
 import { alertOf } from "./sessions-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
-
-const TEXT = { none: "No live sessions.", section: "Sessions" } as const;
 
 interface ProfilePersonSessionsProps {
   readonly sessionList: SessionList;
@@ -20,8 +19,8 @@ export function ProfilePersonSessions(props: ProfilePersonSessionsProps): ReactN
   const failed = alertOf(state);
   const { sessions } = state;
   return (
-    <ProfileSection label={TEXT.section}>
-      {sessions !== null && sessions.length === NONE && <Muted>{TEXT.none}</Muted>}
+    <ProfileSection label={textOf("profilePersonSessions.section")}>
+      {sessions !== null && sessions.length === NONE && <Muted>{textOf("profilePersonSessions.none")}</Muted>}
       {(sessions ?? []).map((session) => (
         <SessionCard key={session.id} session={session} sessionList={sessionList} />
       ))}

@@ -3,9 +3,8 @@ import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import type { SessionList } from "../../board/index.ts";
 import { countLine } from "./sessions-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { others: "Revoke all others" } as const;
 
 interface SessionsBarProps {
   readonly sessionList: SessionList;
@@ -25,7 +24,7 @@ export function SessionsBar(props: SessionsBarProps): ReactNode {
         onClick={handleOthers}
         tone="outlined-destructive"
       >
-        {TEXT.others}
+        {textOf("sessionsBar.others")}
       </Button>
     </div>
   );

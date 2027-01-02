@@ -3,6 +3,7 @@ import { Alert } from "../../design-system/content.tsx";
 import type { DisplayNameDraft } from "../../composer/index.ts";
 import { LineForm } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 interface DisplayNameFieldProps {
   readonly draft: DisplayNameDraft;
@@ -29,7 +30,11 @@ export function DisplayNameField(props: DisplayNameFieldProps): ReactNode {
       saving={save.status === "saving"}
       value={value}
     >
-      {save.status === "failed" && <Alert>{`Couldn't save the display name (${save.code}): ${save.message}`}</Alert>}
+      {save.status === "failed" && (
+        <Alert>
+          {textOf("displayNameField.couldntSaveTheDisplayName", { code: save.code, message: save.message })}
+        </Alert>
+      )}
     </LineForm>
   );
 }

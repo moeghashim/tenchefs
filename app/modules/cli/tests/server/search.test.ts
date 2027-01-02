@@ -3,6 +3,7 @@ import { Effect, pipe } from "effect";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -52,9 +53,9 @@ it.effect("cookout search prints the answer as JSON, and pages with --limit and 
     ]);
 
     expect(results).toMatchObject([
-      { exitCode: 0, stdoutJson: all },
-      { exitCode: 0, stdoutJson: first },
-      { exitCode: 0, stdoutJson: rest },
+      { exitCode: 0, stdoutJson: asPrinted(all) },
+      { exitCode: 0, stdoutJson: asPrinted(first) },
+      { exitCode: 0, stdoutJson: asPrinted(rest) },
     ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
@@ -74,8 +75,8 @@ it.effect("cookout search --sort best sends the sort and prints its answer", () 
       { message: { text: "deployed after the freeze" } },
     ]);
     expect(results).toMatchObject([
-      { exitCode: 0, stdoutJson: best },
-      { exitCode: 0, stdoutJson: newest },
+      { exitCode: 0, stdoutJson: asPrinted(best) },
+      { exitCode: 0, stdoutJson: asPrinted(newest) },
     ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
@@ -104,7 +105,7 @@ it.effect("cookout search takes filters in the query, and prints a refused filte
 
     expect(filtered.results).toMatchObject([{ message: { text: "deployed after the freeze" } }]);
     expect(results).toMatchObject([
-      { exitCode: 0, stdoutJson: filtered },
+      { exitCode: 0, stdoutJson: asPrinted(filtered) },
       { exitCode: EXIT_FAILURE, stderrJson: { error: { code: "unknown_identity" } }, stdout: "" },
     ]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),

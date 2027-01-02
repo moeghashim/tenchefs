@@ -4,14 +4,8 @@ import { Alert } from "../../design-system/content.tsx";
 import type { IdentityName } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import { makingAlert } from "./key-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = {
-  expiry: "Expires in",
-  expiryHelp: "A count and a unit (s, m, h or d), such as 30d. Leave it empty for a key that never expires.",
-  field: "Key name",
-  submit: "Make key",
-} as const;
 
 interface MakeKeyFormProps {
   readonly keys: AgentKeys;
@@ -27,20 +21,20 @@ export function MakeKeyForm(props: MakeKeyFormProps): ReactNode {
   const failed = makingAlert(state);
   return (
     <LineForm
-      field={TEXT.field}
-      label={`Make a key for @${props.name}`}
+      field={textOf("makeKeyForm.field")}
+      label={textOf("makeKeyForm.makeAKeyFor", { name: props.name })}
       onEdit={handleEditName}
       onSubmit={handleMake}
       saving={state.making.status === "sending"}
-      submit={TEXT.submit}
+      submit={textOf("makeKeyForm.submit")}
       submitLast
       value={state.keyName}
     >
       <InputField
         error={null}
-        help={TEXT.expiryHelp}
+        help={textOf("makeKeyForm.expiryHelp")}
         kind="text"
-        label={TEXT.expiry}
+        label={textOf("makeKeyForm.expiry")}
         onEdit={handleEditExpiry}
         required={false}
         value={state.expiresIn}

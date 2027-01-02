@@ -2,9 +2,8 @@ import { Button } from "../../design-system/controls.tsx";
 import type { Identities } from "../../composer/index.ts";
 import { Notice } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { dismiss: "Dismiss" } as const;
 
 interface IdentityDeletedNoticeProps {
   readonly identities: Identities;
@@ -19,8 +18,8 @@ export function IdentityDeletedNotice(props: IdentityDeletedNoticeProps): ReactN
   }
   return (
     <Notice>
-      <span>{`@${notice} was deleted, so its profile closed.`}</span>
-      <Button onClick={handleDismiss}>{TEXT.dismiss}</Button>
+      <span>{textOf("identityDeletedNotice.wasDeletedSoItsProfile", { notice })}</span>
+      <Button onClick={handleDismiss}>{textOf("identityDeletedNotice.dismiss")}</Button>
     </Notice>
   );
 }

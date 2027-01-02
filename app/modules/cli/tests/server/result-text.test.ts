@@ -1,6 +1,13 @@
 import type { CliResult, CommandLineNeeds } from "../../../testing/server.ts";
 import { Effect, Schema, String as Str } from "effect";
-import { TestCookout, answer, commandLineServices, runCookout, testCookout } from "../../../testing/server.ts";
+import {
+  TestCookout,
+  answer,
+  asPrinted,
+  commandLineServices,
+  runCookout,
+  testCookout,
+} from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 
 type Env = Readonly<Record<string, string>>;
@@ -16,7 +23,7 @@ const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const PRETTY = 2;
 const toPretty = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: PRETTY }));
 const IN_CLAUDE_CODE = { CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "session-1203", COOKOUT_ALLOW_HUMAN: "1" };
-const TIME = String.raw`\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC`;
+const TIME = String.raw`\d{4}-\d{2}-\d{2} \d{2}:\d{2} [+-]\d{2}:\d{2}`;
 
 function onTerminal(args: readonly string[], env: Env): Effect.Effect<string, never, CommandLineNeeds> {
   return Effect.map(runCookout({ args, env, stdoutTerminal: true }), ({ stdout }) => stdout);
@@ -116,7 +123,7 @@ it.effect("an empty result says so in words in a terminal", () =>
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-it.effect("piped, in a harness or with --json, a result prints the same JSON as before, byte for byte", () =>
+it.effect("piped, in a harness or with --json, a result prints the same JSON, with local times, byte for byte", () =>
   Effect.gen(function* sameJson() {
     const cookout = yield* TestCookout;
     yield* answer(() => cookout.client.createChannel({ description: "Kept as JSON", name: "shapes-json" }));
@@ -128,7 +135,7 @@ it.effect("piped, in a harness or with --json, a result prints the same JSON as 
       piped,
       withJson,
     } = yield* inEachFormat(["channel", "get", "shapes-json"], env);
-    const before = yield* Effect.orDie(toPretty(got));
+    const before = yield* Effect.orDie(toPretty(asPrinted(got)));
 
     expect(piped.stdout).toBe(before);
     expect([inHarness.stdout, withJson.stdout]).toStrictEqual([piped.stdout, piped.stdout]);

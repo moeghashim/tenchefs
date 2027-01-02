@@ -103,6 +103,7 @@ const STANDARD_SCREENS = [
   "warning",
   "wakes-on-mention",
   "unreachable",
+  "no-reply-profile",
   "admin-profile",
   "admin-deactivated",
   "confirm",
@@ -123,6 +124,13 @@ const STANDARD_SCREENS = [
   "thread-mention-suggestions",
   "jump-box",
   "shortlinks",
+  "chinese-inbox",
+  "chinese-channel",
+  "chinese-thread",
+  "chinese-agents",
+  "chinese-profile",
+  "chinese-no-reply-profile",
+  "chinese-settings",
   "reconnecting",
 ];
 

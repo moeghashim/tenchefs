@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 import type { ScheduledMessage } from "../../scheduled-messages/index.ts";
 import type { Scheduling } from "../../board/index.ts";
 import { runTimeIn } from "../../format/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const FIRST = 0;
 const ONE = 1;
-const TEXT = { dismiss: "Dismiss", scheduled: "Scheduled." } as const;
 
 interface ScheduleConfirmationProps {
   readonly channel: ChannelName;
@@ -21,8 +21,8 @@ function confirmationOf(scheduled: ScheduledMessage): string {
   const { timeZone } = scheduled;
   const next = scheduled.nextRuns
     .slice(FIRST, ONE)
-    .map((iso) => `Its next run is ${runTimeIn({ iso, timeZone })} (${timeZone}).`);
-  return [TEXT.scheduled, ...next].join(" ");
+    .map((iso) => textOf("scheduleConfirmation.itsNextRunIs", { run: runTimeIn({ iso, timeZone }), timeZone }));
+  return [textOf("scheduleConfirmation.scheduled"), ...next].join(" ");
 }
 
 export function ScheduleConfirmation(props: ScheduleConfirmationProps): ReactNode {
@@ -35,7 +35,7 @@ export function ScheduleConfirmation(props: ScheduleConfirmationProps): ReactNod
   return (
     <Notice>
       <span>{confirmationOf(scheduled)}</span>
-      <Button onClick={handleDismiss}>{TEXT.dismiss}</Button>
+      <Button onClick={handleDismiss}>{textOf("scheduleConfirmation.dismiss")}</Button>
     </Notice>
   );
 }

@@ -1,22 +1,17 @@
 import { Card, CardBody, CardHeader } from "../../design-system/layout.tsx";
 import { Heading, Muted, QuietLink } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = {
-  gone: "This setup link has expired or was already used",
-  help: "A setup link works once, for 24 hours, while the board has no admin. Run cookout board setup-link on the server for a new one, or log in if an admin exists.",
-  logIn: "Log in",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 export function SetupLinkEnded(): ReactNode {
   return (
     <Card>
       <CardHeader>
-        <Heading>{TEXT.gone}</Heading>
-        <Muted>{TEXT.help}</Muted>
+        <Heading>{textOf("setupLinkEnded.gone")}</Heading>
+        <Muted>{textOf("setupLinkEnded.help")}</Muted>
       </CardHeader>
       <CardBody>
-        <QuietLink href="#/login">{TEXT.logIn}</QuietLink>
+        <QuietLink href="#/login">{textOf("setupLinkEnded.logIn")}</QuietLink>
       </CardBody>
     </Card>
   );

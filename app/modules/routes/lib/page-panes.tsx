@@ -39,6 +39,7 @@ export function PagePanes(props: PagePanesProps): ReactNode {
       composer={stores.composer}
       displayToggles={stores.displayToggles}
       keymap={stores.keymap}
+      language={stores.language}
       layout={stores.layout}
       me={props.me}
       section={route.section}

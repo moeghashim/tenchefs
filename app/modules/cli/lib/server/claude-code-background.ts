@@ -10,6 +10,7 @@ import type {
 import { claudeHome, lookUp } from "./claude-code-sessions.ts";
 import type { Registration } from "./registrations.ts";
 import { stateJson } from "./agent-session-state.ts";
+import { turnProblem } from "./claude-code-turn.ts";
 
 const PROGRAM = "claude";
 const SETTINGS_FLAG = "--settings";
@@ -200,6 +201,7 @@ function backgroundOf(registration: Registration): Option.Option<BackgroundSessi
     open: Effect.map(lookUp(registration), ({ open }) => Option.map(open, openSession)),
     problemIn: problemFor(registration),
     stop: stopOf(registration),
+    turnProblem: turnProblem(registration),
   });
 }
 

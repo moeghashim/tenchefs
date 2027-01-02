@@ -17,7 +17,7 @@ export function OfflineAlertRow(props: OfflineAlertRowProps): ReactNode {
   return (
     <ItemRow>
       <span className="text-sm">{alertTextOf(alert)}</span>
-      <Muted>{`${raised} · ${backTextOf({ ago: back, alert })}`}</Muted>
+      <Muted>{backTextOf({ ago: back, alert, raised })}</Muted>
       <ButtonRow>{props.children}</ButtonRow>
     </ItemRow>
   );

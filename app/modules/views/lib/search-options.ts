@@ -3,8 +3,9 @@ import type { ChannelsState } from "../../board/index.ts";
 import type { SearchState } from "../../search/web.ts";
 import { hrefOf } from "../../paths/index.ts";
 import { parseQuery } from "../../search/index.ts";
+import { textOf } from "../../text/index.ts";
 
-type JumpGroup = "Channels" | "People" | "Places";
+type JumpGroup = "searchOptions.channels" | "searchOptions.people" | "searchOptions.places";
 
 type BoxOption =
   | {
@@ -14,7 +15,12 @@ type BoxOption =
       readonly detail: string | null;
       readonly href: string;
     }
-  | { readonly kind: "message"; readonly group: "Messages"; readonly result: SearchResult; readonly href: string };
+  | {
+      readonly kind: "message";
+      readonly group: "searchOptions.messages";
+      readonly result: SearchResult;
+      readonly href: string;
+    };
 
 interface Listed {
   readonly channels: ChannelsState;
@@ -27,17 +33,31 @@ const MOST_PER_GROUP = 5;
 const FIRST = 0;
 const NONE = 0;
 
-const PLACES: readonly BoxOption[] = [
-  { detail: null, group: "Places", href: hrefOf({ name: "inbox", selected: null }), kind: "jump", label: "Inbox" },
-  { detail: null, group: "Places", href: hrefOf({ name: "people" }), kind: "jump", label: "People" },
-  {
-    detail: null,
-    group: "Places",
-    href: hrefOf({ name: "settings", section: null }),
-    kind: "jump",
-    label: "Settings",
-  },
-];
+function places(): readonly BoxOption[] {
+  return [
+    {
+      detail: null,
+      group: "searchOptions.places",
+      href: hrefOf({ name: "inbox", selected: null }),
+      kind: "jump",
+      label: textOf("searchOptions.inbox"),
+    },
+    {
+      detail: null,
+      group: "searchOptions.places",
+      href: hrefOf({ name: "people" }),
+      kind: "jump",
+      label: textOf("searchOptions.peoplePage"),
+    },
+    {
+      detail: null,
+      group: "searchOptions.places",
+      href: hrefOf({ name: "settings", section: null }),
+      kind: "jump",
+      label: textOf("searchOptions.settings"),
+    },
+  ];
+}
 
 function searchHrefOf({ message }: SearchResult): string {
   if (message.kind === "reply") {
@@ -59,7 +79,7 @@ function channelsOf(channels: ChannelsState, typed: string): readonly BoxOption[
     .slice(FIRST, MOST_PER_GROUP)
     .map((channel) => ({
       detail: null,
-      group: "Channels",
+      group: "searchOptions.channels",
       href: hrefOf({ channel: channel.name, name: "channel" }),
       kind: "jump",
       label: `#${channel.name}`,
@@ -87,7 +107,7 @@ function peopleOf(identities: readonly Identity[], typed: string): readonly BoxO
     .slice(FIRST, MOST_PER_GROUP)
     .map((identity) => ({
       detail: detailOf(identity),
-      group: "People",
+      group: "searchOptions.people",
       href: hrefOf({ identity: identity.name, name: "profile" }),
       kind: "jump",
       label: displayNameOf(identity),
@@ -96,7 +116,7 @@ function peopleOf(identities: readonly Identity[], typed: string): readonly BoxO
 
 function messagesOf(results: readonly SearchResult[]): readonly BoxOption[] {
   return results.map((result) => ({
-    group: "Messages",
+    group: "searchOptions.messages",
     href: searchHrefOf(result),
     kind: "message",
     result,
@@ -114,7 +134,7 @@ function boxOptionsOf({ channels, identities, results, state }: Listed): readonl
   }
   const typed = state.query.trim().toLowerCase();
   return [
-    ...PLACES.filter((place) => place.kind === "jump" && includes(place.label, typed)),
+    ...places().filter((place) => place.kind === "jump" && includes(place.label, typed)),
     ...channelsOf(channels, typed),
     ...peopleOf(identities, typed),
     ...messagesOf(results),

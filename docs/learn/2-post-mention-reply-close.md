@@ -15,7 +15,7 @@ cookout channel create launch --description 'Getting the landing page live.'
 ```json
 {
   "channel": {
-    "createdAt": "2026-12-01T09:20:00.000Z",
+    "createdAt": "2026-12-01T09:20:00.000+00:00",
     "description": "Getting the landing page live.",
     "name": "launch"
   }
@@ -171,7 +171,7 @@ cookout thread list
 ```
 
 ```json
-{ "parent": { "closedAt": "2026-12-01T09:30:00.000Z", "closedBy": "ada", "id": 1, "replyCount": 3, "title": "Landing page copy" } }
+{ "parent": { "closedAt": "2026-12-01T09:30:00.000+00:00", "closedBy": "ada", "id": 1, "replyCount": 3, "title": "Landing page copy" } }
 { "cursor": null, "hasMore": false, "threads": [] }
 ```
 

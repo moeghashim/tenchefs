@@ -1,10 +1,11 @@
-import { DELETE_TEXT, outcomeWords, refusalWords, titleOf } from "./message-delete-words.ts";
+import { outcomeWords, refusalWords, titleOf } from "./message-delete-words.ts";
 import { useCallback, useContext } from "react";
 import { AnnounceContext } from "./announcer.ts";
 import { ConfirmDialog } from "../../design-system/controls.tsx";
 import type { Message } from "../../sdk/index.ts";
 import type { MessageDeleting } from "../../board/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useBoardStore } from "./use-board.ts";
 
 interface MessageDeleteAskedProps {
@@ -25,8 +26,8 @@ export function MessageDeleteAsked(props: MessageDeleteAskedProps): ReactNode {
   }, [announce, asked, deleteMessage]);
   return (
     <ConfirmDialog
-      body={DELETE_TEXT.body}
-      confirm={DELETE_TEXT.confirm}
+      body={textOf("messageDelete.body")}
+      confirm={textOf("messageDelete.confirm")}
       destructive
       error={refusalWords(deleting)}
       onCancel={handleCancel}

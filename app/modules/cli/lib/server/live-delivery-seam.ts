@@ -45,6 +45,7 @@ interface BackgroundSessions {
   ) => Effect.Effect<WakeCommand, never, LiveDeliveryNeeds>;
   readonly open: Effect.Effect<Option.Option<OpenSession>, never, LiveDeliveryNeeds>;
   readonly problemIn: (output: string) => (run: RunBeside) => Effect.Effect<Option.Option<string>>;
+  readonly turnProblem: Effect.Effect<Option.Option<string>, never, LiveDeliveryNeeds>;
   readonly stop: (run: RunBeside) => Effect.Effect<StoppedSession, never, LiveDeliveryNeeds>;
 }
 

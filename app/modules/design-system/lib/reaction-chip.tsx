@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { numberText } from "../../text/index.ts";
 
 interface ReactionChipParts {
   readonly symbol: string;
@@ -29,7 +30,7 @@ export function ReactionChip(parts: ReactionChipParts): ReactNode {
       title={parts.names.join(NAME_SEPARATOR)}
       type="button"
     >
-      {`${parts.symbol} ${String(parts.count)}`}
+      {`${parts.symbol} ${numberText(parts.count)}`}
     </button>
   );
 }

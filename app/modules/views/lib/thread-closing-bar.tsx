@@ -5,9 +5,8 @@ import type { ReactNode } from "react";
 import { ThreadBar } from "../../design-system/messages.tsx";
 import type { ThreadClosing } from "../../board/index.ts";
 import type { TopLevelMessage } from "../../sdk/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { close: "Close thread", reopen: "Reopen thread" } as const;
 
 interface ThreadClosingBarProps {
   readonly closing: ThreadClosing;
@@ -29,9 +28,9 @@ interface BarAction {
 
 function actionOf(closed: Closing | null): BarAction {
   if (closed === null) {
-    return { icon: "close", name: TEXT.close };
+    return { icon: "close", name: textOf("threadClosingBar.close") };
   }
-  return { icon: "reopen", name: TEXT.reopen };
+  return { icon: "reopen", name: textOf("threadClosingBar.reopen") };
 }
 
 export function ThreadClosingBar(props: ThreadClosingBarProps): ReactNode {

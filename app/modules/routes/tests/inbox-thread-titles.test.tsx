@@ -56,7 +56,7 @@ function replyRow(
   { context = "", heading = "", marker = "" }: Shown,
 ): readonly string[] {
   return [
-    `#/inbox/${channel}/${String(parent.id)}/messages/${String(mention.id)} Mentioned you${heading}${agentShown(`${channel}-poster`)}replied in a thread in#${channel}${marker}2 newjust now${context}Two`,
+    `#/inbox/${channel}/${String(parent.id)}/messages/${String(mention.id)} Mentioned you${heading}${agentShown(`${channel}-poster`)}replied in a thread in #${channel}${marker}2 newjust now${context}Two`,
   ];
 }
 
@@ -151,7 +151,7 @@ it("a titled top-level message's row shows its title as a heading above its auth
   await screen.findByRole("list", { name: "For you" });
 
   expect(rowsOf("For you")).toStrictEqual([
-    expect.stringContaining(`Mentioned you${TITLE}${agentShown(`${inbox.channel}-poster`)}posted in#${inbox.channel}`),
+    expect.stringContaining(`Mentioned you${TITLE}${agentShown(`${inbox.channel}-poster`)}posted in #${inbox.channel}`),
   ]);
 
   await close();

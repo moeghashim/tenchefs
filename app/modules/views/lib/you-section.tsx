@@ -6,10 +6,9 @@ import { OwnLoginLink } from "./own-login-link.tsx";
 import type { ReactNode } from "react";
 import { identityList } from "../../board/index.ts";
 import { ownLoginLinkBy } from "./profile-rights.ts";
+import { textOf } from "../../text/index.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { own: "Your display name" } as const;
 
 interface YouSectionProps {
   readonly composer: Composer;
@@ -34,7 +33,12 @@ export function YouSection(props: YouSectionProps): ReactNode {
   const mine = mineIn(listed, me);
   return (
     <>
-      <DisplayNameField draft={composer.displayName(me)} field={TEXT.own} label={TEXT.own} saved={savedNameOf(mine)} />
+      <DisplayNameField
+        draft={composer.displayName(me)}
+        field={textOf("youSection.own")}
+        label={textOf("youSection.own")}
+        saved={savedNameOf(mine)}
+      />
       <AvatarChoiceField agent={false} choice={composer.avatar(me)} />
       {mine !== null && ownLoginLinkBy({ identity: mine, me }) && (
         <OwnLoginLink actions={composer.identities.actions(me)} name={me} />

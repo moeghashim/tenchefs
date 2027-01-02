@@ -1,5 +1,6 @@
 import type { Role } from "../../sdk/index.ts";
 import { shortDateOf } from "../../format/index.ts";
+import { textOf } from "../../text/index.ts";
 
 interface DetailOf {
   readonly role: Role | null;
@@ -8,9 +9,9 @@ interface DetailOf {
 
 function roleDetailOf({ role, row }: DetailOf): string {
   if (role === null) {
-    return `${row.detail} · Mentioning ${row.name} in a message mentions each of your agents`;
+    return textOf("roleDetailLine.myAgents", { detail: row.detail, name: row.name });
   }
-  return `${row.detail} · ${shortDateOf(role.createdAt)} · Mentioning ${row.name} in a message mentions each member`;
+  return textOf("roleDetailLine.role", { date: shortDateOf(role.createdAt), detail: row.detail, name: row.name });
 }
 
 export { roleDetailOf };

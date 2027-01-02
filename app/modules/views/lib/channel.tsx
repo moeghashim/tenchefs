@@ -1,4 +1,3 @@
-import type { ChannelName, MessageId } from "../../sdk/index.ts";
 import type { ComponentProps, ReactNode } from "react";
 import { Pane, PaneHeader } from "../../design-system/layout.tsx";
 import { useBoardStore, useChannelPage, useChannels, useSubscriptions } from "./use-board.ts";
@@ -9,13 +8,12 @@ import type { Composer } from "../../composer/index.ts";
 import { MessageFooter } from "./message-footer.tsx";
 import { NotBuiltView } from "./not-built.tsx";
 import { SubscriptionRefusal } from "./subscription-refusal.tsx";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { missing: "No channel has this name.", nothing: "Nothing here" } as const;
 
 interface ChannelProps {
   readonly scheduling: ComponentProps<typeof MessageFooter>["scheduling"];
-  readonly channel: ChannelName;
+  readonly channel: ChannelFeedProps["channel"];
   readonly composer: Composer;
   readonly keymap: ComponentProps<typeof MessageFooter>["keymap"];
   readonly newLine: {
@@ -23,12 +21,12 @@ interface ChannelProps {
     readonly snapshot: () => number | null;
   };
   readonly me: string;
-  readonly open: MessageId | null;
+  readonly open: ChannelFeedProps["open"];
   readonly reading: ChannelFeedProps["reading"];
   readonly unread: ChannelFeedProps["unread"];
 }
 
-function useDescription(name: ChannelName): string | null {
+function useDescription(name: ChannelFeedProps["channel"]): string | null {
   const channels = useChannels();
   if (channels.status !== "loaded") {
     return null;
@@ -50,7 +48,7 @@ export function ChannelView(props: ChannelProps): ReactNode {
   const draft = props.composer.channelDraft(props.channel);
   const handleFiles = draft.attachments.attach;
   if (state.status === "failed" && state.code === "channel_not_found") {
-    return <NotBuiltView description={TEXT.missing} title={TEXT.nothing} />;
+    return <NotBuiltView description={textOf("channel.missing")} title={textOf("channel.nothing")} />;
   }
   return (
     <Pane onFiles={handleFiles}>

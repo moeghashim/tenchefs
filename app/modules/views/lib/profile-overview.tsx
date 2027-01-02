@@ -5,9 +5,8 @@ import { ProfileDisplayName } from "./profile-display-name.tsx";
 import { ProfileSection } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import { overviewShownTo } from "./profile-rights.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { section: "About" } as const;
 
 interface ProfileOverviewProps {
   readonly composer: Composer;
@@ -22,7 +21,7 @@ export function ProfileOverview(props: ProfileOverviewProps): ReactNode {
     return null;
   }
   return (
-    <ProfileSection label={TEXT.section}>
+    <ProfileSection label={textOf("profileOverview.section")}>
       <ProfileDisplayName composer={props.composer} identity={props.identity} me={props.me} />
       <ProfileDescription composer={props.composer} identity={props.identity} me={props.me} />
     </ProfileSection>

@@ -2,11 +2,10 @@ import type { IdentityActions, MessageCount } from "../../composer/index.ts";
 import { ActivationButton } from "./activation-button.tsx";
 import { Button } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NO_MESSAGES = 0;
-
-const TEXT = { deactivate: "Deactivate", delete: "Delete" } as const;
 
 interface RemovalButtonProps {
   readonly actions: IdentityActions;
@@ -45,7 +44,7 @@ export function RemovalButton(props: RemovalButtonProps): ReactNode {
   if (shown === "pending") {
     return (
       <Button disabled onClick={handleDeactivate}>
-        {TEXT.deactivate}
+        {textOf("removalButton.deactivate")}
       </Button>
     );
   }
@@ -54,7 +53,7 @@ export function RemovalButton(props: RemovalButtonProps): ReactNode {
   }
   return (
     <Button disabled={state.action.status === "sending"} onClick={handleDelete}>
-      {TEXT.delete}
+      {textOf("removalButton.delete")}
     </Button>
   );
 }

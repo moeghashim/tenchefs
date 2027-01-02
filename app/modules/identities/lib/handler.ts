@@ -17,9 +17,3 @@ export function deactivationWarning(identity: Handled): string {
     .map((command) => `/${command} will stop replying until @${identity.name} is reactivated.`)
     .join(" ");
 }
-
-export function deletionWarning(identity: Handled): string {
-  return handledCommands(identity)
-    .map((command) => `/${command} is removed with it and stops replying.`)
-    .join(" ");
-}

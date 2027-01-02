@@ -10,6 +10,7 @@ import type { RegisteredSession } from "./registrations.ts";
 import { filesBeside } from "./agent-session-state.ts";
 import { isAlive } from "./process-alive.ts";
 import { liveDeliveryFor } from "./live-delivery-harnesses.ts";
+import { timeText } from "./local-time.ts";
 
 const PRETTY = 2;
 
@@ -239,7 +240,7 @@ function howItEnded({ ended }: LastRun): string {
 function lastRunText(lastRun: LastRun | undefined): string {
   return Option.match(Option.fromNullishOr(lastRun), {
     onNone: () => "",
-    onSome: (run) => `  last wake run ${run.startedAt}: ${howItEnded(run)}, output in ${run.output}`,
+    onSome: (run) => `  last wake run ${timeText(run.startedAt)}: ${howItEnded(run)}, output in ${run.output}`,
   });
 }
 
@@ -259,7 +260,7 @@ function statusLines({ dropped, registrations }: RunnerStatus): readonly string[
   const held = Arr.flatMap(registrations, registrationLines);
   const gone = Arr.map(
     dropped,
-    ({ agent, code, directory, droppedAt }) => `${agent}  dropped: ${code} at ${droppedAt}  ${directory}`,
+    ({ agent, code, directory, droppedAt }) => `${agent}  dropped: ${code} at ${timeText(droppedAt)}  ${directory}`,
   );
   const lines = [...held, ...gone];
   if (!Arr.isReadonlyArrayNonEmpty(lines)) {

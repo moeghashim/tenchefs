@@ -2,9 +2,8 @@ import { Button } from "../../design-system/controls.tsx";
 import { Notice } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import type { Reader } from "../../unread/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { marked: "Marked as read", undo: "Undo" } as const;
 
 interface ReadNoteProps {
   readonly reader: Reader;
@@ -19,8 +18,8 @@ export function ReadNote(props: ReadNoteProps): ReactNode {
   }
   return (
     <Notice>
-      <span>{TEXT.marked}</span>
-      <Button onClick={handleUndo}>{TEXT.undo}</Button>
+      <span>{textOf("readNote.marked")}</span>
+      <Button onClick={handleUndo}>{textOf("readNote.undo")}</Button>
     </Notice>
   );
 }

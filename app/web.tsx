@@ -8,13 +8,14 @@
  * page's root element, as `public/assets/theme.js` does before the first paint,
  * and the Display toggles keep each toggle there and mark the root with it;
  * the composer keeps each message box's unsent text there too, the board store each channel's thread sort, and crops a picked avatar on a canvas.
+ * The language is the person's choice, else the first of the browser's languages the app has.
  * The Inbox's read rule counts time on the page's timers while the page is
  * visible and focused. The keymap names keys for the browser's platform (⌘ on a Mac).
  */
 import { browserReadingTools, createReading, createUnread } from "./modules/unread/index.ts";
 import { canvasAvatarCrop, createComposer } from "./modules/composer/index.ts";
 import { createAgentJoinApprovals, createBoardStore, createLoginApprovals } from "./modules/board/index.ts";
-import { createDisplayToggles, createLayout } from "./modules/layout/index.ts";
+import { createDisplayToggles, createLanguage, createLayout } from "./modules/layout/index.ts";
 import { createLive, eventSourceAdapter } from "./modules/live/index.ts";
 import { CookoutApp } from "./modules/routes/index.tsx";
 import { createCookoutClient } from "./modules/sdk/index.ts";
@@ -32,6 +33,12 @@ if (root !== null) {
   const boardStore = createBoardStore({ client, live, url });
   const unread = createUnread({ boardStore });
   const layout = createLayout({ root: globalThis.document.documentElement, storage });
+  const language = createLanguage({
+    browser: globalThis.navigator.languages,
+    calls: client,
+    root: globalThis.document.documentElement,
+    storage,
+  });
   const displayToggles = createDisplayToggles({ root: globalThis.document.documentElement, storage });
   createRoot(root).render(
     <CookoutApp
@@ -40,6 +47,7 @@ if (root !== null) {
       composer={createComposer({ boardStore, crop: canvasAvatarCrop, storage })}
       displayToggles={displayToggles}
       keymap={createKeymap({ platform: globalThis.navigator.platform })}
+      language={language}
       layout={layout}
       loginApprovals={createLoginApprovals(client)}
       reading={createReading(browserReadingTools())}

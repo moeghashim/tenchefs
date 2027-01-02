@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 const postgresFiles = [
   "app/modules/storage/tests/server/*.contract.test.ts",
   "app/modules/storage/tests/server/postgres.test.ts",
+  "app/modules/storage/tests/server/postgres-migrations.test.ts",
   "app/modules/storage/tests/server/postgres-query-plans.test.ts",
   "app/modules/storage/tests/server/postgres-sealed-secrets.test.ts",
   "app/modules/storage/tests/server/postgres-request-origins.test.ts",
@@ -10,6 +11,7 @@ const postgresFiles = [
   "app/modules/storage/tests/server/postgres-agent-keys.test.ts",
   "app/modules/storage/tests/server/postgres-no-replies.test.ts",
   "app/modules/storage/tests/server/postgres-moving-over.test.ts",
+  "app/modules/storage/tests/server/postgres-search-words.test.ts",
   "app/modules/cli/tests/server/serve-postgres.test.ts",
   "app/modules/cli/tests/server/board-update-postgres.test.ts",
 ];
@@ -112,5 +114,6 @@ export default defineConfig({
         },
       },
     ],
+    setupFiles: ["./scripts/equality-test-setup.ts"],
   },
 });

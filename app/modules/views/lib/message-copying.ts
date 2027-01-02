@@ -2,8 +2,7 @@ import type { Message, MessageId } from "../../sdk/index.ts";
 import type { Announce } from "./announcer.ts";
 import { createCopier } from "./copying.ts";
 import { hrefOf } from "../../paths/index.ts";
-
-const TEXT = { copied: "Link copied", copiedText: "Text copied" } as const;
+import { textOf } from "../../text/index.ts";
 
 function threadIdOf(message: Message): MessageId {
   if (message.kind === "top-level") {
@@ -27,7 +26,7 @@ function copyingLink({ announce, link }: CopyingLink): () => void {
   const copy = createCopier();
   return () => {
     copy(link());
-    announce(TEXT.copied);
+    announce(textOf("messageCopying.copied"));
   };
 }
 
@@ -44,7 +43,7 @@ function copyTextOf({ announce, message }: CopyingMessage): () => void {
   const copy = createCopier();
   return () => {
     copy(message.text);
-    announce(TEXT.copiedText);
+    announce(textOf("messageCopying.copiedText"));
   };
 }
 

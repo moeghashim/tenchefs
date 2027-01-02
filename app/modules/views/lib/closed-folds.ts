@@ -1,8 +1,8 @@
 import type { MessageId, TopLevelMessage } from "../../sdk/index.ts";
+import { countedText, textOf } from "../../text/index.ts";
 
 const SHOWN_A_CLICK = 10;
 const NONE = 0;
-const ONE = 1;
 
 interface Fold {
   readonly kind: "fold";
@@ -57,18 +57,11 @@ function shownOf({ expanded, run }: Unfolding): number {
   return Math.min(run.length, Math.max(NONE, ...run.map((id) => expanded.get(id) ?? NONE)));
 }
 
-function countLabel(count: number): string {
-  if (count === ONE) {
-    return "1 closed thread";
-  }
-  return `${String(count)} closed threads`;
-}
-
 function foldLabel(run: readonly MessageId[], shown: number): string {
   if (shown === NONE) {
-    return countLabel(run.length);
+    return countedText({ count: run.length, key: "closedFolds.closed" });
   }
-  return `${String(Math.min(SHOWN_A_CLICK, run.length - shown))} more`;
+  return textOf("closedFolds.more", { count: Math.min(SHOWN_A_CLICK, run.length - shown) });
 }
 
 function messagesOf(run: readonly TopLevelMessage[]): readonly Shown[] {

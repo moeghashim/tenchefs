@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -47,7 +48,7 @@ it.effect("cookout schedule create takes --cron or --at, and list shows a channe
       exitCode: EXIT_SUCCESS,
       stdoutJson: { scheduledMessage: { cron: "0 9 * * 1-5" } },
     });
-    expect(once).toMatchObject({ stdoutJson: { scheduledMessage: { at: "2026-01-01T12:00:00.000Z" } } });
+    expect(once).toMatchObject({ stdoutJson: { scheduledMessage: { at: asPrinted("2026-01-01T12:00:00.000Z") } } });
     expect(listed).toMatchObject({ stdoutJson: { scheduledMessages: [{ text: "standup" }, { text: "lunch" }] } });
     expect(refused.exitCode).toBe(EXIT_FAILURE);
   }).pipe(Effect.provide(services)),

@@ -3,6 +3,7 @@ import { Effect, pipe } from "effect";
 import {
   TestCookout,
   answer,
+  asPrinted,
   commandLineServices,
   freshStateFolder,
   runCookout,
@@ -53,9 +54,9 @@ it.effect("cookout message list lists a channel's threads by recent activity, an
     ]);
 
     expect(results).toMatchObject([
-      { exitCode: 0, stdoutJson: all },
-      { exitCode: 0, stdoutJson: first },
-      { exitCode: 0, stdoutJson: rest },
+      { exitCode: 0, stdoutJson: asPrinted(all) },
+      { exitCode: 0, stdoutJson: asPrinted(first) },
+      { exitCode: 0, stdoutJson: asPrinted(rest) },
     ]);
     expect([all, first, rest]).toMatchObject([
       { messages: [{ text: "newer" }, { text: "older" }] },

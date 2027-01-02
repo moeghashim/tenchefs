@@ -4,8 +4,7 @@ import type { RoleDialogs } from "../../board/index.ts";
 import type { RoleName } from "../../sdk/index.ts";
 import { RoleTitle } from "../../design-system/content.tsx";
 import { hrefOf } from "../../paths/index.ts";
-
-const TEXT = { back: "Roles", unknown: "Unknown role" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface RoleHeadProps {
   readonly detail: string | null;
@@ -19,8 +18,8 @@ export function RoleHead(props: RoleHeadProps): ReactNode {
   return (
     <RoleTitle
       backHref={hrefOf({ name: "roles" })}
-      backLabel={TEXT.back}
-      detail={props.detail ?? TEXT.unknown}
+      backLabel={textOf("roleHead.back")}
+      detail={props.detail ?? textOf("roleHead.unknown")}
       name={props.name}
     >
       {editable !== null && <RoleActions dialogs={props.dialogs} role={editable} />}

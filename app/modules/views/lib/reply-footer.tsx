@@ -7,9 +7,8 @@ import { MessageBox } from "./message-box.tsx";
 import type { ReactNode } from "react";
 import { ReplySchedule } from "./reply-schedule.tsx";
 import { WebhookCommandPrompt } from "./webhook-command-prompt.tsx";
+import { textOf } from "../../text/index.ts";
 import { useReplyCommand } from "./use-reply-command.ts";
-
-const REPLY_BOX = { form: "Reply to the thread", posts: "reply" } as const;
 
 interface ReplyFooterProps {
   readonly draft: Draft;
@@ -26,11 +25,11 @@ interface ReplyFooterProps {
 export function ReplyFooter(props: ReplyFooterProps): ReactNode {
   const { channel, draft, field, scheduling, state, thread } = props;
   const { returned, webhookCommand: command } = useSyncExternalStore(draft.subscribe, draft.snapshot);
-  const handlers = useReplyCommand({ ...props, form: REPLY_BOX.form });
+  const handlers = useReplyCommand({ ...props, form: textOf("replyFooter.form") });
   const handleReply = handlers.post;
   const handleSaved = handlers.saved;
   const handleBack = draft.unpickWebhookCommand;
-  const text = useMemo(() => ({ ...REPLY_BOX, field }), [field]);
+  const text = useMemo(() => ({ field, form: textOf("replyFooter.form"), posts: "reply" }) as const, [field]);
   if (state.status !== "loaded") {
     return null;
   }
@@ -59,7 +58,7 @@ export function ReplyFooter(props: ReplyFooterProps): ReactNode {
       )}
       <ReplySchedule
         channel={channel}
-        form={REPLY_BOX.form}
+        form={textOf("replyFooter.form")}
         onSaved={handleSaved}
         scheduling={scheduling}
         thread={thread}

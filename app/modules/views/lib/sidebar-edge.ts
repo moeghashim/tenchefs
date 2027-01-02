@@ -1,8 +1,7 @@
 import type { Layout } from "../../layout/index.ts";
 import type { PanelEdgeParts } from "../../design-system/layout.tsx";
 import { sidebarWidths } from "../../layout/index.ts";
-
-const LABEL = "Resize the sidebar";
+import { textOf } from "../../text/index.ts";
 
 interface SidebarEdgeOptions {
   readonly layout: Layout;
@@ -11,7 +10,7 @@ interface SidebarEdgeOptions {
 
 function sidebarEdge({ layout, width }: SidebarEdgeOptions): PanelEdgeParts {
   return {
-    label: LABEL,
+    label: textOf("sidebarEdge.label"),
     max: sidebarWidths.max,
     min: sidebarWidths.min,
     onClose: null,

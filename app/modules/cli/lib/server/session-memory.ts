@@ -90,8 +90,8 @@ function startScope(cap: string, pid: number): readonly string[] {
   return ["StartTransientUnit", "ssa(sv)a(sa(sv))", unitOf(pid), "fail", count, ...Arr.flatten(properties), "0"];
 }
 
-function keyOf({ pid, startedAt }: FoundProcess): string {
-  return `${pid}@${startedAt}`;
+function keyOf({ pid, startTick }: FoundProcess): string {
+  return `${pid}@${startTick}`;
 }
 
 interface Moving {

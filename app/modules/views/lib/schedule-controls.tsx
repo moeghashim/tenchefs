@@ -3,9 +3,8 @@ import type { ScheduleList, ScheduleListState, Scheduling } from "../../board/in
 import type { ReactNode } from "react";
 import { ScheduleToggle } from "./schedule-toggle.tsx";
 import type { ScheduledMessage } from "../../scheduled-messages/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { delete: "Delete", edit: "Edit" } as const;
 
 interface ScheduleControlsProps {
   readonly schedule: ScheduledMessage;
@@ -43,11 +42,11 @@ export function ScheduleControls(props: ScheduleControlsProps): ReactNode {
       />
       {schedule.status !== "finished" && (
         <Button disabled={busy} focused={returnsTo(state, schedule, "edit")} onClick={handleEdit} tone="quiet">
-          {TEXT.edit}
+          {textOf("scheduleControls.edit")}
         </Button>
       )}
       <Button disabled={busy} onClick={handleDelete} tone="destructive">
-        {TEXT.delete}
+        {textOf("scheduleControls.delete")}
       </Button>
     </ButtonRow>
   );

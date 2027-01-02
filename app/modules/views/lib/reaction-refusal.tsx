@@ -1,5 +1,6 @@
 import { Alert } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useReactionRefusal } from "./use-reactions.ts";
 
 export function ReactionRefusal(): ReactNode {
@@ -7,5 +8,9 @@ export function ReactionRefusal(): ReactNode {
   if (refusal === null) {
     return null;
   }
-  return <Alert>{`Couldn't react to the message (${refusal.code}): ${refusal.message}`}</Alert>;
+  return (
+    <Alert>
+      {textOf("reactionRefusal.couldntReactToTheMessage", { code: refusal.code, message: refusal.message })}
+    </Alert>
+  );
 }

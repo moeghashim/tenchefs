@@ -2,18 +2,13 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Landing } from "../../landing/index.ts";
 import type { Place } from "../../paths/index.ts";
 import type { Session } from "../../board/index.ts";
+import { labelled } from "../../text/index.ts";
 import { locationOf } from "../../paths/index.ts";
 
 type Status = ReturnType<Session["snapshot"]>["status"];
 
-const TARGET = {
-  approve: "main button",
-  channel: 'main form[aria-label="Post to the channel"] textarea',
-  heading: "main h1",
-  profile: 'aside[aria-label="Profile"] h2',
-  thread: 'aside[aria-label="Thread"] textarea',
-  threadAlone: 'aside[aria-label="Thread"] h2',
-} as const;
+const APPROVE = "main button";
+const HEADING = "main h1";
 
 interface Landed {
   readonly hash: string;
@@ -25,24 +20,29 @@ function threadTarget(route: Place["route"]): string | null {
   if (route.name !== "thread") {
     return null;
   }
+  const panel = `aside${labelled("regions.thread")}`;
   if (route.alone === true) {
-    return TARGET.threadAlone;
+    return `${panel} h2`;
   }
-  return TARGET.thread;
+  return `${panel} textarea`;
 }
 
 function targetOf({ profile, route }: Place): string {
   if (profile !== null || route.name === "profile") {
-    return TARGET.profile;
+    return `aside${labelled("regions.profile")} h2`;
   }
   const thread = threadTarget(route);
   if (thread !== null) {
     return thread;
   }
   if (route.name === "channel") {
-    return TARGET.channel;
+    return `main form${labelled("messageFooter.form")} textarea`;
   }
-  return TARGET.heading;
+  return HEADING;
+}
+
+function landingTarget(hash: string): string {
+  return targetOf(locationOf(hash));
 }
 
 interface Settling {
@@ -55,7 +55,7 @@ interface Settling {
 
 function settled({ asked, landing, status, target, was }: Settling): void {
   if (status === "logged-out") {
-    landing.watch(TARGET.approve);
+    landing.watch(APPROVE);
     return;
   }
   if (status !== "logged-in") {
@@ -72,7 +72,7 @@ function useLanding({ hash, landing, session }: Landed): void {
   const asked = useSyncExternalStore(landing.subscribe, landing.snapshot);
   const { status } = useSyncExternalStore(session.subscribe, session.snapshot);
   const before = useRef(status);
-  const target = targetOf(locationOf(hash));
+  const target = landingTarget(hash);
   useEffect(() => {
     const was = before.current;
     before.current = status;
@@ -80,4 +80,4 @@ function useLanding({ hash, landing, session }: Landed): void {
   }, [asked, landing, status, target]);
 }
 
-export { useLanding };
+export { landingTarget, useLanding };

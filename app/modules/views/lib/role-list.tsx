@@ -2,8 +2,7 @@ import { ListArea, NavList } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
 import { RoleRow } from "../../design-system/content.tsx";
 import type { roleRowsOf } from "./role-rows.ts";
-
-const TEXT = { area: "Roles", list: "Roles" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface RoleListProps {
   readonly rows: ReturnType<typeof roleRowsOf>;
@@ -11,8 +10,8 @@ interface RoleListProps {
 
 export function RoleList(props: RoleListProps): ReactNode {
   return (
-    <ListArea label={TEXT.area}>
-      <NavList label={TEXT.list}>
+    <ListArea label={textOf("roleList.area")}>
+      <NavList label={textOf("roleList.list")}>
         {props.rows.map((row) => (
           <RoleRow
             automatic={row.automatic}

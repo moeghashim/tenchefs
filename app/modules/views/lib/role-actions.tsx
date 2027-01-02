@@ -2,9 +2,8 @@ import { Button, ButtonRow } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
 import type { RoleDialogs } from "../../board/index.ts";
 import type { RoleName } from "../../sdk/index.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
-
-const TEXT = { delete: "Delete", rename: "Rename" } as const;
 
 interface RoleActionsProps {
   readonly dialogs: RoleDialogs;
@@ -22,10 +21,10 @@ export function RoleActions(props: RoleActionsProps): ReactNode {
   return (
     <ButtonRow>
       <Button onClick={handleRename} tone="quiet">
-        {TEXT.rename}
+        {textOf("roleActions.rename")}
       </Button>
       <Button onClick={handleDelete} tone="destructive">
-        {TEXT.delete}
+        {textOf("roleActions.delete")}
       </Button>
     </ButtonRow>
   );

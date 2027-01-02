@@ -1,21 +1,16 @@
 import type { Presence, TriggerResult } from "../../sdk/index.ts";
+import { textOf } from "../../text/index.ts";
 import { timeAgo } from "../../format/index.ts";
-
-const TEXT = {
-  status: "HTTP ",
-  unreachable: "Unreachable",
-  wakesOnMention: "Wakes on mention",
-} as const;
 
 function outcomeOf({ error, status }: TriggerResult): string {
   if (typeof status === "number") {
-    return `${TEXT.status}${String(status)}`;
+    return textOf("presence.http", { status });
   }
-  return error ?? TEXT.unreachable;
+  return error ?? textOf("presence.unreachable");
 }
 
 function unreachableText(result: TriggerResult): string {
-  return `${TEXT.unreachable}: ${outcomeOf(result)}, ${timeAgo(result.at)}`;
+  return textOf("presence.unreachableDetail", { ago: timeAgo(result.at), outcome: outcomeOf(result) });
 }
 
 function isUnreachable(presence: Presence): boolean {
@@ -32,11 +27,9 @@ function unreachableOf(presence: Presence): string | null {
 
 function reachText(presence: Presence): string | null {
   if (presence.online && presence.wakesOnMention === true) {
-    return TEXT.wakesOnMention;
+    return textOf("presence.wakesOnMention");
   }
   return unreachableOf(presence);
 }
 
-const unreachableBrief: string = TEXT.unreachable;
-
-export { isUnreachable, reachText, unreachableBrief };
+export { isUnreachable, reachText };

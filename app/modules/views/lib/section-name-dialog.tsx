@@ -4,26 +4,25 @@ import { Alert } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
 import type { SectionSending } from "./section-sending.ts";
 import { sendingError } from "./section-sending.ts";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
 
-const TEXT = {
+const WORDS = {
   create: {
-    busy: "Creating…",
-    button: "Create",
-    description: "A Section groups channels in your own sidebar. Nobody else sees it.",
-    failed: "Couldn't create the Section",
-    title: "New Section",
+    busy: "sectionNameDialog.create.busy",
+    button: "sectionNameDialog.create.button",
+    description: "sectionNameDialog.create.description",
+    failed: "sectionNameDialog.create.failed",
+    title: "sectionNameDialog.create.title",
   },
   rename: {
-    busy: "Renaming…",
-    button: "Rename",
-    description: "Only your own sidebar changes.",
-    failed: "Couldn't rename the Section",
-    title: "Rename the Section",
+    busy: "sectionNameDialog.rename.busy",
+    button: "sectionNameDialog.rename.button",
+    description: "sectionNameDialog.rename.description",
+    failed: "sectionNameDialog.rename.failed",
+    title: "sectionNameDialog.rename.title",
   },
 } as const;
-
-const FIELD = { help: "Up to 80 characters.", label: "Section name" } as const;
 
 interface SectionNameDialogProps {
   readonly dialog: Extract<SectionDialog, { readonly kind: "create" | "rename" }>;
@@ -33,7 +32,7 @@ interface SectionNameDialogProps {
 
 export function SectionNameDialog(props: SectionNameDialogProps): ReactNode {
   const { dialog, editing, sending } = props;
-  const words = TEXT[dialog.kind];
+  const words = WORDS[dialog.kind];
   const handleCancel = editing.close;
   const handleEdit = editing.edit;
   const handleSubmit = useCallback(() => {
@@ -43,20 +42,20 @@ export function SectionNameDialog(props: SectionNameDialogProps): ReactNode {
   return (
     <FormDialog
       busy={sending.status === "sending"}
-      busyButton={words.busy}
-      button={words.button}
-      description={words.description}
+      busyButton={textOf(words.busy)}
+      button={textOf(words.button)}
+      description={textOf(words.description)}
       disabled={false}
       onCancel={handleCancel}
       onSubmit={handleSubmit}
       open
-      title={words.title}
+      title={textOf(words.title)}
     >
       <InputField
         error={null}
-        help={FIELD.help}
+        help={textOf("sectionNameDialog.help")}
         kind="text"
-        label={FIELD.label}
+        label={textOf("sectionNameDialog.label")}
         onEdit={handleEdit}
         required
         value={dialog.name}

@@ -3,10 +3,10 @@ import type { DeactivatedQuietAgent } from "../../sdk/index.ts";
 import { DeactivatedQuietAgentRow } from "./deactivated-quiet-agent-row.tsx";
 import { FeedList } from "../../design-system/feed.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
 
 const NONE = 0;
-const LABEL = "Earlier deactivated agents";
 
 interface EarlierDeactivatedQuietAgentsProps {
   readonly entries: DeactivatedQuietAgents;
@@ -24,7 +24,7 @@ export function EarlierDeactivatedQuietAgents(props: EarlierDeactivatedQuietAgen
   const read = readOf(state);
   return (
     read.length > NONE && (
-      <FeedList label={LABEL}>
+      <FeedList label={textOf("earlierDeactivatedQuietAgents.label")}>
         {read.map((entry) => (
           <DeactivatedQuietAgentRow entry={entry} key={entry.id} />
         ))}

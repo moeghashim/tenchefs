@@ -1,4 +1,5 @@
 import type { ChannelName, MessageId, TopLevelMessage } from "../../sdk/index.ts";
+import { labelled, textOf } from "../../text/index.ts";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Keymap } from "../../keymap/index.ts";
 import type { PanelTitling } from "../../design-system/layout.tsx";
@@ -6,9 +7,6 @@ import type { ThreadMessagesState } from "../../board/index.ts";
 import { threadHeading } from "./thread-heading.ts";
 import { titleAsked } from "../../board/index.ts";
 import { useBoardStore } from "./use-board.ts";
-
-const TEXT = { add: "Add title", edit: "Edit title", field: "Title", form: "Thread title" } as const;
-const FORM = `aside[aria-label="Thread"] form[aria-label="${TEXT.form}"]`;
 
 interface Editing {
   readonly open: boolean;
@@ -55,9 +53,9 @@ function shownParent({ gone, state }: Pick<HeadingOf, "gone" | "state">): TopLev
 
 function titleEditLabel(parent: TopLevelMessage): string {
   if (typeof parent.title === "string") {
-    return TEXT.edit;
+    return textOf("useThreadHeading.edit");
   }
-  return TEXT.add;
+  return textOf("useThreadHeading.add");
 }
 
 function useCancelKey(keymap: Keymap, cancel: () => void): void {
@@ -71,7 +69,10 @@ function useCancelKey(keymap: Keymap, cancel: () => void): void {
           },
         },
         scope: "title field",
-        within: () => globalThis.document.querySelector(FORM),
+        within: () =>
+          globalThis.document.querySelector(
+            `aside${labelled("regions.thread")} form${labelled("useThreadHeading.form")}`,
+          ),
       }),
     [cancel, keymap],
   );
@@ -138,8 +139,8 @@ function titlingOf(parent: TopLevelMessage, { editing, open, save, write }: Edit
     edit,
     field: {
       error: editing.error,
-      field: TEXT.field,
-      label: TEXT.form,
+      field: textOf("useThreadHeading.field"),
+      label: textOf("useThreadHeading.form"),
       onSave: async (): Promise<void> => {
         await save({ id: parent.id, text: editing.text });
       },

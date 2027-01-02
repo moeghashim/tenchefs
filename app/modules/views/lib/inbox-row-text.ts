@@ -2,6 +2,7 @@ import type { InboxItem } from "../../sdk/index.ts";
 import type { UnreadWhy } from "../../unread/index.ts";
 import { plainTextOf } from "./markdown-plain-text.ts";
 import { reactionSymbols } from "../../messages/index.ts";
+import { textOf } from "../../text/index.ts";
 
 const CONTEXT_LENGTH = 70;
 const START = 0;
@@ -39,14 +40,16 @@ function titleOf({ forYou, item }: TitleOf): TitleShown {
 }
 
 const WHY_TEXT = {
-  "followed-thread": "New reply in a thread you follow",
-  "mentioned-you": "Mentioned you",
-  "replied-to-you": "Replied to you",
+  "followed-thread": "inboxRowText.followed",
+  "mentioned-you": "inboxRowText.mentioned",
+  "replied-to-you": "inboxRowText.replied",
 } as const;
 
 function reactedText({ newReactions = [] }: InboxItem): string {
   return newReactions
-    .map((reaction) => `@${reaction.identity} reacted with ${reactionSymbols[reaction.reaction]}`)
+    .map((reaction) =>
+      textOf("inboxRowText.reacted", { name: reaction.identity, symbol: reactionSymbols[reaction.reaction] }),
+    )
     .join(", ");
 }
 
@@ -60,12 +63,12 @@ function whyText({ item, why }: WhyOf): string {
     return reactedText(item);
   }
   if (why === "subscribed-channel") {
-    return `New in #${item.channel.name}`;
+    return textOf("inboxRowText.newIn", { name: item.channel.name });
   }
   if (why === "mentioned-you" && typeof item.via === "string") {
-    return `${WHY_TEXT[why]} via @${item.via}`;
+    return textOf("inboxRowText.mentionedVia", { role: item.via });
   }
-  return WHY_TEXT[why];
+  return textOf(WHY_TEXT[why]);
 }
 
 export { titleOf, whyText };

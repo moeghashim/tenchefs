@@ -7,9 +7,8 @@ import { KeyShown } from "./key-shown.tsx";
 import { MakeKeyForm } from "./make-key-form.tsx";
 import type { ReactNode } from "react";
 import { listingAlert } from "./key-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { section: "Keys" } as const;
 
 interface KeysSectionProps {
   readonly identities: Identities;
@@ -22,7 +21,7 @@ export function KeysSection(props: KeysSectionProps): ReactNode {
   const state = useSyncExternalStore(keys.subscribe, keys.snapshot);
   const failed = listingAlert(state);
   return (
-    <ProfileSection label={TEXT.section}>
+    <ProfileSection label={textOf("keysSection.section")}>
       {(state.keys ?? []).map((key) => (
         <KeyRow agentKey={key} focused={state.forgotten === key.name} key={key.id} keys={keys} />
       ))}

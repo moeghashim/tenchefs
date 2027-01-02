@@ -87,6 +87,27 @@ it("typing the code shows the request's details, and Approve approves it", { tim
   expect(collected).toMatchObject({ identity: { name: "web-approve-ada" }, status: "approved" });
 });
 
+it("a request whose IP address the board doesn't know says it isn't recorded", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const human = await newIdentity({ kind: "human", name: "web-approve-no-ip" });
+  const started = await anonymousClient().startLogin(host);
+  const loginApprovals = createLoginApprovals({
+    approveLogin: human.client.approveLogin,
+    getLoginRequest: async (code) => {
+      const { loginRequest } = await human.client.getLoginRequest(code);
+      const { clientIp: _unknown, ...rest } = loginRequest;
+      return { loginRequest: rest };
+    },
+  });
+  const close = openAt({ client: human.client, hash: "#/approve", loginApprovals });
+  const details = await detailsAfterTyping(started.userCode);
+
+  expect(details).toContain("IP address: not recorded");
+
+  close();
+});
+
 it("a code typed in lower case, without its dash, finds the request too", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 

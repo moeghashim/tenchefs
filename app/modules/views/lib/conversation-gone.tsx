@@ -1,4 +1,5 @@
 import { INBOX_HREF, shapeOf } from "./conversation-parts.ts";
+import { labelled, textOf } from "../../text/index.ts";
 import type { ChannelName } from "../../sdk/index.ts";
 import { ConversationMissing } from "./conversation-missing.tsx";
 import { ConversationPanel } from "../../design-system/layout.tsx";
@@ -7,12 +8,9 @@ import type { ReactNode } from "react";
 import { ThreadGone } from "./thread-gone.tsx";
 import type { ThreadMessagesState } from "../../board/index.ts";
 
-const TEXT = { back: "Back to the inbox", conversation: "Conversation" } as const;
-
 interface ConversationGoneProps {
   readonly channel: ChannelName;
   readonly edge: PanelEdgeParts;
-  readonly landing: string;
   readonly state: ThreadMessagesState;
 }
 
@@ -23,14 +21,14 @@ export function ConversationGone(props: ConversationGoneProps): ReactNode {
   return (
     <ConversationPanel
       backHref={INBOX_HREF}
-      backLabel={TEXT.back}
+      backLabel={textOf("conversationBack.back")}
       detail={`#${props.channel}`}
       edge={props.edge}
-      label={TEXT.conversation}
+      label={textOf("regions.conversation")}
       message={null}
       open={null}
     >
-      <ThreadGone landing={props.landing} />
+      <ThreadGone landing={`aside${labelled("regions.conversation")} a${labelled("conversationBack.back")}`} />
     </ConversationPanel>
   );
 }

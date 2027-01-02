@@ -1,9 +1,10 @@
-import { CHANNEL_DELETE_TEXT, bodyOf, refusalWords, titleOf } from "./channel-delete-words.ts";
+import { bodyOf, refusalWords, titleOf } from "./channel-delete-words.ts";
 import { useBoardStore, useChannelPage } from "./use-board.ts";
 import type { ChannelDeleting } from "../../board/index.ts";
 import type { ChannelName } from "../../sdk/index.ts";
 import { ConfirmDialog } from "../../design-system/controls.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useCallback } from "react";
 
 interface ChannelDeleteAskedProps {
@@ -23,7 +24,7 @@ export function ChannelDeleteAsked(props: ChannelDeleteAskedProps): ReactNode {
     page.status === "loaded" && (
       <ConfirmDialog
         body={bodyOf({ channel: asked, page })}
-        confirm={CHANNEL_DELETE_TEXT.confirm}
+        confirm={textOf("channelDelete.confirm")}
         destructive
         error={refusalWords(deleting)}
         onCancel={handleCancel}

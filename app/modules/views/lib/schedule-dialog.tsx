@@ -7,26 +7,26 @@ import type { ReactNode } from "react";
 import { ScheduleRuns } from "./schedule-runs.tsx";
 import { ScheduleTiming } from "./schedule-timing.tsx";
 import { refusalWords } from "./schedule-words.ts";
+import { textOf } from "../../text/index.ts";
 import { useScheduleCancel } from "./use-schedule-cancel.ts";
 
-const TEXT = {
-  busy: "Scheduling…",
-  button: "Schedule",
-  text: "Text",
-  timeZone: "Time zone",
-  timeZoneHelp: "An IANA time zone, such as Europe/London. Yours unless you change it.",
-  title: "Schedule a message",
+const EDITING = {
+  button: "scheduleDialog.save",
+  failed: "scheduleDialog.saveFailed",
+  title: "scheduleDialog.editTitle",
 } as const;
 
-const EDITING = { button: "Save", failed: "Couldn't save it.", title: "Edit a scheduled message" } as const;
-
-const MAKING = { button: TEXT.button, failed: "Couldn't schedule it.", title: TEXT.title } as const;
+const MAKING = {
+  button: "scheduleDialog.make",
+  failed: "scheduleDialog.makeFailed",
+  title: "scheduleDialog.makeTitle",
+} as const;
 
 function descriptionOf({ channel, thread }: Pick<ScheduleDialogProps, "channel" | "thread">): string {
   if (thread === null) {
-    return `Posts as you in #${channel}, as a new message each time.`;
+    return textOf("scheduleDialog.postsAsYouInAs", { channel });
   }
-  return `Posts as you in #${channel}, not in this thread, as a new message each time.`;
+  return textOf("scheduleDialog.postsAsYouInNot", { channel });
 }
 
 function wordsOf(editing: boolean): typeof EDITING | typeof MAKING {
@@ -64,20 +64,20 @@ export function ScheduleDialog(props: ScheduleDialogProps): ReactNode {
   return (
     <FormDialog
       busy={state.save.status === "saving"}
-      busyButton={TEXT.busy}
-      button={words.button}
+      busyButton={textOf("scheduleDialog.busy")}
+      button={textOf(words.button)}
       description={descriptionOf(props)}
       disabled={state.preview.status !== "shown"}
       onCancel={handleCancel}
       onSubmit={handleSubmit}
       open={openIn(state, props)}
-      title={words.title}
+      title={textOf(words.title)}
     >
       <InputField
         error={null}
         help={null}
         kind="text"
-        label={TEXT.text}
+        label={textOf("scheduleDialog.text")}
         onEdit={handleEditText}
         required
         value={state.text}
@@ -85,15 +85,15 @@ export function ScheduleDialog(props: ScheduleDialogProps): ReactNode {
       <ScheduleTiming scheduling={scheduling} state={state} />
       <InputField
         error={null}
-        help={TEXT.timeZoneHelp}
+        help={textOf("scheduleDialog.timeZoneHelp")}
         kind="text"
-        label={TEXT.timeZone}
+        label={textOf("scheduleDialog.timeZone")}
         onEdit={handleEditTimeZone}
         required
         value={state.timeZone}
       />
       <ScheduleRuns state={state} />
-      {state.save.status === "failed" && <Alert>{`${words.failed} ${refusalWords(state.save)}`}</Alert>}
+      {state.save.status === "failed" && <Alert>{textOf(words.failed, { refusal: refusalWords(state.save) })}</Alert>}
     </FormDialog>
   );
 }

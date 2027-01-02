@@ -8,9 +8,8 @@ import type { ReactNode } from "react";
 import type { WebhookCommand } from "../../webhook-commands/index.ts";
 import type { WebhookCommandCalls } from "./use-board.ts";
 import { WebhookCommandFields } from "./webhook-command-fields.tsx";
+import { textOf } from "../../text/index.ts";
 import { usePromptKeys } from "./use-prompt-keys.ts";
-
-const TEXT = { button: "Call", calling: "Calling…" } as const;
 
 interface WebhookCommandPromptProps {
   readonly webhookCommand: WebhookCommand;
@@ -21,6 +20,10 @@ interface WebhookCommandPromptProps {
   readonly onBack: () => void;
   readonly onDone: () => void;
   readonly onCancel: () => void;
+}
+
+function nameOf({ name }: WebhookCommandPromptProps["webhookCommand"]): string {
+  return textOf("webhookCommandPrompt.call", { name });
 }
 
 export function WebhookCommandPrompt(props: WebhookCommandPromptProps): ReactNode {
@@ -45,13 +48,13 @@ export function WebhookCommandPrompt(props: WebhookCommandPromptProps): ReactNod
     editCallData("");
     onCancel();
   }, [editCallData, onCancel]);
-  const label = usePromptKeys({ keymap: props.keymap, label: `Call /${command.name}`, onEscape: props.onBack });
+  const label = usePromptKeys({ keymap: props.keymap, label: nameOf(command), onEscape: props.onBack });
   const shown = shownCall({ call: props.call, webhookCommand: command.name });
   return (
     <PromptForm
       busy={shown.status === "calling"}
-      busyButton={TEXT.calling}
-      button={TEXT.button}
+      busyButton={textOf("webhookCommandPrompt.calling")}
+      button={textOf("webhookCommandPrompt.button")}
       description={command.description ?? null}
       label={label}
       onCancel={handleCancel}

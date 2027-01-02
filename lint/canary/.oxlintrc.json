@@ -7,6 +7,14 @@
       "rules": { "web-rules/cli-output-owner": "error" }
     },
     {
+      "files": ["app/modules/canary/lib/cli-time-owner.ts"],
+      "rules": { "web-rules/cli-time-owner": "error" }
+    },
+    {
+      "files": ["app/modules/canary/lib/no-bare-text.ts"],
+      "rules": { "web-rules/no-bare-text": "error" }
+    },
+    {
       "files": ["app/modules/canary/lib/max-file-tokens.ts"],
       "rules": { "local/max-file-tokens": ["error", { "max": 1 }] }
     },

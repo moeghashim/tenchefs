@@ -1,5 +1,5 @@
-import type { ChannelName, MessageId } from "../../sdk/index.ts";
 import type { ComponentProps, ReactNode } from "react";
+import { labelled, textOf } from "../../text/index.ts";
 import type { Composer } from "./thread-draft.ts";
 import type { PanelEdgeParts } from "../../design-system/layout.tsx";
 import { SidePanel } from "../../design-system/layout.tsx";
@@ -13,17 +13,14 @@ import { useThreadHeader } from "./use-thread-header.ts";
 import { useThreadHeading } from "./use-thread-heading.ts";
 import { useThreadPanelReading } from "./use-thread-reader.ts";
 
-const TEXT = { close: "Close panel", thread: "Thread" } as const;
-const CLOSE_LINK = `aside[aria-label="${TEXT.thread}"] a[aria-label="${TEXT.close}"]`;
-
 interface ThreadProps {
   readonly alone: boolean;
-  readonly channel: ChannelName;
+  readonly channel: ThreadHeadingOf["channel"];
   readonly composer: Composer;
   readonly edge: PanelEdgeParts;
   readonly keymap: ThreadHeadingOf["keymap"];
-  readonly thread: MessageId;
-  readonly linked: MessageId | null;
+  readonly thread: ComponentProps<typeof ThreadContent>["thread"];
+  readonly linked: ComponentProps<typeof ThreadContent>["linked"];
   readonly reading: ThreadReading["reading"];
   readonly unread: ThreadReading["unread"];
   readonly me: string;
@@ -48,17 +45,17 @@ export function ThreadView(props: ThreadProps): ReactNode {
     <SidePanel
       alone={header.alone}
       closeHref={header.closeHref}
-      closeLabel={TEXT.close}
+      closeLabel={textOf("thread.close")}
       detail={heading.detail}
       edge={props.edge}
-      label={TEXT.thread}
+      label={textOf("regions.thread")}
       menu={header.menu}
       onClose={handleClose}
       onFiles={handleFiles}
       title={heading.title}
       titling={heading.titling}
     >
-      {header.gone && <ThreadGone landing={CLOSE_LINK} />}
+      {header.gone && <ThreadGone landing={`aside${labelled("regions.thread")} a${labelled("thread.close")}`} />}
       {!header.gone && (
         <ThreadContent
           channel={channel}

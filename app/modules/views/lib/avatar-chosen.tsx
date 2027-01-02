@@ -3,10 +3,9 @@ import { useCallback, useContext } from "react";
 import type { AvatarChoice } from "../../composer/index.ts";
 import { LandingContext } from "../../landing/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 
 const PICKER = "[data-avatar-picker]";
-
-const TEXT = { cancel: "Cancel", preview: "New avatar", save: "Save" } as const;
 
 interface AvatarChosenProps {
   readonly agent: boolean;
@@ -28,13 +27,13 @@ export function AvatarChosen(props: AvatarChosenProps): ReactNode {
   }, [choice, watch]);
   return (
     <>
-      <AvatarPreview agent={props.agent} alt={TEXT.preview} src={props.preview} />
+      <AvatarPreview agent={props.agent} alt={textOf("avatarChosen.preview")} src={props.preview} />
       <ButtonRow>
         <Button disabled={props.saving} onClick={handleSave}>
-          {TEXT.save}
+          {textOf("avatarChosen.save")}
         </Button>
         <Button disabled={props.saving} onClick={handleCancel}>
-          {TEXT.cancel}
+          {textOf("avatarChosen.cancel")}
         </Button>
       </ButtonRow>
     </>

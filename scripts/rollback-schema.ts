@@ -1,5 +1,5 @@
+import { MIGRATION_FILES, MIGRATION_LISTS, ONLY_SHIPPED } from "./lib/migration-lists.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { MIGRATION_LISTS } from "./lib/migration-lists.ts";
 import { rollbackSchemaRefusal } from "./lib/rollback-schema.ts";
 import { spawnSync } from "node:child_process";
 
@@ -21,6 +21,13 @@ function deployingList(file: string): string {
   return readFileSync(file, "utf8");
 }
 
+function previousFiles(tag: string): string {
+  if (git(["ls-tree", "--name-only", tag, "--", MIGRATION_FILES]) === "") {
+    return ONLY_SHIPPED;
+  }
+  return git(["show", `${tag}:${MIGRATION_FILES}`]);
+}
+
 function refusal(): string {
   const tag =
     git(["tag", "--list", "deploy/*", "--merged", "HEAD", "--sort=-creatordate"])
@@ -34,7 +41,8 @@ function refusal(): string {
     file,
     previous: git(["show", `${tag}:${file}`]),
   }));
-  const reason = rollbackSchemaRefusal(lists);
+  const files = { deploying: deployingList(MIGRATION_FILES), file: MIGRATION_FILES, previous: previousFiles(tag) };
+  const reason = rollbackSchemaRefusal([...lists, files]);
   if (reason === "") {
     return "";
   }

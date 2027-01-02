@@ -4,12 +4,7 @@ import { useCallback, useContext } from "react";
 import { LandingContext } from "../../landing/index.ts";
 import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = {
-  approve: "Approve",
-  dismiss: "Dismiss",
-  dismissed: "Dismissed. The waiting join stops; you can close this page.",
-} as const;
+import { textOf } from "../../text/index.ts";
 
 const HEADING = "main h1";
 
@@ -21,7 +16,7 @@ interface AgentJoinRequestAnswersProps {
 }
 
 function approvedText({ agentJoinRequest }: ShownState): string {
-  return `Approved, with an idle expiry of ${agentJoinRequest.idleExpiry}. The box finishes joining now; you can close this page.`;
+  return textOf("agentJoinRequestAnswers.approvedWithAnIdleExpiry", { idleExpiry: agentJoinRequest.idleExpiry });
 }
 
 function isOpen({ status }: ShownState): boolean {
@@ -47,14 +42,14 @@ export function AgentJoinRequestAnswers(props: AgentJoinRequestAnswersProps): Re
   return (
     <>
       {state.status === "approved" && <Muted>{approvedText(state)}</Muted>}
-      {state.status === "dismissed" && <Muted>{TEXT.dismissed}</Muted>}
+      {state.status === "dismissed" && <Muted>{textOf("agentJoinRequestAnswers.dismissed")}</Muted>}
       {isOpen(state) && (
         <ButtonRow>
           <Button disabled={answering} onClick={handleApprove}>
-            {TEXT.approve}
+            {textOf("agentJoinRequestAnswers.approve")}
           </Button>
           <Button disabled={answering} onClick={handleDismiss}>
-            {TEXT.dismiss}
+            {textOf("agentJoinRequestAnswers.dismiss")}
           </Button>
         </ButtonRow>
       )}

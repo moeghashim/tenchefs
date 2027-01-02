@@ -120,6 +120,61 @@ it.effect.each(storageLayers)(
     }),
 );
 
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a Korean word is found by itself or its first syllables, and an accented word without its accents",
+  ({ layer }) =>
+    Effect.gen(function* koreanWords() {
+      const { ids, post } = yield* aBoard(layer);
+      const cause = yield* post(MONDAY, "deploy 원인 분석");
+      const card = yield* post(TUESDAY, "카드가 없다");
+      const cafe = yield* post(WEDNESDAY, "Meet at the café");
+      const found = yield* Effect.all(
+        {
+          decomposed: ids(Str.normalize("NFD")("원인")),
+          other: ids("원본"),
+          prefix: ids("카드"),
+          unaccented: ids("cafe"),
+          whole: ids("원인"),
+        },
+        ONE_AT_A_TIME,
+      );
+
+      expect(found).toStrictEqual({
+        decomposed: [cause.id],
+        other: [],
+        prefix: [card.id],
+        unaccented: [cafe.id],
+        whole: [cause.id],
+      });
+    }),
+);
+
+it.effect.each(storageLayers)(
+  "storage contract ($adapter): a word is found whichever Unicode form the message and the query are in",
+  ({ layer }) =>
+    Effect.gen(function* unicodeForms() {
+      const { ids, post } = yield* aBoard(layer);
+      const stored = yield* Effect.forEach(
+        ["원인", "ガイド", "йод", "café"],
+        (word) =>
+          Effect.gen(function* inBothForms() {
+            const composed = yield* post(MONDAY, `see ${Str.normalize("NFC")(word)} here`);
+            const decomposed = yield* post(TUESDAY, `see ${Str.normalize("NFD")(word)} here`);
+            const newestFirst = [decomposed.id, composed.id];
+            return [newestFirst, newestFirst];
+          }),
+        ONE_AT_A_TIME,
+      );
+      const found = yield* Effect.forEach(
+        ["원인", "ガイド", "й", "cafe"],
+        (query) => Effect.all([ids(Str.normalize("NFC")(query)), ids(Str.normalize("NFD")(query))], ONE_AT_A_TIME),
+        ONE_AT_A_TIME,
+      );
+
+      expect(found).toStrictEqual(stored);
+    }),
+);
+
 it.effect.each(storageLayers)("storage contract ($adapter): a query with no words finds every message", ({ layer }) =>
   Effect.gen(function* noWords() {
     const { ids, post } = yield* aBoard(layer);

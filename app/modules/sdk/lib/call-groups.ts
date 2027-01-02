@@ -15,10 +15,10 @@ import type {
   ThreadSummaryCalls,
 } from "../../messages/client.ts";
 import type { IdentityMessageCountResponse, IdentityResponse } from "../../identities/index.ts";
+import type { LanguageCalls, LoginCalls } from "./logins.ts";
 import type { AgentApprovalCalls } from "./agent-sessions.ts";
 import type { EventCalls } from "./events.ts";
 import type { IdentityAvatarCalls } from "./avatars.ts";
-import type { LoginCalls } from "./logins.ts";
 import type { RoleCalls } from "../../roles/index.ts";
 import type { TriggerCalls } from "./triggers.ts";
 
@@ -35,6 +35,7 @@ export type CallGroups = LoginCalls &
   ChannelCalls &
   RoleCalls &
   SectionCalls &
+  LanguageCalls &
   IdentityAvatarCalls &
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &

@@ -2,11 +2,11 @@ import { Effect, String as Str } from "effect";
 import type { Redacted, Scope } from "effect";
 import type { Storage, StorageUnavailable } from "../../server.ts";
 import {
+  downgradePostgres,
   emptyPostgresDatabase,
   identityFixture,
   identityName,
   isoTime,
-  onPostgresDatabase,
   openStore,
   testSecretsCipher,
 } from "../../../testing/server.ts";
@@ -27,7 +27,7 @@ const backAt = isoTime("2026-01-01T00:05:00.000Z");
 const HASH_LENGTH = 64;
 const SECOND = 2;
 
-const MIGRATIONS_SINCE = 20;
+const MIGRATIONS_SINCE = 21;
 
 const DOWNGRADE_POSTGRES = [
   ...UNDO_MOVING_OVER,
@@ -78,7 +78,7 @@ function storedBeforeLoginAlerts(url: Redacted.Redacted): Effect.Effect<OfflineA
       raisedAt: isoTime("2026-01-01T00:01:00.000Z"),
     });
     yield* first.close;
-    yield* onPostgresDatabase({ statements: DOWNGRADE_POSTGRES, url });
+    yield* downgradePostgres({ statements: DOWNGRADE_POSTGRES, url });
     return offline;
   });
 }

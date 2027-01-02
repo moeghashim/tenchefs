@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-
-const TEXT = { close: "Close the sidebar", open: "Open the sidebar" } as const;
+import { textOf } from "../../text/index.ts";
 
 interface MenuButtonParts {
   readonly open: boolean;
@@ -9,9 +8,9 @@ interface MenuButtonParts {
 
 function labelOf(open: boolean): string {
   if (open) {
-    return TEXT.close;
+    return textOf("menuButton.close");
   }
-  return TEXT.open;
+  return textOf("menuButton.open");
 }
 
 export function MenuButton(parts: MenuButtonParts): ReactNode {

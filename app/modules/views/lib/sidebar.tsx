@@ -1,16 +1,14 @@
 import { Sidebar, SidebarBody, SidebarFooter } from "../../design-system/layout.tsx";
 import type { Identity } from "../../sdk/index.ts";
 import type { Layout } from "../../layout/index.ts";
-import { PRODUCT_NAME } from "../../brand/index.ts";
 import type { ReactNode } from "react";
-import { SIDEBAR } from "./sidebar-roving.ts";
 import { SidebarLinks } from "./sidebar-links.tsx";
 import type { SidebarLinksProps } from "./sidebar-links.tsx";
 import { SidebarSettings } from "./sidebar-settings.tsx";
 import { hrefOf } from "../../paths/index.ts";
+import { sidebarEdge } from "./sidebar-edge.ts";
+import { textOf } from "../../text/index.ts";
 import { useSidebarState } from "./use-sidebar-state.ts";
-
-const TEXT = { name: PRODUCT_NAME } as const;
 
 const HOME = hrefOf({ name: "inbox", selected: null });
 
@@ -22,19 +20,19 @@ interface SidebarProps extends Pick<SidebarLinksProps, "creation" | "keymap" | "
 
 export function SidebarView(props: SidebarProps): ReactNode {
   const { layout } = props;
-  const { edge, handleFollow, state } = useSidebarState(layout);
+  const { handleFollow, state } = useSidebarState(layout);
   const handleLogOut = props.onLogOut;
   const handleToggleCollapsed = layout.toggleCollapsed;
   return (
     <Sidebar
       collapsed={state.collapsed}
-      edge={edge}
+      edge={sidebarEdge({ layout, width: state.sidebarWidth })}
       home={HOME}
-      label={SIDEBAR}
+      label={textOf("regions.sidebar")}
       onFollowHome={handleFollow}
       onToggleCollapsed={handleToggleCollapsed}
       open={state.sidebar}
-      title={TEXT.name}
+      title={textOf("appShell.name")}
     >
       <SidebarBody onFollow={handleFollow}>
         <SidebarLinks

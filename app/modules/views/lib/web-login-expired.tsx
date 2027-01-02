@@ -2,8 +2,7 @@ import { Button, ButtonRow } from "../../design-system/controls.tsx";
 import { CardBody } from "../../design-system/layout.tsx";
 import { Muted } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { again: "Start again", back: "Back", expired: "That code expired before anyone approved it." } as const;
+import { textOf } from "../../text/index.ts";
 
 interface WebLoginExpiredProps {
   readonly onBack: () => void;
@@ -15,12 +14,12 @@ export function WebLoginExpired(props: WebLoginExpiredProps): ReactNode {
   const handleStart = props.onStart;
   return (
     <CardBody>
-      <Muted>{TEXT.expired}</Muted>
+      <Muted>{textOf("webLoginExpired.expired")}</Muted>
       <ButtonRow>
         <Button focused onClick={handleStart}>
-          {TEXT.again}
+          {textOf("webLoginExpired.again")}
         </Button>
-        <Button onClick={handleBack}>{TEXT.back}</Button>
+        <Button onClick={handleBack}>{textOf("webLoginExpired.back")}</Button>
       </ButtonRow>
     </CardBody>
   );

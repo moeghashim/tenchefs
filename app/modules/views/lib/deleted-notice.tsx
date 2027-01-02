@@ -2,8 +2,7 @@ import { useBoardStore, useDeletedChannelNotice } from "./use-board.ts";
 import { Button } from "../../design-system/controls.tsx";
 import { Notice } from "../../design-system/content.tsx";
 import type { ReactNode } from "react";
-
-const TEXT = { dismiss: "Dismiss" } as const;
+import { textOf } from "../../text/index.ts";
 
 export function DeletedNotice(): ReactNode {
   const notice = useDeletedChannelNotice();
@@ -13,8 +12,8 @@ export function DeletedNotice(): ReactNode {
   }
   return (
     <Notice>
-      <span>{`#${notice} was deleted, so you're back in your inbox.`}</span>
-      <Button onClick={handleDismiss}>{TEXT.dismiss}</Button>
+      <span>{textOf("deletedNotice.deleted", { channel: notice })}</span>
+      <Button onClick={handleDismiss}>{textOf("deletedNotice.dismiss")}</Button>
     </Notice>
   );
 }

@@ -6,9 +6,8 @@ import type { Composer } from "../../composer/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
 import { hrefOf } from "../../paths/index.ts";
 import { isThreadDeleted } from "./thread-deleted.ts";
+import { textOf } from "../../text/index.ts";
 import { threadHeading } from "./thread-heading.ts";
-
-const TEXT = { markRead: "Mark read", markUnread: "Mark unread", readName: "Mark conversation read" } as const;
 
 const NONE = 0;
 const INBOX_HREF = hrefOf({ name: "inbox", selected: null });
@@ -32,24 +31,46 @@ interface Actions {
 
 interface OpenLink {
   readonly to: LinkedRoute;
-  readonly label: string;
   readonly keymap: Keymap;
+  readonly label: string;
 }
 
 function actionsOf({ keymap, reader }: Actions): readonly PanelAction[] {
   return [
     {
-      label: TEXT.markRead,
-      name: TEXT.readName,
+      label: textOf("conversationParts.markRead"),
+      name: textOf("conversationParts.readName"),
       onAction: reader.markRead,
       shortcut: keymap.shortcutOf("markRowRead"),
     },
-    { label: TEXT.markUnread, onAction: reader.markUnread, shortcut: keymap.shortcutOf("markRowUnread") },
+    {
+      label: textOf("conversationParts.markUnread"),
+      onAction: reader.markUnread,
+      shortcut: keymap.shortcutOf("markRowUnread"),
+    },
   ];
 }
 
 function openLinkOf({ keymap, label, to }: OpenLink): ShortcutLinkParts {
   return { href: hrefOf(to), label, shortcut: keymap.shortcutOf("openRow") };
+}
+
+interface PanelWords {
+  readonly back: string;
+  readonly label: string;
+  readonly messages: string;
+  readonly open: string;
+  readonly reply: string;
+}
+
+function wordsOf(): PanelWords {
+  return {
+    back: textOf("conversationBack.back"),
+    label: textOf("regions.conversation"),
+    messages: textOf("conversation.messages"),
+    open: textOf("conversation.open"),
+    reply: textOf("conversation.reply"),
+  };
 }
 
 function countOf(state: ThreadMessagesState): number {
@@ -84,4 +105,4 @@ function shapeOf(state: ThreadMessagesState): ConversationShape {
   return "shown";
 }
 
-export { type ConversationProps, INBOX_HREF, actionsOf, countOf, detailOf, openLinkOf, shapeOf, titleOf };
+export { type ConversationProps, INBOX_HREF, actionsOf, countOf, detailOf, openLinkOf, shapeOf, titleOf, wordsOf };

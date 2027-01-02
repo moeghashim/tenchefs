@@ -1,9 +1,8 @@
 import type { Act } from "../../keymap/index.ts";
+import { labelled } from "../../text/index.ts";
 import { leavesPanel } from "./panel-left.ts";
 import { locationOf } from "../../paths/index.ts";
 
-const SIDEBAR_LINK = 'nav[aria-label="Sidebar"] a[href]';
-const OPEN_LINK = `${SIDEBAR_LINK}[aria-current="page"]`;
 const FEED = '[role="feed"]';
 const MESSAGE = "article";
 const SELECTED = `${MESSAGE}[aria-current="true"]`;
@@ -11,13 +10,20 @@ const ROW = "a[data-feed-row]";
 const SELECTED_ROW = `${ROW}[aria-current="page"]`;
 const BOX = 'textarea[name="text"]';
 const PANEL = "aside";
-const CONVERSATION = 'aside[aria-label="Conversation"]';
 const LAST = -1;
 
 type ColumnAction = "backToRow" | "intoMessageBox" | "intoMessages" | "toSidebar";
 
 interface ColumnKeys {
   readonly watch: (target: () => unknown) => void;
+}
+
+function sidebarLink(): string {
+  return `nav${labelled("regions.sidebar")} a[href]`;
+}
+
+function openLink(): string {
+  return `${sidebarLink()}[aria-current="page"]`;
 }
 
 function focusedOn(element: unknown): boolean {
@@ -63,7 +69,7 @@ function isRow(target: unknown): target is HTMLElement {
 }
 
 function toSidebar({ target }: KeyboardEvent): boolean {
-  return (inChannelFeed(target) || isRow(target)) && focusedOn(globalThis.document.querySelector(OPEN_LINK));
+  return (inChannelFeed(target) || isRow(target)) && focusedOn(globalThis.document.querySelector(openLink()));
 }
 
 function chosen(): unknown {
@@ -75,9 +81,8 @@ function chosen(): unknown {
 }
 
 function newestIn(channel: string): unknown {
-  const label = `[aria-label="${CSS.escape(`Messages in #${channel}`)}"]`;
   const feed = channelFeed();
-  if (!(feed instanceof Element) || feed.closest(label) === null) {
+  if (!(feed instanceof Element) || feed.closest(labelled("channelFeed.messagesIn", { channel })) === null) {
     return null;
   }
   return [...feed.querySelectorAll(MESSAGE)].at(LAST);
@@ -88,7 +93,7 @@ function chosenRow(): unknown {
 }
 
 function backToRow({ target }: KeyboardEvent): boolean {
-  return leavesPanel({ panel: CONVERSATION, target }) && focusedOn(chosenRow());
+  return leavesPanel({ panel: `aside${labelled("regions.conversation")}`, target }) && focusedOn(chosenRow());
 }
 
 interface Link {
@@ -98,7 +103,7 @@ interface Link {
 }
 
 function isSidebarRouteLink(target: unknown): target is HTMLAnchorElement {
-  return target instanceof HTMLAnchorElement && target.matches(SIDEBAR_LINK) && target.hash !== "";
+  return target instanceof HTMLAnchorElement && target.matches(sidebarLink()) && target.hash !== "";
 }
 
 function linkOf(target: unknown): Link | null {
@@ -122,7 +127,7 @@ function intoMessages(keys: ColumnKeys): Act {
       return false;
     }
     const { link, newest } = found;
-    if (link.matches(OPEN_LINK)) {
+    if (link.matches(openLink())) {
       return focusedOn(found.chosen());
     }
     link.blur();

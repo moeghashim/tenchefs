@@ -11,7 +11,7 @@ import type {
   Session,
   SessionList,
 } from "../../board/index.ts";
-import type { DisplayToggles, Layout } from "../../layout/index.ts";
+import type { DisplayToggles, LanguageStore, Layout } from "../../layout/index.ts";
 import type { Reading, Unread } from "../../unread/index.ts";
 import type { Composer } from "../../composer/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
@@ -25,6 +25,7 @@ interface Stores {
   readonly composer: Composer;
   readonly displayToggles: DisplayToggles;
   readonly keymap: Keymap;
+  readonly language: LanguageStore;
   readonly layout: Layout;
   readonly loginApprovals: LoginApprovals;
   readonly reading: Reading;

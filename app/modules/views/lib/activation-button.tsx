@@ -1,9 +1,8 @@
 import { Button } from "../../design-system/controls.tsx";
 import type { IdentityActions } from "../../composer/index.ts";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
 import { useSyncExternalStore } from "react";
-
-const TEXT = { deactivate: "Deactivate", reactivate: "Reactivate" } as const;
 
 interface ActivationButtonProps {
   readonly actions: IdentityActions;
@@ -19,13 +18,13 @@ export function ActivationButton(props: ActivationButtonProps): ReactNode {
   if (props.active) {
     return (
       <Button disabled={sending} onClick={handleDeactivate}>
-        {TEXT.deactivate}
+        {textOf("activationButton.deactivate")}
       </Button>
     );
   }
   return (
     <Button disabled={sending} onClick={handleReactivate}>
-      {TEXT.reactivate}
+      {textOf("activationButton.reactivate")}
     </Button>
   );
 }

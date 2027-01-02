@@ -18,6 +18,7 @@ import {
   wokenOnce,
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
+import { TestClock } from "effect/testing";
 
 const BRIGID = "brigid";
 const ONE = 1;
@@ -225,6 +226,41 @@ it.effect("a claude --bg that exits non-zero saying nothing known is a failed wa
     const [first] = yield* repliesTo({ ada: live.on.ada, id });
 
     expect(first).toBe("brigid: My wake run exited 1.");
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
+it.effect.each([
+  { mark: "logged-out" as const, says: "Claude Code couldn't log in (authentication_failed)." },
+  { mark: "overloaded" as const, says: "Claude Code's turn ended in an API error (server_error)." },
+])(
+  "a session that starts but whose turn ends in an API error ($mark) is a failed wake run whose reply and log say why",
+  ({ mark, says }: { readonly mark: "logged-out" | "overloaded"; readonly says: string }) =>
+    Effect.gen(function* failedTurn() {
+      const live = yield* backgroundAgent({});
+      yield* Effect.forEach([mark, "end-turn"] as const, live.claude.mark, { concurrency: 1, discard: true });
+      const id = yield* mention({ ada: live.on.ada, text: "@brigid hello" });
+      const exits = yield* untilEvents({ live, type: "exit" });
+      const [printed] = yield* live.runner.stdoutLines(ONE);
+      const replies = yield* repliesTo({ ada: live.on.ada, id });
+
+      expect(exits).toMatchObject([{ error: { code: "wake_command_failed" }, exitCode: FAILED, messages: [id] }]);
+      expect(Arr.map(exits, saysInError(says))).toStrictEqual([true]);
+      expect(printed).toMatchObject({ exitCode: FAILED, messages: [id], type: "wake-run" });
+      expect(replies).toStrictEqual([expect.stringContaining(`brigid: My wake run failed: ${says}`)]);
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
+);
+
+it.effect("a turn whose API error is written only after the session says it is over is still a failed wake run", () =>
+  Effect.gen(function* lateTranscript() {
+    const live = yield* backgroundAgent({});
+    const { claude } = live;
+    yield* Effect.forEach(["overloaded", "late", "end-turn"] as const, claude.mark, { concurrency: 1, discard: true });
+    const id = yield* mention({ ada: live.on.ada, text: "@brigid hello" });
+    yield* claude.until("idle");
+    yield* Effect.andThen(TestClock.adjust("2 seconds"), claude.mark("transcript"));
+    const exits = yield* untilEvents({ live, type: "exit" });
+
+    expect(exits).toMatchObject([{ exitCode: FAILED, messages: [id] }]);
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 

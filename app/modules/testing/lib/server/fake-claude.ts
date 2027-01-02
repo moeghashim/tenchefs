@@ -27,9 +27,13 @@ type Mark =
   | "hearing"
   | "helpers"
   | "interactive"
+  | "late"
+  | "logged-out"
+  | "overloaded"
   | "prompt"
   | "slow"
   | "stop"
+  | "transcript"
   | "unresumable"
   | "unstoppable"
   | "untrusted";

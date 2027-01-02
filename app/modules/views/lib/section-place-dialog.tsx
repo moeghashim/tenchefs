@@ -8,16 +8,8 @@ import type { SectionEditing } from "../../board/index.ts";
 import type { SectionSending } from "./section-sending.ts";
 import { placedChannel } from "./placed-channel.ts";
 import { sendingError } from "./section-sending.ts";
+import { textOf } from "../../text/index.ts";
 import { useSections } from "./use-sections.ts";
-
-const TEXT = {
-  busy: "Moving…",
-  button: "Move",
-  description: "Only your own sidebar changes. A channel is in one Section at most.",
-  failed: "Couldn't move the channel",
-  label: "Section",
-  none: "No Section",
-} as const;
 
 const NO_SECTION = "";
 
@@ -36,7 +28,7 @@ interface Choice {
 function choicesOf(sections: readonly Section[]): readonly Choice[] {
   return [
     ...sections.map((section) => ({ label: section.name, value: String(section.id) })),
-    { label: TEXT.none, value: NO_SECTION },
+    { label: textOf("sectionPlaceDialog.none"), value: NO_SECTION },
   ];
 }
 
@@ -58,20 +50,25 @@ export function SectionPlaceDialog(props: SectionPlaceDialogProps): ReactNode {
       watch(placedChannel({ channel, section: chosen }));
     });
   }, [channel, chosen, editing, watch]);
-  const error = sendingError({ failed: TEXT.failed, sending });
+  const error = sendingError({ failed: "sectionPlaceDialog.failed", sending });
   return (
     <FormDialog
       busy={sending.status === "sending"}
-      busyButton={TEXT.busy}
-      button={TEXT.button}
-      description={TEXT.description}
+      busyButton={textOf("sectionPlaceDialog.busy")}
+      button={textOf("sectionPlaceDialog.button")}
+      description={textOf("sectionPlaceDialog.description")}
       disabled={false}
       onCancel={handleCancel}
       onSubmit={handleSubmit}
       open
-      title={`Move #${channel} to a Section`}
+      title={textOf("sectionPlaceDialog.moveToASection", { channel })}
     >
-      <ChoiceList choices={choices} label={TEXT.label} onChoose={handleChoose} value={String(chosen ?? NO_SECTION)} />
+      <ChoiceList
+        choices={choices}
+        label={textOf("sectionPlaceDialog.label")}
+        onChoose={handleChoose}
+        value={String(chosen ?? NO_SECTION)}
+      />
       {error !== null && <Alert>{error}</Alert>}
     </FormDialog>
   );

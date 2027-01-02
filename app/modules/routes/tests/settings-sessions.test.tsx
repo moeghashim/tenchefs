@@ -222,6 +222,19 @@ it("revoke all others says what will end, and after confirming only this browser
   close();
 });
 
+it("revoke all others names only the sessions when no agent is joined", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const { browser } = await devicesOf("web-sessions-only");
+  const close = await openSessions(browser);
+  fireEvent.click(await inSettings().findEnabledButton("Revoke all others"));
+  const body = await inDialog().findByText(/will end/u);
+
+  expect(body.textContent).toBe("3 sessions will end. This browser stays logged in.");
+
+  close();
+});
+
 it("log out in this browser's menu logs it out", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 

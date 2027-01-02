@@ -5,11 +5,14 @@ import { BoxFrame } from "../../design-system/layout.tsx";
 import type { Draft } from "../../composer/index.ts";
 import { MessageForm } from "./message-form.tsx";
 import type { ReactNode } from "react";
+import { textOf } from "../../text/index.ts";
+
+const FAILED = { message: "messageBox.failedMessage", reply: "messageBox.failedReply" } as const;
 
 interface MessageBoxText {
   readonly field: string;
   readonly form: string;
-  readonly posts: string;
+  readonly posts: "message" | "reply";
 }
 
 interface MessageBoxProps {
@@ -32,7 +35,9 @@ export function MessageBox(props: MessageBoxProps): ReactNode {
         text={text}
       />
       <AttachRefusal attachments={draft.attachments} />
-      {post.status === "failed" && <Alert>{`Couldn't post the ${text.posts} (${post.code}): ${post.message}`}</Alert>}
+      {post.status === "failed" && (
+        <Alert>{textOf(FAILED[text.posts], { code: post.code, message: post.message })}</Alert>
+      )}
     </BoxFrame>
   );
 }
